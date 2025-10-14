@@ -91,6 +91,38 @@ class UrlMonitorService
         if ($wasOffline) {
             Log::info("Site back online: {$site->name} ({$site->url})");
             // Optionally send "site back up" email here
+
+            $escape = function ($text) {
+                    // Escape all MarkdownV2 special characters, including the pipe '|'
+                    return preg_replace('/([_*\[\]()~`>#+\-=|{}\.!])/', '\\\\$1', $text);
+                };
+
+                $escapedUrl = $escape($site->url);
+                // Escape '|' for both URL and link text
+                $escapedUrlForLink = str_replace('|', '\\|', $escapedUrl);
+
+                $message = "✅ *Site Back Online*\n\n" .
+                    "*Update*: The monitored site \\\"" . $escape($site->name) . "\\\" is now back online\\.\n\n" .
+                    "*Site Details:*\n" .
+                    "*Site Name*: " . $escape($site->name) . "\n" .
+                    "*URL*: [" . $escapedUrlForLink . "](" . $escapedUrl . ")\n" .
+                    "*Checked At*: " . $escape(now('UTC')->format('Y-m-d H:i:s')) . " UTC\n" .
+                    "*Response Time*: " . $escape(round($responseTime, 2)) . " ms\n" .
+                    "*Status Code*: " . $escape($statusCode) . "\n\n" .
+                    "_No further action required\\._";
+
+                    // Send to Telegram
+                    $response = Http::post("https://api.telegram.org/bot".config('app.telegram_support_bot_token')."/sendMessage", [
+                        'chat_id' => config('app.telegram_support_chat_id'),
+                        'text' => $message, // No additional escaping needed
+                        'parse_mode' => 'MarkdownV2',
+                    ]);
+
+                    if ($response->failed()) {
+                        Log::error("Telegram error: ".$response->body());
+                    } else {
+                        Log::info("Message sent to Telegram!");
+                    }
         }
         
         Log::info("Site online: {$site->name} - {$responseTime}ms - HTTP {$statusCode}");
@@ -119,7 +151,41 @@ class UrlMonitorService
         try {
             Mail::to($this->alertEmail)
                 ->send(new SiteDownAlert($site));
-                
+
+                //compile message for telegram
+
+                $escape = function ($text) {
+                    // Escape all MarkdownV2 special characters, including the pipe '|'
+                    return preg_replace('/([_*\[\]()~`>#+\-=|{}\.!])/', '\\\\$1', $text);
+                };
+
+                $escapedUrl = $escape($site->url);
+                // Escape '|' for both URL and link text
+                $escapedUrlForLink = str_replace('|', '\\|', $escapedUrl);
+
+                $message = "🚨 *Site Down Alert*\n\n" .
+                    "*Alert*: The monitored site \\\"" . $escape($site->name) . "\\\" appears to be offline\\.\n\n" .
+                    "*Site Details:*\n" .
+                    "*Site Name*: " . $escape($site->name) . "\n" .
+                    "*URL*: [" . $escapedUrlForLink . "](" . $escapedUrl . ")\n" .
+                    "*Last Checked*: " . $escape(now('UTC')->format('Y-m-d H:i:s')) . " UTC\n" .
+                    "*First Detected Down*: " . $escape(optional($site->first_detected_down)->diffForHumans()) . "\n" .
+                    "*Consecutive Failures*: " . $escape($site->consecutive_failures) . "\n\n" .
+                    "_Please investigate this issue as soon as possible\\._";
+
+                    // Send to Telegram
+                    $response = Http::post("https://api.telegram.org/bot".config('app.telegram_support_bot_token')."/sendMessage", [
+                        'chat_id' => config('app.telegram_support_chat_id'),
+                        'text' => $message, // No additional escaping needed
+                        'parse_mode' => 'MarkdownV2',
+                    ]);
+
+                    if ($response->failed()) {
+                        Log::error("Telegram error: ".$response->body());
+                    } else {
+                        Log::info("Message sent to Telegram!");
+                    }
+
             Log::info("Down alert sent for: {$site->name}");
         } catch (\Exception $e) {
             Log::error("Failed to send down alert for {$site->name}: {$e->getMessage()}");
