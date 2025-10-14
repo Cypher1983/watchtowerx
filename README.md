@@ -1,15 +1,9 @@
-
-````markdown
-
-<div align="center">
+<p align="center">
   <img src="public/images/logo.png" alt="WatchTowerX Logo" width="200">
-  
-  # WatchTowerX
-
+</p>
   **Advanced URL and Service Monitoring System**
   
   Built with Laravel 12
-</div>
 
 ## Overview
 
