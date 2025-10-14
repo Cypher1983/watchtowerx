@@ -1,4 +1,6 @@
-# Monitoring App
+<p align="center">
+  <img src="public/images/logo.png" alt="WatchTowerX Logo" width="200">
+</p>
 
 **Advanced URL and Service Monitoring System**
 
