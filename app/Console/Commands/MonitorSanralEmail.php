@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Webklex\IMAP\Facades\Client;
-use Illuminate\Support\Facades\Http;
+use App\Services\TelegramService;
 
 class MonitorSanralEmail extends Command
 {
@@ -15,6 +15,20 @@ class MonitorSanralEmail extends Command
      */
     protected $signature = 'email:monitor-sanral-email';
     protected $description = 'Check sanraltipoffs@qyt.co.za mailbox for new emails and send to Telegram group';
+
+    /**
+     * The Telegram service instance.
+     */
+    protected TelegramService $telegramService;
+
+    /**
+     * Create a new command instance.
+     */
+    public function __construct(TelegramService $telegramService)
+    {
+        parent::__construct();
+        $this->telegramService = $telegramService;
+    }
 
     /**
      * Execute the console command.
@@ -33,26 +47,26 @@ class MonitorSanralEmail extends Command
                 $fromEmail = $message->getFrom()[0]->mailbox . '@' . $message->getFrom()[0]->host;
                 $fromName = $message->getFrom()[0]->personal ?: $fromEmail;
 
-                    $escapedSubject = str_replace(['_', '*', '[', ']', '(', ')', '~', '`', '>', '#', '+', '-', '=', '|', '{', '}', '.', '!'], ['\_', '\*', '\[', '\]', '\(', '\)', '\~', '\`', '\>', '\#', '\+', '\-', '\=', '\|', '\{', '\}', '\.', '\!'], $subject);
-                    $escapedFromName = str_replace(['_', '*', '[', ']', '(', ')', '~', '`', '>', '#', '+', '-', '=', '|', '{', '}', '.', '!'], ['\_', '\*', '\[', '\]', '\(', '\)', '\~', '\`', '\>', '\#', '\+', '\-', '\=', '\|', '\{', '\}', '\.', '\!'], $fromName);
+                // Use TelegramService for proper escaping
+                $escapedSubject = $this->telegramService->escapeMarkdownV2($subject);
+                $escapedFromName = $this->telegramService->escapeMarkdownV2($fromName);
 
-                    // Build message for New Email Received emails
-                    $messageText = "*New Email Received*\n\n"
-                        . "*{$escapedSubject}*\n"
-                        . "*From:* {$escapedFromName}\n";
+                // Build message for New Email Received emails
+                $messageText = "*New Email Received*\n\n"
+                    . "*{$escapedSubject}*\n"
+                    . "*From:* {$escapedFromName}\n";
 
-                    // Send to Telegram
-                    $response = Http::post("https://api.telegram.org/bot".config('app.telegram_sanral_bot_token')."/sendMessage", [
-                        'chat_id' => config('app.telegram_sanral_chat_id'),
-                        'text' => $messageText, // No additional escaping needed
-                        'parse_mode' => 'MarkdownV2',
-                    ]);
+                // Send to Telegram using TelegramService
+                $botToken = config('app.telegram_sanral_bot_token');
+                $chatId = config('app.telegram_sanral_chat_id');
+                
+                $result = $this->telegramService->sendMessage($botToken, $chatId, $messageText);
 
-                    if ($response->failed()) {
-                        $this->error("Telegram error: ".$response->body());
-                    } else {
-                        $this->info("Message sent to Telegram!");
-                    }
+                if ($result['success']) {
+                    $this->info("Message sent to Telegram!");
+                } else {
+                    $this->error("Telegram error: " . $result['error']);
+                }
                     // mark as seen so we don’t reprocess
                     $message->setFlag('Seen');
                 

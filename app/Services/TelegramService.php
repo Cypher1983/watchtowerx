@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use App\Models\TelegramActivity;
+
+class TelegramService
+{
+    /**
+     * Send a message to Telegram
+     *
+     * @param string $botToken
+     * @param string $chatId
+     * @param string $message
+     * @param string $parseMode
+     * @return array
+     */
+    public function sendMessage(string $botToken, string $chatId, string $message, string $parseMode = 'MarkdownV2'): array
+    {
+        try {
+            $response = Http::post("https://api.telegram.org/bot{$botToken}/sendMessage", [
+                'chat_id' => $chatId,
+                'text' => $message,
+                'parse_mode' => $parseMode,
+            ]);
+
+            if ($response->successful()) {
+                Log::info("Message sent to Telegram successfully");
+                
+                // Log activity to database
+                $this->logActivity($message);
+                
+                return [
+                    'success' => true,
+                    'response' => $response->json(),
+                    'message' => 'Message sent successfully'
+                ];
+            } else {
+                Log::error("Telegram API error: " . $response->body());
+                
+                return [
+                    'success' => false,
+                    'error' => $response->body(),
+                    'message' => 'Failed to send message'
+                ];
+            }
+        } catch (\Exception $e) {
+            Log::error("Exception sending Telegram message: " . $e->getMessage());
+            
+            return [
+                'success' => false,
+                'error' => $e->getMessage(),
+                'message' => 'Exception occurred while sending message'
+            ];
+        }
+    }
+
+    /**
+     * Send a message using default configuration
+     *
+     * @param string $message
+     * @param string $parseMode
+     * @return array
+     */
+    public function sendDefaultMessage(string $message, string $parseMode = 'MarkdownV2'): array
+    {
+        $botToken = config('app.telegram_support_bot_token');
+        $chatId = config('app.telegram_support_chat_id');
+
+        if (empty($botToken) || empty($chatId)) {
+            Log::error("Telegram configuration missing: bot_token or chat_id not set");
+            return [
+                'success' => false,
+                'error' => 'Telegram configuration missing',
+                'message' => 'Bot token or chat ID not configured'
+            ];
+        }
+
+        return $this->sendMessage($botToken, $chatId, $message, $parseMode);
+    }
+
+    /**
+     * Escape text for MarkdownV2 format
+     *
+     * @param string $text
+     * @return string
+     */
+    public function escapeMarkdownV2(string $text): string
+    {
+        return preg_replace('/([_*\[\]()~`>#+\-=|{}\.!])/', '\\\\$1', $text);
+    }
+
+    /**
+     * Log Telegram activity to database
+     *
+     * @param string $message
+     * @return void
+     */
+    protected function logActivity(string $message): void
+    {
+        try {
+            TelegramActivity::create([
+                'message_text' => $message,
+                'sent_at' => now(),
+            ]);
+        } catch (\Exception $e) {
+            Log::error("Failed to log Telegram activity: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Get recent Telegram activity
+     *
+     * @param int $limit
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public function getRecentActivity(int $limit = 50): \Illuminate\Database\Eloquent\Collection
+    {
+        return TelegramActivity::orderBy('sent_at', 'desc')
+            ->limit($limit)
+            ->get();
+    }
+}

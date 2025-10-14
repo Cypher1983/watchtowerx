@@ -1,28 +1,31 @@
-<p align="center">
-  <img src="public/images/logo.png" alt="WatchTowerX Logo" width="200">
-</p>
-  **Advanced URL and Service Monitoring System**
-  
-  Built with Laravel 12
+# Monitoring App
+
+**Advanced URL and Service Monitoring System**
+
+Built with Laravel
 
 ## Overview
 
-This application monitors the uptime and response time of registered websites or services. It automatically checks each site, logs their status, and sends email alerts if a site goes down. The system is extensible and can be integrated with other notification channels (e.g., Telegram).
+This application monitors the uptime and response time of registered websites or services. It automatically checks each site, logs their status, and sends both email and Telegram alerts when sites go down or come back online. The system includes comprehensive logging and is designed to be easily extensible.
 
 ## Features
 
-- Monitor multiple websites/services for uptime and response time
-- Email alerts when a site goes down (customizable)
-- Tracks consecutive failures and downtime history
-- Dashboard-ready (API or UI can be added)
-- Easily extensible for more notification channels (Telegram, Slack, etc.)
+- **Multi-Site Monitoring**: Monitor multiple websites/services for uptime and response time
+- **Dual Alert System**: Email and Telegram notifications for site status changes
+- **Status Tracking**: Tracks consecutive failures, downtime history, and recovery
+- **Activity Logging**: All Telegram messages are logged to database for audit trails
+- **Configurable Alerts**: Customizable alert messages with detailed site information
+- **Recovery Notifications**: Automatic alerts when sites come back online
+- **Extensible Architecture**: Easy to add more notification channels (Slack, Discord, etc.)
 
 ## Tech Stack
 
-- Laravel 12 (PHP 8.2+)
-- MySQL or SQLite (default: SQLite for testing)
+- Laravel (PHP 8.2+)
+- MySQL or SQLite (configurable)
 - Tailwind CSS & Vite for frontend assets
-- Email via Laravel's mail system
+- Laravel Mail system for email notifications
+- Telegram Bot API integration
+- Activity logging with database persistence
 
 ## Getting Started
 
@@ -50,7 +53,7 @@ This application monitors the uptime and response time of registered websites or
 4. **Copy and configure environment:**
 	```bash
 	cp .env.example .env
-	# Edit .env to set mail and database settings
+	# Edit .env to set mail, database, and Telegram settings
 	```
 5. **Generate app key:**
 	```bash
@@ -69,42 +72,71 @@ This application monitors the uptime and response time of registered websites or
 	php artisan serve
 	```
 
-## Usage
--
-## Telegram Bot Integration
+## Configuration
 
-To receive alerts via Telegram, follow these steps:
+### Environment Variables
+
+Add the following to your `.env` file:
+
+```env
+# Email Configuration
+MAIL_MAILER=smtp
+MAIL_HOST=your-smtp-host
+MAIL_PORT=587
+MAIL_USERNAME=your-email
+MAIL_PASSWORD=your-password
+MAIL_ENCRYPTION=tls
+
+# Telegram Configuration
+TELEGRAM_SUPPORT_BOT_TOKEN=your_bot_token_here
+TELEGRAM_SUPPORT_CHAT_ID=your_chat_id_here
+```
+
+### Telegram Bot Setup
 
 1. **Create a Telegram Bot:**
-	- Open Telegram and search for `@BotFather`.
-	- Send `/newbot` and follow the instructions to create a new bot.
-	- Save the API token provided by BotFather.
+   - Open Telegram and search for `@BotFather`
+   - Send `/newbot` and follow the instructions
+   - Save the API token provided by BotFather
 
 2. **Get Your Chat ID:**
-	- Start a chat with your new bot (send any message).
-	- Visit: `https://api.telegram.org/bot<YOUR_BOT_TOKEN>/getUpdates`
-	- Look for your message in the JSON response and find the `chat` object. The `id` field is your chat ID.
+   - Start a chat with your new bot
+   - Visit: `https://api.telegram.org/bot<YOUR_BOT_TOKEN>/getUpdates`
+   - Find your chat ID in the JSON response
 
-3. **Configure Environment:**
-	- In your `.env` file, add:
-	  ```env
-	  TELEGRAM_BOT_TOKEN=your_bot_token_here
-	  TELEGRAM_CHAT_ID=your_chat_id_here
-	  ```
-	- Make sure your bot is not set to "privacy mode" if you want it to receive messages from groups.
+3. **Configure the Bot:**
+   - Add the bot token and chat ID to your `.env` file
+   - The bot will automatically send formatted alerts with site details
 
-4. **Test Telegram Integration:**
-	- Visit `/telegram-test` route in your app (if enabled) to send a test message.
+## Usage
 
-5. **Enable Telegram Alerts:**
-	- Extend the notification logic in `UrlMonitorService` to send Telegram messages using the configured token and chat ID.
+### Adding Sites to Monitor
 
-For more details, see the [Telegram Bot API documentation](https://core.telegram.org/bots/api).
+Add sites directly to the database or use the `UrlMonitorService`:
 
-- Add sites to monitor via the database or by extending the app with a UI/API.
-- The monitoring logic is in `app/Services/UrlMonitorService.php`.
-- Alerts are sent to the email configured in the service or `.env`.
-- Customize the alert email in `resources/views/emails/site-down-alert.blade.php`.
+```php
+use App\Services\UrlMonitorService;
+
+$monitor = new UrlMonitorService();
+$site = $monitor->addSite('My Website', 'https://example.com', 'Website', 'Production site');
+```
+
+### Running Monitoring
+
+The monitoring can be run manually or scheduled:
+
+```bash
+# Run monitoring for all active sites
+php artisan monitor:urls
+```
+
+### Telegram Features
+
+- **Down Alerts**: Immediate notifications when sites go offline
+- **Recovery Alerts**: Notifications when sites come back online  
+- **Detailed Information**: Response times, status codes, failure counts
+- **Activity Logging**: All messages logged to `telegram_activity` table
+- **MarkdownV2 Formatting**: Rich formatted messages with links
 
 ## Running Tests
 
@@ -114,16 +146,70 @@ php artisan test
 
 ## Project Structure
 
-- `app/Services/UrlMonitorService.php` - Main monitoring logic
+### Core Services
+- `app/Services/UrlMonitorService.php` - Main monitoring logic and site status handling
+- `app/Services/TelegramService.php` - Telegram messaging and activity logging
+
+### Models
 - `app/Models/MonitoredSystem.php` - Eloquent model for monitored systems
+- `app/Models/TelegramActivity.php` - Telegram message logging model
+
+### Mail & Notifications
 - `app/Mail/SiteDownAlert.php` - Email alert class
 - `resources/views/emails/site-down-alert.blade.php` - Email template
-- `database/migrations/2025_09_23_073359_create_monitored_systems_table.php` - Table structure
+
+### Database
+- `database/migrations/2025_09_23_073359_create_monitored_systems_table.php` - Monitored systems table
+- `database/migrations/2025_10_14_230010_create_telegram_activity_table.php` - Telegram activity logging table
+
+### Commands
+- `app/Console/Commands/MonitorUrls.php` - Artisan command for running monitoring
+
+## API Reference
+
+### TelegramService Methods
+
+```php
+// Send message with custom bot and chat
+$telegramService->sendMessage($botToken, $chatId, $message, $parseMode);
+
+// Send message using default configuration  
+$telegramService->sendDefaultMessage($message);
+
+// Escape text for MarkdownV2
+$escaped = $telegramService->escapeMarkdownV2($text);
+
+// Get recent activity
+$activities = $telegramService->getRecentActivity(50);
+```
+
+### UrlMonitorService Methods
+
+```php
+// Monitor all active sites
+$results = $urlMonitor->monitorAllSites();
+
+// Monitor specific site
+$result = $urlMonitor->monitorSite($site);
+
+// Add new site to monitor
+$site = $urlMonitor->addSite($name, $url, $type, $notes);
+```
 
 ## Extending
 
-- Add more notification channels (Telegram, Slack, etc.) by creating new Mail or Notification classes.
-- Add a UI or API for site management.
+### Adding New Notification Channels
+
+1. Create a new service class (e.g., `SlackService`, `DiscordService`)
+2. Implement similar methods to `TelegramService`
+3. Integrate into `UrlMonitorService` alert methods
+4. Add configuration variables to `.env`
+
+### Custom Alert Logic
+
+- Modify `handleSiteOnline()` and `handleSiteOffline()` methods in `UrlMonitorService`
+- Customize message templates in the service classes
+- Add new fields to `MonitoredSystem` model if needed
 
 ## License
 
