@@ -9,19 +9,14 @@ use Illuminate\Support\Facades\Log;
 use DOMDocument;
 use DOMXPath;
 
-class MonitorEmail extends Command
+class MonitorRASupportEmail extends Command
 {
-    protected $signature = 'email:monitor';
-    protected $description = 'Check mailbox for new tasks and send to Telegram group';
+    protected $signature = 'email:monitor-ra-support-email';
+    protected $description = 'Check rasupport@consulteaze.com mailbox for new emails and send to Telegram group';
 
     public function handle()
     {
-        // Example: get sender email and name
-        // You can access the sender using $message->getFrom()
-        // It returns an Address object or array of Address objects
-
-        // ... rest of your code
-        $client = Client::account('default'); // from config/imap.php
+        $client = Client::account('rasupport'); // from config/imap.php
         $client->connect();
 
         $folder = $client->getFolder('INBOX');
@@ -65,8 +60,8 @@ class MonitorEmail extends Command
                         . "*Link:* {$escapedLink}\n";
 
                     // Send to Telegram
-                    $response = Http::post("https://api.telegram.org/bot".config('app.telegram_bot_token')."/sendMessage", [
-                        'chat_id' => config('app.telegram_chat_id'),
+                    $response = Http::post("https://api.telegram.org/bot".config('app.telegram_support_bot_token')."/sendMessage", [
+                        'chat_id' => config('app.telegram_support_chat_id'),
                         'text' => $messageText, // No additional escaping needed
                         'parse_mode' => 'MarkdownV2',
                     ]);
@@ -193,8 +188,8 @@ class MonitorEmail extends Command
                     // Log::info("Prepared message: " . $messageText);
 
                     // Send to Telegram
-                    $response = Http::post("https://api.telegram.org/bot".config('app.telegram_bot_token')."/sendMessage", [
-                        'chat_id' => config('app.telegram_chat_id'),
+                    $response = Http::post("https://api.telegram.org/bot".config('app.telegram_support_bot_token')."/sendMessage", [
+                        'chat_id' => config('app.telegram_support_chat_id'),
                         'text' => $messageText,
                         'parse_mode' => 'MarkdownV2',
                     ]);
@@ -253,14 +248,14 @@ class MonitorEmail extends Command
                     $escapedLink = preg_replace('/([_*[\]()~`>#+\-=|{}.!])/', '\\\\$1', $buttonUrl);
 
                     // Build message for New Ticket Opened emails
-                    $messageText = "*New Support Ticket* ⛏️\n\n"
+                    $messageText = "*New Support Ticket*\n\n"
                         . "*{$escapedSubject}*\n"
                         . "*Message:* {$escapedMessage}\n"
                         . "*Ticket URL:* {$escapedLink}\n";
 
                     // Send to Telegram
-                    $response = Http::post("https://api.telegram.org/bot".config('app.telegram_bot_token')."/sendMessage", [
-                        'chat_id' => config('app.telegram_chat_id'),
+                    $response = Http::post("https://api.telegram.org/bot".config('app.telegram_support_bot_token')."/sendMessage", [
+                        'chat_id' => config('app.telegram_support_chat_id'),
                         'text' => $messageText, // No additional escaping needed
                         'parse_mode' => 'MarkdownV2',
                     ]);

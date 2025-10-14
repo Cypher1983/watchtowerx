@@ -1,61 +1,128 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+# Monitoring App
 
-## About Laravel
+URL and Service Monitoring System built with Laravel 12.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Overview
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+This application monitors the uptime and response time of registered websites or services. It automatically checks each site, logs their status, and sends email alerts if a site goes down. The system is extensible and can be integrated with other notification channels (e.g., Telegram).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Features
 
-## Learning Laravel
+- Monitor multiple websites/services for uptime and response time
+- Email alerts when a site goes down (customizable)
+- Tracks consecutive failures and downtime history
+- Dashboard-ready (API or UI can be added)
+- Easily extensible for more notification channels (Telegram, Slack, etc.)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Tech Stack
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+- Laravel 12 (PHP 8.2+)
+- MySQL or SQLite (default: SQLite for testing)
+- Tailwind CSS & Vite for frontend assets
+- Email via Laravel's mail system
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Getting Started
 
-## Laravel Sponsors
+### Prerequisites
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+- PHP 8.2+
+- Composer
+- Node.js & npm (for frontend assets)
 
-### Premium Partners
+### Installation
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+1. **Clone the repository:**
+	```bash
+	git clone <your-repo-url>
+	cd monitoring-app
+	```
+2. **Install PHP dependencies:**
+	```bash
+	composer install
+	```
+3. **Install Node dependencies:**
+	```bash
+	npm install
+	```
+4. **Copy and configure environment:**
+	```bash
+	cp .env.example .env
+	# Edit .env to set mail and database settings
+	```
+5. **Generate app key:**
+	```bash
+	php artisan key:generate
+	```
+6. **Run migrations:**
+	```bash
+	php artisan migrate
+	```
+7. **(Optional) Build frontend assets:**
+	```bash
+	npm run build
+	```
+8. **Start the application:**
+	```bash
+	php artisan serve
+	```
 
-## Contributing
+## Usage
+-
+## Telegram Bot Integration
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+To receive alerts via Telegram, follow these steps:
 
-## Code of Conduct
+1. **Create a Telegram Bot:**
+	- Open Telegram and search for `@BotFather`.
+	- Send `/newbot` and follow the instructions to create a new bot.
+	- Save the API token provided by BotFather.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+2. **Get Your Chat ID:**
+	- Start a chat with your new bot (send any message).
+	- Visit: `https://api.telegram.org/bot<YOUR_BOT_TOKEN>/getUpdates`
+	- Look for your message in the JSON response and find the `chat` object. The `id` field is your chat ID.
 
-## Security Vulnerabilities
+3. **Configure Environment:**
+	- In your `.env` file, add:
+	  ```env
+	  TELEGRAM_BOT_TOKEN=your_bot_token_here
+	  TELEGRAM_CHAT_ID=your_chat_id_here
+	  ```
+	- Make sure your bot is not set to "privacy mode" if you want it to receive messages from groups.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+4. **Test Telegram Integration:**
+	- Visit `/telegram-test` route in your app (if enabled) to send a test message.
+
+5. **Enable Telegram Alerts:**
+	- Extend the notification logic in `UrlMonitorService` to send Telegram messages using the configured token and chat ID.
+
+For more details, see the [Telegram Bot API documentation](https://core.telegram.org/bots/api).
+
+- Add sites to monitor via the database or by extending the app with a UI/API.
+- The monitoring logic is in `app/Services/UrlMonitorService.php`.
+- Alerts are sent to the email configured in the service or `.env`.
+- Customize the alert email in `resources/views/emails/site-down-alert.blade.php`.
+
+## Running Tests
+
+```bash
+php artisan test
+```
+
+## Project Structure
+
+- `app/Services/UrlMonitorService.php` - Main monitoring logic
+- `app/Models/MonitoredSite.php` - Eloquent model for monitored sites
+- `app/Mail/SiteDownAlert.php` - Email alert class
+- `resources/views/emails/site-down-alert.blade.php` - Email template
+- `database/migrations/2025_09_23_073359_create_monitored_sites_table.php` - Table structure
+
+## Extending
+
+- Add more notification channels (Telegram, Slack, etc.) by creating new Mail or Notification classes.
+- Add a UI or API for site management.
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT
