@@ -1,7 +1,15 @@
 
-# Monitoring App
+````markdown
 
-URL and Service Monitoring System built with Laravel 12.
+<div align="center">
+  <img src="public/images/logo.png" alt="WatchTowerX Logo" width="200">
+  
+  # WatchTowerX
+
+  **Advanced URL and Service Monitoring System**
+  
+  Built with Laravel 12
+</div>
 
 ## Overview
 
@@ -35,7 +43,7 @@ This application monitors the uptime and response time of registered websites or
 1. **Clone the repository:**
 	```bash
 	git clone <your-repo-url>
-	cd monitoring-app
+	cd watchtowerx
 	```
 2. **Install PHP dependencies:**
 	```bash
