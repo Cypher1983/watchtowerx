@@ -19,7 +19,21 @@ class Kernel extends ConsoleKernel
                  ->runInBackground()
                  ->appendOutputTo(storage_path('logs/monitor.log'));
 
-        // Optional: Clean up old logs weekly
+        // Monitor RASupport email every 5 minutes
+        $schedule->command('email:monitor-ra-support-email')
+                 ->everyFiveMinutes()
+                 ->withoutOverlapping()
+                 ->runInBackground()
+                 ->appendOutputTo(storage_path('logs/monitor.log'));
+
+        // Monitor Sanral email every 5 minutes
+        $schedule->command('email:monitor-sanral-email')
+                 ->everyFiveMinutes()
+                 ->withoutOverlapping()
+                 ->runInBackground()
+                 ->appendOutputTo(storage_path('logs/monitor.log'));
+
+        // Clean up old logs weekly
         $schedule->command('log:clear')
                  ->weekly()
                  ->sundays()
