@@ -113,10 +113,10 @@ php artisan test
 ## Project Structure
 
 - `app/Services/UrlMonitorService.php` - Main monitoring logic
-- `app/Models/MonitoredSite.php` - Eloquent model for monitored sites
+- `app/Models/MonitoredSystem.php` - Eloquent model for monitored systems
 - `app/Mail/SiteDownAlert.php` - Email alert class
 - `resources/views/emails/site-down-alert.blade.php` - Email template
-- `database/migrations/2025_09_23_073359_create_monitored_sites_table.php` - Table structure
+- `database/migrations/2025_09_23_073359_create_monitored_systems_table.php` - Table structure
 
 ## Extending
 

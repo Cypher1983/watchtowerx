@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\MonitoredSite;
+use App\Models\MonitoredSystem;
 use App\Mail\SiteDownAlert;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -23,58 +23,83 @@ class UrlMonitorService
     public function monitorAllSites(): array
     {
         $results = [];
-        
-        MonitoredSite::where('is_active', true)->each(function ($site) use (&$results) {
+        MonitoredSystem::where('is_active', true)->where('type', 'Website')->each(function ($site) use (&$results) {
             $results[] = $this->monitorSite($site);
         });
-
         return $results;
     }
 
     /**
      * Monitor a specific site
      */
-    public function monitorSite(MonitoredSite $site): array
+    public function monitorSite(MonitoredSystem $site): array
     {
         $startTime = microtime(true);
-        
         try {
-            Log::info("Checking site: {$site->name} ({$site->url})");
-            
-            $response = Http::timeout($this->timeoutSeconds)
-                ->get($site->url);
-            
-            $responseTime = (microtime(true) - $startTime) * 1000; // Convert to milliseconds
-            $statusCode = $response->status();
-            
-            if (in_array($statusCode, $this->validStatusCodes)) {
-                $this->handleSiteOnline($site, $responseTime, $statusCode);
+            Log::info("Checking system: {$site->name} ({$site->url})");
+            $response = null;
+            $responseTime = null;
+            $statusCode = null;
+            $newStatus = 'Up';
+            $error = null;
+
+            if ($site->type === 'Website') {
+                $response = Http::timeout($this->timeoutSeconds)->get($site->url);
+                $responseTime = (microtime(true) - $startTime) * 1000; // ms
+                $statusCode = $response->status();
+                if (in_array($statusCode, $this->validStatusCodes)) {
+                    $newStatus = 'Up';
+                } else {
+                    $newStatus = 'Down';
+                    $error = "HTTP {$statusCode}";
+                }
+            }
+
+            // Calculate uptime_30d (placeholder: real logic needed)
+            $site->uptime_30d = $site->uptime_30d ?? null;
+
+            // Update status field
+            $site->status = $newStatus;
+            $site->save();
+
+            if ($newStatus === 'Up') {
+                $this->handleSiteOnline($site, $responseTime ?? 0, $statusCode ?? 200);
                 return [
                     'site' => $site->name,
                     'url' => $site->url,
+                    'type' => $site->type,
                     'status' => 'online',
-                    'response_time' => round($responseTime, 2),
+                    'response_time' => $responseTime ? round($responseTime, 2) : null,
                     'status_code' => $statusCode,
+                    'uptime_30d' => $site->uptime_30d,
+                    'notes' => $site->notes,
                 ];
             } else {
-                $this->handleSiteOffline($site, "HTTP {$statusCode}");
+                $this->handleSiteOffline($site, $error ?? 'Unknown error');
                 return [
                     'site' => $site->name,
                     'url' => $site->url,
+                    'type' => $site->type,
                     'status' => 'offline',
-                    'error' => "HTTP {$statusCode}",
+                    'error' => $error ?? 'Unknown error',
                     'consecutive_failures' => $site->consecutive_failures,
+                    'uptime_30d' => $site->uptime_30d,
+                    'notes' => $site->notes,
                 ];
             }
-            
         } catch (\Exception $e) {
+            $site->status = 'Down';
+            $site->save();
             $this->handleSiteOffline($site, $e->getMessage());
             return [
                 'site' => $site->name,
                 'url' => $site->url,
+                'type' => $site->type,
                 'status' => 'offline',
                 'error' => $e->getMessage(),
                 'consecutive_failures' => $site->consecutive_failures,
+                'uptime_30d' => $site->uptime_30d,
+                'notes' => $site->notes,
             ];
         }
     }
@@ -82,7 +107,7 @@ class UrlMonitorService
     /**
      * Handle when a site is online
      */
-    protected function handleSiteOnline(MonitoredSite $site, float $responseTime, int $statusCode): void
+    protected function handleSiteOnline(MonitoredSystem $site, float $responseTime, int $statusCode): void
     {
         $wasOffline = !$site->is_online;
         
@@ -131,7 +156,7 @@ class UrlMonitorService
     /**
      * Handle when a site is offline
      */
-    protected function handleSiteOffline(MonitoredSite $site, string $error): void
+    protected function handleSiteOffline(MonitoredSystem $site, string $error): void
     {
         $wasOnline = $site->is_online;
         
@@ -146,7 +171,7 @@ class UrlMonitorService
     /**
      * Send down alert email
      */
-    protected function sendDownAlert(MonitoredSite $site): void
+    protected function sendDownAlert(MonitoredSystem $site): void
     {
         try {
             Mail::to($this->alertEmail)
@@ -195,11 +220,23 @@ class UrlMonitorService
     /**
      * Add a new site to monitor
      */
-    public function addSite(string $name, string $url): MonitoredSite
+    /**
+     * Add a new system to monitor
+     * @param string $name
+     * @param string $url
+     * @param string $type
+     * @param string|null $notes
+     * @return MonitoredSystem
+     */
+    public function addSite(string $name, string $url, string $type = 'Website', ?string $notes = null): MonitoredSystem
     {
-        return MonitoredSite::create([
+        return MonitoredSystem::create([
             'name' => $name,
             'url' => $this->normalizeUrl($url),
+            'type' => $type,
+            'status' => 'Up',
+            'uptime_30d' => null,
+            'notes' => $notes,
             'is_active' => true,
         ]);
     }

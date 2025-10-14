@@ -6,13 +6,17 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 
-class MonitoredSite extends Model
+class MonitoredSystem extends Model
 {
     use HasFactory;
 
     protected $fillable = [
         'name',
         'url',
+        'type',
+        'status',
+        'uptime_30d',
+        'notes',
         'is_active',
         'is_online',
         'last_checked_at',
@@ -27,6 +31,7 @@ class MonitoredSite extends Model
         'last_checked_at' => 'datetime',
         'last_downtime_at' => 'datetime',
         'response_times' => 'array',
+        'uptime_30d' => 'decimal:2',
     ];
 
     /**
