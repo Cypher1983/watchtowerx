@@ -74,7 +74,10 @@ class MonitorRASupportEmail extends Command
                         . "*Link:* {$escapedLink}\n";
 
                     // Send to Telegram using TelegramService
-                    $result = $this->telegramService->sendDefaultMessage($messageText);
+                    $botToken = config('app.telegram_support_bot_token');
+                    $chatId = config('app.telegram_support_chat_id');
+
+                    $result = $this->telegramService->sendMessage($botToken, $chatId, $messageText);
 
                     if ($result['success']) {
                         $this->info("Message sent to Telegram!");
@@ -193,13 +196,17 @@ class MonitorRASupportEmail extends Command
                         . "*Summary:* {$escapedSummary}\n"
                         . "*Description:* {$escapedDescription}\n";
 
+
                     // Send to Telegram using TelegramService
-                    $result = $this->telegramService->sendDefaultMessage($messageText);
+                    $botToken = config('app.telegram_support_bot_token');
+                    $chatId = config('app.telegram_support_chat_id');
+
+                    $result = $this->telegramService->sendMessage($botToken, $chatId, $messageText);
 
                     if ($result['success']) {
-                        Log::info("Message sent to Telegram!");
+                        $this->info("Message sent to Telegram!");
                     } else {
-                        Log::error("Telegram error: " . $result['error']);
+                        $this->error("Telegram error: " . $result['error']);
                     }
 
                     // Mark email as seen
@@ -255,8 +262,12 @@ class MonitorRASupportEmail extends Command
                         . "*Message:* {$escapedMessage}\n"
                         . "*Ticket URL:* {$escapedLink}\n";
 
+
                     // Send to Telegram using TelegramService
-                    $result = $this->telegramService->sendDefaultMessage($messageText);
+                    $botToken = config('app.telegram_support_bot_token');
+                    $chatId = config('app.telegram_support_chat_id');
+
+                    $result = $this->telegramService->sendMessage($botToken, $chatId, $messageText);
 
                     if ($result['success']) {
                         $this->info("Message sent to Telegram!");
