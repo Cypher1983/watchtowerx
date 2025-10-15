@@ -110,6 +110,34 @@ TELEGRAM_SUPPORT_CHAT_ID=your_chat_id_here
    - Add the bot token and chat ID to your `.env` file
    - The bot will automatically send formatted alerts with site details
 
+
+## Scheduled Task Configuration
+
+You can manage scheduled tasks (Artisan commands) from the database and frontend. The system uses the `scheduled_tasks` table to store task name, command, cron expression, and options (like without overlapping, run in background, append output to log, etc). This allows you to edit schedules without code changes.
+
+### Seeder Example
+
+To seed default scheduled tasks, use:
+
+```php
+php artisan db:seed --class=ScheduledTaskSeeder
+```
+
+This will populate the `scheduled_tasks` table with common monitoring and log cleanup tasks. You can edit or add tasks via the database or a frontend UI.
+
+### Dynamic Scheduling
+
+The application reads enabled tasks from the `scheduled_tasks` table and schedules them at runtime. You can change the schedule, enable/disable tasks, or add new ones without modifying code.
+
+**Table columns:**
+- `task_name`: Human-friendly name
+- `command`: Artisan command (e.g. `monitor:urls`)
+- `cron_expression`: Standard cron string (e.g. `*/5 * * * *`)
+- `is_enabled`: true/false
+- `options`: JSON for extra options (e.g. withoutOverlapping, runInBackground, appendOutputTo)
+
+---
+
 ## Usage
 
 ### Adding Sites to Monitor
