@@ -6,6 +6,7 @@ use App\Models\MonitoredSystem;
 use App\Mail\SiteDownAlert;
 use App\Mail\SiteUpAlert;
 use App\Services\TelegramService;
+use App\Models\MonitoredSystemStatusLog;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
@@ -58,8 +59,25 @@ class UrlMonitorService
                 }
             }
 
-            // Calculate uptime_30d (placeholder: real logic needed)
-            $site->uptime_30d = $site->uptime_30d ?? null;
+            // Log this check in monitored_system_status_logs
+            MonitoredSystemStatusLog::create([
+                'monitored_system_id' => $site->id,
+                'status' => $newStatus,
+                'checked_at' => now(),
+                'response_time' => $responseTime ? round($responseTime, 2) : null,
+                'status_code' => $statusCode,
+            ]);
+
+            // Calculate uptime_30d
+            $thirtyDaysAgo = now()->subDays(30);
+            $totalChecks = MonitoredSystemStatusLog::where('monitored_system_id', $site->id)
+                ->where('checked_at', '>=', $thirtyDaysAgo)
+                ->count();
+            $upChecks = MonitoredSystemStatusLog::where('monitored_system_id', $site->id)
+                ->where('checked_at', '>=', $thirtyDaysAgo)
+                ->where('status', 'Up')
+                ->count();
+            $site->uptime_30d = $totalChecks > 0 ? round(($upChecks / $totalChecks) * 100, 2) : null;
 
             // Update status field
             $site->status = $newStatus;
