@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\MonitoredSystem;
 use App\Mail\SiteDownAlert;
+use App\Mail\SiteUpAlert;
 use App\Services\TelegramService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -117,7 +118,8 @@ class UrlMonitorService
         
         if ($wasOffline) {
             Log::info("Site back online: {$site->name} ({$site->url})");
-            // Optionally send "site back up" email here
+            // Send "site back up" email
+            $this->sendUpAlert($site);
 
             $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
             $escapedUrlForLink = str_replace('|', '\\|', $escapedUrl);
@@ -191,6 +193,21 @@ class UrlMonitorService
             Log::info("Down alert sent for: {$site->name}");
         } catch (\Exception $e) {
             Log::error("Failed to send down alert for {$site->name}: {$e->getMessage()}");
+        }
+    }
+
+    /**
+     * Send up alert email
+     */
+    protected function sendUpAlert(MonitoredSystem $site): void
+    {
+        try {
+            Mail::to($this->alertEmail)
+                ->send(new SiteUpAlert($site));
+
+            Log::info("Up alert sent for: {$site->name}");
+        } catch (\Exception $e) {
+            Log::error("Failed to send up alert for {$site->name}: {$e->getMessage()}");
         }
     }
 

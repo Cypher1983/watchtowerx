@@ -157,8 +157,10 @@ php artisan test
 - `app/Models/TelegramActivity.php` - Telegram message logging model
 
 ### Mail & Notifications
-- `app/Mail/SiteDownAlert.php` - Email alert class
-- `resources/views/emails/site-down-alert.blade.php` - Email template
+- `app/Mail/SiteDownAlert.php` - Email alert class for site outages
+- `app/Mail/SiteUpAlert.php` - Email alert class for site recovery
+- `resources/views/emails/site-down-alert.blade.php` - Site down email template
+- `resources/views/emails/site-up-alert.blade.php` - Site recovery email template
 
 ### Database
 - `database/migrations/2025_09_23_073359_create_monitored_systems_table.php` - Monitored systems table
