@@ -1,61 +1,248 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
-
 <p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+  <img src="public/images/logo.png" alt="WatchTowerX Logo" width="200">
 </p>
 
-## About Laravel
+**Advanced URL and Service Monitoring System**
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Built with Laravel
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Overview
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+This application monitors the uptime and response time of registered websites or services. It automatically checks each site, logs their status, and sends both email and Telegram alerts when sites go down or come back online. The system includes comprehensive logging and is designed to be easily extensible.
 
-## Learning Laravel
+## Features
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Multi-Site Monitoring**: Monitor multiple websites/services for uptime and response time
+- **Dual Alert System**: Email and Telegram notifications for site status changes
+- **Status Tracking**: Tracks consecutive failures, downtime history, and recovery
+- **Activity Logging**: All Telegram messages are logged to database for audit trails
+- **Configurable Alerts**: Customizable alert messages with detailed site information
+- **Recovery Notifications**: Automatic alerts when sites come back online
+- **Extensible Architecture**: Easy to add more notification channels (Slack, Discord, etc.)
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+## Tech Stack
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- Laravel (PHP 8.2+)
+- MySQL or SQLite (configurable)
+- Tailwind CSS & Vite for frontend assets
+- Laravel Mail system for email notifications
+- Telegram Bot API integration
+- Activity logging with database persistence
 
-## Laravel Sponsors
+## Getting Started
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### Prerequisites
 
-### Premium Partners
+- PHP 8.2+
+- Composer
+- Node.js & npm (for frontend assets)
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### Installation
 
-## Contributing
+1. **Clone the repository:**
+	```bash
+	git clone <your-repo-url>
+	cd watchtowerx
+	```
+2. **Install PHP dependencies:**
+	```bash
+	composer install
+	```
+3. **Install Node dependencies:**
+	```bash
+	npm install
+	```
+4. **Copy and configure environment:**
+	```bash
+	cp .env.example .env
+	# Edit .env to set mail, database, and Telegram settings
+	```
+5. **Generate app key:**
+	```bash
+	php artisan key:generate
+	```
+6. **Run migrations:**
+	```bash
+	php artisan migrate
+	```
+7. **(Optional) Build frontend assets:**
+	```bash
+	npm run build
+	```
+8. **Start the application:**
+	```bash
+	php artisan serve
+	```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Configuration
 
-## Code of Conduct
+### Environment Variables
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Add the following to your `.env` file:
 
-## Security Vulnerabilities
+```env
+# Email Configuration
+MAIL_MAILER=smtp
+MAIL_HOST=your-smtp-host
+MAIL_PORT=587
+MAIL_USERNAME=your-email
+MAIL_PASSWORD=your-password
+MAIL_ENCRYPTION=tls
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# Telegram Configuration
+TELEGRAM_SUPPORT_BOT_TOKEN=your_bot_token_here
+TELEGRAM_SUPPORT_CHAT_ID=your_chat_id_here
+```
+
+### Telegram Bot Setup
+
+1. **Create a Telegram Bot:**
+   - Open Telegram and search for `@BotFather`
+   - Send `/newbot` and follow the instructions
+   - Save the API token provided by BotFather
+
+2. **Get Your Chat ID:**
+   - Start a chat with your new bot
+   - Visit: `https://api.telegram.org/bot<YOUR_BOT_TOKEN>/getUpdates`
+   - Find your chat ID in the JSON response
+
+3. **Configure the Bot:**
+   - Add the bot token and chat ID to your `.env` file
+   - The bot will automatically send formatted alerts with site details
+
+
+## Scheduled Task Configuration
+
+You can manage scheduled tasks (Artisan commands) from the database and frontend. The system uses the `scheduled_tasks` table to store task name, command, cron expression, and options (like without overlapping, run in background, append output to log, etc). This allows you to edit schedules without code changes.
+
+### Seeder Example
+
+To seed default scheduled tasks, use:
+
+```php
+php artisan db:seed --class=ScheduledTaskSeeder
+```
+
+This will populate the `scheduled_tasks` table with common monitoring and log cleanup tasks. You can edit or add tasks via the database or a frontend UI.
+
+### Dynamic Scheduling
+
+The application reads enabled tasks from the `scheduled_tasks` table and schedules them at runtime. You can change the schedule, enable/disable tasks, or add new ones without modifying code.
+
+**Table columns:**
+- `task_name`: Human-friendly name
+- `command`: Artisan command (e.g. `monitor:urls`)
+- `cron_expression`: Standard cron string (e.g. `*/5 * * * *`)
+- `is_enabled`: true/false
+- `options`: JSON for extra options (e.g. withoutOverlapping, runInBackground, appendOutputTo)
+
+---
+
+## Usage
+
+### Adding Sites to Monitor
+
+Add sites directly to the database or use the `UrlMonitorService`:
+
+```php
+use App\Services\UrlMonitorService;
+
+$monitor = new UrlMonitorService();
+$site = $monitor->addSite('My Website', 'https://example.com', 'Website', 'Production site');
+```
+
+### Running Monitoring
+
+The monitoring can be run manually or scheduled:
+
+```bash
+# Run monitoring for all active sites
+php artisan monitor:urls
+```
+
+### Telegram Features
+
+- **Down Alerts**: Immediate notifications when sites go offline
+- **Recovery Alerts**: Notifications when sites come back online  
+- **Detailed Information**: Response times, status codes, failure counts
+- **Activity Logging**: All messages logged to `telegram_activity` table
+- **MarkdownV2 Formatting**: Rich formatted messages with links
+
+## Running Tests
+
+```bash
+php artisan test
+```
+
+## Project Structure
+
+### Core Services
+- `app/Services/UrlMonitorService.php` - Main monitoring logic and site status handling
+- `app/Services/TelegramService.php` - Telegram messaging and activity logging
+
+### Models
+- `app/Models/MonitoredSystem.php` - Eloquent model for monitored systems
+- `app/Models/TelegramActivity.php` - Telegram message logging model
+
+### Mail & Notifications
+- `app/Mail/SiteDownAlert.php` - Email alert class for site outages
+- `app/Mail/SiteUpAlert.php` - Email alert class for site recovery
+- `resources/views/emails/site-down-alert.blade.php` - Site down email template
+- `resources/views/emails/site-up-alert.blade.php` - Site recovery email template
+
+### Database
+- `database/migrations/2025_09_23_073359_create_monitored_systems_table.php` - Monitored systems table
+- `database/migrations/2025_10_14_230010_create_telegram_activity_table.php` - Telegram activity logging table
+
+### Commands
+- `app/Console/Commands/MonitorUrls.php` - Artisan command for running monitoring
+
+## API Reference
+
+### TelegramService Methods
+
+```php
+// Send message with custom bot and chat
+$telegramService->sendMessage($botToken, $chatId, $message, $parseMode);
+
+// Send message using default configuration  
+$telegramService->sendDefaultMessage($message);
+
+// Escape text for MarkdownV2
+$escaped = $telegramService->escapeMarkdownV2($text);
+
+// Get recent activity
+$activities = $telegramService->getRecentActivity(50);
+```
+
+### UrlMonitorService Methods
+
+```php
+// Monitor all active sites
+$results = $urlMonitor->monitorAllSites();
+
+// Monitor specific site
+$result = $urlMonitor->monitorSite($site);
+
+// Add new site to monitor
+$site = $urlMonitor->addSite($name, $url, $type, $notes);
+```
+
+## Extending
+
+### Adding New Notification Channels
+
+1. Create a new service class (e.g., `SlackService`, `DiscordService`)
+2. Implement similar methods to `TelegramService`
+3. Integrate into `UrlMonitorService` alert methods
+4. Add configuration variables to `.env`
+
+### Custom Alert Logic
+
+- Modify `handleSiteOnline()` and `handleSiteOffline()` methods in `UrlMonitorService`
+- Customize message templates in the service classes
+- Add new fields to `MonitoredSystem` model if needed
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT

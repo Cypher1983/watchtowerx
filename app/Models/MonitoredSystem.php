@@ -10,7 +10,27 @@ class MonitoredSystem extends Model
         use HasFactory;
 
     protected $fillable = [
-        'name', 'type', 'url', 'status', 'uptime_30d', 'last_checked', 'notes'
+        'name',
+        'url',
+        'type',
+        'status',
+        'uptime_30d',
+        'notes',
+        'is_active',
+        'is_online',
+        'last_checked_at',
+        'last_downtime_at',
+        'consecutive_failures',
+        'response_times',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+        'is_online' => 'boolean',
+        'last_checked_at' => 'datetime',
+        'last_downtime_at' => 'datetime',
+        'response_times' => 'array',
+        'uptime_30d' => 'decimal:2',
     ];
 
     public function uptimeLogs() {
@@ -19,5 +39,63 @@ class MonitoredSystem extends Model
 
     public function alerts() {
         return $this->hasMany(Alert::class, 'system_id');
+    }
+
+    /**
+     * Add a response time to the collection (keep last 10)
+     */
+    public function addResponseTime(float $responseTime): void
+    {
+        $times = $this->response_times ?? [];
+        array_unshift($times, $responseTime);
+        
+        // Keep only the last 10 response times
+        if (count($times) > 10) {
+            $times = array_slice($times, 0, 10);
+        }
+        
+        $this->response_times = $times;
+    }
+
+    /**
+     * Get average response time
+     */
+    public function averageResponseTime(): float
+    {
+        if (empty($this->response_times)) {
+            return 0;
+        }
+        
+        return array_sum($this->response_times) / count($this->response_times);
+    }
+
+    /**
+     * Mark site as online
+     */
+    public function markOnline(float $responseTime): void
+    {
+        $this->update([
+            'is_online' => true,
+            'consecutive_failures' => 0,
+            'last_checked_at' => now(),
+        ]);
+        
+        $this->addResponseTime($responseTime);
+        $this->save();
+    }
+
+    /**
+     * Mark site as offline
+     */
+    public function markOffline(): void
+    {
+        $wasOnline = $this->is_online;
+        
+        $this->update([
+            'is_online' => false,
+            'consecutive_failures' => $this->consecutive_failures + 1,
+            'last_checked_at' => now(),
+            'last_downtime_at' => $wasOnline ? now() : $this->last_downtime_at,
+        ]);
     }
 }

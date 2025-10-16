@@ -4,24 +4,33 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Webklex\IMAP\Facades\Client;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use App\Services\TelegramService;
 use DOMDocument;
 use DOMXPath;
 
-class MonitorEmail extends Command
+class MonitorRASupportEmail extends Command
 {
-    protected $signature = 'email:monitor';
-    protected $description = 'Check mailbox for new tasks and send to Telegram group';
+    protected $signature = 'email:monitor-ra-support-email';
+    protected $description = 'Check rasupport@consulteaze.com mailbox for new emails and send to Telegram group';
+
+    /**
+     * The Telegram service instance.
+     */
+    protected TelegramService $telegramService;
+
+    /**
+     * Create a new command instance.
+     */
+    public function __construct(TelegramService $telegramService)
+    {
+        parent::__construct();
+        $this->telegramService = $telegramService;
+    }
 
     public function handle()
     {
-        // Example: get sender email and name
-        // You can access the sender using $message->getFrom()
-        // It returns an Address object or array of Address objects
-
-        // ... rest of your code
-        $client = Client::account('default'); // from config/imap.php
+        $client = Client::account('rasupport'); // from config/imap.php
         $client->connect();
 
         $folder = $client->getFolder('INBOX');
@@ -49,12 +58,12 @@ class MonitorEmail extends Command
                     $description = $descMatch[1] ?? 'N/A';
                     $link = $linkMatch[0] ?? 'N/A';
 
-                    // Escape ONLY the variables, not the formatting
-                    $escapedSubject = preg_replace('/([_*\[\]()~`>#+\-=|{}.!])/', '\\\\$1', $subject);
-                    $escapedTaskId = preg_replace('/([_*\[\]()~`>#+\-=|{}.!])/', '\\\\$1', $taskId);
-                    $escapedSummary = preg_replace('/([_*\[\]()~`>#+\-=|{}.!])/', '\\\\$1', $summary);
-                    $escapedDescription = preg_replace('/([_*\[\]()~`>#+\-=|{}.!])/', '\\\\$1', $description);
-                    $escapedLink = preg_replace('/([_*\[\]()~`>#+\-=|{}.!])/', '\\\\$1', $link);
+                    // Use TelegramService for proper escaping
+                    $escapedSubject = $this->telegramService->escapeMarkdownV2($subject);
+                    $escapedTaskId = $this->telegramService->escapeMarkdownV2($taskId);
+                    $escapedSummary = $this->telegramService->escapeMarkdownV2($summary);
+                    $escapedDescription = $this->telegramService->escapeMarkdownV2($description);
+                    $escapedLink = $this->telegramService->escapeMarkdownV2($link);
 
                     // Build message with escaped variables
                     $messageText = "⛏️ *Hard Barrier and Resource Allocation*\n\n"
@@ -64,18 +73,16 @@ class MonitorEmail extends Command
                         . "*Description:* {$escapedDescription}\n"
                         . "*Link:* {$escapedLink}\n";
 
-                    // Send to Telegram
-                    $response = Http::post("https://api.telegram.org/bot".config('app.telegram_bot_token')."/sendMessage", [
-                        'chat_id' => config('app.telegram_chat_id'),
-                        'text' => $messageText, // No additional escaping needed
-                        'parse_mode' => 'MarkdownV2',
-                    ]);
+                    // Send to Telegram using TelegramService
+                    $botToken = config('app.telegram_support_bot_token');
+                    $chatId = config('app.telegram_support_chat_id');
 
+                    $result = $this->telegramService->sendMessage($botToken, $chatId, $messageText);
 
-                    if ($response->failed()) {
-                        $this->error("Telegram error: ".$response->body());
-                    } else {
+                    if ($result['success']) {
                         $this->info("Message sent to Telegram!");
+                    } else {
+                        $this->error("Telegram error: " . $result['error']);
                     }
                     // mark as seen so we don’t reprocess
                     $message->setFlag('Seen');
@@ -176,11 +183,11 @@ class MonitorEmail extends Command
                         // Log::info("Description Extracted (Text Regex): $description");
                     }
 
-                    // Escape variables for MarkdownV2
-                    $escapedSubject = preg_replace('/([_*[\]()~`>#+\-=|{}.!])/', '\\\\$1', $subject);
-                    $escapedTicketLogged = preg_replace('/([_*[\]()~`>#+\-=|{}.!])/', '\\\\$1', $ticketLogged);
-                    $escapedSummary = preg_replace('/([_*[\]()~`>#+\-=|{}.!])/', '\\\\$1', $summary);
-                    $escapedDescription = substr(preg_replace('/([_*[\]()~`>#+\-=|{}.!])/', '\\\\$1', $description), 0, 4000);
+                    // Use TelegramService for proper escaping
+                    $escapedSubject = $this->telegramService->escapeMarkdownV2($subject);
+                    $escapedTicketLogged = $this->telegramService->escapeMarkdownV2($ticketLogged);
+                    $escapedSummary = $this->telegramService->escapeMarkdownV2($summary);
+                    $escapedDescription = substr($this->telegramService->escapeMarkdownV2($description), 0, 4000);
 
                     // Build message
                     $messageText = "⛏️ *Hard Barrier and Resource Allocation*\n\n"
@@ -189,20 +196,17 @@ class MonitorEmail extends Command
                         . "*Summary:* {$escapedSummary}\n"
                         . "*Description:* {$escapedDescription}\n";
 
-                    // Log prepared message
-                    // Log::info("Prepared message: " . $messageText);
 
-                    // Send to Telegram
-                    $response = Http::post("https://api.telegram.org/bot".config('app.telegram_bot_token')."/sendMessage", [
-                        'chat_id' => config('app.telegram_chat_id'),
-                        'text' => $messageText,
-                        'parse_mode' => 'MarkdownV2',
-                    ]);
+                    // Send to Telegram using TelegramService
+                    $botToken = config('app.telegram_support_bot_token');
+                    $chatId = config('app.telegram_support_chat_id');
 
-                    if ($response->failed()) {
-                        Log::error("Telegram error: ".$response->body());
+                    $result = $this->telegramService->sendMessage($botToken, $chatId, $messageText);
+
+                    if ($result['success']) {
+                        $this->info("Message sent to Telegram!");
                     } else {
-                        Log::info("Message sent to Telegram!");
+                        $this->error("Telegram error: " . $result['error']);
                     }
 
                     // Mark email as seen
@@ -247,28 +251,28 @@ class MonitorEmail extends Command
                         $buttonUrl = isset($urlMatch[1]) ? trim($urlMatch[1]) : 'N/A';
                     }
 
-                    // Escape variables
-                    $escapedSubject = preg_replace('/([_*[\]()~`>#+\-=|{}.!])/', '\\\\$1', $subject);
-                    $escapedMessage = preg_replace('/([_*[\]()~`>#+\-=|{}.!])/', '\\\\$1', $ticketMessage);
-                    $escapedLink = preg_replace('/([_*[\]()~`>#+\-=|{}.!])/', '\\\\$1', $buttonUrl);
+                    // Use TelegramService for proper escaping
+                    $escapedSubject = $this->telegramService->escapeMarkdownV2($subject);
+                    $escapedMessage = $this->telegramService->escapeMarkdownV2($ticketMessage);
+                    $escapedLink = $this->telegramService->escapeMarkdownV2($buttonUrl);
 
                     // Build message for New Ticket Opened emails
-                    $messageText = "*New Support Ticket* ⛏️\n\n"
+                    $messageText = "*New Support Ticket*\n\n"
                         . "*{$escapedSubject}*\n"
                         . "*Message:* {$escapedMessage}\n"
                         . "*Ticket URL:* {$escapedLink}\n";
 
-                    // Send to Telegram
-                    $response = Http::post("https://api.telegram.org/bot".config('app.telegram_bot_token')."/sendMessage", [
-                        'chat_id' => config('app.telegram_chat_id'),
-                        'text' => $messageText, // No additional escaping needed
-                        'parse_mode' => 'MarkdownV2',
-                    ]);
 
-                    if ($response->failed()) {
-                        $this->error("Telegram error: ".$response->body());
-                    } else {
+                    // Send to Telegram using TelegramService
+                    $botToken = config('app.telegram_support_bot_token');
+                    $chatId = config('app.telegram_support_chat_id');
+
+                    $result = $this->telegramService->sendMessage($botToken, $chatId, $messageText);
+
+                    if ($result['success']) {
                         $this->info("Message sent to Telegram!");
+                    } else {
+                        $this->error("Telegram error: " . $result['error']);
                     }
                     // mark as seen so we don’t reprocess
                     $message->setFlag('Seen');

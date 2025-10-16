@@ -75,7 +75,7 @@ class MonitorUrls extends Command
             return 1;
         }
 
-        $site = \App\Models\MonitoredSite::find($siteId);
+    $site = \App\Models\MonitoredSystem::find($siteId);
         
         if (!$site) {
             $this->error("Site with ID {$siteId} not found.");
@@ -125,7 +125,7 @@ class MonitorUrls extends Command
 
     protected function listSites(): int
     {
-        $sites = \App\Models\MonitoredSite::all();
+    $sites = \App\Models\MonitoredSystem::where('type', 'Website')->get();
         
         if ($sites->isEmpty()) {
             $this->info('No sites configured for monitoring.');
@@ -140,7 +140,7 @@ class MonitorUrls extends Command
                     $site->name ?? 'Unnamed Site',
                     $site->url ?? 'No URL',
                     $site->is_online ? 'Online' : 'Offline',
-                    $site->is_active ? '' : '',
+                    $site->is_active == 1 ? 'Yes' : 'No',
                     $site->last_checked_at?->diffForHumans() ?? 'Never',
                     $site->consecutive_failures ?? 0,
                 ];

@@ -2,7 +2,7 @@
 
 namespace App\Mail;
 
-use App\Models\MonitoredSite;
+use App\Models\MonitoredSystem;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -14,7 +14,7 @@ class SiteDownAlert extends Mailable
     use Queueable, SerializesModels;
 
     public function __construct(
-        public MonitoredSite $site
+        public MonitoredSystem $site
     ) {}
 
     public function envelope(): Envelope

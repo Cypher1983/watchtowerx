@@ -22,9 +22,9 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $this->call([
-            MonitoringSeeder::class,
+            MonitoredSystemSeeder::class,
+            // MonitoringSeeder::class,
             ErrorSeeder::class,
         ]);
-
     }
 }

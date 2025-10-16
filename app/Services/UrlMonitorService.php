@@ -2,8 +2,11 @@
 
 namespace App\Services;
 
-use App\Models\MonitoredSite;
+use App\Models\MonitoredSystem;
 use App\Mail\SiteDownAlert;
+use App\Mail\SiteUpAlert;
+use App\Services\TelegramService;
+use App\Models\MonitoredSystemStatusLog;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
@@ -14,7 +17,8 @@ class UrlMonitorService
     protected array $validStatusCodes = [200, 201, 202, 204, 301, 302, 304];
 
     public function __construct(
-        protected string $alertEmail = 'rasupport@consulteaze.com'
+        protected string $alertEmail = 'rasupport@consulteaze.com',
+        protected TelegramService $telegramService = new TelegramService()
     ) {}
 
     /**
@@ -23,58 +27,100 @@ class UrlMonitorService
     public function monitorAllSites(): array
     {
         $results = [];
-        
-        MonitoredSite::where('is_active', true)->each(function ($site) use (&$results) {
+        MonitoredSystem::where('is_active', true)->where('type', 'Website')->each(function ($site) use (&$results) {
             $results[] = $this->monitorSite($site);
         });
-
         return $results;
     }
 
     /**
      * Monitor a specific site
      */
-    public function monitorSite(MonitoredSite $site): array
+    public function monitorSite(MonitoredSystem $site): array
     {
         $startTime = microtime(true);
-        
         try {
-            Log::info("Checking site: {$site->name} ({$site->url})");
-            
-            $response = Http::timeout($this->timeoutSeconds)
-                ->get($site->url);
-            
-            $responseTime = (microtime(true) - $startTime) * 1000; // Convert to milliseconds
-            $statusCode = $response->status();
-            
-            if (in_array($statusCode, $this->validStatusCodes)) {
-                $this->handleSiteOnline($site, $responseTime, $statusCode);
+            Log::info("Checking system: {$site->name} ({$site->url})");
+            $response = null;
+            $responseTime = null;
+            $statusCode = null;
+            $newStatus = 'Up';
+            $error = null;
+
+            if ($site->type === 'Website') {
+                $response = Http::timeout($this->timeoutSeconds)->get($site->url);
+                $responseTime = (microtime(true) - $startTime) * 1000; // ms
+                $statusCode = $response->status();
+                if (in_array($statusCode, $this->validStatusCodes)) {
+                    $newStatus = 'Up';
+                } else {
+                    $newStatus = 'Down';
+                    $error = "HTTP {$statusCode}";
+                }
+            }
+
+            // Log this check in monitored_system_status_logs
+            MonitoredSystemStatusLog::create([
+                'monitored_system_id' => $site->id,
+                'status' => $newStatus,
+                'checked_at' => now(),
+                'response_time' => $responseTime ? round($responseTime, 2) : null,
+                'status_code' => $statusCode,
+            ]);
+
+            // Calculate uptime_30d
+            $thirtyDaysAgo = now()->subDays(30);
+            $totalChecks = MonitoredSystemStatusLog::where('monitored_system_id', $site->id)
+                ->where('checked_at', '>=', $thirtyDaysAgo)
+                ->count();
+            $upChecks = MonitoredSystemStatusLog::where('monitored_system_id', $site->id)
+                ->where('checked_at', '>=', $thirtyDaysAgo)
+                ->where('status', 'Up')
+                ->count();
+            $site->uptime_30d = $totalChecks > 0 ? round(($upChecks / $totalChecks) * 100, 2) : null;
+
+            // Update status field
+            $site->status = $newStatus;
+            $site->save();
+
+            if ($newStatus === 'Up') {
+                $this->handleSiteOnline($site, $responseTime ?? 0, $statusCode ?? 200);
                 return [
                     'site' => $site->name,
                     'url' => $site->url,
+                    'type' => $site->type,
                     'status' => 'online',
-                    'response_time' => round($responseTime, 2),
+                    'response_time' => $responseTime ? round($responseTime, 2) : null,
                     'status_code' => $statusCode,
+                    'uptime_30d' => $site->uptime_30d,
+                    'notes' => $site->notes,
                 ];
             } else {
-                $this->handleSiteOffline($site, "HTTP {$statusCode}");
+                $this->handleSiteOffline($site, $error ?? 'Unknown error');
                 return [
                     'site' => $site->name,
                     'url' => $site->url,
+                    'type' => $site->type,
                     'status' => 'offline',
-                    'error' => "HTTP {$statusCode}",
+                    'error' => $error ?? 'Unknown error',
                     'consecutive_failures' => $site->consecutive_failures,
+                    'uptime_30d' => $site->uptime_30d,
+                    'notes' => $site->notes,
                 ];
             }
-            
         } catch (\Exception $e) {
+            $site->status = 'Down';
+            $site->save();
             $this->handleSiteOffline($site, $e->getMessage());
             return [
                 'site' => $site->name,
                 'url' => $site->url,
+                'type' => $site->type,
                 'status' => 'offline',
                 'error' => $e->getMessage(),
                 'consecutive_failures' => $site->consecutive_failures,
+                'uptime_30d' => $site->uptime_30d,
+                'notes' => $site->notes,
             ];
         }
     }
@@ -82,7 +128,7 @@ class UrlMonitorService
     /**
      * Handle when a site is online
      */
-    protected function handleSiteOnline(MonitoredSite $site, float $responseTime, int $statusCode): void
+    protected function handleSiteOnline(MonitoredSystem $site, float $responseTime, int $statusCode): void
     {
         $wasOffline = !$site->is_online;
         
@@ -90,7 +136,28 @@ class UrlMonitorService
         
         if ($wasOffline) {
             Log::info("Site back online: {$site->name} ({$site->url})");
-            // Optionally send "site back up" email here
+            // Send "site back up" email
+            $this->sendUpAlert($site);
+
+            $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
+            $escapedUrlForLink = str_replace('|', '\\|', $escapedUrl);
+
+            $message = "✅ *Site Back Online*\n\n" .
+                "*Update*: The monitored site \\\"" . $this->telegramService->escapeMarkdownV2($site->name) . "\\\" is now back online\\.\n\n" .
+                "*Site Details:*\n" .
+                "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
+                "*URL*: [" . $escapedUrlForLink . "](" . $escapedUrl . ")\n" .
+                "*Checked At*: " . $this->telegramService->escapeMarkdownV2(now('UTC')->format('Y-m-d H:i:s')) . " UTC\n" .
+                "*Response Time*: " . $this->telegramService->escapeMarkdownV2(round($responseTime, 2)) . " ms\n" .
+                "*Status Code*: " . $this->telegramService->escapeMarkdownV2($statusCode) . "\n\n" .
+                "_No further action required\\._";
+
+            // Send to Telegram using TelegramService
+            $result = $this->telegramService->sendDefaultMessage($message);
+            
+            if (!$result['success']) {
+                Log::error("Failed to send Telegram message: " . $result['error']);
+            }
         }
         
         Log::info("Site online: {$site->name} - {$responseTime}ms - HTTP {$statusCode}");
@@ -99,7 +166,7 @@ class UrlMonitorService
     /**
      * Handle when a site is offline
      */
-    protected function handleSiteOffline(MonitoredSite $site, string $error): void
+    protected function handleSiteOffline(MonitoredSystem $site, string $error): void
     {
         $wasOnline = $site->is_online;
         
@@ -114,12 +181,33 @@ class UrlMonitorService
     /**
      * Send down alert email
      */
-    protected function sendDownAlert(MonitoredSite $site): void
+    protected function sendDownAlert(MonitoredSystem $site): void
     {
         try {
             Mail::to($this->alertEmail)
                 ->send(new SiteDownAlert($site));
-                
+
+            // Compile message for telegram
+            $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
+            $escapedUrlForLink = str_replace('|', '\\|', $escapedUrl);
+
+            $message = "🚨 *Site Down Alert*\n\n" .
+                "*Alert*: The monitored site \\\"" . $this->telegramService->escapeMarkdownV2($site->name) . "\\\" appears to be offline\\.\n\n" .
+                "*Site Details:*\n" .
+                "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
+                "*URL*: [" . $escapedUrlForLink . "](" . $escapedUrl . ")\n" .
+                "*Last Checked*: " . $this->telegramService->escapeMarkdownV2(now('UTC')->format('Y-m-d H:i:s')) . " UTC\n" .
+                "*First Detected Down*: " . $this->telegramService->escapeMarkdownV2(optional($site->first_detected_down)->diffForHumans()) . "\n" .
+                "*Consecutive Failures*: " . $this->telegramService->escapeMarkdownV2($site->consecutive_failures) . "\n\n" .
+                "_Please investigate this issue as soon as possible\\._";
+
+            // Send to Telegram using TelegramService
+            $result = $this->telegramService->sendDefaultMessage($message);
+            
+            if (!$result['success']) {
+                Log::error("Failed to send Telegram message: " . $result['error']);
+            }
+
             Log::info("Down alert sent for: {$site->name}");
         } catch (\Exception $e) {
             Log::error("Failed to send down alert for {$site->name}: {$e->getMessage()}");
@@ -127,13 +215,40 @@ class UrlMonitorService
     }
 
     /**
+     * Send up alert email
+     */
+    protected function sendUpAlert(MonitoredSystem $site): void
+    {
+        try {
+            Mail::to($this->alertEmail)
+                ->send(new SiteUpAlert($site));
+
+            Log::info("Up alert sent for: {$site->name}");
+        } catch (\Exception $e) {
+            Log::error("Failed to send up alert for {$site->name}: {$e->getMessage()}");
+        }
+    }
+
+    /**
      * Add a new site to monitor
      */
-    public function addSite(string $name, string $url): MonitoredSite
+    /**
+     * Add a new system to monitor
+     * @param string $name
+     * @param string $url
+     * @param string $type
+     * @param string|null $notes
+     * @return MonitoredSystem
+     */
+    public function addSite(string $name, string $url, string $type = 'Website', ?string $notes = null): MonitoredSystem
     {
-        return MonitoredSite::create([
+        return MonitoredSystem::create([
             'name' => $name,
             'url' => $this->normalizeUrl($url),
+            'type' => $type,
+            'status' => 'Up',
+            'uptime_30d' => null,
+            'notes' => $notes,
             'is_active' => true,
         ]);
     }
