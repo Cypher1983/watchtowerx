@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\View\View;
+use App\Models\Alert;
+use App\Models\UptimeLog;
+use Illuminate\Http\Request;
+use App\Models\EmailProcessing;
+use App\Models\MonitoredSystem;
+use App\Models\TelegramActivity;
+use Illuminate\Support\Facades\DB;
+use App\Models\Error;
+
+class DashboardsController extends Controller
+{
+
+    public function recentalerts()
+    {
+        return view('dashboards.recent-alerts');
+    }
+
+        public function telegramactivity()
+    {
+        return view('dashboards.telegram-activity');
+    }
+
+        public function index()
+    {
+        $systems = MonitoredSystem::all();
+        $uptimeData = UptimeLog::orderBy('log_date')->get();
+        $emailData = EmailProcessing::orderBy('process_date')->get();
+        $alerts = Alert::latest()->take(5)->get();
+        $telegram = TelegramActivity::latest()->take(5)->get();
+        $errorData = Error::orderby('occurred_at')->get();
+
+        $summary = [
+            'total_systems' => $systems->count(),
+            'total_alerts' => $alerts->count(),
+            'total_emails' => $emailData->sum('emails_processed'),
+            'average_uptime' => $uptimeData->avg('uptime_percent'),
+        ];
+
+        return view('dashboards.dashboards', compact(
+            'systems',
+            'uptimeData',
+            'emailData',
+            'alerts',
+            'telegram',
+            'summary',
+            'errorData'
+        ));
+    }
+
+}
