@@ -1,0 +1,266 @@
+<template>
+    <Head title="Recent Alerts" />
+
+    <AuthenticatedLayout>
+        <template #header>
+            <div class="dashboard-header">
+                <div>
+                    <h2 class="dashboard-title">Recent Alerts</h2>
+                    <div class="dashboard-subtitle">Detailed view of recent system alerts</div>
+                </div>
+                <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
+            </div>
+        </template>
+
+        <div class="dashboard-content">
+            <div class="dashboard-grid">
+                <div class="alerts-section">
+                    <div class="alerts-card">
+                        <h3 class="alerts-card-title">System Alerts</h3>
+                        <div class="alerts-list">
+                            <div 
+                                class="alert-item"
+                                :class="getAlertClass(alert)"
+                                v-for="alert in sampleAlerts" 
+                                :key="alert.id"
+                            >
+                                <div class="alert-time">{{ alert.time }}</div>
+                                <div class="alert-message">{{ alert.message }}</div>
+                                <div class="alert-indicator" :class="getAlertClass(alert)"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </AuthenticatedLayout>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Head, Link } from '@inertiajs/vue3';
+
+// Sample data - you can replace this with real data from props
+const sampleAlerts = [
+  {
+    id: 1,
+    time: '10:29',
+    message: 'Website syncix.consulteaze.com returned 502 (5xx) — Investigating',
+    level: 'critical'
+  },
+  {
+    id: 2,
+    time: '09:48',
+    message: 'Email processing queue backlog increased to 4200',
+    level: 'warning'
+  },
+  {
+    id: 3,
+    time: '08:02',
+    message: 'SSL certificate expiring for www.blackboardbi.com in 6 days',
+    level: 'info'
+  },
+  {
+    id: 4,
+    time: '03:17',
+    message: 'Disk usage on mail-server reached 88%',
+    level: 'warning'
+  }
+];
+
+const lastUpdated = ref('');
+
+onMounted(() => {
+    updateTimestamp();
+    setInterval(updateTimestamp, 60000);
+});
+
+function updateTimestamp() {
+    lastUpdated.value = new Date().toLocaleString();
+}
+
+function getAlertClass(alert) {
+    return `alert-${alert.level}`;
+}
+</script>
+
+<style scoped>
+.dashboard-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0;
+}
+
+.dashboard-title {
+    color: #e6eef6;
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.dashboard-subtitle {
+    color: #9aa4b2;
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+}
+
+.dashboard-meta {
+    color: #9aa4b2;
+    font-size: 0.8125rem;
+}
+
+.dashboard-content {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 20px;
+    background: transparent;
+}
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+}
+
+.alerts-section {
+    grid-column: span 1;
+}
+
+.alerts-card {
+    background: #0b1220;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
+}
+
+.alerts-card-title {
+    margin: 0 0 16px 0;
+    font-size: 1.125rem;
+    color: #e6eef6;
+    font-weight: 600;
+}
+
+.alerts-list {
+    margin-bottom: 20px;
+}
+
+.alert-item {
+    position: relative;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 1rem;
+    padding-left: 16px;
+}
+
+.alert-item:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+
+.alert-time {
+    color: #9aa4b2;
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+}
+
+.alert-message {
+    color: #e6eef6;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.alert-indicator {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    border-radius: 2px;
+}
+
+.alert-indicator.alert-critical {
+    background-color: #ff7b7b;
+}
+
+.alert-indicator.alert-warning {
+    background-color: #ffcc66;
+}
+
+.alert-indicator.alert-info {
+    background-color: #6ee7b7;
+}
+
+.alert-item.alert-critical .alert-message {
+    border-left: 3px solid #ff7b7b;
+    padding-left: 12px;
+    margin-left: 8px;
+}
+
+.alert-item.alert-warning .alert-message {
+    border-left: 3px solid #ffcc66;
+    padding-left: 12px;
+    margin-left: 8px;
+}
+
+.alert-item.alert-info .alert-message {
+    border-left: 3px solid #6ee7b7;
+    padding-left: 12px;
+    margin-left: 8px;
+}
+
+.alerts-actions {
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.btn-back {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    background-color: #0f1724;
+    color: white;
+    padding: 0.6rem 1.2rem;
+    border-radius: 0.5rem;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+    display: inline-block;
+}
+
+.btn-back:hover {
+    background-color: #3b82f6;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .dashboard-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+    
+    .dashboard-content {
+        padding: 12px;
+        margin: 12px auto;
+    }
+    
+    .alerts-card {
+        padding: 16px;
+    }
+    
+    .alert-item {
+        padding-left: 12px;
+    }
+    
+    .alert-item.alert-critical .alert-message,
+    .alert-item.alert-warning .alert-message,
+    .alert-item.alert-info .alert-message {
+        margin-left: 4px;
+        padding-left: 8px;
+    }
+}
+</style>

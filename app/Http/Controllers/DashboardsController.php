@@ -11,21 +11,29 @@ use App\Models\MonitoredSystem;
 use App\Models\TelegramActivity;
 use Illuminate\Support\Facades\DB;
 use App\Models\Error;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class DashboardsController extends Controller
 {
 
-    public function recentalerts()
+    public function recentalerts(): Response
     {
-        return view('dashboards.recent-alerts');
+        $alerts = Alert::latest()->take(20)->get();
+        return Inertia::render('RecentAlerts', [
+            'alerts' => $alerts
+        ]);
     }
 
-        public function telegramactivity()
+    public function telegramactivity(): Response
     {
-        return view('dashboards.telegram-activity');
+        $telegram = TelegramActivity::latest()->take(20)->get();
+        return Inertia::render('TelegramActivity', [
+            'telegram' => $telegram
+        ]);
     }
 
-        public function index()
+    public function index(): Response
     {
         $systems = MonitoredSystem::all();
         $uptimeData = UptimeLog::orderBy('log_date')->get();
@@ -41,15 +49,15 @@ class DashboardsController extends Controller
             'average_uptime' => $uptimeData->avg('uptime_percent'),
         ];
 
-        return view('dashboards.dashboards', compact(
-            'systems',
-            'uptimeData',
-            'emailData',
-            'alerts',
-            'telegram',
-            'summary',
-            'errorData'
-        ));
+        return Inertia::render('Dashboard', [
+            'systems' => $systems,
+            'uptimeData' => $uptimeData,
+            'emailData' => $emailData,
+            'alerts' => $alerts,
+            'telegram' => $telegram,
+            'summary' => $summary,
+            'errorData' => $errorData
+        ]);
     }
 
 }
