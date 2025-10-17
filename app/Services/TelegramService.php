@@ -19,41 +19,50 @@ class TelegramService
      */
     public function sendMessage(string $botToken, string $chatId, string $message, string $parseMode = 'MarkdownV2'): array
     {
-        try {
-            $response = Http::post("https://api.telegram.org/bot{$botToken}/sendMessage", [
-                'chat_id' => $chatId,
-                'text' => $message,
-                'parse_mode' => $parseMode,
-            ]);
+        if(config('app.telegram_disabled')) {
+            $this->logActivity($message);
+            Log::info("Telegram messages are disabled in configuration.");
+            return [
+                'success' => false,
+                'message' => 'Telegram messaging is disabled'
+            ];
+        } else {
+            try {
+                $response = Http::post("https://api.telegram.org/bot{$botToken}/sendMessage", [
+                    'chat_id' => $chatId,
+                    'text' => $message,
+                    'parse_mode' => $parseMode,
+                ]);
 
-            if ($response->successful()) {
-                Log::info("Message sent to Telegram successfully");
-                
-                // Log activity to database
-                $this->logActivity($message);
-                
-                return [
-                    'success' => true,
-                    'response' => $response->json(),
-                    'message' => 'Message sent successfully'
-                ];
-            } else {
-                Log::error("Telegram API error: " . $response->body());
+                if ($response->successful()) {
+                    Log::info("Message sent to Telegram successfully");
+                    
+                    // Log activity to database
+                    $this->logActivity($message);
+                    
+                    return [
+                        'success' => true,
+                        'response' => $response->json(),
+                        'message' => 'Message sent successfully'
+                    ];
+                } else {
+                    Log::error("Telegram API error: " . $response->body());
+                    
+                    return [
+                        'success' => false,
+                        'error' => $response->body(),
+                        'message' => 'Failed to send message'
+                    ];
+                }
+            } catch (\Exception $e) {
+                Log::error("Exception sending Telegram message: " . $e->getMessage());
                 
                 return [
                     'success' => false,
-                    'error' => $response->body(),
-                    'message' => 'Failed to send message'
+                    'error' => $e->getMessage(),
+                    'message' => 'Exception occurred while sending message'
                 ];
             }
-        } catch (\Exception $e) {
-            Log::error("Exception sending Telegram message: " . $e->getMessage());
-            
-            return [
-                'success' => false,
-                'error' => $e->getMessage(),
-                'message' => 'Exception occurred while sending message'
-            ];
         }
     }
 
@@ -84,11 +93,15 @@ class TelegramService
     /**
      * Escape text for MarkdownV2 format
      *
-     * @param string $text
+     * @param string|null $text
      * @return string
      */
-    public function escapeMarkdownV2(string $text): string
+    public function escapeMarkdownV2(?string $text): string
     {
+        if ($text === null) {
+            return 'N/A';
+        }
+        
         return preg_replace('/([_*\[\]()~`>#+\-=|{}\.!])/', '\\\\$1', $text);
     }
 
