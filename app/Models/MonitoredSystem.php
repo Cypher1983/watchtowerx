@@ -2,13 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class MonitoredSystem extends Model
 {
-    use HasFactory;
+        use HasFactory;
 
     protected $fillable = [
         'name',
@@ -33,6 +32,14 @@ class MonitoredSystem extends Model
         'response_times' => 'array',
         'uptime_30d' => 'decimal:2',
     ];
+
+    public function uptimeLogs() {
+        return $this->hasMany(UptimeLog::class, 'system_id');
+    }
+
+    public function alerts() {
+        return $this->hasMany(Alert::class, 'system_id');
+    }
 
     /**
      * Add a response time to the collection (keep last 10)

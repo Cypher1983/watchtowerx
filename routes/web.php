@@ -1,10 +1,11 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\DashboardsController;
 
 Route::get('/', function () {
-    return view('welcome');
+    return view('dashboards.dashboards');
 });
 Route::get('/telegram-test', function () {
     $response = Http::post(
@@ -17,3 +18,6 @@ Route::get('/telegram-test', function () {
 
     return $response->body();
 });
+Route::view('/recent-alerts', 'dashboards.recent-alerts')->name('recent-alerts');
+Route::view('/telegram-activity', 'dashboards.telegram-activity')->name('telegram-activity');
+Route::get('/', [DashboardsController::class, 'index'])->name('dashboard');

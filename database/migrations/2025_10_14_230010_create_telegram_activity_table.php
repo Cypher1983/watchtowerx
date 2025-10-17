@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id(); // This creates an AUTO_INCREMENT PRIMARY KEY
             $table->text('message_text');
             $table->timestamp('sent_at')->useCurrent();
+            $table->timestamps();
         });
     }
 
