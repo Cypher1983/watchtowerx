@@ -11,6 +11,7 @@ use App\Models\MonitoredSystem;
 use App\Models\TelegramActivity;
 use Illuminate\Support\Facades\DB;
 use App\Models\Error;
+use Carbon\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -38,7 +39,10 @@ class DashboardsController extends Controller
 
     public function index(): Response
     {
-        $systems = MonitoredSystem::where('is_active', 1)->get();
+        $systems = MonitoredSystem::where('is_active', 1)->get()->map(function ($t) {
+            $t->last_checked = Carbon::parse($t->last_checked_at)->format('d M Y H:i');
+            return $t;
+        });
         $uptimeData = UptimeLog::orderBy('log_date')->get();
         $emailData = EmailProcessing::orderBy('process_date')->get();
         $alerts = Alert::latest()->take(5)->get();

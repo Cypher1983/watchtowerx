@@ -8,21 +8,21 @@
                         <th>Site / Source</th>
                         <th>Last Check</th>
                         <th>Uptime (30d)</th>
-                        <th>Errors (24h)</th>
-                        <th>Status</th>
+                        <th style="text-align: center !important;">Errors (24h)</th>
+                        <th style="text-align: center !important;">Status</th>
                         <th>Notes</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr v-for="system in systems" :key="system.id">
                         <td class="site-name">{{ system.name }}</td>
-                        <td>{{ system.last_checked_at }}</td>
+                        <td>{{ system.last_checked }}</td>
                         <td>{{ system.uptime_30d }}</td>
-                        <td>{{ system.consecutive_failures }}</td>
-                        <td :class="system.status === 'Up' ? 'status-up' : 'status-down'">
+                        <td class="text-center">{{ system.consecutive_failures }}</td>
+                        <td :class="system.status === 'Up' ? 'status-up text-center' : 'status-down text-center'">
                             {{ system.status.toUpperCase() }}
                         </td>
-                        <td>{{ system.notes }}</td>
+                        <td style="width:25% !important;">{{ system.notes }}</td>
                     </tr>
                 </tbody>
             </table>

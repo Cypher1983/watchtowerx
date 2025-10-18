@@ -97,7 +97,7 @@ const chartDimensions = computed(() => {
 
 onMounted(() => {
     // Generate sample data
-    generateSampleData();
+    // generateSampleData();
     updateTimestamp();
     
     // Update timestamp every minute
@@ -182,6 +182,9 @@ function updateTimestamp() {
                     <SummaryCards :data="summaryData" />
                 </div>
 
+                <!-- System Health Table -->
+                <SystemHealth :systems="systemsHealth" />
+
                 <!-- Charts Section -->
                 <section class="charts-section">
                     <Chart 
@@ -231,9 +234,6 @@ function updateTimestamp() {
                     <!-- <AlertsFeed :alerts="alerts" /> -->
                     <TelegramPanel :activities="telegramActivities" />
                 </aside>
-
-                <!-- System Health Table -->
-                <SystemHealth :systems="systemsHealth" />
             </div>
         </div>
     </AuthenticatedLayout>
