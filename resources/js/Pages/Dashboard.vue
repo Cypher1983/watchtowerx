@@ -10,21 +10,21 @@ import { ref, onMounted, computed } from 'vue';
 
 const props = defineProps({
     systems: Array,
-    uptimeData: Array,
+    uptimeChartData: Object,
     emailData: Array,
     alerts: Array,
     telegram: Array,
     summary: Object,
     errorData: Array
 });
-// Sample data - in a real app, this would come from props or API calls
+// Summary data for dashboard cards
 const summaryData = ref({
     sitesCount: props.summary?.total_systems || 0,
-    sitesCountDelta: '0 this week',
+    sitesCountDelta: `${props.summary?.online_systems || 0}/${props.summary?.total_active_systems || 0} online`,
     emailsToday: props.summary?.total_emails?.toLocaleString() || '0',
     emailsDelta: '0% vs yesterday',
     uptimeAvg: props.summary?.average_uptime ? `${props.summary.average_uptime.toFixed(2)}%` : '0%',
-    uptimeDelta: 'Stable',
+    uptimeDelta: props.summary?.average_uptime >= 99 ? 'Excellent' : props.summary?.average_uptime >= 95 ? 'Good' : 'Needs attention',
     activeAlerts: props.summary?.total_alerts || 0,
     criticalAlerts: 0
 });
@@ -35,15 +35,18 @@ const telegramActivities = ref(props.telegram || []);
 
 const systemsHealth = ref(props.systems || []);
 
-// Chart data
-const uptimeChartData = ref({
+// Chart data - initialize with props data
+const uptimeChartData = ref(props.uptimeChartData || {
     labels: [],
     datasets: [{
         label: 'Uptime %',
         data: [],
         fill: true,
         tension: 0.3,
-        pointRadius: 2
+        pointRadius: 2,
+        backgroundColor: 'rgba(110, 231, 183, 0.1)',
+        borderColor: 'rgba(110, 231, 183, 1)',
+        pointBackgroundColor: 'rgba(110, 231, 183, 1)',
     }]
 });
 
@@ -70,28 +73,28 @@ const lastUpdated = ref('');
 
 // Responsive chart dimensions
 const chartDimensions = computed(() => {
-    if (typeof window === 'undefined') return { uptimeHeight: 120, chartHeight: 140 };
+    if (typeof window === 'undefined') return { uptimeHeight: 200, chartHeight: 180 };
     
     const width = window.innerWidth;
     if (width <= 480) {
         return { 
-            uptimeHeight: 100, 
-            chartHeight: 120 
+            uptimeHeight: 150, 
+            chartHeight: 160 
         };
     } else if (width <= 768) {
         return { 
-            uptimeHeight: 110, 
-            chartHeight: 130 
+            uptimeHeight: 180, 
+            chartHeight: 170 
         };
     } else if (width <= 1000) {
         return { 
-            uptimeHeight: 120, 
-            chartHeight: 140 
+            uptimeHeight: 200, 
+            chartHeight: 180 
         };
     }
     return { 
-        uptimeHeight: 120, 
-        chartHeight: 140 
+        uptimeHeight: 220, 
+        chartHeight: 180 
     };
 });
 
@@ -196,8 +199,42 @@ function updateTimestamp() {
                         :options="{ 
                             responsive: true,
                             maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(context) {
+                                            return 'Uptime: ' + context.parsed.y.toFixed(2) + '%';
+                                        }
+                                    }
+                                }
+                            },
                             scales: { 
-                                y: { beginAtZero: false } 
+                                y: { 
+                                    beginAtZero: false,
+                                    min: uptimeChartData.minUptime || 0,
+                                    max: uptimeChartData.maxUptime || 100,
+                                    ticks: {
+                                        callback: function(value) {
+                                            return value.toFixed(1) + '%';
+                                        },
+                                        color: '#9aa4b2'
+                                    },
+                                    grid: {
+                                        color: 'rgba(255, 255, 255, 0.1)'
+                                    }
+                                },
+                                x: {
+                                    ticks: {
+                                        color: '#9aa4b2',
+                                        maxTicksLimit: 8
+                                    },
+                                    grid: {
+                                        color: 'rgba(255, 255, 255, 0.1)'
+                                    }
+                                }
                             } 
                         }"
                         class="large-chart"

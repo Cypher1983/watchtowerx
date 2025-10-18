@@ -2,8 +2,10 @@
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\DashboardsController;
 use App\Http\Controllers\ProfileController;
+use Carbon\Carbon;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -35,6 +37,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return $response->body();
     });
+    
+    // Update uptime cache route (for testing/manual trigger)
+    Route::get('/update-uptime-cache', function () {
+        $service = new App\Services\UptimeCalculationService();
+        $service->updateAllUptimeCache();
+        
+        return response()->json([
+            'message' => 'Uptime cache updated successfully',
+            'stats' => $service->getUptimeStatistics()
+        ]);
+    })->name('update-uptime-cache');
+    
+
 });
 
 require __DIR__.'/auth.php';

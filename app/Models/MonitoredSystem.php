@@ -41,6 +41,10 @@ class MonitoredSystem extends Model
         return $this->hasMany(Alert::class, 'system_id');
     }
 
+    public function statusLogs() {
+        return $this->hasMany(MonitoredSystemStatusLog::class, 'monitored_system_id');
+    }
+
     /**
      * Add a response time to the collection (keep last 10)
      */
