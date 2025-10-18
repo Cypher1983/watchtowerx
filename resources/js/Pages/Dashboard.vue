@@ -20,13 +20,13 @@ const props = defineProps({
 // Sample data - in a real app, this would come from props or API calls
 const summaryData = ref({
     sitesCount: props.summary?.total_systems || 0,
-    sitesCountDelta: '+2 this week',
+    sitesCountDelta: '0 this week',
     emailsToday: props.summary?.total_emails?.toLocaleString() || '0',
-    emailsDelta: '+6% vs yesterday',
+    emailsDelta: '0% vs yesterday',
     uptimeAvg: props.summary?.average_uptime ? `${props.summary.average_uptime.toFixed(2)}%` : '0%',
     uptimeDelta: 'Stable',
     activeAlerts: props.summary?.total_alerts || 0,
-    criticalAlerts: 2
+    criticalAlerts: 0
 });
 
 const alerts = ref(props.alerts || []);
@@ -104,57 +104,57 @@ onMounted(() => {
     setInterval(updateTimestamp, 60000);
 });
 
-function generateSampleData() {
-    // Generate uptime data (last 30 days)
-    const uptimeData = Array.from({length: 30}, () => 99 + Math.round(Math.random() * 80) / 100);
-    const uptimeDays = Array.from({length: 30}, (_, i) => {
-        const d = new Date();
-        d.setDate(d.getDate() - (29 - i));
-        return d.toLocaleDateString();
-    });
+// function generateSampleData() {
+//     // Generate uptime data (last 30 days)
+//     const uptimeData = Array.from({length: 30}, () => 99 + Math.round(Math.random() * 80) / 100);
+//     const uptimeDays = Array.from({length: 30}, (_, i) => {
+//         const d = new Date();
+//         d.setDate(d.getDate() - (29 - i));
+//         return d.toLocaleDateString();
+//     });
     
-    uptimeChartData.value = {
-        labels: uptimeDays,
-        datasets: [{
-            label: 'Uptime %',
-            data: uptimeData,
-            fill: true,
-            tension: 0.3,
-            pointRadius: 2
-        }]
-    };
+//     uptimeChartData.value = {
+//         labels: uptimeDays,
+//         datasets: [{
+//             label: 'Uptime %',
+//             data: uptimeData,
+//             fill: true,
+//             tension: 0.3,
+//             pointRadius: 2
+//         }]
+//     };
 
-    // Generate errors data (last 14 days)
-    const errorsData = Array.from({length: 14}, () => Math.floor(Math.random() * 50));
-    const errorsDays = Array.from({length: 14}, (_, i) => {
-        const d = new Date();
-        d.setDate(d.getDate() - (13 - i));
-        return d.toLocaleDateString();
-    });
+//     // Generate errors data (last 14 days)
+//     const errorsData = Array.from({length: 14}, () => Math.floor(Math.random() * 50));
+//     const errorsDays = Array.from({length: 14}, (_, i) => {
+//         const d = new Date();
+//         d.setDate(d.getDate() - (13 - i));
+//         return d.toLocaleDateString();
+//     });
     
-    errorsChartData.value = {
-        labels: errorsDays,
-        datasets: [{
-            label: 'Errors',
-            data: errorsData,
-            barThickness: 18
-        }]
-    };
+//     errorsChartData.value = {
+//         labels: errorsDays,
+//         datasets: [{
+//             label: 'Errors',
+//             data: errorsData,
+//             barThickness: 18
+//         }]
+//     };
 
-    // Generate email processing data (last 24 hours)
-    const emailsData = Array.from({length: 24}, () => Math.floor(200 + Math.random() * 800));
-    const hours = Array.from({length: 24}, (_, i) => (i < 10 ? '0' + i : '' + i) + ':00');
+//     // Generate email processing data (last 24 hours)
+//     const emailsData = Array.from({length: 24}, () => Math.floor(200 + Math.random() * 800));
+//     const hours = Array.from({length: 24}, (_, i) => (i < 10 ? '0' + i : '' + i) + ':00');
     
-    emailsChartData.value = {
-        labels: hours,
-        datasets: [{
-            label: 'Emails/hr',
-            data: emailsData,
-            tension: 0.3,
-            pointRadius: 1
-        }]
-    };
-}
+//     emailsChartData.value = {
+//         labels: hours,
+//         datasets: [{
+//             label: 'Emails/hr',
+//             data: emailsData,
+//             tension: 0.3,
+//             pointRadius: 1
+//         }]
+//     };
+// }
 
 function updateTimestamp() {
     lastUpdated.value = new Date().toLocaleString();

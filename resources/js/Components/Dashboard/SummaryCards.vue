@@ -30,14 +30,14 @@ defineProps({
     data: {
         type: Object,
         default: () => ({
-            sitesCount: 12,
-            sitesCountDelta: '+2 this week',
-            emailsToday: '8,420',
-            emailsDelta: '+6% vs yesterday',
-            uptimeAvg: '99.92%',
-            uptimeDelta: 'Stable',
-            activeAlerts: 3,
-            criticalAlerts: 2
+            // sitesCount: 12,
+            // sitesCountDelta: '+2 this week',
+            // emailsToday: '8,420',
+            // emailsDelta: '+6% vs yesterday',
+            // uptimeAvg: '99.92%',
+            // uptimeDelta: 'Stable',
+            // activeAlerts: 3,
+            // criticalAlerts: 2
         })
     }
 });
