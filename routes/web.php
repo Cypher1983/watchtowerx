@@ -18,6 +18,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     
+    // Monitored Sites routes
+    Route::resource('monitored-sites', App\Http\Controllers\MonitoredSitesController::class)->parameters([
+        'monitored-sites' => 'monitoredSite'
+    ]);
+    Route::patch('/monitored-sites/{monitoredSite}/toggle-active', [App\Http\Controllers\MonitoredSitesController::class, 'toggleActive'])->name('monitored-sites.toggle-active');
+    
     Route::get('/telegram-test', function () {
         $response = Http::post(
             "https://api.telegram.org/bot" . config('app.telegram_bot_token') . "/sendMessage",
