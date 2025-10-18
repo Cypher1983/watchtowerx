@@ -1,7 +1,9 @@
 <template>
     <div class="chart-container">
         <h3 class="chart-title">{{ title }}</h3>
-        <canvas :id="chartId" :width="width" :height="height"></canvas>
+        <div class="chart-wrapper" :style="{ height: height + 'px' }">
+            <canvas :id="chartId"></canvas>
+        </div>
     </div>
 </template>
 
@@ -49,12 +51,16 @@ onMounted(async () => {
     const ctx = document.getElementById(props.chartId);
     
     const defaultOptions = {
-        responsive: false,
+        responsive: true,
         maintainAspectRatio: false,
+        resizeDelay: 0,
         plugins: {
             legend: {
                 display: false
             }
+        },
+        layout: {
+            padding: 0
         },
         scales: props.type === 'line' ? {
             y: {
@@ -120,6 +126,11 @@ onMounted(async () => {
     border-radius: 12px;
     padding: 14px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    position: relative;
+    box-sizing: border-box;
 }
 
 .chart-title {
@@ -127,5 +138,41 @@ onMounted(async () => {
     font-size: 14px;
     color: #e6eef6;
     font-weight: 500;
+}
+
+.chart-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.chart-wrapper canvas {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+}
+
+@media (max-width: 768px) {
+    .chart-container {
+        padding: 12px;
+        border-radius: 8px;
+    }
+    
+    .chart-title {
+        font-size: 13px;
+        margin-bottom: 10px;
+    }
+}
+
+@media (max-width: 480px) {
+    .chart-container {
+        padding: 8px;
+    }
+    
+    .chart-title {
+        font-size: 12px;
+        margin-bottom: 8px;
+    }
 }
 </style>

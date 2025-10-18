@@ -82,6 +82,39 @@ defineProps({
 @media (max-width: 768px) {
     .summary-cards {
         flex-direction: column;
+        gap: 8px;
+    }
+    
+    .summary-card {
+        padding: 10px;
+    }
+    
+    .sum-value {
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    .summary-cards {
+        gap: 6px;
+    }
+    
+    .summary-card {
+        padding: 8px;
+    }
+    
+    .sum-title {
+        font-size: 11px;
+    }
+    
+    .sum-value {
+        font-size: 16px;
+        margin-top: 4px;
+    }
+    
+    .sum-delta {
+        font-size: 11px;
+        margin-top: 4px;
     }
 }
 </style>

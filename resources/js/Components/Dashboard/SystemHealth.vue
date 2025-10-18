@@ -156,13 +156,78 @@ defineProps({
 }
 
 @media (max-width: 768px) {
+    .system-health {
+        padding: 12px;
+        border-radius: 8px;
+    }
+    
+    .table-title {
+        font-size: 13px;
+        margin-bottom: 12px;
+    }
+    
     .health-table {
         font-size: 12px;
+        min-width: 600px; /* Ensure horizontal scrolling */
     }
     
     .health-table thead th,
     .health-table tbody td {
         padding: 8px 6px;
+        white-space: nowrap;
+    }
+    
+    .health-table thead th:first-child,
+    .health-table tbody td:first-child {
+        position: sticky;
+        left: 0;
+        background: #0b1220;
+        z-index: 1;
+        min-width: 120px;
+    }
+    
+    .health-table thead th:first-child {
+        background: #0b1220;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .table-container {
+        border-radius: 6px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+@media (max-width: 480px) {
+    .system-health {
+        padding: 8px;
+        margin: 0 -4px;
+    }
+    
+    .table-title {
+        font-size: 12px;
+        margin-bottom: 8px;
+        padding: 0 4px;
+    }
+    
+    .health-table {
+        font-size: 11px;
+        min-width: 550px;
+    }
+    
+    .health-table thead th,
+    .health-table tbody td {
+        padding: 6px 4px;
+    }
+    
+    .health-table thead th:first-child,
+    .health-table tbody td:first-child {
+        min-width: 100px;
+        padding-right: 8px;
+    }
+    
+    .health-table thead th {
+        font-size: 11px;
     }
 }
 </style>

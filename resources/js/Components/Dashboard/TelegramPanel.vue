@@ -127,4 +127,77 @@ defineProps({
 .telegram-list::-webkit-scrollbar-thumb:hover {
     background: rgba(110, 231, 183, 0.5);
 }
+
+@media (max-width: 768px) {
+    .telegram-panel {
+        padding: 12px;
+        border-radius: 8px;
+    }
+    
+    .panel-title {
+        font-size: 13px;
+        margin-bottom: 10px;
+    }
+    
+    .telegram-list {
+        max-height: 300px;
+        margin-bottom: 10px;
+    }
+    
+    .telegram-row {
+        padding: 8px;
+        margin-bottom: 8px;
+    }
+    
+    .telegram-text {
+        font-size: 12px;
+        line-height: 1.3;
+        margin-right: 8px;
+    }
+    
+    .telegram-time {
+        font-size: 11px;
+        margin-top: 4px !important;
+    }
+    
+    .btn-telegram {
+        font-size: 12px;
+        padding: 0.4rem 0.8rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .telegram-panel {
+        padding: 8px;
+    }
+    
+    .panel-title {
+        font-size: 12px;
+        margin-bottom: 8px;
+    }
+    
+    .telegram-list {
+        max-height: 250px;
+        margin-bottom: 8px;
+    }
+    
+    .telegram-row {
+        padding: 6px;
+        margin-bottom: 6px;
+    }
+    
+    .telegram-text {
+        font-size: 11px;
+        margin-right: 6px;
+    }
+    
+    .telegram-time {
+        font-size: 10px;
+    }
+    
+    .btn-telegram {
+        font-size: 11px;
+        padding: 0.35rem 0.7rem;
+    }
+}
 </style>

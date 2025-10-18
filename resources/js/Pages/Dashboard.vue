@@ -6,7 +6,7 @@ import Chart from '@/Components/Dashboard/Chart.vue';
 import AlertsFeed from '@/Components/Dashboard/AlertsFeed.vue';
 import TelegramPanel from '@/Components/Dashboard/TelegramPanel.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 
 const props = defineProps({
     systems: Array,
@@ -67,6 +67,33 @@ const emailsChartData = ref({
 });
 
 const lastUpdated = ref('');
+
+// Responsive chart dimensions
+const chartDimensions = computed(() => {
+    if (typeof window === 'undefined') return { uptimeHeight: 120, chartHeight: 140 };
+    
+    const width = window.innerWidth;
+    if (width <= 480) {
+        return { 
+            uptimeHeight: 100, 
+            chartHeight: 120 
+        };
+    } else if (width <= 768) {
+        return { 
+            uptimeHeight: 110, 
+            chartHeight: 130 
+        };
+    } else if (width <= 1000) {
+        return { 
+            uptimeHeight: 120, 
+            chartHeight: 140 
+        };
+    }
+    return { 
+        uptimeHeight: 120, 
+        chartHeight: 140 
+    };
+});
 
 onMounted(() => {
     // Generate sample data
@@ -162,9 +189,14 @@ function updateTimestamp() {
                         title="Uptime % (last 30 days)"
                         type="line"
                         :data="uptimeChartData"
-                        :width="800"
-                        :height="120"
-                        :options="{ scales: { y: { beginAtZero: false } } }"
+                        :height="chartDimensions.uptimeHeight"
+                        :options="{ 
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: { 
+                                y: { beginAtZero: false } 
+                            } 
+                        }"
                         class="large-chart"
                     />
 
@@ -174,16 +206,22 @@ function updateTimestamp() {
                             title="Error Counts (Last 14 days)"
                             type="bar"
                             :data="errorsChartData"
-                            :width="375"
-                            :height="140"
+                            :height="chartDimensions.chartHeight"
+                            :options="{ 
+                                responsive: true,
+                                maintainAspectRatio: false
+                            }"
                         />
                         <Chart 
                             chart-id="emailsChart"
                             title="Email Processing (hourly)"
                             type="line"
                             :data="emailsChartData"
-                            :width="375"
-                            :height="140"
+                            :height="chartDimensions.chartHeight"
+                            :options="{ 
+                                responsive: true,
+                                maintainAspectRatio: false
+                            }"
                         />
                     </div>
                 </section>
@@ -230,6 +268,8 @@ function updateTimestamp() {
     margin: 0 auto;
     padding: 20px;
     background: transparent;
+    width: 100%;
+    overflow-x: hidden;
 }
 
 .dashboard-grid {
@@ -244,13 +284,15 @@ function updateTimestamp() {
     border-radius: 12px;
     padding: 14px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
+    overflow-x: auto;
 }
 
 .charts-section {
     grid-column: span 8;
     display: grid;
-    grid-template-rows: 1fr 260px;
+    grid-template-rows: auto auto;
     gap: 12px;
+    align-content: start;
 }
 
 .chart-row {
@@ -271,21 +313,33 @@ function updateTimestamp() {
 }
 
 /* Responsive design */
-@media (max-width: 1000px) {
+@media (max-width: 1200px) {
     .charts-section {
         grid-column: span 12;
+        grid-template-rows: auto auto;
+        align-content: start;
     }
     
     .feeds-section {
         grid-column: span 12;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 12px;
     }
-    
+}
+
+@media (max-width: 1000px) {
     .chart-row {
         grid-template-columns: 1fr;
+        gap: 16px;
     }
     
     .large-chart {
         grid-column: auto;
+    }
+    
+    .feeds-section {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -294,15 +348,105 @@ function updateTimestamp() {
         flex-direction: column;
         align-items: flex-start;
         gap: 0.5rem;
+        padding: 0 8px;
+    }
+    
+    .dashboard-title {
+        font-size: 1.125rem;
+    }
+    
+    .dashboard-subtitle {
+        font-size: 0.8125rem;
+        line-height: 1.4;
+    }
+    
+    .dashboard-meta {
+        font-size: 0.75rem;
+        margin-top: 0.25rem;
     }
     
     .dashboard-content {
-        padding: 12px;
-        margin: 12px auto;
+        padding: 8px;
+        margin: 8px auto;
+        max-width: 100%;
+        overflow-x: hidden;
     }
     
     .dashboard-grid {
         gap: 12px;
+        grid-template-columns: 1fr;
+        max-width: 100%;
+    }
+    
+    .summary-section {
+        padding: 12px;
+        border-radius: 8px;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    
+    .charts-section {
+        grid-template-rows: auto auto;
+        gap: 16px;
+        max-width: 100%;
+        overflow: hidden;
+    }
+    
+    .chart-row {
+        gap: 16px;
+        max-width: 100%;
+        overflow: hidden;
+    }
+}
+
+@media (max-width: 480px) {
+    .dashboard-content {
+        padding: 4px;
+        margin: 4px auto;
+        width: 100%;
+        max-width: 100vw;
+        overflow-x: hidden;
+    }
+    
+    .dashboard-grid {
+        gap: 8px;
+        width: 100%;
+        max-width: 100%;
+    }
+    
+    .summary-section {
+        padding: 8px;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    
+    .charts-section {
+        width: 100%;
+        max-width: 100%;
+        overflow: hidden;
+    }
+    
+    .chart-row {
+        width: 100%;
+        max-width: 100%;
+        overflow: hidden;
+    }
+    
+    .dashboard-header {
+        padding: 0 4px;
+    }
+    
+    .dashboard-title {
+        font-size: 1rem;
+    }
+    
+    .dashboard-subtitle {
+        font-size: 0.75rem;
+    }
+    
+    .dashboard-meta {
+        font-size: 0.6875rem;
     }
 }
 </style>

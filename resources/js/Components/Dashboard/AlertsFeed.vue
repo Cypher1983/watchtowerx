@@ -157,4 +157,80 @@ defineProps({
 .alerts-list::-webkit-scrollbar-thumb:hover {
     background: rgba(110, 231, 183, 0.5);
 }
+
+@media (max-width: 768px) {
+    .alerts-feed {
+        padding: 12px;
+        border-radius: 8px;
+    }
+    
+    .feed-title {
+        font-size: 13px;
+        margin-bottom: 10px;
+    }
+    
+    .alerts-list {
+        max-height: 300px;
+        margin-bottom: 10px;
+    }
+    
+    .alert-item {
+        padding: 8px;
+        gap: 8px;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .alert-time {
+        font-size: 11px;
+        min-width: auto;
+        order: 2;
+        margin-top: 4px;
+    }
+    
+    .alert-message {
+        font-size: 12px;
+        order: 1;
+        line-height: 1.3;
+    }
+    
+    .btn-alerts {
+        font-size: 12px;
+        padding: 0.4rem 0.8rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .alerts-feed {
+        padding: 8px;
+    }
+    
+    .feed-title {
+        font-size: 12px;
+        margin-bottom: 8px;
+    }
+    
+    .alerts-list {
+        max-height: 250px;
+        margin-bottom: 8px;
+    }
+    
+    .alert-item {
+        padding: 6px;
+        margin-bottom: 6px;
+    }
+    
+    .alert-message {
+        font-size: 11px;
+    }
+    
+    .alert-time {
+        font-size: 10px;
+    }
+    
+    .btn-alerts {
+        font-size: 11px;
+        padding: 0.35rem 0.7rem;
+    }
+}
 </style>
