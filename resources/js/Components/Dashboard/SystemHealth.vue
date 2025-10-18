@@ -16,10 +16,10 @@
                 <tbody>
                     <tr v-for="system in systems" :key="system.id">
                         <td class="site-name">{{ system.name }}</td>
-                        <td>{{ system.lastCheck }}</td>
-                        <td>{{ system.uptime }}</td>
-                        <td>{{ system.errors }}</td>
-                        <td :class="system.status === 'up' ? 'status-up' : 'status-down'">
+                        <td>{{ system.last_checked_at }}</td>
+                        <td>{{ system.uptime_30d }}</td>
+                        <td>{{ system.consecutive_failures }}</td>
+                        <td :class="system.status === 'Up' ? 'status-up' : 'status-down'">
                             {{ system.status.toUpperCase() }}
                         </td>
                         <td>{{ system.notes }}</td>
@@ -34,44 +34,7 @@
 defineProps({
     systems: {
         type: Array,
-        default: () => [
-            {
-                id: 1,
-                name: 'syncix.consulteaze.com',
-                lastCheck: '10:29',
-                uptime: '99.94%',
-                errors: 12,
-                status: 'down',
-                notes: 'Intermittent 5xx'
-            },
-            {
-                id: 2,
-                name: 'www.blackboardbi.com',
-                lastCheck: '10:28',
-                uptime: '99.98%',
-                errors: 1,
-                status: 'up',
-                notes: 'OK'
-            },
-            {
-                id: 3,
-                name: 'www.360Solution.com',
-                lastCheck: '10:12',
-                uptime: '99.70%',
-                errors: 34,
-                status: 'up',
-                notes: 'Queue growth'
-            },
-            {
-                id: 4,
-                name: 'www.raprod.com',
-                lastCheck: '09:58',
-                uptime: '99.99%',
-                errors: 0,
-                status: 'up',
-                notes: 'OK'
-            }
-        ]
+        default: () => []
     }
 });
 </script>
