@@ -200,7 +200,7 @@ function updateTimestamp() {
                         class="large-chart"
                     />
 
-                    <div class="chart-row">
+                    <!-- <div class="chart-row">
                         <Chart 
                             chart-id="errorsChart"
                             title="Error Counts (Last 14 days)"
@@ -223,12 +223,12 @@ function updateTimestamp() {
                                 maintainAspectRatio: false
                             }"
                         />
-                    </div>
+                    </div> -->
                 </section>
 
                 <!-- Feeds Section -->
                 <aside class="feeds-section">
-                    <AlertsFeed :alerts="alerts" />
+                    <!-- <AlertsFeed :alerts="alerts" /> -->
                     <TelegramPanel :activities="telegramActivities" />
                 </aside>
 
