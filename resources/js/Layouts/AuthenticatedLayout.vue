@@ -13,7 +13,7 @@ const showingNavigationDropdown = ref(false);
 <template>
     <div>
         <div class="dashboard-container">
-            <nav class="dashboard-nav">
+            <nav class="dashboard-nav sticky top-0 z-50">
                 <!-- Primary Navigation Menu -->
                 <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div class="flex h-20 justify-between">
@@ -140,7 +140,7 @@ const showingNavigationDropdown = ref(false);
                         block: showingNavigationDropdown,
                         hidden: !showingNavigationDropdown,
                     }"
-                    class="sm:hidden"
+                    class="sm:hidden bg-slate-900/95 backdrop-blur-md border-t border-white/10"
                 >
                     <div class="space-y-1 pb-3 pt-2">
                         <ResponsiveNavLink
@@ -180,7 +180,7 @@ const showingNavigationDropdown = ref(false);
 
             <!-- Page Heading -->
             <header
-                class="dashboard-header-section"
+                class="dashboard-header-section sticky top-20 z-40"
                 v-if="$slots.header"
             >
                 <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -189,7 +189,7 @@ const showingNavigationDropdown = ref(false);
             </header>
 
             <!-- Page Content -->
-            <main>
+            <main class="relative">
                 <slot />
             </main>
         </div>
@@ -202,12 +202,15 @@ const showingNavigationDropdown = ref(false);
     background: linear-gradient(180deg, #071021 0%, #071829 100%);
     color: #e6eef6;
     font-family: 'Inter', system-ui, Arial, sans-serif;
+    position: relative;
 }
 
 .dashboard-nav {
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(11, 18, 32, 0.8);
-    backdrop-filter: blur(10px);
+    background: rgba(11, 18, 32, 0.95);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
 }
 
 .logo-brand-text {
@@ -275,9 +278,11 @@ const showingNavigationDropdown = ref(false);
 
 /* Page header styling */
 .dashboard-header-section {
-    background: rgba(11, 18, 32, 0.8);
+    background: rgba(11, 18, 32, 0.95);
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.1);
 }
 
 :deep(.bg-white.shadow) {
@@ -296,5 +301,20 @@ const showingNavigationDropdown = ref(false);
 
 .text-muted {
     color: #9aa4b2;
+}
+
+/* Mobile responsive adjustments for sticky header */
+@media (max-width: 640px) {
+    .dashboard-nav {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+    }
+    
+    .dashboard-header-section {
+        position: sticky;
+        top: 5rem;
+        z-index: 40;
+    }
 }
 </style>
