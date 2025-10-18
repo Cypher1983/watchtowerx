@@ -27,7 +27,7 @@ class DashboardsController extends Controller
 
     public function telegramactivity(): Response
     {
-        $telegram = TelegramActivity::latest()->take(20)->get()->map(function ($t) {
+        $telegram = TelegramActivity::orderBy('sent_at', 'desc')->take(20)->get()->map(function ($t) {
             $t->time = $t->sent_at->diffForHumans();
             return $t;
         });
@@ -38,11 +38,11 @@ class DashboardsController extends Controller
 
     public function index(): Response
     {
-        $systems = MonitoredSystem::all();
+        $systems = MonitoredSystem::where('is_active', 1)->get();
         $uptimeData = UptimeLog::orderBy('log_date')->get();
         $emailData = EmailProcessing::orderBy('process_date')->get();
         $alerts = Alert::latest()->take(5)->get();
-        $telegram = TelegramActivity::latest()->take(5)->get()->map(function ($t) {
+        $telegram = TelegramActivity::orderBy('sent_at', 'desc')->take(5)->get()->map(function ($t) {
             $t->time = $t->sent_at->diffForHumans();
             return $t;
         });

@@ -78,6 +78,7 @@ class MonitoredSystem extends Model
             'is_online' => true,
             'consecutive_failures' => 0,
             'last_checked_at' => now(),
+            'status' => 'Up',
         ]);
         
         $this->addResponseTime($responseTime);
@@ -90,7 +91,6 @@ class MonitoredSystem extends Model
     public function markOffline(): void
     {
         $wasOnline = $this->is_online;
-        
         $this->update([
             'is_online' => false,
             'consecutive_failures' => $this->consecutive_failures + 1,
