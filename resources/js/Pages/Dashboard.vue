@@ -8,101 +8,32 @@ import TelegramPanel from '@/Components/Dashboard/TelegramPanel.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
 import { ref, onMounted } from 'vue';
 
+const props = defineProps({
+    systems: Array,
+    uptimeData: Array,
+    emailData: Array,
+    alerts: Array,
+    telegram: Array,
+    summary: Object,
+    errorData: Array
+});
 // Sample data - in a real app, this would come from props or API calls
 const summaryData = ref({
-    sitesCount: 12,
+    sitesCount: props.summary?.total_systems || 0,
     sitesCountDelta: '+2 this week',
-    emailsToday: '8,420',
+    emailsToday: props.summary?.total_emails?.toLocaleString() || '0',
     emailsDelta: '+6% vs yesterday',
-    uptimeAvg: '99.92%',
+    uptimeAvg: props.summary?.average_uptime ? `${props.summary.average_uptime.toFixed(2)}%` : '0%',
     uptimeDelta: 'Stable',
-    activeAlerts: 3,
+    activeAlerts: props.summary?.total_alerts || 0,
     criticalAlerts: 2
 });
 
-const alerts = ref([
-    {
-        id: 1,
-        time: '10:29',
-        message: 'Website syncix.consulteaze.com returned 502 (5xx) — Investigating',
-        level: 'critical'
-    },
-    {
-        id: 2,
-        time: '09:48',
-        message: 'Email processing queue backlog increased to 4200',
-        level: 'warning'
-    },
-    {
-        id: 3,
-        time: '08:02',
-        message: 'SSL certificate expiring for www.blackboardbi.com in 6 days',
-        level: 'info'
-    },
-    {
-        id: 4,
-        time: '03:17',
-        message: 'Disk usage on mail-server reached 88%',
-        level: 'warning'
-    }
-]);
+const alerts = ref(props.alerts || []);
 
-const telegramActivities = ref([
-    {
-        id: 1,
-        time: '10:30',
-        text: 'Alert sent to #ops: syncix.consulteaze.com (502) — dispatching'
-    },
-    {
-        id: 2,
-        time: '09:50',
-        text: 'Summary: 1 critical, 2 warnings in last 24h'
-    },
-    {
-        id: 3,
-        time: '07:20',
-        text: 'Daily digest: 12 sites checked — all but 1 OK'
-    }
-]);
+const telegramActivities = ref(props.telegram || []);
 
-const systemsHealth = ref([
-    {
-        id: 1,
-        name: 'syncix.consulteaze.com',
-        lastCheck: '10:29',
-        uptime: '99.94%',
-        errors: 12,
-        status: 'down',
-        notes: 'Intermittent 5xx'
-    },
-    {
-        id: 2,
-        name: 'www.blackboardbi.com',
-        lastCheck: '10:28',
-        uptime: '99.98%',
-        errors: 1,
-        status: 'up',
-        notes: 'OK'
-    },
-    {
-        id: 3,
-        name: 'www.360Solution.com',
-        lastCheck: '10:12',
-        uptime: '99.70%',
-        errors: 34,
-        status: 'up',
-        notes: 'Queue growth'
-    },
-    {
-        id: 4,
-        name: 'www.raprod.com',
-        lastCheck: '09:58',
-        uptime: '99.99%',
-        errors: 0,
-        status: 'up',
-        notes: 'OK'
-    }
-]);
+const systemsHealth = ref(props.systems || []);
 
 // Chart data
 const uptimeChartData = ref({

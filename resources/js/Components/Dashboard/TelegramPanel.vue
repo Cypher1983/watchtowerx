@@ -6,9 +6,14 @@
                 v-for="activity in activities" 
                 :key="activity.id"
                 class="telegram-row"
+                style="flex-direction: column; align-items: flex-start;"
             >
-                <div class="telegram-text">{{ activity.text }}</div>
-                <div class="telegram-time">{{ activity.time }}</div>
+                <div class="telegram-text" style="margin-right: 0;">
+                    {{ (activity.message_text ?? activity.text) && (activity.message_text ?? activity.text).length > 200 ? (activity.message_text ?? activity.text).slice(0,200) + '…' : (activity.message_text ?? activity.text) }}
+                </div>
+                <div class="telegram-time" style="margin-top: 6px; align-self: flex-end; font-size: 11px;">
+                    {{ activity.time }}
+                </div>
             </div>
         </div>
         <Link href="/telegram-activity" class="btn-telegram">
@@ -23,23 +28,7 @@ import { Link } from '@inertiajs/vue3';
 defineProps({
     activities: {
         type: Array,
-        default: () => [
-            {
-                id: 1,
-                time: '10:30',
-                text: 'Alert sent to #ops: syncix.consulteaze.com (502) — dispatching'
-            },
-            {
-                id: 2,
-                time: '09:50',
-                text: 'Summary: 1 critical, 2 warnings in last 24h'
-            },
-            {
-                id: 3,
-                time: '07:20',
-                text: 'Daily digest: 12 sites checked — all but 1 OK'
-            }
-        ]
+        default: () => []
     }
 });
 </script>

@@ -16,11 +16,11 @@
             <div class="dashboard-grid">
                 <div class="activity-section">
                     <div class="activity-card">
-                        <h3 class="activity-card-title">Recent Activity</h3>
+                        <!-- <h3 class="activity-card-title">Recent Activity</h3> -->
                         <div class="activity-list">
                             <div class="activity-item" v-for="activity in sampleActivity" :key="activity.id">
+                                <div class="activity-message">{{ activity.message_text }}</div>
                                 <div class="activity-time">{{ activity.time }}</div>
-                                <div class="activity-message">{{ activity.message }}</div>
                             </div>
                         </div>
                     </div>
@@ -35,24 +35,12 @@ import { ref, onMounted } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 
+const props = defineProps({
+    telegram: Array
+});
+
 // Sample data - you can replace this with real data from props
-const sampleActivity = [
-  {
-    id: 1,
-    time: '10:30',
-    message: 'Alert sent to #ops: syncix.consulteaze.com (502) — dispatching'
-  },
-  {
-    id: 2,
-    time: '09:50',
-    message: 'Summary: 1 critical, 2 warnings in last 24h'
-  },
-  {
-    id: 3,
-    time: '07:20',
-    message: 'Daily digest: 12 sites checked — all but 1 OK'
-  }
-];
+const sampleActivity = ref(props.telegram || []);
 
 const lastUpdated = ref('');
 
@@ -143,6 +131,8 @@ function updateTimestamp() {
     font-size: 0.875rem;
     margin-bottom: 0.5rem;
     font-weight: 500;
+    text-align: right;
+    margin-top: 0.5rem;
 }
 
 .activity-message {

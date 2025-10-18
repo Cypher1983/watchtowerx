@@ -27,7 +27,10 @@ class DashboardsController extends Controller
 
     public function telegramactivity(): Response
     {
-        $telegram = TelegramActivity::latest()->take(20)->get();
+        $telegram = TelegramActivity::latest()->take(20)->get()->map(function ($t) {
+            $t->time = $t->sent_at->diffForHumans();
+            return $t;
+        });
         return Inertia::render('TelegramActivity', [
             'telegram' => $telegram
         ]);
@@ -39,7 +42,10 @@ class DashboardsController extends Controller
         $uptimeData = UptimeLog::orderBy('log_date')->get();
         $emailData = EmailProcessing::orderBy('process_date')->get();
         $alerts = Alert::latest()->take(5)->get();
-        $telegram = TelegramActivity::latest()->take(5)->get();
+        $telegram = TelegramActivity::latest()->take(5)->get()->map(function ($t) {
+            $t->time = $t->sent_at->diffForHumans();
+            return $t;
+        });
         $errorData = Error::orderby('occurred_at')->get();
 
         $summary = [
@@ -48,7 +54,7 @@ class DashboardsController extends Controller
             'total_emails' => $emailData->sum('emails_processed'),
             'average_uptime' => $uptimeData->avg('uptime_percent'),
         ];
-
+        
         return Inertia::render('Dashboard', [
             'systems' => $systems,
             'uptimeData' => $uptimeData,
