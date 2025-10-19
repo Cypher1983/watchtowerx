@@ -36,6 +36,9 @@ class RolePermissionSeeder extends Seeder
             // Users
             'manage users',
             
+            // Roles
+            'manage roles',
+            
             // System Settings
             'manage system settings',
             

@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Models;
+
+use Spatie\Permission\Models\Role as SpatieRole;
+
+class Role extends SpatieRole
+{
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'name',
+        'guard_name',
+        'description',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
+
+    /**
+     * Check if this is the admin role.
+     */
+    public function isAdmin(): bool
+    {
+        return $this->name === 'admin';
+    }
+
+    /**
+     * Check if this role can be deleted.
+     * Admin role cannot be deleted.
+     */
+    public function canBeDeleted(): bool
+    {
+        return !$this->isAdmin();
+    }
+
+    /**
+     * Get formatted permissions for display.
+     */
+    public function getFormattedPermissionsAttribute()
+    {
+        return $this->permissions->pluck('name')->map(function ($permission) {
+            return ucwords(str_replace('-', ' ', $permission));
+        });
+    }
+
+    /**
+     * Scope to exclude admin role.
+     */
+    public function scopeExcludeAdmin($query)
+    {
+        return $query->where('name', '!=', 'admin');
+    }
+
+    /**
+     * Boot the model.
+     */
+    protected static function boot()
+    {
+        parent::boot();
+
+        // Prevent deletion of admin role
+        static::deleting(function ($role) {
+            if ($role->isAdmin()) {
+                throw new \Exception('Cannot delete the admin role.');
+            }
+        });
+    }
+}

@@ -109,6 +109,12 @@ const showingNavigationDropdown = ref(false);
                                             Scheduled Tasks
                                         </DropdownLink>
                                         <DropdownLink
+                                            v-if="$page.props.auth.user.can?.manageRoles"
+                                            :href="route('roles.index')"
+                                        >
+                                            Roles
+                                        </DropdownLink>
+                                        <DropdownLink
                                             v-if="$page.props.auth.user.can?.manageUsers"
                                             :href="route('users.index')"
                                         >
