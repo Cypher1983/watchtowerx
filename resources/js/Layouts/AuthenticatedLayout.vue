@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import MonitoringLogo from '@/Components/MonitoringLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
+import DropdownSeparator from '@/Components/DropdownSeparator.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
 import { Link } from '@inertiajs/vue3';
@@ -85,6 +86,13 @@ const showingNavigationDropdown = ref(false);
                                         >
                                             Profile
                                         </DropdownLink>
+                                        <DropdownSeparator />
+                                        <DropdownLink
+                                            :href="route('scheduled-tasks.index')"
+                                        >
+                                            Scheduled Tasks
+                                        </DropdownLink>
+                                        <DropdownSeparator />
                                         <DropdownLink
                                             :href="route('logout')"
                                             method="post"
@@ -177,6 +185,9 @@ const showingNavigationDropdown = ref(false);
                         <div class="mt-3 space-y-1">
                             <ResponsiveNavLink :href="route('profile.edit')">
                                 Profile
+                            </ResponsiveNavLink>
+                            <ResponsiveNavLink :href="route('scheduled-tasks.index')">
+                                Scheduled Tasks
                             </ResponsiveNavLink>
                             <ResponsiveNavLink
                                 :href="route('logout')"

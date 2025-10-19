@@ -22,6 +22,9 @@
             </template>
             <template #content>
               <DropdownLink :href="route('profile.edit')">Profile</DropdownLink>
+              <DropdownSeparator />
+              <DropdownLink :href="route('scheduled-tasks.index')">Scheduled Tasks</DropdownLink>
+              <DropdownSeparator />
               <DropdownLink :href="route('logout')" method="post" as="button">Log Out</DropdownLink>
             </template>
           </Dropdown>
@@ -42,6 +45,7 @@ import { computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import Dropdown from '@/Components/Dropdown.vue'
 import DropdownLink from '@/Components/DropdownLink.vue'
+import DropdownSeparator from '@/Components/DropdownSeparator.vue'
 import MonitoringLogo from '@/Components/MonitoringLogo.vue'
 
 defineProps({

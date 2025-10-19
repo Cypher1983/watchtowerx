@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\DashboardsController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ScheduledTasksController;
 use Carbon\Carbon;
 
 Route::get('/', function () {
@@ -25,6 +26,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         'monitored-sites' => 'monitoredSite'
     ]);
     Route::patch('/monitored-sites/{monitoredSite}/toggle-active', [App\Http\Controllers\MonitoredSitesController::class, 'toggleActive'])->name('monitored-sites.toggle-active');
+    
+    // Scheduled Tasks routes
+    Route::resource('scheduled-tasks', ScheduledTasksController::class)->parameters([
+        'scheduled-tasks' => 'scheduledTask'
+    ]);
+    Route::patch('/scheduled-tasks/{scheduledTask}/toggle-enabled', [ScheduledTasksController::class, 'toggleEnabled'])->name('scheduled-tasks.toggle-enabled');
     
     Route::get('/telegram-test', function () {
         $response = Http::post(
