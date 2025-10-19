@@ -21,6 +21,15 @@ class MonitoredSystemStatusLog extends Model
         'checked_at' => 'datetime',
     ];
 
+    /**
+     * Get the checked_at timestamp in application timezone
+     */
+    public function getCheckedAtFormattedAttribute(): string
+    {
+        return $this->checked_at ? 
+            \App\Services\TimezoneService::formatForDisplay($this->checked_at) : '';
+    }
+
     public function monitoredSystem()
     {
         return $this->belongsTo(MonitoredSystem::class);

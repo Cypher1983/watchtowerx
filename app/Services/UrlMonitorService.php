@@ -6,6 +6,7 @@ use App\Models\MonitoredSystem;
 use App\Mail\SiteDownAlert;
 use App\Mail\SiteUpAlert;
 use App\Services\TelegramService;
+use App\Services\TimezoneService;
 use App\Models\MonitoredSystemStatusLog;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -219,7 +220,7 @@ class UrlMonitorService
                 "*Site Details:*\n" .
                 "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
                 "*URL*: [" . $escapedUrlForLink . "](" . $escapedUrl . ")\n" .
-                "*Last Checked*: " . $this->telegramService->escapeMarkdownV2(now('UTC')->format('Y-m-d H:i:s')) . " UTC\n" .
+                "*Last Checked*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
                 "*Last Downtime*: " . $this->telegramService->escapeMarkdownV2(optional($site->last_downtime_at)->diffForHumans()) . "\n" .
                 "*Consecutive Failures*: " . $this->telegramService->escapeMarkdownV2($site->consecutive_failures) . "\n\n" .
                 "_Please investigate this issue as soon as possible\\._";
@@ -254,7 +255,7 @@ class UrlMonitorService
                 "*Site Details:*\n" .
                 "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
                 "*URL*: [" . $escapedUrlForLink . "](" . $escapedUrl . ")\n" .
-                "*Checked At*: " . $this->telegramService->escapeMarkdownV2(now('UTC')->format('Y-m-d H:i:s')) . " UTC\n" .
+                "*Checked At*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
                 "*Response Time*: " . $this->telegramService->escapeMarkdownV2(round($responseTime, 2)) . " ms\n" .
                 "*Status Code*: " . $this->telegramService->escapeMarkdownV2($statusCode) . "\n\n" .
                 "_No further action required\\._";
