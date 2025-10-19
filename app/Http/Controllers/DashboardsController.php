@@ -110,10 +110,18 @@ class DashboardsController extends Controller
 
     public function index(): Response
     {
-        $systems = MonitoredSystem::where('is_active', 1)->get()->map(function ($t) {
+        // Eager load systemLogs from the last 24 hours for each monitored site
+        $systems = MonitoredSystem::where('is_active', 1)
+            ->with(['statusLogs' => function ($query) {
+            $query->where('status', '!=', 'Up')->where('created_at', '>=', Carbon::now()->subDay());
+            }])
+            ->get()
+            ->map(function ($t) {
             $t->last_checked = Carbon::parse($t->last_checked_at)->format('d M Y H:i');
+            // Add count of statusLogs from the last 24 hours
+            $t->status_logs_count_24h = $t->statusLogs->count();
             return $t;
-        });
+            });
         
         // Get uptime data for the last 30 days for chart
         $uptimeChartData = $this->getUptimeChartData();

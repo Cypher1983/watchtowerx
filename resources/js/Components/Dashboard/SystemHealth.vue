@@ -18,7 +18,7 @@
                         <td class="site-name">{{ system.name }}</td>
                         <td>{{ system.last_checked }}</td>
                         <td>{{ system.uptime_30d }}</td>
-                        <td class="text-center">{{ system.consecutive_failures }}</td>
+                        <td class="text-center">{{ system.status_logs_count_24h }}</td>
                         <td class="text-center">
                             <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full border"  :class="getStatusColor(system.status)">{{ system.status.toUpperCase() }}</span>
                         </td>
