@@ -13,16 +13,29 @@ class MonitoredSitesController extends Controller
     /**
      * Display a listing of monitored sites.
      */
-    public function index()
+    public function index(Request $request)
     {
         $this->authorize('viewAny', MonitoredSystem::class);
 
-        $sites = MonitoredSystem::orderBy('name')
-            ->paginate(15)
-            ->withQueryString();
+        $search = $request->get('search');
+        $perPage = $request->get('per_page', 15);
+
+        $query = MonitoredSystem::query()
+            ->when($search, function ($query, $search) {
+                $query->where('name', 'like', "%{$search}%")
+                      ->orWhere('url', 'like', "%{$search}%")
+                      ->orWhere('notes', 'like', "%{$search}%");
+            })
+            ->orderBy('name');
+
+        $sites = $query->paginate($perPage)->withQueryString();
 
         return Inertia::render('MonitoredSites/Index', [
             'sites' => $sites,
+            'filters' => [
+                'search' => $search,
+                'per_page' => $perPage,
+            ],
         ]);
     }
 
@@ -161,5 +174,77 @@ class MonitoredSitesController extends Controller
         $status = $monitoredSite->is_active ? 'activated' : 'deactivated';
 
         return back()->with('message', "Monitored site {$status} successfully.");
+    }
+
+    /**
+     * Export monitored sites to CSV.
+     */
+    public function export(Request $request)
+    {
+        $this->authorize('viewAny', MonitoredSystem::class);
+
+        $search = $request->get('search');
+
+        $query = MonitoredSystem::query()
+            ->when($search, function ($query, $search) {
+                $query->where('name', 'like', "%{$search}%")
+                      ->orWhere('url', 'like', "%{$search}%")
+                      ->orWhere('notes', 'like', "%{$search}%");
+            })
+            ->orderBy('name');
+
+        $sites = $query->get();
+
+        $filename = 'monitored_sites_export_' . now()->format('Y_m_d_H_i_s') . '.csv';
+
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ];
+
+        $callback = function() use ($sites) {
+            $file = fopen('php://output', 'w');
+
+            // CSV headers
+            fputcsv($file, [
+                'ID', 
+                'Name', 
+                'URL', 
+                'Type', 
+                'Status', 
+                'Active', 
+                'Online', 
+                'Uptime (30d)', 
+                'Notes', 
+                'Last Checked', 
+                'Last Downtime', 
+                'Consecutive Failures', 
+                'Average Response Time (ms)', 
+                'Created At'
+            ]);
+
+            foreach ($sites as $site) {
+                fputcsv($file, [
+                    $site->id,
+                    $site->name,
+                    $site->url,
+                    $site->type,
+                    $site->status,
+                    $site->is_active ? 'Yes' : 'No',
+                    $site->is_online ? 'Yes' : 'No',
+                    $site->uptime_30d ? number_format($site->uptime_30d, 2) . '%' : 'N/A',
+                    $site->notes,
+                    $site->last_checked_at ? $site->last_checked_at->format('Y-m-d H:i:s') : 'Never',
+                    $site->last_downtime_at ? $site->last_downtime_at->format('Y-m-d H:i:s') : 'Never',
+                    $site->consecutive_failures,
+                    $site->response_times ? number_format($site->averageResponseTime(), 2) : 'N/A',
+                    $site->created_at->format('Y-m-d H:i:s'),
+                ]);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 }
