@@ -93,10 +93,7 @@ const submit = () => {
                 </PrimaryButton>
                 
                 <div class="text-center">
-                    <span class="text-sm text-gray-600">Don't have an account? </span>
-                    <Link :href="route('register')" class="text-sm underline">
-                        Sign up here
-                    </Link>
+                    
                 </div>
             </div>
         </form>
