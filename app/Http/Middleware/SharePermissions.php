@@ -32,6 +32,8 @@ class SharePermissions
                     'manageAlerts' => Gate::forUser($user)->allows('create', \App\Models\Alert::class),
                     'viewScheduledTasks' => Gate::forUser($user)->allows('viewAny', \App\Models\ScheduledTask::class),
                     'manageScheduledTasks' => Gate::forUser($user)->allows('create', \App\Models\ScheduledTask::class),
+                    'manageRoles' => (method_exists($user, 'hasPermissionTo') && $user->hasPermissionTo('manage roles')) || 
+                                   (method_exists($user, 'hasRole') && $user->hasRole('admin')),
                     'manageUsers' => (method_exists($user, 'hasPermissionTo') && $user->hasPermissionTo('manage users')) || 
                                    (method_exists($user, 'hasRole') && $user->hasRole('admin')),
                     'isAdmin' => method_exists($user, 'hasRole') && $user->hasRole('admin'),
