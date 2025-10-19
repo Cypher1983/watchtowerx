@@ -4,13 +4,13 @@
   <img src="public/images/logo.png" alt="WatchTowerX Logo" width="200">
 </p>
 
-**Advanced URL and Service Monitoring System with Modern Dashboard**
+**Advanced URL and Service Monitoring System with Modern Dashboard & User Management**
 
-Built with Laravel 12 + Vue.js 3 + Inertia.js
+Built with Laravel 12 + Vue.js 3 + Inertia.js + Spatie Permissions
 
 ## Overview
 
-WatchTowerX is a comprehensive monitoring solution that tracks website uptime, email processing, and system health with a modern Vue.js dashboard. The application automatically monitors registered websites, logs their status, and provides real-time alerts through multiple channels including email and Telegram notifications. Features include interactive charts, real-time updates, and a responsive dark-themed interface.
+WatchTowerX is a comprehensive monitoring solution that tracks website uptime, email processing, and system health with a modern Vue.js dashboard. The application automatically monitors registered websites, logs their status, and provides real-time alerts through multiple channels including email and Telegram notifications. Features include interactive charts, real-time updates, role-based access control, complete user management system, and a responsive dark-themed interface.
 
 ## Features
 
@@ -27,7 +27,16 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 - **Activity Feeds**: Recent alerts and Telegram activity panels
 - **System Health Table**: At-a-glance status of all monitored systems
 
-### 🔔 **Advanced Notifications**
+### � **User Management & Security**
+- **Complete User CRUD**: Full user management with advanced features
+- **Role-Based Access Control**: Admin, Manager, and Viewer roles with specific permissions
+- **BasePolicy Architecture**: Centralized authorization with admin bypass functionality
+- **Bulk User Operations**: Activate, deactivate, and delete multiple users
+- **CSV Export**: Export user data for reporting and backup
+- **Admin Protection**: Prevents deletion of the last admin user
+- **User Status Management**: Active/inactive user status with toggle controls
+
+### �🔔 **Advanced Notifications**
 - **Telegram Integration**: Rich formatted messages with MarkdownV2 support
 - **Activity Logging**: All notifications logged to database for audit trails
 - **Recovery Notifications**: Automatic alerts when sites come back online
@@ -35,12 +44,13 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 
 ### 🛠 **Technical Features**
 - **Vue.js Frontend**: Modern reactive components with Inertia.js
-- **Authentication**: Laravel Breeze with user management
+- **Spatie Permissions**: Laravel permissions package for role management
 - **Real-time Charts**: Chart.js integration for data visualization
 - **Portal Dropdowns**: Advanced z-index handling for UI components
-- **CRUD Management**: Full management interfaces for monitored sites and scheduled tasks
+- **CRUD Management**: Full management interfaces for monitored sites, users, and scheduled tasks
 - **Dynamic Scheduling**: Database-driven task scheduling system
 - **Status Logging**: Comprehensive logging of system status changes
+- **Admin Commands**: Command-line tools for user management and testing
 - **Extensible Architecture**: Easy to add more notification channels
 
 ## Tech Stack
@@ -62,6 +72,7 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 
 ### Development
 - **Laravel Breeze** for authentication scaffolding
+- **Spatie Permission** for role and permission management
 - **Hot Module Replacement** for development
 - **Component-based architecture**
 
@@ -115,14 +126,20 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
    npm run dev
    ```
 
-8. **Start the application:**
+8. **Setup roles and permissions:**
+   ```bash
+   php artisan db:seed --class=RolePermissionSeeder
+   ```
+
+9. **Start the application:**
    ```bash
    php artisan serve
    ```
 
-9. **Visit the dashboard:**
-   - Navigate to `http://localhost:8000`
-   - Register a new account or login
+10. **Visit the dashboard:**
+    - Navigate to `http://localhost:8000`
+    - Login with admin credentials: `admin@watchtowerx.com` / `admin123`
+    - Change the default password immediately
 
 ## Dashboard Features
 
@@ -156,6 +173,33 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 - **Loading States**: Smooth loading indicators and state management
 
 ## Configuration
+
+### Default Admin Account
+
+The system comes with a default admin account:
+- **Email**: `admin@watchtowerx.com`
+- **Password**: `admin123` (change immediately after first login)
+
+### Admin Commands
+
+Several commands are available for user and system management:
+
+```bash
+# Reset admin password
+php artisan admin:reset-password --password=newpassword
+
+# Show admin login details
+php artisan admin:login-details
+
+# Test user access permissions
+php artisan admin:test-access {user_id}
+
+# Show policy and role summary
+php artisan admin:policy-summary
+
+# Create/ensure admin user has all permissions
+php artisan admin:ensure-permissions
+```
 
 ### Environment Variables
 
@@ -241,7 +285,15 @@ npm run dev
 - Enable/disable tasks with one click
 - Cron expression configuration
 
-### 🚨 **Recent Alerts** (`/recent-alerts`)  
+### � **User Management** (`/users`) - *Admin Only*
+- Complete user CRUD with role management
+- Bulk user operations (activate, deactivate, delete)
+- CSV export functionality
+- Advanced search and filtering
+- Role assignment (Admin, Manager, Viewer)
+- User status management with toggle controls
+
+### �🚨 **Recent Alerts** (`/recent-alerts`)  
 - Detailed alert history with severity levels
 - Color-coded indicators (Critical, Warning, Info)
 - Searchable and filterable alert list
@@ -427,6 +479,11 @@ php artisan test
   - `Edit.vue` - Edit task configuration
 - `resources/js/Pages/TelegramActivity.vue` - Telegram activity history page
 - `resources/js/Pages/RecentAlerts.vue` - Alert history with severity indicators
+- `resources/js/Pages/Users/` - User management interface
+  - `Index.vue` - User listing with bulk operations and CSV export
+  - `Create.vue` - User creation with role assignment
+  - `Edit.vue` - User editing with role management
+  - `Show.vue` - User details and activity history
 - `resources/js/Layouts/AuthenticatedLayout.vue` - Main application layout
 - `resources/js/Components/Dashboard/` - Reusable dashboard components
   - `SummaryCards.vue` - Summary statistics cards
@@ -441,6 +498,7 @@ php artisan test
 - `app/Services/UptimeCalculationService.php` - Uptime statistics and calculations
 
 ### 📊 **Models & Database**
+- `app/Models/User.php` - Enhanced user model with role management helper methods
 - `app/Models/MonitoredSystem.php` - Eloquent model for monitored systems
 - `app/Models/MonitoredSystemStatusLog.php` - Detailed status change logging
 - `app/Models/ScheduledTask.php` - Database-driven scheduled tasks
@@ -449,6 +507,14 @@ php artisan test
 - `app/Models/UptimeLog.php` - Uptime statistics and history
 - `app/Models/EmailProcessing.php` - Email processing metrics
 - `app/Models/Error.php` - Error tracking and logging
+
+### 🔐 **Authorization & Policies**
+- `app/Policies/BasePolicy.php` - Abstract base policy with admin bypass functionality
+- `app/Policies/UserPolicy.php` - User management authorization
+- `app/Policies/AlertPolicy.php` - Alert management authorization
+- `app/Policies/MonitoredSystemPolicy.php` - Monitored system authorization
+- `app/Policies/ScheduledTaskPolicy.php` - Scheduled task authorization
+- `app/Http/Middleware/EnsureAdminAccess.php` - Admin-only middleware
 
 ### 📧 **Mail & Notifications**
 - `app/Mail/SiteDownAlert.php` - Email alert class for site outages
@@ -465,14 +531,29 @@ php artisan test
 - `create_uptime_logs_table.php` - Uptime tracking data
 - `create_email_processings_table.php` - Email processing metrics
 
-### ⚡ **Commands & Jobs**
-- `app/Console/Commands/MonitorUrls.php` - Artisan command for URL monitoring
-- `app/Console/Commands/MonitorSanralEmail.php` - Email monitoring command
+### 🗄️ **Database Seeders**
+- `database/seeders/RolePermissionSeeder.php` - Sets up roles and permissions
+- `database/seeders/AdminUserSeeder.php` - Creates default admin user
 
 ### 🎯 **Controllers**
 - `app/Http/Controllers/DashboardsController.php` - Dashboard data and views
 - `app/Http/Controllers/MonitoredSitesController.php` - CRUD operations for monitored sites
 - `app/Http/Controllers/ScheduledTasksController.php` - Task management interface
+- `app/Http/Controllers/UserManagementController.php` - Complete user CRUD with role management
+- `app/Http/Controllers/UserProfileController.php` - User profile management
+
+### 🔧 **Console Commands**
+- `app/Console/Commands/MonitorUrls.php` - URL monitoring command
+- `app/Console/Commands/MonitorSanralEmail.php` - Email monitoring command
+- `app/Console/Commands/EnsureAdminPermissions.php` - Admin permission setup
+- `app/Console/Commands/TestUserAccess.php` - User access testing
+- `app/Console/Commands/PolicySummary.php` - Policy and role documentation
+- `app/Console/Commands/LoginAsAdmin.php` - Admin login helper
+- `app/Console/Commands/ResetAdminPassword.php` - Admin password reset
+
+### 📝 **Form Requests**
+- `app/Http/Requests/StoreUserRequest.php` - User creation validation
+- `app/Http/Requests/UpdateUserRequest.php` - User update validation
 
 ## API Reference
 
@@ -533,6 +614,28 @@ $sitesController->store($request);
 
 // Toggle site active status
 $sitesController->toggleActive($site);
+```
+
+**User Management Controller:**
+```php
+// Complete user CRUD operations
+$userController = new UserManagementController();
+
+// List users with search and filtering
+$users = $userController->index($request);
+
+// Create/update users with role assignment
+$userController->store($storeRequest);
+$userController->update($updateRequest, $user);
+
+// Bulk operations
+$userController->bulkAction($request);
+
+// CSV export
+$userController->export($request);
+
+// Role management
+$userController->updateRoles($request, $user);
 ```
 
 **Scheduled Tasks Controller:**
@@ -663,6 +766,61 @@ const chartTypes = {
 3. Create specific alert templates
 4. Update dashboard to display new metrics
 
+## User Management & Roles
+
+### 🔐 **Role System**
+
+The application uses Spatie Permission package with three main roles:
+
+**👑 Admin Role:**
+- Full access to all resources and operations
+- User management (create, edit, delete users)
+- Role assignment and permission management
+- System configuration and settings
+- Cannot be deleted if it's the last admin user
+
+**👔 Manager Role:**
+- View and manage alerts
+- View and create monitored systems
+- View scheduled tasks
+- Limited user access (cannot manage users)
+
+**👁️ Viewer Role:**
+- Read-only access to dashboard
+- View alerts (no management)
+- View monitored systems (no management)
+- No access to user management or system settings
+
+### 🛡️ **Authorization System**
+
+The application uses a BasePolicy pattern:
+
+```php
+// BasePolicy with admin bypass
+abstract class BasePolicy
+{
+    public function before(User $user, string $ability): bool|null
+    {
+        if ($user->hasRole('admin')) {
+            return true; // Admin users bypass all checks
+        }
+        
+        return null; // Fall through to individual policy methods
+    }
+}
+```
+
+All policies extend BasePolicy, ensuring admin users have unrestricted access while other roles follow permission-based authorization.
+
+### 👥 **User Management Features**
+
+- **Bulk Operations**: Select multiple users for activate/deactivate/delete operations
+- **Advanced Search**: Filter by name, email, role, and status
+- **CSV Export**: Export user data with applied filters
+- **Role Management**: Assign/remove roles with dropdown interface
+- **Status Toggle**: Quick activate/deactivate user accounts
+- **Admin Protection**: System prevents deletion of the last admin user
+
 ## Troubleshooting
 
 ### 🐛 **Common Issues**
@@ -685,6 +843,18 @@ const chartTypes = {
 - Run `php artisan migrate` to ensure user tables exist
 - Check `.env` for correct `APP_KEY`
 - Clear application cache: `php artisan cache:clear`
+- Ensure roles and permissions are seeded: `php artisan db:seed --class=RolePermissionSeeder`
+
+**Dashboard Shows No Data:**
+- Verify you're logged in as admin user: `admin@watchtowerx.com`
+- Reset admin password if needed: `php artisan admin:reset-password`
+- Check if authorization is working: `php artisan admin:test-access 1`
+- Run monitoring to populate data: `php artisan monitor:urls`
+
+**User Management Issues:**
+- Verify admin role exists: `php artisan admin:policy-summary`
+- Check user permissions: `php artisan admin:test-access {user_id}`
+- Ensure proper role assignment in user creation/editing
 
 ### 📝 **Logs and Debugging**
 
@@ -701,11 +871,45 @@ php artisan schedule:list
 # Clear schedule cache after task changes
 php artisan schedule:clear-cache
 
+# User and permission debugging
+php artisan admin:policy-summary
+php artisan admin:test-access {user_id}
+
 # Check for JavaScript errors in browser console
 # Enable Vue.js devtools for component inspection
 
 # Database queries (enable in .env)
 DB_LOG_QUERIES=true
+```
+
+### 🔧 **Quick Setup for New Installations**
+
+If you're setting up the application fresh and encountering issues:
+
+```bash
+# 1. Complete setup sequence
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+
+# 2. Database setup
+php artisan migrate
+php artisan db:seed --class=RolePermissionSeeder
+
+# 3. Admin account setup
+php artisan admin:reset-password
+php artisan admin:login-details
+
+# 4. Build frontend
+npm run build
+
+# 5. Test the setup
+php artisan admin:policy-summary
+php artisan monitor:urls
+
+# 6. Start the application
+php artisan serve
 ```
 
 ### 🛠️ **Development Workflow**
@@ -744,6 +948,15 @@ MIT License - see LICENSE file for details.
 **Current Branch: `feature/vilt`**
 
 **Latest Updates (October 2025):**
+- ✅ **Complete User Management System**: Full CRUD with role management and bulk operations
+- ✅ **Role-Based Access Control**: Admin, Manager, Viewer roles with proper authorization
+- ✅ **BasePolicy Architecture**: Centralized policy system with admin bypass functionality
+- ✅ **Admin Protection**: Prevents deletion of last admin user with safeguards
+- ✅ **CSV Export**: User data export functionality for reporting
+- ✅ **Advanced Search & Filtering**: Comprehensive user search with role filtering
+- ✅ **Admin Commands**: CLI tools for user management, testing, and documentation
+- ✅ **Policy Testing**: Automated commands to verify user access permissions
+- ✅ **Dashboard Authorization**: Fixed dashboard route to use proper controller method
 - ✅ **Scheduled Task CRUD**: Complete web interface for managing scheduled tasks
 - ✅ **24-Hour Uptime Tracking**: Enhanced dashboard with 24-hour uptime statistics  
 - ✅ **Monitored Sites Management**: Full CRUD interface for site management
