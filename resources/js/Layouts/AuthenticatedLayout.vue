@@ -50,20 +50,20 @@ const showingNavigationDropdown = ref(false);
                                 >
                                     Monitored Sites
                                 </NavLink>
-                                <NavLink
+                                <!-- <NavLink
                                     v-if="$page.props.auth.user.can?.viewAlerts"
                                     :href="route('recent-alerts')"
                                     :active="route().current('recent-alerts')"
                                 >
                                     Alerts
-                                </NavLink>
-                                <NavLink
+                                </NavLink> -->
+                                <!-- <NavLink
                                     v-if="$page.props.auth.user.can?.manageUsers"
                                     :href="route('users.index')"
                                     :active="route().current('users.*')"
                                 >
                                     Users
-                                </NavLink>
+                                </NavLink> -->
                             </div>
                         </div>
 
@@ -108,11 +108,13 @@ const showingNavigationDropdown = ref(false);
                                         >
                                             Scheduled Tasks
                                         </DropdownLink>
-                                        <DropdownSeparator v-if="$page.props.auth.user.can?.viewScheduledTasks" />
-                                        <!-- Role Badge -->
-                                        <div class="px-4 py-2 text-xs text-gray-400 border-b border-gray-700">
-                                            Role: {{ $page.props.auth.user.roles?.[0] || 'User' }}
-                                        </div>
+                                        <DropdownLink
+                                            v-if="$page.props.auth.user.can?.manageUsers"
+                                            :href="route('users.index')"
+                                        >
+                                            Users
+                                        </DropdownLink>
+                                        <DropdownSeparator v-if="$page.props.auth.user.can?.viewScheduledTasks || $page.props.auth.user.can?.manageUsers" />
                                         <DropdownLink
                                             :href="route('logout')"
                                             method="post"
