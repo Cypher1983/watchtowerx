@@ -299,6 +299,54 @@ class RoleController extends Controller
     }
 
     /**
+     * Export roles to CSV.
+     */
+    public function export(Request $request)
+    {
+        $this->authorize('viewAny', Role::class);
+
+        $search = $request->get('search');
+
+        $query = Role::with('permissions', 'users')
+            ->when($search, function ($query, $search) {
+                $query->where('name', 'like', "%{$search}%");
+            })
+            ->orderBy('name');
+
+        $roles = $query->get();
+
+        $filename = 'roles_export_' . now()->format('Y_m_d_H_i_s') . '.csv';
+
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ];
+
+        $callback = function() use ($roles) {
+            $file = fopen('php://output', 'w');
+
+            // CSV headers
+            fputcsv($file, ['ID', 'Name', 'Guard Name', 'Permissions', 'Users Count', 'Can Be Deleted', 'Created At']);
+
+            foreach ($roles as $role) {
+                fputcsv($file, [
+                    $role->id,
+                    $role->name,
+                    $role->guard_name,
+                    $role->permissions->pluck('name')->implode(', '),
+                    $role->users()->count(),
+                    $role->canBeDeleted() ? 'Yes' : 'No',
+                    $role->created_at->format('Y-m-d H:i:s'),
+                ]);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    /**
      * Search roles for API (autocomplete, dropdowns, etc.)
      */
     public function search(Request $request)

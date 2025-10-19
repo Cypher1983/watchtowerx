@@ -43,6 +43,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/scheduled-tasks/{scheduledTask}/toggle-enabled', [ScheduledTasksController::class, 'toggleEnabled'])->name('scheduled-tasks.toggle-enabled');
     
     // Role Management routes (admin only)
+    Route::get('/roles/export/csv', [App\Http\Controllers\RoleController::class, 'export'])->name('roles.export');
     Route::post('/roles/bulk-action', [App\Http\Controllers\RoleController::class, 'bulkAction'])->name('roles.bulk-action');
     Route::patch('/roles/{role}/permissions', [App\Http\Controllers\RoleController::class, 'updatePermissions'])->name('roles.update-permissions');
     Route::get('/roles/statistics', [App\Http\Controllers\RoleController::class, 'statistics'])->name('roles.statistics');
