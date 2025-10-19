@@ -6,7 +6,7 @@ use App\Models\Alert;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
-class AlertPolicy
+class AlertPolicy extends BasePolicy
 {
     /**
      * Determine whether the user can view any models.
@@ -14,7 +14,7 @@ class AlertPolicy
     public function viewAny(User $user): bool
     {
         return $user->hasAnyPermission(['view alerts', 'manage alerts']) ||
-               $user->hasAnyRole(['admin', 'manager', 'viewer']);
+               $user->hasAnyRole(['manager', 'viewer']);
     }
 
     /**
@@ -23,7 +23,7 @@ class AlertPolicy
     public function view(User $user, Alert $alert): bool
     {
         return $user->hasAnyPermission(['view alerts', 'manage alerts']) ||
-               $user->hasAnyRole(['admin', 'manager', 'viewer']);
+               $user->hasAnyRole(['manager', 'viewer']);
     }
 
     /**
@@ -32,7 +32,7 @@ class AlertPolicy
     public function create(User $user): bool
     {
         return $user->hasPermissionTo('manage alerts') ||
-               $user->hasAnyRole(['admin', 'manager']);
+               $user->hasRole('manager');
     }
 
     /**
@@ -41,7 +41,7 @@ class AlertPolicy
     public function update(User $user, Alert $alert): bool
     {
         return $user->hasPermissionTo('manage alerts') ||
-               $user->hasAnyRole(['admin', 'manager']);
+               $user->hasRole('manager');
     }
 
     /**
@@ -49,8 +49,7 @@ class AlertPolicy
      */
     public function delete(User $user, Alert $alert): bool
     {
-        return $user->hasPermissionTo('manage alerts') ||
-               $user->hasRole('admin');
+        return $user->hasPermissionTo('manage alerts');
     }
 
     /**
@@ -58,7 +57,7 @@ class AlertPolicy
      */
     public function restore(User $user, Alert $alert): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasPermissionTo('manage alerts');
     }
 
     /**
@@ -66,7 +65,7 @@ class AlertPolicy
      */
     public function forceDelete(User $user, Alert $alert): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasPermissionTo('manage alerts');
     }
 
     /**
@@ -75,6 +74,6 @@ class AlertPolicy
     public function acknowledge(User $user, Alert $alert): bool
     {
         return $user->hasAnyPermission(['view alerts', 'manage alerts']) ||
-               $user->hasAnyRole(['admin', 'manager', 'viewer']);
+               $user->hasAnyRole(['manager', 'viewer']);
     }
 }

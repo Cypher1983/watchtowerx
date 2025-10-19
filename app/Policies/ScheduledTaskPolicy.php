@@ -6,7 +6,7 @@ use App\Models\ScheduledTask;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
-class ScheduledTaskPolicy
+class ScheduledTaskPolicy extends BasePolicy
 {
     /**
      * Determine whether the user can view any models.
@@ -14,7 +14,7 @@ class ScheduledTaskPolicy
     public function viewAny(User $user): bool
     {
         return $user->hasAnyPermission(['view scheduled tasks', 'manage scheduled tasks']) ||
-               $user->hasAnyRole(['admin', 'manager']);
+               $user->hasRole('manager');
     }
 
     /**
@@ -23,7 +23,7 @@ class ScheduledTaskPolicy
     public function view(User $user, ScheduledTask $scheduledTask): bool
     {
         return $user->hasAnyPermission(['view scheduled tasks', 'manage scheduled tasks']) ||
-               $user->hasAnyRole(['admin', 'manager']);
+               $user->hasRole('manager');
     }
 
     /**
@@ -31,8 +31,7 @@ class ScheduledTaskPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('manage scheduled tasks') ||
-               $user->hasRole('admin');
+        return $user->hasPermissionTo('manage scheduled tasks');
     }
 
     /**
@@ -40,8 +39,7 @@ class ScheduledTaskPolicy
      */
     public function update(User $user, ScheduledTask $scheduledTask): bool
     {
-        return $user->hasPermissionTo('manage scheduled tasks') ||
-               $user->hasRole('admin');
+        return $user->hasPermissionTo('manage scheduled tasks');
     }
 
     /**
@@ -49,8 +47,7 @@ class ScheduledTaskPolicy
      */
     public function delete(User $user, ScheduledTask $scheduledTask): bool
     {
-        return $user->hasPermissionTo('manage scheduled tasks') ||
-               $user->hasRole('admin');
+        return $user->hasPermissionTo('manage scheduled tasks');
     }
 
     /**
@@ -58,7 +55,7 @@ class ScheduledTaskPolicy
      */
     public function restore(User $user, ScheduledTask $scheduledTask): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasPermissionTo('manage scheduled tasks');
     }
 
     /**
@@ -66,7 +63,7 @@ class ScheduledTaskPolicy
      */
     public function forceDelete(User $user, ScheduledTask $scheduledTask): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasPermissionTo('manage scheduled tasks');
     }
 
     /**
@@ -74,7 +71,6 @@ class ScheduledTaskPolicy
      */
     public function toggleEnabled(User $user, ScheduledTask $scheduledTask): bool
     {
-        return $user->hasPermissionTo('manage scheduled tasks') ||
-               $user->hasRole('admin');
+        return $user->hasPermissionTo('manage scheduled tasks');
     }
 }

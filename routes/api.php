@@ -78,4 +78,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
             'message' => 'API token deleted successfully'
         ]);
     });
+
+    // User search API
+    Route::get('/users/search', [App\Http\Controllers\UserManagementController::class, 'search'])->name('api.users.search');
 });

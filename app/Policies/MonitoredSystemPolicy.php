@@ -6,7 +6,7 @@ use App\Models\MonitoredSystem;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
-class MonitoredSystemPolicy
+class MonitoredSystemPolicy extends BasePolicy
 {
     /**
      * Determine whether the user can view any models.
@@ -14,7 +14,7 @@ class MonitoredSystemPolicy
     public function viewAny(User $user): bool
     {
         return $user->hasAnyPermission(['view monitored systems', 'manage monitored systems']) ||
-               $user->hasAnyRole(['admin', 'manager', 'viewer']);
+               $user->hasAnyRole(['manager', 'viewer']);
     }
 
     /**
@@ -23,7 +23,7 @@ class MonitoredSystemPolicy
     public function view(User $user, MonitoredSystem $monitoredSystem): bool
     {
         return $user->hasAnyPermission(['view monitored systems', 'manage monitored systems']) ||
-               $user->hasAnyRole(['admin', 'manager', 'viewer']);
+               $user->hasAnyRole(['manager', 'viewer']);
     }
 
     /**
@@ -32,7 +32,7 @@ class MonitoredSystemPolicy
     public function create(User $user): bool
     {
         return $user->hasPermissionTo('manage monitored systems') ||
-               $user->hasAnyRole(['admin', 'manager']);
+               $user->hasRole('manager');
     }
 
     /**
@@ -41,7 +41,7 @@ class MonitoredSystemPolicy
     public function update(User $user, MonitoredSystem $monitoredSystem): bool
     {
         return $user->hasPermissionTo('manage monitored systems') ||
-               $user->hasAnyRole(['admin', 'manager']);
+               $user->hasRole('manager');
     }
 
     /**
@@ -49,8 +49,7 @@ class MonitoredSystemPolicy
      */
     public function delete(User $user, MonitoredSystem $monitoredSystem): bool
     {
-        return $user->hasPermissionTo('manage monitored systems') ||
-               $user->hasRole('admin');
+        return $user->hasPermissionTo('manage monitored systems');
     }
 
     /**
@@ -58,7 +57,7 @@ class MonitoredSystemPolicy
      */
     public function restore(User $user, MonitoredSystem $monitoredSystem): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasPermissionTo('manage monitored systems');
     }
 
     /**
@@ -66,7 +65,7 @@ class MonitoredSystemPolicy
      */
     public function forceDelete(User $user, MonitoredSystem $monitoredSystem): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasPermissionTo('manage monitored systems');
     }
 
     /**
@@ -75,6 +74,6 @@ class MonitoredSystemPolicy
     public function toggleActive(User $user, MonitoredSystem $monitoredSystem): bool
     {
         return $user->hasPermissionTo('manage monitored systems') ||
-               $user->hasAnyRole(['admin', 'manager']);
+               $user->hasRole('manager');
     }
 }

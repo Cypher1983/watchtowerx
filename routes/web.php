@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardsController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ScheduledTasksController;
 use Carbon\Carbon;
+use Inertia\Inertia;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -14,6 +15,13 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardsController::class, 'index'])->name('dashboard');
+
+    // User Profile routes (extended)
+    Route::get('/my-profile', [App\Http\Controllers\UserProfileController::class, 'show'])->name('my-profile.show');
+    Route::get('/my-profile/edit', [App\Http\Controllers\UserProfileController::class, 'edit'])->name('my-profile.edit');
+    Route::patch('/my-profile', [App\Http\Controllers\UserProfileController::class, 'update'])->name('my-profile.update');
+    Route::patch('/my-profile/password', [App\Http\Controllers\UserProfileController::class, 'updatePassword'])->name('my-profile.update-password');
+    Route::delete('/my-profile', [App\Http\Controllers\UserProfileController::class, 'destroy'])->name('my-profile.destroy');
     Route::get('/recent-alerts', [DashboardsController::class, 'recentalerts'])->name('recent-alerts');
     Route::get('/telegram-activity', [DashboardsController::class, 'telegramactivity'])->name('telegram-activity');
     
@@ -34,8 +42,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/scheduled-tasks/{scheduledTask}/toggle-enabled', [ScheduledTasksController::class, 'toggleEnabled'])->name('scheduled-tasks.toggle-enabled');
     
     // User Management routes (admin only)
-    Route::get('/users', [App\Http\Controllers\UserManagementController::class, 'index'])->name('users.index');
+    Route::get('/users/export/csv', [App\Http\Controllers\UserManagementController::class, 'export'])->name('users.export');
+    Route::post('/users/bulk-action', [App\Http\Controllers\UserManagementController::class, 'bulkAction'])->name('users.bulk-action');
     Route::patch('/users/{user}/roles', [App\Http\Controllers\UserManagementController::class, 'updateRoles'])->name('users.update-roles');
+    Route::patch('/users/{user}/toggle-status', [App\Http\Controllers\UserManagementController::class, 'toggleStatus'])->name('users.toggle-status');
+    Route::resource('users', App\Http\Controllers\UserManagementController::class);
     
     Route::get('/telegram-test', function () {
         $response = Http::post(

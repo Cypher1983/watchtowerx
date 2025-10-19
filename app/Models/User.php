@@ -23,6 +23,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'is_active',
     ];
 
     /**
@@ -45,6 +46,48 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Scope to only include active users.
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    /**
+     * Scope to only include inactive users.
+     */
+    public function scopeInactive($query)
+    {
+        return $query->where('is_active', false);
+    }
+
+    /**
+     * Check if the user is an admin.
+     */
+    public function isAdmin(): bool
+    {
+        return $this->hasRole('admin');
+    }
+
+    /**
+     * Check if the user can manage a specific resource type.
+     */
+    public function canManage(string $resource): bool
+    {
+        return $this->isAdmin() || $this->hasPermissionTo("manage {$resource}");
+    }
+
+    /**
+     * Check if the user can view a specific resource type.
+     */
+    public function canView(string $resource): bool
+    {
+        return $this->isAdmin() || 
+               $this->hasAnyPermission(["view {$resource}", "manage {$resource}"]);
     }
 }
