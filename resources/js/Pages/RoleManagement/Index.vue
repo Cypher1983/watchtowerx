@@ -130,7 +130,7 @@
                                     </td>
                                     <td class="px-6 py-4">
                                         <div class="flex flex-wrap gap-1">
-                                            <span v-if="role.permissions_count === 0" class="text-sm text-muted">
+                                            <span v-if="role.permissions_count === 0" class="text-xs text-muted">
                                                 No permissions
                                             </span>
                                             <template v-else>
@@ -145,28 +145,49 @@
                                             {{ role.users_count }} user{{ role.users_count === 1 ? '' : 's' }}
                                         </span>
                                     </td>
-                                    <td class="px-6 py-4 text-sm text-muted">
-                                        {{ role.created_at }}
+                                    <td class="px-6 py-4">
+                                        <span class="text-sm text-muted">{{ role.created_at }}</span>
                                     </td>
-                                    <td class="px-6 py-4 text-right text-sm font-medium">
+                                    <td class="px-6 py-4 text-right">
                                         <div class="flex items-center justify-end space-x-2">
                                             <Link :href="route('roles.show', role.id)">
                                                 <SecondaryButton size="sm">
-                                                    View
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                                    </svg>
                                                 </SecondaryButton>
                                             </Link>
                                             <Link :href="route('roles.edit', role.id)">
                                                 <SecondaryButton size="sm">
-                                                    Edit
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                                    </svg>
                                                 </SecondaryButton>
                                             </Link>
-                                            <DangerButton 
+                                            <button
                                                 v-if="role.can_be_deleted"
-                                                @click="deleteRole(role)" 
-                                                size="sm"
+                                                @click="deleteRole(role)"
+                                                class="inline-flex items-center px-2 py-1 text-xs font-medium rounded border transition-colors border-red-600/20 text-red-400 hover:bg-red-600/10"
                                             >
                                                 Delete
-                                            </DangerButton>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr v-if="roles.data.length === 0">
+                                    <td colspan="6" class="px-6 py-12 text-center">
+                                        <div class="text-muted">
+                                            <svg class="mx-auto h-12 w-12 mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                                            </svg>
+                                            <p class="text-lg font-medium mb-2">No roles found</p>
+                                            <p class="text-sm">
+                                                {{ filters.search ? 'No roles match your search criteria.' : 'Get started by creating your first role.' }}
+                                            </p>
+                                            <Link v-if="!filters.search" :href="route('roles.create')" class="mt-4 inline-block">
+                                                <PrimaryButton>Create Your First Role</PrimaryButton>
+                                            </Link>
                                         </div>
                                     </td>
                                 </tr>
@@ -175,26 +196,34 @@
                     </div>
 
                     <!-- Pagination -->
-                    <div class="bg-white/5 px-6 py-4 border-t border-white/10">
+                    <div v-if="roles.links && roles.links.length > 3" class="px-6 py-4 border-t border-white/10">
                         <div class="flex items-center justify-between">
                             <div class="text-sm text-muted">
                                 Showing {{ roles.from }} to {{ roles.to }} of {{ roles.total }} results
                             </div>
-                            <div class="flex space-x-2">
-                                <Link 
-                                    v-for="link in roles.links" 
-                                    :key="link.label"
-                                    :href="link.url"
-                                    :class="[
-                                        'px-3 py-2 text-sm rounded-md transition-colors',
-                                        link.active 
-                                            ? 'bg-primary text-white' 
-                                            : 'text-muted hover:text-light hover:bg-white/5',
-                                        !link.url ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-                                    ]"
-                                >
-                                    <span v-html="link.label"></span>
-                                </Link>
+                            <div class="flex space-x-1">
+                                <template v-for="(link, index) in roles.links" :key="`link-${index}`">
+                                    <Link
+                                        v-if="link.url"
+                                        :href="link.url"
+                                        :class="[
+                                            'px-3 py-2 text-sm border rounded transition-colors',
+                                            link.active 
+                                                ? 'bg-primary border-primary text-white' 
+                                                : 'border-white/20 text-muted hover:bg-white/5'
+                                        ]"
+                                    >
+                                        <span v-html="link.label"></span>
+                                    </Link>
+                                    <span
+                                        v-else
+                                        :class="[
+                                            'px-3 py-2 text-sm border rounded transition-colors cursor-not-allowed opacity-50',
+                                            'border-white/20 text-muted'
+                                        ]"
+                                        v-html="link.label"
+                                    />
+                                </template>
                             </div>
                         </div>
                     </div>
@@ -206,7 +235,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -226,9 +255,17 @@ const debounce = (func, wait) => {
     };
 };
 
+const page = usePage();
+
 const props = defineProps({
-    roles: Object,
-    filters: Object,
+    roles: {
+        type: Object,
+        default: () => ({})
+    },
+    filters: {
+        type: Object,
+        default: () => ({})
+    }
 });
 
 const selectedRoles = ref([]);
