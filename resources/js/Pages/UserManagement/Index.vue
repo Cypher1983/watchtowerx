@@ -223,7 +223,7 @@
                     </div>
 
                     <!-- Pagination -->
-                    <div v-if="users.data.length > 0" class="px-6 py-4 border-t border-white/10">
+                    <div v-if="users.links && users.links.length > 3" class="px-6 py-4 border-t border-white/10">
                         <div class="flex items-center justify-between">
                             <div class="text-sm text-muted">
                                 Showing {{ users.from }} to {{ users.to }} of {{ users.total }} results
@@ -240,7 +240,7 @@
                                                 : 'border-white/20 text-muted hover:bg-white/5'
                                         ]"
                                     >
-                                        {{ link.label.replace('&laquo;', '‹').replace('&raquo;', '›') }}
+                                        <span v-html="link.label"></span>
                                     </Link>
                                     <span
                                         v-else
@@ -248,9 +248,8 @@
                                             'px-3 py-2 text-sm border rounded transition-colors cursor-not-allowed opacity-50',
                                             'border-white/20 text-muted'
                                         ]"
-                                    >
-                                        {{ link.label.replace('&laquo;', '‹').replace('&raquo;', '›') }}
-                                    </span>
+                                        v-html="link.label"
+                                    />
                                 </template>
                             </div>
                         </div>
