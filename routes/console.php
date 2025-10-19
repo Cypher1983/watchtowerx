@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
 use App\Models\ScheduledTask;
+use Illuminate\Support\Facades\Schema;
 
 /*
 |--------------------------------------------------------------------------
@@ -29,10 +30,7 @@ Artisan::command('inspire', function () {
 | automatically registered with the application's scheduler.
 |
 */
-
-
 // Dynamically schedule tasks from the database, but only if the table exists
-use Illuminate\Support\Facades\Schema;
 
 if (Schema::hasTable('scheduled_tasks')) {
     foreach (ScheduledTask::where('is_enabled', true)->get() as $task) {

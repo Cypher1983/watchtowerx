@@ -11,45 +11,163 @@ use App\Models\MonitoredSystem;
 use App\Models\TelegramActivity;
 use Illuminate\Support\Facades\DB;
 use App\Models\Error;
+use Carbon\Carbon;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class DashboardsController extends Controller
 {
 
-    public function recentalerts()
+    public function recentalerts(): Response
     {
-        return view('dashboards.recent-alerts');
+        $this->authorize('viewAny', Alert::class);
+
+        $alerts = Alert::latest()->take(20)->get();
+        return Inertia::render('RecentAlerts', [
+            'alerts' => $alerts
+        ]);
     }
 
-        public function telegramactivity()
+    public function telegramactivity(): Response
     {
-        return view('dashboards.telegram-activity');
+        $this->authorize('viewAny', MonitoredSystem::class);
+
+        $telegram = TelegramActivity::orderBy('sent_at', 'desc')->take(20)->get()->map(function ($t) {
+            $t->time = $t->sent_at->diffForHumans();
+            return $t;
+        });
+        return Inertia::render('TelegramActivity', [
+            'telegram' => $telegram
+        ]);
     }
 
-        public function index()
+
+
+    /**
+     * Get uptime chart data for the last 30 days from status logs
+     */
+    private function getUptimeChartData(): array
     {
-        $systems = MonitoredSystem::all();
-        $uptimeData = UptimeLog::orderBy('log_date')->get();
+        $endDate = Carbon::now()->endOfDay();
+        $startDate = Carbon::now()->subDays(30)->startOfDay();
+        
+        // Calculate daily uptime from status logs
+        $dailyUptime = DB::table('monitored_system_status_logs')
+            ->select(DB::raw('DATE(checked_at) as date, 
+                COUNT(*) as total_checks,
+                SUM(CASE WHEN status = "Up" THEN 1 ELSE 0 END) as up_checks'))
+            ->whereBetween('checked_at', [$startDate, $endDate])
+            ->groupBy(DB::raw('DATE(checked_at)'))
+            ->orderBy('date')
+            ->get();
+        
+        // Create arrays for chart
+        $labels = [];
+        $data = [];
+        
+        // Fill in daily data - only use real data, no sample/fallback data
+        for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
+            $dateStr = $date->format('Y-m-d');
+            $labels[] = $date->format('M j'); // Format: "Oct 18"
+            
+            $dayData = $dailyUptime->firstWhere('date', $dateStr);
+            if ($dayData && $dayData->total_checks > 0) {
+                // Convert up_checks to integer in case it's a string
+                $upChecks = (int) $dayData->up_checks;
+                $totalChecks = (int) $dayData->total_checks;
+                $uptimePercent = ($upChecks / $totalChecks) * 100;
+                $data[] = round($uptimePercent, 2);
+            } else {
+                // No data for this day - show null to create gaps in the line
+                // No data for this day - show 0 baseline
+                $data[] = 0;
+                $validData[] = 0; // Ensure 0 is included for min/max calculation
+            }
+        }
+        
+        // Calculate min and max for chart scaling (filter out null values)
+        $validData = array_filter($data, function($value) { return $value !== null; });
+        $nonZeroData = array_filter($validData, function($value) { return $value > -1; });
+        
+        $minUptime = !empty($nonZeroData) ? min($nonZeroData) : 0;
+        $maxUptime = !empty($validData) ? max($validData) : 100;
+        
+        // Adjust min for better visualization (add some padding)
+        $minUptime = max(0, $minUptime - 2);
+        
+        return [
+            'labels' => $labels,
+            'datasets' => [
+                [
+                    'data' => $data,
+                    'fill' => false,
+                    'tension' => 0.3,
+                    'pointRadius' => 4,
+                    'borderColor' => 'rgba(21, 68, 210, 1)',
+                    'pointBackgroundColor' => 'rgba(84, 182, 218, 1)',
+                ]
+            ],
+            'minUptime' => $minUptime,
+            'maxUptime' => $maxUptime
+        ];
+    }
+
+    public function index(): Response
+    {
+        // Check if user can view dashboard
+        $this->authorize('viewAny', MonitoredSystem::class);
+
+        // Eager load systemLogs from the last 24 hours for each monitored site
+        $systems = MonitoredSystem::where('is_active', 1)
+            ->with(['statusLogs' => function ($query) {
+            $query->where('status', '!=', 'Up')->where('created_at', '>=', Carbon::now()->subDay());
+            }])
+            ->get()
+            ->map(function ($t) {
+            $t->last_checked = Carbon::parse($t->last_checked_at)->format('d M Y H:i');
+            // Add count of statusLogs from the last 24 hours
+            $t->status_logs_count_24h = $t->statusLogs->count();
+            return $t;
+            });
+        
+        // Get uptime data for the last 30 days for chart
+        $uptimeChartData = $this->getUptimeChartData();
+        
         $emailData = EmailProcessing::orderBy('process_date')->get();
         $alerts = Alert::latest()->take(5)->get();
-        $telegram = TelegramActivity::latest()->take(5)->get();
+        $telegram = TelegramActivity::orderBy('sent_at', 'desc')->take(5)->get()->map(function ($t) {
+            $t->time = $t->sent_at->diffForHumans();
+            return $t;
+        });
         $errorData = Error::orderby('occurred_at')->get();
+
+        // Calculate average uptime from active systems
+        $avgUptime = MonitoredSystem::where('is_active', 1)
+            ->whereNotNull('uptime_30d')
+            ->avg('uptime_30d') ?? 0;
+
+        // Count systems by status
+        $onlineSystems = MonitoredSystem::where('is_active', 1)->where('is_online', 1)->count();
+        $totalActiveSystems = MonitoredSystem::where('is_active', 1)->count();
 
         $summary = [
             'total_systems' => $systems->count(),
+            'online_systems' => $onlineSystems,
+            'total_active_systems' => $totalActiveSystems,
             'total_alerts' => $alerts->count(),
             'total_emails' => $emailData->sum('emails_processed'),
-            'average_uptime' => $uptimeData->avg('uptime_percent'),
+            'average_uptime' => round($avgUptime, 2),
         ];
-
-        return view('dashboards.dashboards', compact(
-            'systems',
-            'uptimeData',
-            'emailData',
-            'alerts',
-            'telegram',
-            'summary',
-            'errorData'
-        ));
+        
+        return Inertia::render('Dashboard', [
+            'systems' => $systems,
+            'uptimeChartData' => $uptimeChartData,
+            'emailData' => $emailData,
+            'alerts' => $alerts,
+            'telegram' => $telegram,
+            'summary' => $summary,
+            'errorData' => $errorData
+        ]);
     }
 
 }

@@ -1,0 +1,543 @@
+<script setup>
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Head } from '@inertiajs/vue3';
+import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
+import Chart from '@/Components/Dashboard/Chart.vue';
+import AlertsFeed from '@/Components/Dashboard/AlertsFeed.vue';
+import TelegramPanel from '@/Components/Dashboard/TelegramPanel.vue';
+import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
+import { ref, onMounted, computed } from 'vue';
+
+const props = defineProps({
+    systems: Array,
+    uptimeChartData: Object,
+    emailData: Array,
+    alerts: Array,
+    telegram: Array,
+    summary: Object,
+    errorData: Array
+});
+// Summary data for dashboard cards
+const summaryData = ref({
+    sitesCount: props.summary?.total_systems || 0,
+    sitesCountDelta: `${props.summary?.online_systems || 0}/${props.summary?.total_active_systems || 0} online`,
+    emailsToday: props.summary?.total_emails?.toLocaleString() || '0',
+    emailsDelta: '0% vs yesterday',
+    uptimeAvg: props.summary?.average_uptime ? `${props.summary.average_uptime.toFixed(2)}%` : '0%',
+    uptimeDelta: props.summary?.average_uptime >= 99 ? 'Excellent' : props.summary?.average_uptime >= 95 ? 'Good' : 'Needs attention',
+    activeAlerts: props.summary?.total_alerts || 0,
+    criticalAlerts: 0
+});
+
+const alerts = ref(props.alerts || []);
+
+const telegramActivities = ref(props.telegram || []);
+
+const systemsHealth = ref(props.systems || []);
+
+// Chart data - initialize with props data
+const uptimeChartData = ref(props.uptimeChartData || {
+    labels: [],
+    datasets: [{
+        label: 'Uptime %',
+        data: [],
+        fill: true,
+        tension: 0.3,
+        pointRadius: 2,
+        backgroundColor: 'rgba(110, 231, 183, 0.1)',
+        borderColor: 'rgba(110, 231, 183, 1)',
+        pointBackgroundColor: 'rgba(110, 231, 183, 1)',
+    }]
+});
+
+const errorsChartData = ref({
+    labels: [],
+    datasets: [{
+        label: 'Errors',
+        data: [],
+        barThickness: 18
+    }]
+});
+
+const emailsChartData = ref({
+    labels: [],
+    datasets: [{
+        label: 'Emails/hr',
+        data: [],
+        tension: 0.3,
+        pointRadius: 1
+    }]
+});
+
+const lastUpdated = ref('');
+
+// Responsive chart dimensions
+const chartDimensions = computed(() => {
+    if (typeof window === 'undefined') return { uptimeHeight: 200, chartHeight: 180 };
+    
+    const width = window.innerWidth;
+    if (width <= 480) {
+        return { 
+            uptimeHeight: 150, 
+            chartHeight: 160 
+        };
+    } else if (width <= 768) {
+        return { 
+            uptimeHeight: 180, 
+            chartHeight: 170 
+        };
+    } else if (width <= 1000) {
+        return { 
+            uptimeHeight: 200, 
+            chartHeight: 180 
+        };
+    }
+    return { 
+        uptimeHeight: 220, 
+        chartHeight: 180 
+    };
+});
+
+onMounted(() => {
+    // Generate sample data
+    // generateSampleData();
+    updateTimestamp();
+    
+    // Update timestamp every minute
+    setInterval(updateTimestamp, 60000);
+});
+
+// function generateSampleData() {
+//     // Generate uptime data (last 30 days)
+//     const uptimeData = Array.from({length: 30}, () => 99 + Math.round(Math.random() * 80) / 100);
+//     const uptimeDays = Array.from({length: 30}, (_, i) => {
+//         const d = new Date();
+//         d.setDate(d.getDate() - (29 - i));
+//         return d.toLocaleDateString();
+//     });
+    
+//     uptimeChartData.value = {
+//         labels: uptimeDays,
+//         datasets: [{
+//             label: 'Uptime %',
+//             data: uptimeData,
+//             fill: true,
+//             tension: 0.3,
+//             pointRadius: 2
+//         }]
+//     };
+
+//     // Generate errors data (last 14 days)
+//     const errorsData = Array.from({length: 14}, () => Math.floor(Math.random() * 50));
+//     const errorsDays = Array.from({length: 14}, (_, i) => {
+//         const d = new Date();
+//         d.setDate(d.getDate() - (13 - i));
+//         return d.toLocaleDateString();
+//     });
+    
+//     errorsChartData.value = {
+//         labels: errorsDays,
+//         datasets: [{
+//             label: 'Errors',
+//             data: errorsData,
+//             barThickness: 18
+//         }]
+//     };
+
+//     // Generate email processing data (last 24 hours)
+//     const emailsData = Array.from({length: 24}, () => Math.floor(200 + Math.random() * 800));
+//     const hours = Array.from({length: 24}, (_, i) => (i < 10 ? '0' + i : '' + i) + ':00');
+    
+//     emailsChartData.value = {
+//         labels: hours,
+//         datasets: [{
+//             label: 'Emails/hr',
+//             data: emailsData,
+//             tension: 0.3,
+//             pointRadius: 1
+//         }]
+//     };
+// }
+
+function updateTimestamp() {
+    lastUpdated.value = new Date().toLocaleString();
+}
+</script>
+
+<template>
+    <Head title="Dashboard" />
+
+    <AuthenticatedLayout>
+        <template #header>
+            <div class="dashboard-header">
+                <div>
+                    <h2 class="dashboard-title">Dashboard</h2>
+                    <div class="dashboard-subtitle">Overview of websites, email processing and notifications</div>
+                </div>
+                <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
+            </div>
+        </template>
+
+        <div class="dashboard-content">
+            <div class="dashboard-grid">
+                <!-- Summary Cards -->
+                <div class="summary-section">
+                    <SummaryCards :data="summaryData" />
+                </div>
+
+                <!-- Charts Section -->
+                <section class="charts-section">
+                    <Chart 
+                        chart-id="uptimeChart"
+                        title="Monitored Sites Uptime % (last 30 days)"
+                        type="line"
+                        :data="uptimeChartData"
+                        :height="chartDimensions.uptimeHeight"
+                        :options="{ 
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(context) {
+                                            return 'Uptime: ' + context.parsed.y.toFixed(2) + '%';
+                                        }
+                                    }
+                                }
+                            },
+                            scales: { 
+                                y: { 
+                                    beginAtZero: false,
+                                    min: uptimeChartData.minUptime || 0,
+                                    max: uptimeChartData.maxUptime || 100,
+                                    ticks: {
+                                        callback: function(value) {
+                                            return value.toFixed(1) + '%';
+                                        },
+                                        color: '#9aa4b2'
+                                    },
+                                    grid: {
+                                        color: 'rgba(255, 255, 255, 0.1)'
+                                    }
+                                },
+                                x: {
+                                    ticks: {
+                                        color: '#9aa4b2',
+                                        maxTicksLimit: 8
+                                    },
+                                    grid: {
+                                        color: 'rgba(255, 255, 255, 0.1)'
+                                    }
+                                }
+                            } 
+                        }"
+                        class="large-chart"
+                    />
+
+                    <!-- <div class="chart-row">
+                        <Chart 
+                            chart-id="errorsChart"
+                            title="Error Counts (Last 14 days)"
+                            type="bar"
+                            :data="errorsChartData"
+                            :height="chartDimensions.chartHeight"
+                            :options="{ 
+                                responsive: true,
+                                maintainAspectRatio: false
+                            }"
+                        />
+                        <Chart 
+                            chart-id="emailsChart"
+                            title="Email Processing (hourly)"
+                            type="line"
+                            :data="emailsChartData"
+                            :height="chartDimensions.chartHeight"
+                            :options="{ 
+                                responsive: true,
+                                maintainAspectRatio: false
+                            }"
+                        />
+                    </div> -->
+                </section>
+
+                <!-- System Health Table -->
+                <SystemHealth :systems="systemsHealth" />
+
+                <!-- Feeds Section -->
+                <aside class="feeds-section">
+                    <!-- <AlertsFeed :alerts="alerts" /> -->
+                    <TelegramPanel :activities="telegramActivities" />
+                </aside>
+            </div>
+        </div>
+    </AuthenticatedLayout>
+</template><style scoped>
+.dashboard-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0;
+}
+
+.dashboard-title {
+    color: #e6eef6;
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.dashboard-subtitle {
+    color: #9aa4b2;
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+}
+
+.dashboard-meta {
+    color: #9aa4b2;
+    font-size: 0.8125rem;
+}
+
+.dashboard-content {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 20px;
+    background: transparent;
+    width: 100%;
+    overflow-x: hidden;
+}
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 16px;
+}
+
+.summary-section {
+    grid-column: span 12;
+    background: #0b1220;
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
+    overflow-x: auto;
+}
+
+.charts-section {
+    grid-column: span 12;
+    display: grid;
+    grid-template-rows: auto auto;
+    gap: 12px;
+    align-content: start;
+}
+
+.chart-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.large-chart {
+    grid-column: span 2;
+    width: 100%;
+}
+
+.feeds-section {
+    grid-column: span 6;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Status styling for monitored sites */
+.status-up {
+    color: #6ee7b7 !important;
+    font-weight: 700;
+}
+
+.status-down {
+    color: #ff7b7b !important;
+    font-weight: 700;
+}
+
+/* Status badges and indicators */
+.status-badge {
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-badge.up {
+    background: rgba(110, 231, 183, 0.15);
+    color: #6ee7b7;
+    border: 1px solid rgba(110, 231, 183, 0.3);
+}
+
+.status-badge.down {
+    background: rgba(255, 123, 123, 0.15);
+    color: #ff7b7b;
+    border: 1px solid rgba(255, 123, 123, 0.3);
+}
+
+/* Status dots/indicators */
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+}
+
+.status-dot.up {
+    background: #6ee7b7;
+    box-shadow: 0 0 8px rgba(110, 231, 183, 0.4);
+}
+
+.status-dot.down {
+    background: #ff7b7b;
+    box-shadow: 0 0 8px rgba(255, 123, 123, 0.4);
+}
+
+/* Responsive design */
+@media (max-width: 1200px) {
+    .charts-section {
+        grid-column: span 12;
+        grid-template-rows: auto auto;
+        align-content: start;
+    }
+    
+    .feeds-section {
+        grid-column: span 12;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 12px;
+    }
+}
+
+@media (max-width: 1000px) {
+    .chart-row {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    
+    .large-chart {
+        grid-column: auto;
+        width: 100%;
+    }
+    
+    .feeds-section {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .dashboard-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+        padding: 0 8px;
+    }
+    
+    .dashboard-title {
+        font-size: 1.125rem;
+    }
+    
+    .dashboard-subtitle {
+        font-size: 0.8125rem;
+        line-height: 1.4;
+    }
+    
+    .dashboard-meta {
+        font-size: 0.75rem;
+        margin-top: 0.25rem;
+    }
+    
+    .dashboard-content {
+        padding: 8px;
+        margin: 8px auto;
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+    
+    .dashboard-grid {
+        gap: 12px;
+        grid-template-columns: 1fr;
+        max-width: 100%;
+    }
+    
+    .summary-section {
+        padding: 12px;
+        border-radius: 8px;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    
+    .charts-section {
+        grid-template-rows: auto auto;
+        gap: 16px;
+        max-width: 100%;
+        overflow: hidden;
+    }
+    
+    .chart-row {
+        gap: 16px;
+        max-width: 100%;
+        overflow: hidden;
+    }
+}
+
+@media (max-width: 480px) {
+    .dashboard-content {
+        padding: 4px;
+        margin: 4px auto;
+        width: 100%;
+        max-width: 100vw;
+        overflow-x: hidden;
+    }
+    
+    .dashboard-grid {
+        gap: 8px;
+        width: 100%;
+        max-width: 100%;
+    }
+    
+    .summary-section {
+        padding: 8px;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    
+    .charts-section {
+        width: 100%;
+        max-width: 100%;
+        overflow: hidden;
+    }
+    
+    .chart-row {
+        width: 100%;
+        max-width: 100%;
+        overflow: hidden;
+    }
+    
+    .dashboard-header {
+        padding: 0 4px;
+    }
+    
+    .dashboard-title {
+        font-size: 1rem;
+    }
+    
+    .dashboard-subtitle {
+        font-size: 0.75rem;
+    }
+    
+    .dashboard-meta {
+        font-size: 0.6875rem;
+    }
+}
+</style>

@@ -24,5 +24,18 @@ class Error extends Model
     ];
 
 
-    protected $dates = ['occured_at'];
+    protected $dates = ['occurred_at'];
+
+    protected $casts = [
+        'occurred_at' => 'datetime',
+    ];
+
+    /**
+     * Get the occurred_at timestamp in application timezone
+     */
+    public function getOccurredAtFormattedAttribute(): string
+    {
+        return $this->occurred_at ? 
+            \App\Services\TimezoneService::formatForDisplay($this->occurred_at) : '';
+    }
 }

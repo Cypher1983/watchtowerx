@@ -65,7 +65,7 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'UTC'),
 
     /*
     |--------------------------------------------------------------------------
@@ -128,5 +128,6 @@ return [
 
     'telegram_sanral_bot_token' => env('TELEGRAM_SANRAL_BOT_TOKEN', null),
     'telegram_sanral_chat_id' => env('TELEGRAM_SANRAL_CHAT_ID', null),
+    'telegram_disabled' => env('TELEGRAM_DISABLED', false),
 
 ];

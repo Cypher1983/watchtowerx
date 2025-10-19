@@ -1,0 +1,215 @@
+<script setup>
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
+import TextInput from '@/Components/TextInput.vue';
+import InputLabel from '@/Components/InputLabel.vue';
+import InputError from '@/Components/InputError.vue';
+import Textarea from '@/Components/Textarea.vue';
+import Checkbox from '@/Components/Checkbox.vue';
+
+const props = defineProps({
+    site: Object,
+});
+
+const form = useForm({
+    name: props.site.name,
+    url: props.site.url,
+    type: props.site.type,
+    notes: props.site.notes || '',
+    is_active: props.site.is_active,
+});
+
+const submit = () => {
+    form.patch(route('monitored-sites.update', props.site.id), {
+        onSuccess: () => {
+            // Form will redirect on success
+        },
+    });
+};
+
+const types = [
+    { value: 'Website', label: 'Website' },
+    { value: 'Email', label: 'Email Service' },
+];
+</script>
+
+<template>
+    <Head :title="`Edit ${site.name}`" />
+
+    <AuthenticatedLayout>
+        <template #header>
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-semibold text-light">Edit Monitored Site</h2>
+                    <p class="text-sm text-muted mt-1">Update settings for {{ site.name }}</p>
+                </div>
+                <div class="flex space-x-3">
+                    <Link :href="route('monitored-sites.show', site.id)">
+                        <SecondaryButton>
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                            View Details
+                        </SecondaryButton>
+                    </Link>
+                    <Link :href="route('monitored-sites.index')">
+                        <SecondaryButton>
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                            </svg>
+                            Back to Sites
+                        </SecondaryButton>
+                    </Link>
+                </div>
+            </div>
+        </template>
+
+        <div class="py-12">
+            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Form Section -->
+                    <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <form @submit.prevent="submit" class="space-y-6">
+                        <!-- Site Name -->
+                        <div>
+                            <InputLabel for="name" value="Site Name" />
+                            <TextInput
+                                id="name"
+                                v-model="form.name"
+                                type="text"
+                                class="mt-1 block w-full"
+                                required
+                                autofocus
+                                placeholder="e.g., My Company Website"
+                            />
+                            <InputError class="mt-2" :message="form.errors.name" />
+                            <p class="mt-1 text-xs text-muted">A descriptive name for this monitored site</p>
+                        </div>
+
+                        <!-- URL -->
+                        <div>
+                            <InputLabel for="url" value="URL" />
+                            <TextInput
+                                id="url"
+                                v-model="form.url"
+                                type="url"
+                                class="mt-1 block w-full"
+                                required
+                                placeholder="https://example.com"
+                            />
+                            <InputError class="mt-2" :message="form.errors.url" />
+                            <p class="mt-1 text-xs text-muted">The full URL to monitor (must start with http:// or https://)</p>
+                        </div>
+
+                        <!-- Type -->
+                        <!-- <div>
+                            <InputLabel for="type" value="Type" />
+                            <select
+                                id="type"
+                                v-model="form.type"
+                                class="mt-1 block w-full rounded-md border-gray-600 bg-gray-700 text-white placeholder-gray-400 shadow-sm focus:border-primary focus:ring-primary focus:ring-1"
+                                required
+                            >
+                                <option v-for="type in types" :key="type.value" :value="type.value">
+                                    {{ type.label }}
+                                </option>
+                            </select>
+                            <InputError class="mt-2" :message="form.errors.type" />
+                            <p class="mt-1 text-xs text-muted">Select the type of service being monitored</p>
+                        </div> -->
+
+                        <!-- Notes -->
+                        <div>
+                            <InputLabel for="notes" value="Notes (Optional)" />
+                            <Textarea
+                                id="notes"
+                                v-model="form.notes"
+                                class="mt-1 block w-full"
+                                rows="3"
+                                placeholder="Additional notes about this site..."
+                            />
+                            <InputError class="mt-2" :message="form.errors.notes" />
+                            <p class="mt-1 text-xs text-muted">Optional notes or description for this monitored site</p>
+                        </div>
+
+                        <!-- Active Status -->
+                        <div class="flex items-center">
+                            <Checkbox
+                                id="is_active"
+                                v-model:checked="form.is_active"
+                                class="mr-3"
+                            />
+                            <div>
+                                <InputLabel for="is_active" value="Active" class="!mb-0" />
+                                <p class="text-xs text-muted">Enable or disable monitoring for this site</p>
+                            </div>
+                        </div>
+
+                        <!-- Submit Buttons -->
+                        <div class="flex items-center justify-end space-x-4 pt-6 border-t border-white/10">
+                            <Link :href="route('monitored-sites.index')">
+                                <SecondaryButton type="button">Cancel</SecondaryButton>
+                            </Link>
+                            <PrimaryButton :disabled="form.processing">
+                                <svg v-if="form.processing" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                {{ form.processing ? 'Updating...' : 'Update Site' }}
+                            </PrimaryButton>
+                        </div>
+                        </form>
+                    </div>
+
+                    <!-- Site Information -->
+                    <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <h3 class="text-lg font-medium text-light mb-4">Site Information</h3>
+                        <dl class="grid grid-cols-1 gap-4 text-sm">
+                            <div>
+                                <dt class="font-medium text-light">Created</dt>
+                                <dd class="text-muted">{{ new Date(site.created_at).toLocaleString() }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-medium text-light">Last Updated</dt>
+                                <dd class="text-muted">{{ new Date(site.updated_at).toLocaleString() }}</dd>
+                            </div>
+                            <div v-if="site.last_checked_at">
+                                <dt class="font-medium text-light">Last Checked</dt>
+                                <dd class="text-muted">{{ new Date(site.last_checked_at).toLocaleString() }}</dd>
+                            </div>
+                            <div v-if="site.last_downtime_at">
+                                <dt class="font-medium text-light">Last Downtime</dt>
+                                <dd class="text-muted">{{ new Date(site.last_downtime_at).toLocaleString() }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-medium text-light">Consecutive Failures</dt>
+                                <dd class="text-muted">{{ site.consecutive_failures }}</dd>
+                            </div>
+                            <div v-if="site.uptime_30d">
+                                <dt class="font-medium text-light">30-Day Uptime</dt>
+                                <dd class="text-muted">{{ parseFloat(site.uptime_30d).toFixed(2) }}%</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </AuthenticatedLayout>
+</template>
+
+<style scoped>
+.text-light {
+    color: #e6eef6;
+}
+
+.text-muted {
+    color: #9aa4b2;
+}
+
+.bg-dark-card {
+    background: #0b1220;
+}
+</style>

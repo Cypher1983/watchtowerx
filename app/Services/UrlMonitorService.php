@@ -6,6 +6,7 @@ use App\Models\MonitoredSystem;
 use App\Mail\SiteDownAlert;
 use App\Mail\SiteUpAlert;
 use App\Services\TelegramService;
+use App\Services\TimezoneService;
 use App\Models\MonitoredSystemStatusLog;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 
 class UrlMonitorService
 {
-    protected int $timeoutSeconds = 10;
+    protected int $timeoutSeconds = 60;
     protected array $validStatusCodes = [200, 201, 202, 204, 301, 302, 304];
 
     public function __construct(
@@ -27,7 +28,7 @@ class UrlMonitorService
     public function monitorAllSites(): array
     {
         $results = [];
-        MonitoredSystem::where('is_active', true)->where('type', 'Website')->each(function ($site) use (&$results) {
+        MonitoredSystem::where('is_active', 1)->where('type', 'Website')->each(function ($site) use (&$results) {
             $results[] = $this->monitorSite($site);
         });
         return $results;
@@ -48,14 +49,41 @@ class UrlMonitorService
             $error = null;
 
             if ($site->type === 'Website') {
-                $response = Http::timeout($this->timeoutSeconds)->get($site->url);
-                $responseTime = (microtime(true) - $startTime) * 1000; // ms
-                $statusCode = $response->status();
-                if (in_array($statusCode, $this->validStatusCodes)) {
-                    $newStatus = 'Up';
-                } else {
+                try {
+                    $response = Http::timeout($this->timeoutSeconds)->get($site->url);
+                    $responseTime = (microtime(true) - $startTime) * 1000; // ms
+                    $statusCode = $response->status();
+                    if (in_array($statusCode, $this->validStatusCodes)) {
+                        $newStatus = 'Up';
+                    } else {
+                        $newStatus = 'Down';
+                        // Provide more descriptive error messages for different status code ranges
+                        if ($statusCode >= 500) {
+                            $error = "Server Error (HTTP {$statusCode})";
+                        } elseif ($statusCode >= 400) {
+                            $error = "Client Error (HTTP {$statusCode})";
+                        } else {
+                            $error = "HTTP {$statusCode}";
+                        }
+                    }
+                } catch (\Illuminate\Http\Client\ConnectionException $e) {
+                    $responseTime = (microtime(true) - $startTime) * 1000; // ms
                     $newStatus = 'Down';
-                    $error = "HTTP {$statusCode}";
+                    $errorMessage = $e->getMessage();
+                    
+                    // Check for common connection issues
+                    if (strpos($errorMessage, 'Could not resolve host') !== false || 
+                        strpos($errorMessage, 'getaddrinfo failed') !== false ||
+                        strpos($errorMessage, 'Name or service not known') !== false) {
+                        $error = "Could not resolve host";
+                    } elseif (strpos($errorMessage, 'Connection timed out') !== false ||
+                              strpos($errorMessage, 'timeout') !== false) {
+                        $error = "Connection timeout";
+                    } elseif (strpos($errorMessage, 'Connection refused') !== false) {
+                        $error = "Connection refused";
+                    } else {
+                        $error = "Connection error: " . $errorMessage;
+                    }
                 }
             }
 
@@ -68,19 +96,14 @@ class UrlMonitorService
                 'status_code' => $statusCode,
             ]);
 
-            // Calculate uptime_30d
-            $thirtyDaysAgo = now()->subDays(30);
-            $totalChecks = MonitoredSystemStatusLog::where('monitored_system_id', $site->id)
-                ->where('checked_at', '>=', $thirtyDaysAgo)
-                ->count();
-            $upChecks = MonitoredSystemStatusLog::where('monitored_system_id', $site->id)
-                ->where('checked_at', '>=', $thirtyDaysAgo)
-                ->where('status', 'Up')
-                ->count();
-            $site->uptime_30d = $totalChecks > 0 ? round(($upChecks / $totalChecks) * 100, 2) : null;
-
-            // Update status field
+            // Update status field first
             $site->status = $newStatus;
+            $site->notes = $error ?? null;
+
+            // Calculate uptime_30d
+            $this->calculateAndUpdateUptime($site);
+
+            // Save all changes including uptime calculation
             $site->save();
 
             if ($newStatus === 'Up') {
@@ -137,27 +160,7 @@ class UrlMonitorService
         if ($wasOffline) {
             Log::info("Site back online: {$site->name} ({$site->url})");
             // Send "site back up" email
-            $this->sendUpAlert($site);
-
-            $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
-            $escapedUrlForLink = str_replace('|', '\\|', $escapedUrl);
-
-            $message = "✅ *Site Back Online*\n\n" .
-                "*Update*: The monitored site \\\"" . $this->telegramService->escapeMarkdownV2($site->name) . "\\\" is now back online\\.\n\n" .
-                "*Site Details:*\n" .
-                "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
-                "*URL*: [" . $escapedUrlForLink . "](" . $escapedUrl . ")\n" .
-                "*Checked At*: " . $this->telegramService->escapeMarkdownV2(now('UTC')->format('Y-m-d H:i:s')) . " UTC\n" .
-                "*Response Time*: " . $this->telegramService->escapeMarkdownV2(round($responseTime, 2)) . " ms\n" .
-                "*Status Code*: " . $this->telegramService->escapeMarkdownV2($statusCode) . "\n\n" .
-                "_No further action required\\._";
-
-            // Send to Telegram using TelegramService
-            $result = $this->telegramService->sendDefaultMessage($message);
-            
-            if (!$result['success']) {
-                Log::error("Failed to send Telegram message: " . $result['error']);
-            }
+            $this->sendUpAlert($site, $responseTime, $statusCode);
         }
         
         Log::info("Site online: {$site->name} - {$responseTime}ms - HTTP {$statusCode}");
@@ -171,7 +174,28 @@ class UrlMonitorService
         $wasOnline = $site->is_online;
         
         $site->markOffline();
-        
+        // try {
+        //     MonitoredSystemStatusLog::create([
+        //         'monitored_system_id' => $site->id,
+        //         'status' => 'Down',
+        //         'checked_at' => now(),
+        //         'response_time' => null,
+        //         'status_code' => null,
+        //     ]);
+        // } catch (\Exception $e) {
+        //     Log::error("Failed to write status log for {$site->name}: {$e->getMessage()}");
+        // }
+
+        // // Update consecutive failures and first detected down timestamp
+        // $site->consecutive_failures = ($site->consecutive_failures ?? 0) + 1;
+        // if (empty($site->last_downtime_at)) {
+        //     $site->last_downtime_at = now();
+        // }
+
+        // // Calculate uptime_30d after adding the new status log
+        // $this->calculateAndUpdateUptime($site);
+
+        // $site->save();
         Log::warning("Site offline: {$site->name} ({$site->url}) - {$error}");
         
         // Send alert email on every failure
@@ -196,8 +220,8 @@ class UrlMonitorService
                 "*Site Details:*\n" .
                 "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
                 "*URL*: [" . $escapedUrlForLink . "](" . $escapedUrl . ")\n" .
-                "*Last Checked*: " . $this->telegramService->escapeMarkdownV2(now('UTC')->format('Y-m-d H:i:s')) . " UTC\n" .
-                "*First Detected Down*: " . $this->telegramService->escapeMarkdownV2(optional($site->first_detected_down)->diffForHumans()) . "\n" .
+                "*Last Checked*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
+                "*Last Downtime*: " . $this->telegramService->escapeMarkdownV2(optional($site->last_downtime_at)->diffForHumans()) . "\n" .
                 "*Consecutive Failures*: " . $this->telegramService->escapeMarkdownV2($site->consecutive_failures) . "\n\n" .
                 "_Please investigate this issue as soon as possible\\._";
 
@@ -205,7 +229,7 @@ class UrlMonitorService
             $result = $this->telegramService->sendDefaultMessage($message);
             
             if (!$result['success']) {
-                Log::error("Failed to send Telegram message: " . $result['error']);
+                Log::error("Failed to send Telegram message: " . ($result['error'] ?? 'Unknown error'));
             }
 
             Log::info("Down alert sent for: {$site->name}");
@@ -217,11 +241,31 @@ class UrlMonitorService
     /**
      * Send up alert email
      */
-    protected function sendUpAlert(MonitoredSystem $site): void
+    protected function sendUpAlert(MonitoredSystem $site, float $responseTime, int $statusCode): void
     {
         try {
             Mail::to($this->alertEmail)
                 ->send(new SiteUpAlert($site));
+
+            $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
+            $escapedUrlForLink = str_replace('|', '\\|', $escapedUrl);
+
+            $message = "✅ *Site Back Online*\n\n" .
+                "*Update*: The monitored site \\\"" . $this->telegramService->escapeMarkdownV2($site->name) . "\\\" is now back online\\.\n\n" .
+                "*Site Details:*\n" .
+                "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
+                "*URL*: [" . $escapedUrlForLink . "](" . $escapedUrl . ")\n" .
+                "*Checked At*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
+                "*Response Time*: " . $this->telegramService->escapeMarkdownV2(round($responseTime, 2)) . " ms\n" .
+                "*Status Code*: " . $this->telegramService->escapeMarkdownV2($statusCode) . "\n\n" .
+                "_No further action required\\._";
+
+            // Send to Telegram using TelegramService
+            $result = $this->telegramService->sendDefaultMessage($message);
+            
+            if (!$result['success']) {
+                Log::error("Failed to send Telegram message: " . ($result['error'] ?? 'Unknown error'));
+            }
 
             Log::info("Up alert sent for: {$site->name}");
         } catch (\Exception $e) {
@@ -251,6 +295,22 @@ class UrlMonitorService
             'notes' => $notes,
             'is_active' => true,
         ]);
+    }
+
+    /**
+     * Calculate and update uptime for a monitored system
+     */
+    protected function calculateAndUpdateUptime(MonitoredSystem $site): void
+    {
+        $thirtyDaysAgo = now()->subDays(30);
+        $totalChecks = MonitoredSystemStatusLog::where('monitored_system_id', $site->id)
+            ->where('checked_at', '>=', $thirtyDaysAgo)
+            ->count();
+        $upChecks = MonitoredSystemStatusLog::where('monitored_system_id', $site->id)
+            ->where('checked_at', '>=', $thirtyDaysAgo)
+            ->where('status', 'Up')
+            ->count();
+        $site->uptime_30d = $totalChecks > 0 ? round(($upChecks / $totalChecks) * 100, 2) : null;
     }
 
     /**

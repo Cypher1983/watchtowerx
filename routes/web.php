@@ -2,22 +2,76 @@
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\DashboardsController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ScheduledTasksController;
+use Carbon\Carbon;
+use Inertia\Inertia;
 
 Route::get('/', function () {
-    return view('dashboards.dashboards');
+    return redirect()->route('dashboard');
 });
-Route::get('/telegram-test', function () {
-    $response = Http::post(
-        "https://api.telegram.org/bot" . config('app.telegram_bot_token') . "/sendMessage",
-        [
-            'chat_id' => config('app.telegram_chat_id'),
-            'text' => 'Test message',
-        ]
-    );
 
-    return $response->body();
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/dashboard', [DashboardsController::class, 'index'])->name('dashboard');
+
+    // User Profile routes (extended)
+    Route::get('/my-profile', [App\Http\Controllers\UserProfileController::class, 'show'])->name('my-profile.show');
+    Route::get('/my-profile/edit', [App\Http\Controllers\UserProfileController::class, 'edit'])->name('my-profile.edit');
+    Route::patch('/my-profile', [App\Http\Controllers\UserProfileController::class, 'update'])->name('my-profile.update');
+    Route::patch('/my-profile/password', [App\Http\Controllers\UserProfileController::class, 'updatePassword'])->name('my-profile.update-password');
+    Route::delete('/my-profile', [App\Http\Controllers\UserProfileController::class, 'destroy'])->name('my-profile.destroy');
+    Route::get('/recent-alerts', [DashboardsController::class, 'recentalerts'])->name('recent-alerts');
+    Route::get('/telegram-activity', [DashboardsController::class, 'telegramactivity'])->name('telegram-activity');
+    
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    
+    // Monitored Sites routes
+    Route::resource('monitored-sites', App\Http\Controllers\MonitoredSitesController::class)->parameters([
+        'monitored-sites' => 'monitoredSite'
+    ]);
+    Route::patch('/monitored-sites/{monitoredSite}/toggle-active', [App\Http\Controllers\MonitoredSitesController::class, 'toggleActive'])->name('monitored-sites.toggle-active');
+    
+    // Scheduled Tasks routes
+    Route::resource('scheduled-tasks', ScheduledTasksController::class)->parameters([
+        'scheduled-tasks' => 'scheduledTask'
+    ]);
+    Route::patch('/scheduled-tasks/{scheduledTask}/toggle-enabled', [ScheduledTasksController::class, 'toggleEnabled'])->name('scheduled-tasks.toggle-enabled');
+    
+    // User Management routes (admin only)
+    Route::get('/users/export/csv', [App\Http\Controllers\UserManagementController::class, 'export'])->name('users.export');
+    Route::post('/users/bulk-action', [App\Http\Controllers\UserManagementController::class, 'bulkAction'])->name('users.bulk-action');
+    Route::patch('/users/{user}/roles', [App\Http\Controllers\UserManagementController::class, 'updateRoles'])->name('users.update-roles');
+    Route::patch('/users/{user}/toggle-status', [App\Http\Controllers\UserManagementController::class, 'toggleStatus'])->name('users.toggle-status');
+    Route::resource('users', App\Http\Controllers\UserManagementController::class);
+    
+    Route::get('/telegram-test', function () {
+        $response = Http::post(
+            "https://api.telegram.org/bot" . config('app.telegram_bot_token') . "/sendMessage",
+            [
+                'chat_id' => config('app.telegram_chat_id'),
+                'text' => 'Test message',
+            ]
+        );
+
+        return $response->body();
+    });
+    
+    // Update uptime cache route (for testing/manual trigger)
+    Route::get('/update-uptime-cache', function () {
+        $service = new App\Services\UptimeCalculationService();
+        $service->updateAllUptimeCache();
+        
+        return response()->json([
+            'message' => 'Uptime cache updated successfully',
+            'stats' => $service->getUptimeStatistics()
+        ]);
+    })->name('update-uptime-cache');
+    
+
 });
-Route::view('/recent-alerts', 'dashboards.recent-alerts')->name('recent-alerts');
-Route::view('/telegram-activity', 'dashboards.telegram-activity')->name('telegram-activity');
-Route::get('/', [DashboardsController::class, 'index'])->name('dashboard');
+
+require __DIR__.'/auth.php';
