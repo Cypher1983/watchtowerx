@@ -34,6 +34,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         'monitored-sites' => 'monitoredSite'
     ]);
     Route::patch('/monitored-sites/{monitoredSite}/toggle-active', [App\Http\Controllers\MonitoredSitesController::class, 'toggleActive'])->name('monitored-sites.toggle-active');
+    Route::get('/monitored-sites/export/csv', [App\Http\Controllers\MonitoredSitesController::class, 'export'])->name('monitored-sites.export');
     
     // Scheduled Tasks routes
     Route::resource('scheduled-tasks', ScheduledTasksController::class)->parameters([

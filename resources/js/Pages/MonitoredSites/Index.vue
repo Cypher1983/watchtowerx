@@ -8,22 +8,44 @@ import DangerButton from '@/Components/DangerButton.vue';
 import Modal from '@/Components/Modal.vue';
 import TextInput from '@/Components/TextInput.vue';
 
+// Simple debounce function
+const debounce = (func, wait) => {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+};
+
 const props = defineProps({
-    sites: Object,
+    sites: {
+        type: Object,
+        default: () => ({})
+    },
+    filters: {
+        type: Object,
+        default: () => ({})
+    }
 });
 
-const search = ref('');
+const filters = ref({
+    search: props.filters.search || '',
+    per_page: props.filters.per_page || 15
+});
+
 const showDeleteModal = ref(false);
 const siteToDelete = ref(null);
 
-const filteredSites = computed(() => {
-    if (!search.value) return props.sites.data;
-    
-    return props.sites.data.filter(site =>
-        site.name.toLowerCase().includes(search.value.toLowerCase()) ||
-        site.url.toLowerCase().includes(search.value.toLowerCase())
-    );
-});
+const updateFilters = debounce(() => {
+    router.get(route('monitored-sites.index'), filters.value, {
+        preserveState: true,
+        preserveScroll: true
+    });
+}, 300);
 
 const openDeleteModal = (site) => {
     siteToDelete.value = site;
@@ -94,14 +116,24 @@ const formatDate = (dateString) => {
                     <h2 class="text-xl font-semibold text-light">Monitored Sites</h2>
                     <p class="text-sm text-muted mt-1">Manage and monitor your websites and services</p>
                 </div>
-                <Link :href="route('monitored-sites.create')">
-                    <PrimaryButton>
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                        </svg>
-                        Add New Site
-                    </PrimaryButton>
-                </Link>
+                <div class="flex space-x-2">
+                    <a :href="route('monitored-sites.export', filters)" target="_blank">
+                        <SecondaryButton>
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-4-4m4 4l4-4m-6 4h.01M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            Export CSV
+                        </SecondaryButton>
+                    </a>
+                    <Link :href="route('monitored-sites.create')">
+                        <PrimaryButton>
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            Add New Site
+                        </PrimaryButton>
+                    </Link>
+                </div>
             </div>
         </template>
 
@@ -110,16 +142,26 @@ const formatDate = (dateString) => {
                 <!-- Search and filters -->
                 <div class="mb-6">
                     <div class="bg-dark-card rounded-lg p-4 border border-white/10">
-                        <div class="flex flex-col sm:flex-row gap-4">
+                        <div class="flex flex-col lg:flex-row gap-4">
                             <div class="flex-1">
                                 <TextInput
-                                    v-model="search"
-                                    placeholder="Search sites..."
+                                    v-model="filters.search"
+                                    placeholder="Search sites by name, URL, or notes..."
                                     class="w-full"
+                                    @input="updateFilters"
                                 />
                             </div>
-                            <div class="flex items-center text-sm text-muted">
-                                {{ filteredSites.length }} of {{ sites.data.length }} sites
+                            <div class="flex flex-col sm:flex-row gap-4">
+                                <select
+                                    v-model="filters.per_page"
+                                    @change="updateFilters"
+                                    class="select-style"
+                                >
+                                    <option value="15">15 per page</option>
+                                    <option value="25">25 per page</option>
+                                    <option value="50">50 per page</option>
+                                    <option value="100">100 per page</option>
+                                </select>
                             </div>
                         </div>
                     </div>
@@ -155,7 +197,7 @@ const formatDate = (dateString) => {
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-white/10">
-                                <tr v-for="site in filteredSites" :key="site.id" class="hover:bg-white/5 transition-colors">
+                                <tr v-for="site in sites.data" :key="site.id" class="hover:bg-white/5 transition-colors">
                                     <td class="px-6 py-4">
                                         <div>
                                             <div class="text-sm font-medium text-light">{{ site.name }}</div>
@@ -220,7 +262,7 @@ const formatDate = (dateString) => {
                                         </div>
                                     </td>
                                 </tr>
-                                <tr v-if="filteredSites.length === 0">
+                                <tr v-if="sites.data.length === 0">
                                     <td colspan="7" class="px-6 py-12 text-center">
                                         <div class="text-muted">
                                             <svg class="mx-auto h-12 w-12 mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -228,9 +270,9 @@ const formatDate = (dateString) => {
                                             </svg>
                                             <p class="text-lg font-medium mb-2">No sites found</p>
                                             <p class="text-sm">
-                                                {{ search ? 'No sites match your search criteria.' : 'Get started by adding your first monitored site.' }}
+                                                {{ filters.search ? 'No sites match your search criteria.' : 'Get started by adding your first monitored site.' }}
                                             </p>
-                                            <Link v-if="!search" :href="route('monitored-sites.create')" class="mt-4 inline-block">
+                                            <Link v-if="!filters.search" :href="route('monitored-sites.create')" class="mt-4 inline-block">
                                                 <PrimaryButton>Add Your First Site</PrimaryButton>
                                             </Link>
                                         </div>
@@ -316,5 +358,27 @@ const formatDate = (dateString) => {
 
 .bg-dark-card {
     background: #0b1220;
+}
+
+.select-style {
+    background: #1a2332;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: #e6eef6;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+    min-width: 120px;
+}
+
+.select-style:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.select-style:focus {
+    outline: none;
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 1px #60a5fa;
 }
 </style>
