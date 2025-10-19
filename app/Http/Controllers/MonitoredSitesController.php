@@ -15,6 +15,8 @@ class MonitoredSitesController extends Controller
      */
     public function index()
     {
+        $this->authorize('viewAny', MonitoredSystem::class);
+
         $sites = MonitoredSystem::orderBy('name')
             ->paginate(15)
             ->withQueryString();
@@ -29,6 +31,8 @@ class MonitoredSitesController extends Controller
      */
     public function create()
     {
+        $this->authorize('create', MonitoredSystem::class);
+
         return Inertia::render('MonitoredSites/Create');
     }
 
@@ -37,6 +41,8 @@ class MonitoredSitesController extends Controller
      */
     public function store(Request $request)
     {
+        $this->authorize('create', MonitoredSystem::class);
+
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'url' => 'required|url|unique:monitored_systems,url',
@@ -68,6 +74,8 @@ class MonitoredSitesController extends Controller
      */
     public function show(MonitoredSystem $monitoredSite)
     {
+        $this->authorize('view', $monitoredSite);
+
         $monitoredSite->load(['uptimeLogs' => function ($query) {
             $query->orderBy('created_at', 'desc')->limit(100);
         }, 'alerts' => function ($query) {
@@ -84,6 +92,8 @@ class MonitoredSitesController extends Controller
      */
     public function edit(MonitoredSystem $monitoredSite)
     {
+        $this->authorize('update', $monitoredSite);
+
         return Inertia::render('MonitoredSites/Edit', [
             'site' => $monitoredSite,
         ]);
@@ -94,6 +104,8 @@ class MonitoredSitesController extends Controller
      */
     public function update(Request $request, MonitoredSystem $monitoredSite)
     {
+        $this->authorize('update', $monitoredSite);
+
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'url' => ['required', 'url', Rule::unique('monitored_systems', 'url')->ignore($monitoredSite->id)],
@@ -122,6 +134,8 @@ class MonitoredSitesController extends Controller
      */
     public function destroy(MonitoredSystem $monitoredSite)
     {
+        $this->authorize('delete', $monitoredSite);
+
         // Delete related records first
         $monitoredSite->uptimeLogs()->delete();
         $monitoredSite->alerts()->delete();
@@ -138,6 +152,8 @@ class MonitoredSitesController extends Controller
      */
     public function toggleActive(MonitoredSystem $monitoredSite)
     {
+        $this->authorize('toggleActive', $monitoredSite);
+
         $monitoredSite->update([
             'is_active' => !$monitoredSite->is_active,
         ]);

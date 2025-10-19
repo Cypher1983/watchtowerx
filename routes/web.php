@@ -33,6 +33,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     ]);
     Route::patch('/scheduled-tasks/{scheduledTask}/toggle-enabled', [ScheduledTasksController::class, 'toggleEnabled'])->name('scheduled-tasks.toggle-enabled');
     
+    // User Management routes (admin only)
+    Route::get('/users', [App\Http\Controllers\UserManagementController::class, 'index'])->name('users.index');
+    Route::patch('/users/{user}/roles', [App\Http\Controllers\UserManagementController::class, 'updateRoles'])->name('users.update-roles');
+    
     Route::get('/telegram-test', function () {
         $response = Http::post(
             "https://api.telegram.org/bot" . config('app.telegram_bot_token') . "/sendMessage",

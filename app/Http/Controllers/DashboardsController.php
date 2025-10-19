@@ -20,6 +20,8 @@ class DashboardsController extends Controller
 
     public function recentalerts(): Response
     {
+        $this->authorize('viewAny', Alert::class);
+
         $alerts = Alert::latest()->take(20)->get();
         return Inertia::render('RecentAlerts', [
             'alerts' => $alerts
@@ -28,6 +30,8 @@ class DashboardsController extends Controller
 
     public function telegramactivity(): Response
     {
+        $this->authorize('viewAny', MonitoredSystem::class);
+
         $telegram = TelegramActivity::orderBy('sent_at', 'desc')->take(20)->get()->map(function ($t) {
             $t->time = $t->sent_at->diffForHumans();
             return $t;
@@ -110,6 +114,9 @@ class DashboardsController extends Controller
 
     public function index(): Response
     {
+        // Check if user can view dashboard
+        $this->authorize('viewAny', MonitoredSystem::class);
+
         // Eager load systemLogs from the last 24 hours for each monitored site
         $systems = MonitoredSystem::where('is_active', 1)
             ->with(['statusLogs' => function ($query) {

@@ -6,6 +6,7 @@ use App\Models\ScheduledTask;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Illuminate\Support\Facades\Artisan;
 
 class ScheduledTasksController extends Controller
 {
@@ -14,6 +15,8 @@ class ScheduledTasksController extends Controller
      */
     public function index(): Response
     {
+        $this->authorize('viewAny', ScheduledTask::class);
+
         $tasks = ScheduledTask::orderBy('task_name')->get();
         
         return Inertia::render('ScheduledTasks/Index', [
@@ -26,6 +29,8 @@ class ScheduledTasksController extends Controller
      */
     public function create(): Response
     {
+        $this->authorize('create', ScheduledTask::class);
+
         return Inertia::render('ScheduledTasks/Create');
     }
 
@@ -34,6 +39,8 @@ class ScheduledTasksController extends Controller
      */
     public function store(Request $request)
     {
+        $this->authorize('create', ScheduledTask::class);
+
         $validated = $request->validate([
             'task_name' => 'required|string|max:255',
             'command' => 'required|string|max:255',
@@ -43,7 +50,7 @@ class ScheduledTasksController extends Controller
         ]);
 
         ScheduledTask::create($validated);
-        \Artisan::call('schedule:clear-cache');
+        Artisan::call('schedule:clear-cache');
         return redirect()->route('scheduled-tasks.index')
             ->with('success', 'Scheduled task created successfully.');
     }
@@ -53,6 +60,8 @@ class ScheduledTasksController extends Controller
      */
     public function show(ScheduledTask $scheduledTask): Response
     {
+        $this->authorize('view', $scheduledTask);
+
         return Inertia::render('ScheduledTasks/Show', [
             'task' => $scheduledTask
         ]);
@@ -63,6 +72,8 @@ class ScheduledTasksController extends Controller
      */
     public function edit(ScheduledTask $scheduledTask): Response
     {
+        $this->authorize('update', $scheduledTask);
+
         return Inertia::render('ScheduledTasks/Edit', [
             'task' => $scheduledTask
         ]);
@@ -73,6 +84,8 @@ class ScheduledTasksController extends Controller
      */
     public function update(Request $request, ScheduledTask $scheduledTask)
     {
+        $this->authorize('update', $scheduledTask);
+
         $validated = $request->validate([
             'task_name' => 'required|string|max:255',
             'command' => 'required|string|max:255',
@@ -82,7 +95,7 @@ class ScheduledTasksController extends Controller
         ]);
 
         $scheduledTask->update($validated);
-        \Artisan::call('schedule:clear-cache');
+        Artisan::call('schedule:clear-cache');
 
         return redirect()->route('scheduled-tasks.index')
             ->with('success', 'Scheduled task updated successfully.');
@@ -93,6 +106,8 @@ class ScheduledTasksController extends Controller
      */
     public function destroy(ScheduledTask $scheduledTask)
     {
+        $this->authorize('delete', $scheduledTask);
+
         $scheduledTask->delete();
 
         return redirect()->route('scheduled-tasks.index')
@@ -104,6 +119,8 @@ class ScheduledTasksController extends Controller
      */
     public function toggleEnabled(ScheduledTask $scheduledTask)
     {
+        $this->authorize('toggleEnabled', $scheduledTask);
+
         $scheduledTask->update([
             'is_enabled' => !$scheduledTask->is_enabled
         ]);
