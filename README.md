@@ -6,7 +6,7 @@
 
 **Advanced URL and Service Monitoring System with Modern Dashboard**
 
-Built with Laravel + Vue.js + Inertia.js
+Built with Laravel 12 + Vue.js 3 + Inertia.js
 
 ## Overview
 
@@ -38,15 +38,20 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 - **Authentication**: Laravel Breeze with user management
 - **Real-time Charts**: Chart.js integration for data visualization
 - **Portal Dropdowns**: Advanced z-index handling for UI components
+- **CRUD Management**: Full management interfaces for monitored sites and scheduled tasks
+- **Dynamic Scheduling**: Database-driven task scheduling system
+- **Status Logging**: Comprehensive logging of system status changes
 - **Extensible Architecture**: Easy to add more notification channels
 
 ## Tech Stack
 
 ### Backend
-- **Laravel 11** (PHP 8.2+)
+- **Laravel 12** (PHP 8.2+)
 - **MySQL/SQLite** (configurable database)
 - **Laravel Mail** system for email notifications
 - **Telegram Bot API** integration
+- **IMAP Integration** for email monitoring
+- **Dynamic Task Scheduling** system
 
 ### Frontend
 - **Vue.js 3** with Composition API
@@ -128,12 +133,20 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
   - Error counts over 14 days (bar chart)
   - Email processing hourly rates (line chart)
 - **Real-time Feeds**: Recent alerts and Telegram activity
-- **System Health Table**: Live status of all monitored systems
+- **System Health Table**: Live status of all monitored systems with 24-hour uptime statistics
 - **Responsive Design**: Works on desktop, tablet, and mobile devices
 
-### 🔍 **Detailed Views**
+### 🔍 **Management Views**
+- **Monitored Sites Management**: Full CRUD interface for managing monitored websites and services
+- **Scheduled Tasks Management**: Database-driven task scheduling with enable/disable controls
 - **Recent Alerts Page**: Detailed view of system alerts with severity indicators
 - **Telegram Activity Page**: Complete history of Telegram notifications
+- **Site Details**: Individual site monitoring history and alert logs
+
+### 📋 **Administrative Features**
+- **Site Status Control**: Toggle active/inactive status for monitored sites
+- **Task Scheduling**: Create, edit, and manage scheduled tasks with cron expressions
+- **Bulk Operations**: Mass enable/disable sites and tasks
 - **Consistent Navigation**: Same header and user controls across all pages
 
 ### 🎨 **User Interface**
@@ -213,7 +226,20 @@ npm run dev
 ### 🏠 **Main Dashboard** (`/dashboard`)
 - Overview of all monitoring data
 - Interactive charts and real-time feeds
+- System health table with 24-hour uptime statistics
 - Quick access to detailed views
+
+### 🌐 **Monitored Sites** (`/monitored-sites`)
+- Full CRUD management of monitored websites
+- Site status toggling (active/inactive)
+- Individual site details and history
+- Bulk operations and filtering
+
+### ⏰ **Scheduled Tasks** (`/scheduled-tasks`)
+- Database-driven task scheduling interface
+- Create, edit, and delete scheduled tasks
+- Enable/disable tasks with one click
+- Cron expression configuration
 
 ### 🚨 **Recent Alerts** (`/recent-alerts`)  
 - Detailed alert history with severity levels
@@ -231,30 +257,62 @@ npm run dev
 - Notification preferences
 
 
-## Scheduled Task Configuration
+## Dynamic Scheduled Task Management
 
-You can manage scheduled tasks (Artisan commands) from the database and frontend. The system uses the `scheduled_tasks` table to store task name, command, cron expression, and options (like without overlapping, run in background, append output to log, etc). This allows you to edit schedules without code changes.
+The application features a database-driven task scheduling system that allows you to manage Artisan commands without code changes. Tasks are stored in the `scheduled_tasks` table and automatically loaded by the scheduler.
 
-### Seeder Example
+### 🎛️ **Web Interface Management**
 
-To seed default scheduled tasks, use:
+Access the scheduled tasks management at `/scheduled-tasks`:
 
-```php
-php artisan db:seed --class=ScheduledTaskSeeder
+- **Create Tasks**: Add new scheduled tasks with cron expressions
+- **Edit Tasks**: Modify existing task schedules and options
+- **Enable/Disable**: Toggle tasks on/off without deletion
+- **Delete Tasks**: Remove tasks permanently
+- **Quick Toggle**: One-click enable/disable from the task list
+
+### 🔧 **Task Configuration**
+
+**Table Structure:**
+- `task_name`: Human-friendly display name
+- `command`: Artisan command (e.g., `monitor:urls`)
+- `cron_expression`: Standard cron string (e.g., `*/5 * * * *`)
+- `is_enabled`: Boolean flag to enable/disable
+- `options`: JSON configuration for Laravel scheduling options
+
+**Supported Options:**
+```json
+{
+  "withoutOverlapping": true,
+  "runInBackground": true,
+  "appendOutputTo": "/path/to/logfile"
+}
 ```
 
-This will populate the `scheduled_tasks` table with common monitoring and log cleanup tasks. You can edit or add tasks via the database or a frontend UI.
+### 🚀 **Dynamic Loading**
 
-### Dynamic Scheduling
+The scheduler automatically reads enabled tasks from the database:
 
-The application reads enabled tasks from the `scheduled_tasks` table and schedules them at runtime. You can change the schedule, enable/disable tasks, or add new ones without modifying code.
+```php
+// In routes/console.php
+foreach (ScheduledTask::where('is_enabled', true)->get() as $task) {
+    $schedule = Schedule::command($task->command);
+    $schedule->cron($task->cron_expression);
+    
+    // Apply options dynamically
+    if ($task->options['withoutOverlapping'] ?? false) {
+        $schedule->withoutOverlapping();
+    }
+}
+```
 
-**Table columns:**
-- `task_name`: Human-friendly name
-- `command`: Artisan command (e.g. `monitor:urls`)
-- `cron_expression`: Standard cron string (e.g. `*/5 * * * *`)
-- `is_enabled`: true/false
-- `options`: JSON for extra options (e.g. withoutOverlapping, runInBackground, appendOutputTo)
+### 📊 **Pre-configured Tasks**
+
+Common monitoring tasks are typically configured:
+- `monitor:urls` - Every 5 minutes
+- `monitor:sanral-email` - Every 10 minutes  
+- Log cleanup and maintenance tasks
+- Uptime cache updates
 
 ---
 
@@ -269,23 +327,55 @@ The application reads enabled tasks from the `scheduled_tasks` table and schedul
 
 2. **Monitor System Health:**
    - View real-time uptime statistics and charts
-   - Check recent alerts and system status
+   - Check 24-hour uptime percentages in the system health table
    - Monitor email processing performance
+   - Review recent alerts and system status
 
-3. **Navigate Between Views:**
-   - Click "View Recent Alerts" to see detailed alert history
-   - Click "View Telegram Activity" to review notification history
-   - Use the back buttons to return to the main dashboard
+3. **Manage Monitored Sites:**
+   - Navigate to `/monitored-sites` to manage your monitored websites
+   - Add new sites with name, URL, and notes
+   - Toggle sites active/inactive as needed
+   - View individual site details and monitoring history
+
+4. **Configure Scheduled Tasks:**
+   - Access `/scheduled-tasks` to manage automation
+   - Create new scheduled tasks with cron expressions
+   - Enable/disable tasks without deleting them
+   - Monitor task execution and logs
 
 ### 🔧 **Adding Sites to Monitor**
 
-Add sites directly to the database or use the `UrlMonitorService`:
+**Via Web Interface (Recommended):**
+1. Navigate to `/monitored-sites`
+2. Click "Add New Site"
+3. Fill in site details:
+   - Name: Display name for the site
+   - URL: Full URL to monitor
+   - Notes: Optional description
+   - Active: Enable/disable monitoring
+4. Submit the form
 
+**Programmatically:**
 ```php
 use App\Services\UrlMonitorService;
 
 $monitor = new UrlMonitorService();
 $site = $monitor->addSite('My Website', 'https://example.com', 'Website', 'Production site');
+```
+
+**Direct Database:**
+```php
+use App\Models\MonitoredSystem;
+
+MonitoredSystem::create([
+    'name' => 'My Website',
+    'url' => 'https://example.com',
+    'type' => 'Website',
+    'notes' => 'Production site',
+    'is_active' => true,
+    'status' => 'Up',
+    'is_online' => true,
+]);
 ```
 
 ### ⚡ **Running Monitoring**
@@ -326,6 +416,15 @@ php artisan test
 
 ### 🎨 **Frontend Architecture**
 - `resources/js/Pages/Dashboard.vue` - Main dashboard with charts and feeds
+- `resources/js/Pages/MonitoredSites/` - Monitored sites CRUD interface
+  - `Index.vue` - Sites listing with pagination
+  - `Create.vue` - Add new monitored site
+  - `Edit.vue` - Edit existing site
+  - `Show.vue` - Site details and history
+- `resources/js/Pages/ScheduledTasks/` - Task management interface
+  - `Index.vue` - Tasks listing with enable/disable
+  - `Create.vue` - Add new scheduled task
+  - `Edit.vue` - Edit task configuration
 - `resources/js/Pages/TelegramActivity.vue` - Telegram activity history page
 - `resources/js/Pages/RecentAlerts.vue` - Alert history with severity indicators
 - `resources/js/Layouts/AuthenticatedLayout.vue` - Main application layout
@@ -334,14 +433,17 @@ php artisan test
   - `Chart.vue` - Chart.js wrapper component
   - `AlertsFeed.vue` - Recent alerts feed
   - `TelegramPanel.vue` - Telegram activity panel
-  - `SystemHealth.vue` - System status table
+  - `SystemHealth.vue` - System status table with uptime stats
 
 ### 🔧 **Core Services**
 - `app/Services/UrlMonitorService.php` - Main monitoring logic and site status handling
 - `app/Services/TelegramService.php` - Telegram messaging and activity logging
+- `app/Services/UptimeCalculationService.php` - Uptime statistics and calculations
 
 ### 📊 **Models & Database**
 - `app/Models/MonitoredSystem.php` - Eloquent model for monitored systems
+- `app/Models/MonitoredSystemStatusLog.php` - Detailed status change logging
+- `app/Models/ScheduledTask.php` - Database-driven scheduled tasks
 - `app/Models/TelegramActivity.php` - Telegram message logging model
 - `app/Models/Alert.php` - System alerts and notifications
 - `app/Models/UptimeLog.php` - Uptime statistics and history
@@ -356,6 +458,8 @@ php artisan test
 
 ### 🗄️ **Database Migrations**
 - `create_monitored_systems_table.php` - Monitored systems configuration
+- `create_monitored_system_status_logs_table.php` - Detailed status change logging
+- `create_scheduled_tasks_table.php` - Database-driven task scheduling
 - `create_telegram_activity_table.php` - Telegram activity logging
 - `create_alerts_table.php` - System alerts and notifications
 - `create_uptime_logs_table.php` - Uptime tracking data
@@ -367,6 +471,8 @@ php artisan test
 
 ### 🎯 **Controllers**
 - `app/Http/Controllers/DashboardsController.php` - Dashboard data and views
+- `app/Http/Controllers/MonitoredSitesController.php` - CRUD operations for monitored sites
+- `app/Http/Controllers/ScheduledTasksController.php` - Task management interface
 
 ## API Reference
 
@@ -399,8 +505,9 @@ $result = $urlMonitor->monitorSite($site);
 $site = $urlMonitor->addSite($name, $url, $type, $notes);
 ```
 
-### 📊 **Dashboard Controller**
+### 📊 **Controller Methods**
 
+**Dashboard Controller:**
 ```php
 // Get dashboard data
 $dashboardController = new DashboardsController();
@@ -411,6 +518,37 @@ $alerts = $dashboardController->recentalerts();
 
 // Get Telegram activity
 $activity = $dashboardController->telegramactivity();
+```
+
+**Monitored Sites Controller:**
+```php
+// CRUD operations for monitored sites
+$sitesController = new MonitoredSitesController();
+
+// List all sites with pagination
+$sites = $sitesController->index();
+
+// Create new site
+$sitesController->store($request);
+
+// Toggle site active status
+$sitesController->toggleActive($site);
+```
+
+**Scheduled Tasks Controller:**
+```php
+// Manage scheduled tasks
+$tasksController = new ScheduledTasksController();
+
+// List all tasks
+$tasks = $tasksController->index();
+
+// Create/update tasks
+$tasksController->store($request);
+$tasksController->update($request, $task);
+
+// Toggle task enabled status
+$tasksController->toggleEnabled($task);
 ```
 
 ## Development
@@ -554,11 +692,33 @@ const chartTypes = {
 # Laravel logs
 tail -f storage/logs/laravel.log
 
+# Use Laravel Pail for real-time log monitoring
+php artisan pail
+
+# Check scheduled tasks
+php artisan schedule:list
+
+# Clear schedule cache after task changes
+php artisan schedule:clear-cache
+
 # Check for JavaScript errors in browser console
 # Enable Vue.js devtools for component inspection
 
 # Database queries (enable in .env)
 DB_LOG_QUERIES=true
+```
+
+### 🛠️ **Development Workflow**
+
+```bash
+# Start all development services
+composer dev
+
+# This runs concurrently:
+# - php artisan serve (Laravel server)
+# - php artisan queue:listen (Queue worker)
+# - php artisan pail (Log monitoring)  
+# - npm run dev (Vite dev server)
 ```
 
 ## Contributing
@@ -577,4 +737,29 @@ MIT License - see LICENSE file for details.
 
 ---
 
-Built with ❤️ using Laravel, Vue.js, and modern web technologies.
+## Recent Updates
+
+### Version History
+
+**Current Branch: `feature/vilt`**
+
+**Latest Updates (October 2025):**
+- ✅ **Scheduled Task CRUD**: Complete web interface for managing scheduled tasks
+- ✅ **24-Hour Uptime Tracking**: Enhanced dashboard with 24-hour uptime statistics  
+- ✅ **Monitored Sites Management**: Full CRUD interface for site management
+- ✅ **Status Logging**: Detailed logging of system status changes
+- ✅ **Dynamic Task Scheduling**: Database-driven task scheduling system
+- ✅ **Laravel 12 Upgrade**: Updated to latest Laravel version
+- ✅ **Vue.js 3.5**: Updated frontend to latest Vue.js version
+- ✅ **Improved Dashboard Layout**: Enhanced styling and user experience
+- ✅ **Toggle Controls**: One-click enable/disable for sites and tasks
+
+**Development Features:**
+- **Composer Dev Script**: Single command to start all development services
+- **Laravel Pail**: Real-time log monitoring
+- **Hot Module Replacement**: Instant frontend updates during development
+- **Concurrent Development**: Laravel, queue, logs, and Vite all running together
+
+---
+
+Built with ❤️ using Laravel 12, Vue.js 3, and modern web technologies.
