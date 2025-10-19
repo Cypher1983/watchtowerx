@@ -185,14 +185,11 @@ function updateTimestamp() {
                     <SummaryCards :data="summaryData" />
                 </div>
 
-                <!-- System Health Table -->
-                <SystemHealth :systems="systemsHealth" />
-
                 <!-- Charts Section -->
                 <section class="charts-section">
                     <Chart 
                         chart-id="uptimeChart"
-                        title="Uptime % (last 30 days)"
+                        title="Monitored Sites Uptime % (last 30 days)"
                         type="line"
                         :data="uptimeChartData"
                         :height="chartDimensions.uptimeHeight"
@@ -266,6 +263,9 @@ function updateTimestamp() {
                     </div> -->
                 </section>
 
+                <!-- System Health Table -->
+                <SystemHealth :systems="systemsHealth" />
+
                 <!-- Feeds Section -->
                 <aside class="feeds-section">
                     <!-- <AlertsFeed :alerts="alerts" /> -->
@@ -325,7 +325,7 @@ function updateTimestamp() {
 }
 
 .charts-section {
-    grid-column: span 8;
+    grid-column: span 12;
     display: grid;
     grid-template-rows: auto auto;
     gap: 12px;
@@ -340,13 +340,66 @@ function updateTimestamp() {
 
 .large-chart {
     grid-column: span 2;
+    width: 100%;
 }
 
 .feeds-section {
-    grid-column: span 4;
+    grid-column: span 6;
     display: flex;
     flex-direction: column;
     gap: 12px;
+}
+
+/* Status styling for monitored sites */
+.status-up {
+    color: #6ee7b7 !important;
+    font-weight: 700;
+}
+
+.status-down {
+    color: #ff7b7b !important;
+    font-weight: 700;
+}
+
+/* Status badges and indicators */
+.status-badge {
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-badge.up {
+    background: rgba(110, 231, 183, 0.15);
+    color: #6ee7b7;
+    border: 1px solid rgba(110, 231, 183, 0.3);
+}
+
+.status-badge.down {
+    background: rgba(255, 123, 123, 0.15);
+    color: #ff7b7b;
+    border: 1px solid rgba(255, 123, 123, 0.3);
+}
+
+/* Status dots/indicators */
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+}
+
+.status-dot.up {
+    background: #6ee7b7;
+    box-shadow: 0 0 8px rgba(110, 231, 183, 0.4);
+}
+
+.status-dot.down {
+    background: #ff7b7b;
+    box-shadow: 0 0 8px rgba(255, 123, 123, 0.4);
 }
 
 /* Responsive design */
@@ -373,6 +426,7 @@ function updateTimestamp() {
     
     .large-chart {
         grid-column: auto;
+        width: 100%;
     }
     
     .feeds-section {

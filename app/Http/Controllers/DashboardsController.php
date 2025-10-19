@@ -75,13 +75,15 @@ class DashboardsController extends Controller
                 $data[] = round($uptimePercent, 2);
             } else {
                 // No data for this day - show null to create gaps in the line
-                $data[] = null;
+                // No data for this day - show 0 baseline
+                $data[] = 0;
+                $validData[] = 0; // Ensure 0 is included for min/max calculation
             }
         }
         
         // Calculate min and max for chart scaling (filter out null values)
         $validData = array_filter($data, function($value) { return $value !== null; });
-        $nonZeroData = array_filter($validData, function($value) { return $value > 0; });
+        $nonZeroData = array_filter($validData, function($value) { return $value > -1; });
         
         $minUptime = !empty($nonZeroData) ? min($nonZeroData) : 0;
         $maxUptime = !empty($validData) ? max($validData) : 100;
@@ -96,9 +98,9 @@ class DashboardsController extends Controller
                     'data' => $data,
                     'fill' => false,
                     'tension' => 0.3,
-                    'pointRadius' => 2,
-                    'borderColor' => 'rgba(110, 231, 183, 1)',
-                    'pointBackgroundColor' => 'rgba(110, 231, 183, 1)',
+                    'pointRadius' => 4,
+                    'borderColor' => 'rgba(21, 68, 210, 1)',
+                    'pointBackgroundColor' => 'rgba(84, 182, 218, 1)',
                 ]
             ],
             'minUptime' => $minUptime,

@@ -19,8 +19,8 @@
                         <td>{{ system.last_checked }}</td>
                         <td>{{ system.uptime_30d }}</td>
                         <td class="text-center">{{ system.consecutive_failures }}</td>
-                        <td :class="system.status === 'Up' ? 'status-up text-center' : 'status-down text-center'">
-                            {{ system.status.toUpperCase() }}
+                        <td class="text-center">
+                            <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full border"  :class="getStatusColor(system.status)">{{ system.status.toUpperCase() }}</span>
                         </td>
                         <td style="width:25% !important;">{{ system.notes }}</td>
                     </tr>
@@ -37,6 +37,19 @@ defineProps({
         default: () => []
     }
 });
+
+const getStatusColor = (status) => {
+    switch (status) {
+        case 'Up':
+            return 'text-green-400 bg-green-400/10 border-green-400/20';
+        case 'Down':
+            return 'text-red-400 bg-red-400/10 border-red-400/20';
+        case 'Warning':
+            return 'text-yellow-400 bg-yellow-400/10 border-yellow-400/20';
+        default:
+            return 'text-gray-400 bg-gray-400/10 border-gray-400/20';
+    }
+};
 </script>
 
 <style scoped>
