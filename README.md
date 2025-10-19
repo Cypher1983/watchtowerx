@@ -51,6 +51,7 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 - **Dynamic Scheduling**: Database-driven task scheduling system
 - **Status Logging**: Comprehensive logging of system status changes
 - **Admin Commands**: Command-line tools for user management and testing
+- **Timezone Management**: Configurable timezone support with automatic conversion
 - **Extensible Architecture**: Easy to add more notification channels
 
 ## Tech Stack
@@ -106,7 +107,7 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 4. **Copy and configure environment:**
    ```bash
    cp .env.example .env
-   # Edit .env to set database, mail, and Telegram settings
+   # Edit .env to set database, mail, Telegram, and timezone settings
    ```
 
 5. **Generate application key:**
@@ -199,6 +200,9 @@ php artisan admin:policy-summary
 
 # Create/ensure admin user has all permissions
 php artisan admin:ensure-permissions
+
+# Configure application timezone
+php artisan timezone:set [timezone]
 ```
 
 ### Environment Variables
@@ -211,6 +215,7 @@ APP_NAME="WatchTowerX"
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=http://localhost
+APP_TIMEZONE=UTC
 
 # Database
 DB_CONNECTION=mysql
@@ -236,6 +241,74 @@ TELEGRAM_SUPPORT_CHAT_ID=your_chat_id_here
 TELEGRAM_SANRAL_BOT_TOKEN=your_secondary_bot_token
 TELEGRAM_SANRAL_CHAT_ID=your_secondary_chat_id
 ```
+
+### Timezone Configuration
+
+WatchTowerX supports configurable timezone settings to display all timestamps consistently in your preferred timezone:
+
+#### Setting Your Timezone
+
+**Method 1 - Interactive Command:**
+```bash
+php artisan timezone:set
+```
+
+**Method 2 - Direct Command:**
+```bash
+php artisan timezone:set America/New_York
+```
+
+**Method 3 - Environment Variable:**
+```env
+APP_TIMEZONE=Africa/Johannesburg
+```
+
+#### Common Timezone Examples
+
+- **South Africa**: `Africa/Johannesburg`
+- **US Eastern**: `America/New_York`
+- **US Central**: `America/Chicago`
+- **US Pacific**: `America/Los_Angeles`
+- **UK**: `Europe/London`
+- **UTC**: `UTC` (default)
+
+#### Timezone Features
+
+- **Consistent Display**: All timestamps shown in your configured timezone
+- **Database Storage**: All data stored in UTC for consistency
+- **Telegram Alerts**: Messages include timezone information (e.g., "2024-10-19 14:30:15 America/New_York")
+- **Blade Directives**: Easy timezone-aware display in views
+- **Service Integration**: Automatic conversion in monitoring services
+
+#### Usage in Code
+
+```php
+use App\Services\TimezoneService;
+
+// Get current time in app timezone
+$now = TimezoneService::now();
+
+// Format for display
+$formatted = TimezoneService::formatForDisplay($timestamp);
+
+// Format for Telegram
+$telegramTime = TimezoneService::formatForTelegram($timestamp);
+```
+
+#### Blade Templates
+
+```blade
+{{-- Display datetime in app timezone --}}
+@datetime($model->created_at)
+
+{{-- Display with custom format --}}
+@datetimeFormat($model->created_at, 'M d, Y g:i A')
+
+{{-- Show current timezone --}}
+Current timezone: @appTimezone
+```
+
+For complete timezone documentation, see [`TIMEZONE_CONFIGURATION.md`](./TIMEZONE_CONFIGURATION.md).
 
 ### Telegram Bot Setup
 
@@ -496,6 +569,7 @@ php artisan test
 - `app/Services/UrlMonitorService.php` - Main monitoring logic and site status handling
 - `app/Services/TelegramService.php` - Telegram messaging and activity logging
 - `app/Services/UptimeCalculationService.php` - Uptime statistics and calculations
+- `app/Services/TimezoneService.php` - Timezone conversion and formatting utilities
 
 ### 📊 **Models & Database**
 - `app/Models/User.php` - Enhanced user model with role management helper methods
@@ -550,6 +624,7 @@ php artisan test
 - `app/Console/Commands/PolicySummary.php` - Policy and role documentation
 - `app/Console/Commands/LoginAsAdmin.php` - Admin login helper
 - `app/Console/Commands/ResetAdminPassword.php` - Admin password reset
+- `app/Console/Commands/SetTimezone.php` - Interactive timezone configuration
 
 ### 📝 **Form Requests**
 - `app/Http/Requests/StoreUserRequest.php` - User creation validation
@@ -948,6 +1023,11 @@ MIT License - see LICENSE file for details.
 **Current Branch: `feature/vilt`**
 
 **Latest Updates (October 2025):**
+- ✅ **Timezone Configuration System**: Configurable timezone support with automatic conversion
+- ✅ **TimezoneService**: Centralized timezone handling and formatting utilities
+- ✅ **Interactive Timezone Setup**: `php artisan timezone:set` command with timezone selection
+- ✅ **Blade Directives**: @datetime, @datetimeFormat, @appTimezone for templates
+- ✅ **Timezone-Aware Alerts**: Telegram messages include configured timezone information
 - ✅ **Complete User Management System**: Full CRUD with role management and bulk operations
 - ✅ **Role-Based Access Control**: Admin, Manager, Viewer roles with proper authorization
 - ✅ **BasePolicy Architecture**: Centralized policy system with admin bypass functionality
