@@ -13,8 +13,7 @@ class ScheduledTaskPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyPermission(['view scheduled tasks', 'manage scheduled tasks']) ||
-               $user->hasRole('manager');
+        return $user->hasAnyPermission(['view scheduled tasks', 'manage scheduled tasks']);
     }
 
     /**
@@ -22,8 +21,7 @@ class ScheduledTaskPolicy extends BasePolicy
      */
     public function view(User $user, ScheduledTask $scheduledTask): bool
     {
-        return $user->hasAnyPermission(['view scheduled tasks', 'manage scheduled tasks']) ||
-               $user->hasRole('manager');
+        return $user->hasAnyPermission(['view scheduled tasks', 'manage scheduled tasks']);
     }
 
     /**

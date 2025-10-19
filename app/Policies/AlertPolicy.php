@@ -13,8 +13,7 @@ class AlertPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyPermission(['view alerts', 'manage alerts']) ||
-               $user->hasAnyRole(['manager', 'viewer']);
+        return $user->hasAnyPermission(['view alerts', 'manage alerts']);
     }
 
     /**
@@ -22,8 +21,7 @@ class AlertPolicy extends BasePolicy
      */
     public function view(User $user, Alert $alert): bool
     {
-        return $user->hasAnyPermission(['view alerts', 'manage alerts']) ||
-               $user->hasAnyRole(['manager', 'viewer']);
+        return $user->hasAnyPermission(['view alerts', 'manage alerts']);
     }
 
     /**
@@ -31,8 +29,7 @@ class AlertPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('manage alerts') ||
-               $user->hasRole('manager');
+        return $user->hasPermissionTo('manage alerts');
     }
 
     /**
@@ -40,8 +37,7 @@ class AlertPolicy extends BasePolicy
      */
     public function update(User $user, Alert $alert): bool
     {
-        return $user->hasPermissionTo('manage alerts') ||
-               $user->hasRole('manager');
+        return $user->hasPermissionTo('manage alerts');
     }
 
     /**
@@ -73,7 +69,6 @@ class AlertPolicy extends BasePolicy
      */
     public function acknowledge(User $user, Alert $alert): bool
     {
-        return $user->hasAnyPermission(['view alerts', 'manage alerts']) ||
-               $user->hasAnyRole(['manager', 'viewer']);
+        return $user->hasAnyPermission(['view alerts', 'manage alerts']);
     }
 }

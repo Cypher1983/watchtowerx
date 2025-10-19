@@ -13,8 +13,7 @@ class MonitoredSystemPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyPermission(['view monitored systems', 'manage monitored systems']) ||
-               $user->hasAnyRole(['manager', 'viewer']);
+        return $user->hasAnyPermission(['view monitored systems', 'manage monitored systems']);
     }
 
     /**
@@ -22,8 +21,7 @@ class MonitoredSystemPolicy extends BasePolicy
      */
     public function view(User $user, MonitoredSystem $monitoredSystem): bool
     {
-        return $user->hasAnyPermission(['view monitored systems', 'manage monitored systems']) ||
-               $user->hasAnyRole(['manager', 'viewer']);
+        return $user->hasAnyPermission(['view monitored systems', 'manage monitored systems']);
     }
 
     /**
@@ -31,8 +29,7 @@ class MonitoredSystemPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('manage monitored systems') ||
-               $user->hasRole('manager');
+        return $user->hasPermissionTo('manage monitored systems');
     }
 
     /**
@@ -40,8 +37,7 @@ class MonitoredSystemPolicy extends BasePolicy
      */
     public function update(User $user, MonitoredSystem $monitoredSystem): bool
     {
-        return $user->hasPermissionTo('manage monitored systems') ||
-               $user->hasRole('manager');
+        return $user->hasPermissionTo('manage monitored systems');
     }
 
     /**
@@ -73,7 +69,6 @@ class MonitoredSystemPolicy extends BasePolicy
      */
     public function toggleActive(User $user, MonitoredSystem $monitoredSystem): bool
     {
-        return $user->hasPermissionTo('manage monitored systems') ||
-               $user->hasRole('manager');
+        return $user->hasPermissionTo('manage monitored systems');
     }
 }
