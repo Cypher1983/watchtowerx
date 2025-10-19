@@ -29,12 +29,14 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 
 ### � **User Management & Security**
 - **Complete User CRUD**: Full user management with advanced features
+- **Role Management System**: Comprehensive role and permission management interface
 - **Role-Based Access Control**: Admin, Manager, and Viewer roles with specific permissions
 - **BasePolicy Architecture**: Centralized authorization with admin bypass functionality
-- **Bulk User Operations**: Activate, deactivate, and delete multiple users
-- **CSV Export**: Export user data for reporting and backup
-- **Admin Protection**: Prevents deletion of the last admin user
+- **Bulk Operations**: Activate, deactivate, and delete multiple users or roles
+- **CSV Export**: Export user and role data for reporting and backup
+- **Admin Protection**: Prevents deletion of the last admin user and admin role
 - **User Status Management**: Active/inactive user status with toggle controls
+- **Permission Matrix**: Fine-grained permission assignment per role
 
 ### �🔔 **Advanced Notifications**
 - **Telegram Integration**: Rich formatted messages with MarkdownV2 support
@@ -366,6 +368,16 @@ npm run dev
 - Role assignment (Admin, Manager, Viewer)
 - User status management with toggle controls
 
+### 🛡️ **Role Management** (`/roles`) - *Admin Only*
+- Complete role CRUD with permission assignment
+- Role-based permission matrix management
+- Bulk role operations (delete multiple roles)
+- CSV export functionality for roles and permissions
+- Advanced search and filtering by role name
+- Admin role protection (cannot be deleted or renamed)
+- Permission grouping by resource type
+- Real-time user count per role display
+
 ### �🚨 **Recent Alerts** (`/recent-alerts`)  
 - Detailed alert history with severity levels
 - Color-coded indicators (Critical, Warning, Info)
@@ -557,6 +569,11 @@ php artisan test
   - `Create.vue` - User creation with role assignment
   - `Edit.vue` - User editing with role management
   - `Show.vue` - User details and activity history
+- `resources/js/Pages/RoleManagement/` - Role management interface
+  - `Index.vue` - Role listing with permission counts and bulk operations
+  - `Create.vue` - Role creation with permission assignment
+  - `Edit.vue` - Role editing with permission management
+  - `Show.vue` - Role details with permissions and assigned users
 - `resources/js/Layouts/AuthenticatedLayout.vue` - Main application layout
 - `resources/js/Components/Dashboard/` - Reusable dashboard components
   - `SummaryCards.vue` - Summary statistics cards
@@ -573,6 +590,7 @@ php artisan test
 
 ### 📊 **Models & Database**
 - `app/Models/User.php` - Enhanced user model with role management helper methods
+- `app/Models/Role.php` - Custom role model extending Spatie's Role with admin protection
 - `app/Models/MonitoredSystem.php` - Eloquent model for monitored systems
 - `app/Models/MonitoredSystemStatusLog.php` - Detailed status change logging
 - `app/Models/ScheduledTask.php` - Database-driven scheduled tasks
@@ -584,6 +602,7 @@ php artisan test
 
 ### 🔐 **Authorization & Policies**
 - `app/Policies/BasePolicy.php` - Abstract base policy with admin bypass functionality
+- `app/Policies/RolePolicy.php` - Role management authorization with admin role protection
 - `app/Policies/UserPolicy.php` - User management authorization
 - `app/Policies/AlertPolicy.php` - Alert management authorization
 - `app/Policies/MonitoredSystemPolicy.php` - Monitored system authorization
@@ -613,6 +632,7 @@ php artisan test
 - `app/Http/Controllers/DashboardsController.php` - Dashboard data and views
 - `app/Http/Controllers/MonitoredSitesController.php` - CRUD operations for monitored sites
 - `app/Http/Controllers/ScheduledTasksController.php` - Task management interface
+- `app/Http/Controllers/RoleController.php` - Complete role CRUD with permission management
 - `app/Http/Controllers/UserManagementController.php` - Complete user CRUD with role management
 - `app/Http/Controllers/UserProfileController.php` - User profile management
 
@@ -627,6 +647,8 @@ php artisan test
 - `app/Console/Commands/SetTimezone.php` - Interactive timezone configuration
 
 ### 📝 **Form Requests**
+- `app/Http/Requests/StoreRoleRequest.php` - Role creation validation with permission assignment
+- `app/Http/Requests/UpdateRoleRequest.php` - Role update validation with admin role protection
 - `app/Http/Requests/StoreUserRequest.php` - User creation validation
 - `app/Http/Requests/UpdateUserRequest.php` - User update validation
 
@@ -711,6 +733,32 @@ $userController->export($request);
 
 // Role management
 $userController->updateRoles($request, $user);
+```
+
+**Role Management Controller:**
+```php
+// Complete role CRUD operations
+$roleController = new RoleController();
+
+// List roles with search and filtering
+$roles = $roleController->index($request);
+
+// Create/update roles with permission assignment
+$roleController->store($storeRequest);
+$roleController->update($updateRequest, $role);
+
+// Bulk operations
+$roleController->bulkAction($request);
+
+// CSV export
+$roleController->export($request);
+
+// Permission management
+$roleController->updatePermissions($request, $role);
+
+// Role statistics and search
+$roleController->statistics();
+$roleController->search($request);
 ```
 
 **Scheduled Tasks Controller:**
@@ -1023,6 +1071,12 @@ MIT License - see LICENSE file for details.
 **Current Branch: `feature/vilt`**
 
 **Latest Updates (October 2025):**
+- ✅ **Complete Role Management System**: Full CRUD with permission matrix and admin protection
+- ✅ **Role-Based Permission Assignment**: Granular permission management per role
+- ✅ **Admin Role Protection**: Prevents deletion and renaming of admin role
+- ✅ **Role Export Functionality**: CSV export for roles and permissions data
+- ✅ **Permission Grouping**: Organized permission assignment by resource type
+- ✅ **Bulk Role Operations**: Multiple role management with safeguards
 - ✅ **Timezone Configuration System**: Configurable timezone support with automatic conversion
 - ✅ **TimezoneService**: Centralized timezone handling and formatting utilities
 - ✅ **Interactive Timezone Setup**: `php artisan timezone:set` command with timezone selection
