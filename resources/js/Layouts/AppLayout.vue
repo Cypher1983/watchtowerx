@@ -25,6 +25,8 @@
               <DropdownSeparator />
               <DropdownLink :href="route('scheduled-tasks.index')">Scheduled Tasks</DropdownLink>
               <DropdownSeparator />
+              <DropdownLink :href="route('settings.index')">Settings</DropdownLink>
+              <DropdownSeparator />
               <DropdownLink :href="route('logout')" method="post" as="button">Log Out</DropdownLink>
             </template>
           </Dropdown>
