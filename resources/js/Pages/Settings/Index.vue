@@ -39,8 +39,8 @@
                                 <div class="space-y-4">
                                     <!-- Dynamic Settings Toggles -->
                                     <div 
-                                        v-for="(setting, settingType) in settingsConfig" 
-                                        :key="settingType"
+                                        v-for="setting in notificationSettings" 
+                                        :key="setting.key"
                                         class="flex items-center justify-between py-3 border-b border-white/5 last:border-b-0"
                                     >
                                         <div class="flex-1">
@@ -48,10 +48,10 @@
                                             <p class="text-xs text-muted mt-1">{{ setting.description }}</p>
                                         </div>
                                         <ToggleButton
-                                            :model-value="isSettingEnabled(settingType)"
-                                            :loading="isSettingLoading(settingType)"
+                                            :model-value="setting.enabled"
+                                            :loading="setting.loading"
                                             :show-status="true"
-                                            @toggle="toggleSetting(settingType)"
+                                            @toggle="toggleSetting(setting.key)"
                                         />
                                     </div>
                                 </div>
@@ -74,61 +74,52 @@ import { ref, computed, reactive } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ToggleButton from '@/Components/ToggleButton.vue';
+import { useAppConfig } from '@/composables/useAppConfig.js';
 
 const props = defineProps({
     status: {
         type: String,
     },
-    config: {
-        type: Object,
-        required: true,
-    },
 });
 
-// Define all available settings with their configurations
-const settingsConfig = {
-    email: {
-        key: 'send_monitored_site_email',
-        route: 'settings.toggle-email',
-        title: 'Monitored Site Email Notifications',
-        description: 'Receive email alerts for monitored site status changes'
-    },
-    notifications: {
-        key: 'send_monitored_site_notifications',
-        route: 'settings.toggle-notifications',
-        title: 'Monitored Site Telegram Notifications',
-        description: 'Receive Telegram alerts for monitored site status changes'
-    }
-    // Future settings can be easily added here
-    // sms: {
-    //     key: 'send_sms_notifications',
-    //     route: 'settings.toggle-sms',
-    //     title: 'SMS Notifications',
-    //     description: 'Receive SMS alerts for monitored site status changes'
-    // }
+// Use the app config composable
+const { 
+    config, 
+    configMeta, 
+    getConfig, 
+    isEnabled, 
+    getConfigMeta, 
+    getConfigsByCategory,
+    notificationConfigs 
+} = useAppConfig();
+
+// Define route mapping for settings (since routes don't change based on config)
+const settingsRoutes = {
+    'send_monitored_site_email': 'settings.toggle-email',
+    'send_monitored_site_notifications': 'settings.toggle-notifications',
+    // Future routes can be added here
 };
 
 // Loading states for all toggles
 const loadingStates = reactive(
-    Object.keys(settingsConfig).reduce((acc, key) => {
+    Object.keys(config).reduce((acc, key) => {
         acc[key] = false;
         return acc;
     }, {})
 );
 
-// Local state for optimistic updates
-const localConfig = reactive({ ...props.config });
+// Local state for optimistic updates (reactive copy of global config)
+const localConfig = reactive({ ...config });
 
 // Generic toggle function that works for any setting
-const toggleSetting = (settingType) => {
-    const setting = settingsConfig[settingType];
-    if (!setting || loadingStates[settingType]) return;
+const toggleSetting = (configKey) => {
+    if (!settingsRoutes[configKey] || loadingStates[configKey]) return;
 
-    const configKey = setting.key;
-    const routeName = setting.route;
+    const routeName = settingsRoutes[configKey];
+    const meta = getConfigMeta(configKey);
 
     // Set loading state
-    loadingStates[settingType] = true;
+    loadingStates[configKey] = true;
     
     // Optimistic update
     const previousValue = localConfig[configKey];
@@ -136,32 +127,45 @@ const toggleSetting = (settingType) => {
 
     router.patch(route(routeName), {}, {
         onSuccess: () => {
-            loadingStates[settingType] = false;
+            loadingStates[configKey] = false;
         },
         onError: (errors) => {
             // Revert optimistic update on error
             localConfig[configKey] = previousValue;
-            loadingStates[settingType] = false;
-            console.error(`Failed to update ${setting.title}:`, errors);
+            loadingStates[configKey] = false;
+            console.error(`Failed to update ${meta?.title || configKey}:`, errors);
         },
         preserveState: true,
         preserveScroll: true,
     });
 };
 
-// Convenience methods for specific toggles (can be removed if using generic approach)
-const toggleEmail = () => toggleSetting('email');
-const toggleNotifications = () => toggleSetting('notifications');
+// Convenience methods for specific toggles
+const toggleEmail = () => toggleSetting('send_monitored_site_email');
+const toggleNotifications = () => toggleSetting('send_monitored_site_notifications');
 
 // Computed properties for easy access to setting states
-const isSettingEnabled = (settingType) => {
-    const setting = settingsConfig[settingType];
-    return setting ? localConfig[setting.key] : false;
+const isSettingEnabled = (configKey) => {
+    return Boolean(localConfig[configKey]);
 };
 
-const isSettingLoading = (settingType) => {
-    return loadingStates[settingType] || false;
+const isSettingLoading = (configKey) => {
+    return loadingStates[configKey] || false;
 };
+
+// Computed property for notification settings (dynamically generated from config metadata)
+const notificationSettings = computed(() => {
+    return Object.keys(configMeta)
+        .filter(key => configMeta[key].category === 'notifications')
+        .map(key => ({
+            key,
+            title: configMeta[key].title,
+            description: configMeta[key].description,
+            enabled: isSettingEnabled(key),
+            loading: isSettingLoading(key),
+            route: settingsRoutes[key]
+        }));
+});
 </script>
 
 <style scoped>

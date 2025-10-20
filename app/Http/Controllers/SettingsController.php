@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use App\Models\Config;
+use App\Services\ConfigService;
 
 class SettingsController extends Controller
 {
@@ -13,14 +13,10 @@ class SettingsController extends Controller
      */
     public function index()
     {
-        $config = Config::getInstance();
-        
+        // Config is now globally available through HandleInertiaRequests middleware
+        // No need to pass it explicitly unless we need additional data
         return Inertia::render('Settings/Index', [
             'status' => session('status'),
-            'config' => [
-                'send_monitored_site_email' => $config->send_monitored_site_email,
-                'send_monitored_site_notifications' => $config->send_monitored_site_notifications,
-            ],
         ]);
     }
 
@@ -29,16 +25,11 @@ class SettingsController extends Controller
      */
     private function toggleSetting(string $field, string $settingName)
     {
-        $config = Config::getInstance();
+        $success = ConfigService::toggle($field);
         
-        // Validate that the field exists in the fillable array
-        if (!in_array($field, $config->getFillable())) {
+        if (!$success) {
             return redirect()->back()->withErrors(['error' => 'Invalid setting field.']);
         }
-        
-        $config->update([
-            $field => !$config->$field,
-        ]);
 
         return redirect()->back()->with('status', $settingName . ' setting updated.');
     }
@@ -65,19 +56,62 @@ class SettingsController extends Controller
      */
     public function toggleGeneric(Request $request, string $field)
     {
-        // Define allowed fields and their display names
-        $allowedFields = [
-            'send_monitored_site_email' => 'Email notification',
-            'send_monitored_site_notifications' => 'Telegram notification',
-            // Future fields can be added here:
-            // 'send_sms_notifications' => 'SMS notification',
-            // 'enable_maintenance_mode' => 'Maintenance mode',
-        ];
-
-        if (!array_key_exists($field, $allowedFields)) {
+        // Get metadata to find the setting title
+        $metadata = ConfigService::getMetadata();
+        
+        if (!array_key_exists($field, $metadata)) {
             return redirect()->back()->withErrors(['error' => 'Invalid setting field.']);
         }
 
-        return $this->toggleSetting($field, $allowedFields[$field]);
+        return $this->toggleSetting($field, $metadata[$field]['title']);
+    }
+
+    /**
+     * Bulk update multiple settings
+     */
+    public function bulkUpdate(Request $request)
+    {
+        $updates = $request->validate([
+            'settings' => 'required|array',
+            'settings.*' => 'boolean',
+        ]);
+
+        $errors = [];
+        $successCount = 0;
+
+        foreach ($updates['settings'] as $field => $value) {
+            if (ConfigService::set($field, $value)) {
+                $successCount++;
+            } else {
+                $errors[] = "Failed to update {$field}";
+            }
+        }
+
+        if (!empty($errors)) {
+            return redirect()->back()->withErrors($errors);
+        }
+
+        return redirect()->back()->with('status', "{$successCount} setting(s) updated successfully.");
+    }
+
+    /**
+     * Reset all settings to defaults
+     */
+    public function resetToDefaults()
+    {
+        // Define default values (these should match your Config model defaults)
+        $defaults = [
+            'send_monitored_site_email' => true,
+            'send_monitored_site_notifications' => true,
+        ];
+
+        $successCount = 0;
+        foreach ($defaults as $field => $value) {
+            if (ConfigService::set($field, $value)) {
+                $successCount++;
+            }
+        }
+
+        return redirect()->back()->with('status', "Settings reset to defaults ({$successCount} updated).");
     }
 }

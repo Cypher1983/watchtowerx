@@ -35,4 +35,43 @@ class Config extends Model
         
         return $config;
     }
+
+    /**
+     * Get all config values as an array
+     */
+    public function toConfigArray(): array
+    {
+        return $this->only($this->getFillable());
+    }
+
+    /**
+     * Static method to get all config values as an array
+     */
+    public static function getAllValues(): array
+    {
+        return self::getInstance()->toConfigArray();
+    }
+
+    /**
+     * Get a specific config value
+     */
+    public static function getValue(string $key, $default = null)
+    {
+        $config = self::getInstance();
+        return $config->$key ?? $default;
+    }
+
+    /**
+     * Set a specific config value
+     */
+    public static function setValue(string $key, $value): bool
+    {
+        $config = self::getInstance();
+        
+        if (!in_array($key, $config->getFillable())) {
+            return false;
+        }
+        
+        return $config->update([$key => $value]);
+    }
 }

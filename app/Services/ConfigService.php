@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Config;
+use Illuminate\Support\Facades\Cache;
+
+class ConfigService
+{
+    /**
+     * Cache key for config data
+     */
+    private const CACHE_KEY = 'app_config';
+    private const CACHE_TTL = 3600; // 1 hour
+
+    /**
+     * Get all configuration values
+     *
+     * @return array
+     */
+    public static function all(): array
+    {
+        return Cache::remember(self::CACHE_KEY, self::CACHE_TTL, function () {
+            $config = Config::getInstance();
+            
+            return [
+                'send_monitored_site_email' => $config->send_monitored_site_email,
+                'send_monitored_site_notifications' => $config->send_monitored_site_notifications,
+                // Future configs can be added here automatically
+                // Add any additional computed or derived config values
+            ];
+        });
+    }
+
+    /**
+     * Get a specific configuration value
+     *
+     * @param string $key
+     * @param mixed $default
+     * @return mixed
+     */
+    public static function get(string $key, $default = null)
+    {
+        $configs = self::all();
+        return $configs[$key] ?? $default;
+    }
+
+    /**
+     * Update a configuration value
+     *
+     * @param string $key
+     * @param mixed $value
+     * @return bool
+     */
+    public static function set(string $key, $value): bool
+    {
+        $config = Config::getInstance();
+        
+        // Validate that the field exists in the fillable array
+        if (!in_array($key, $config->getFillable())) {
+            return false;
+        }
+
+        $success = $config->update([$key => $value]);
+        
+        if ($success) {
+            self::clearCache();
+        }
+        
+        return $success;
+    }
+
+    /**
+     * Toggle a boolean configuration value
+     *
+     * @param string $key
+     * @return bool
+     */
+    public static function toggle(string $key): bool
+    {
+        $config = Config::getInstance();
+        
+        // Validate that the field exists in the fillable array
+        if (!in_array($key, $config->getFillable())) {
+            return false;
+        }
+
+        $currentValue = $config->$key;
+        $success = $config->update([$key => !$currentValue]);
+        
+        if ($success) {
+            self::clearCache();
+        }
+        
+        return $success;
+    }
+
+    /**
+     * Clear the configuration cache
+     *
+     * @return void
+     */
+    public static function clearCache(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    /**
+     * Refresh the configuration cache
+     *
+     * @return array
+     */
+    public static function refresh(): array
+    {
+        self::clearCache();
+        return self::all();
+    }
+
+    /**
+     * Get configuration metadata for frontend
+     *
+     * @return array
+     */
+    public static function getMetadata(): array
+    {
+        return [
+            'send_monitored_site_email' => [
+                'title' => 'Monitored Site Email Notifications',
+                'description' => 'Receive email alerts for monitored site status changes',
+                'type' => 'boolean',
+                'category' => 'notifications'
+            ],
+            'send_monitored_site_notifications' => [
+                'title' => 'Monitored Site Telegram Notifications',
+                'description' => 'Receive Telegram alerts for monitored site status changes',
+                'type' => 'boolean',
+                'category' => 'notifications'
+            ],
+            // Future config metadata can be added here
+        ];
+    }
+}
