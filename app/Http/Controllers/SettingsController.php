@@ -25,16 +25,30 @@ class SettingsController extends Controller
     }
 
     /**
+     * Generic method to toggle any boolean setting
+     */
+    private function toggleSetting(string $field, string $settingName)
+    {
+        $config = Config::getInstance();
+        
+        // Validate that the field exists in the fillable array
+        if (!in_array($field, $config->getFillable())) {
+            return redirect()->back()->withErrors(['error' => 'Invalid setting field.']);
+        }
+        
+        $config->update([
+            $field => !$config->$field,
+        ]);
+
+        return redirect()->back()->with('status', $settingName . ' setting updated.');
+    }
+
+    /**
      * Toggle email notifications setting
      */
     public function toggleEmail()
     {
-        $config = Config::getInstance();
-        $config->update([
-            'send_monitored_site_email' => !$config->send_monitored_site_email,
-        ]);
-
-        return redirect()->back()->with('status', 'Email notification setting updated.');
+        return $this->toggleSetting('send_monitored_site_email', 'Email notification');
     }
 
     /**
@@ -42,11 +56,28 @@ class SettingsController extends Controller
      */
     public function toggleNotifications()
     {
-        $config = Config::getInstance();
-        $config->update([
-            'send_monitored_site_notifications' => !$config->send_monitored_site_notifications,
-        ]);
+        return $this->toggleSetting('send_monitored_site_notifications', 'Telegram notification');
+    }
 
-        return redirect()->back()->with('status', 'Telegram notification setting updated.');
+    /**
+     * Generic route handler for future settings
+     * Usage: Route::patch('/settings/toggle/{field}', [SettingsController::class, 'toggleGeneric']);
+     */
+    public function toggleGeneric(Request $request, string $field)
+    {
+        // Define allowed fields and their display names
+        $allowedFields = [
+            'send_monitored_site_email' => 'Email notification',
+            'send_monitored_site_notifications' => 'Telegram notification',
+            // Future fields can be added here:
+            // 'send_sms_notifications' => 'SMS notification',
+            // 'enable_maintenance_mode' => 'Maintenance mode',
+        ];
+
+        if (!array_key_exists($field, $allowedFields)) {
+            return redirect()->back()->withErrors(['error' => 'Invalid setting field.']);
+        }
+
+        return $this->toggleSetting($field, $allowedFields[$field]);
     }
 }

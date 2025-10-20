@@ -37,42 +37,22 @@
                                 <p class="text-muted text-sm mb-6">Email and Telegram notification preferences</p>
                                 
                                 <div class="space-y-4">
-                                    <!-- Email Notifications Toggle -->
-                                    <div class="flex items-center justify-between py-2">
-                                        <div>
-                                            <h5 class="text-sm font-medium text-light">Email Notifications</h5>
-                                            <p class="text-xs text-muted">Receive email alerts for monitored site status changes</p>
+                                    <!-- Dynamic Settings Toggles -->
+                                    <div 
+                                        v-for="(setting, settingType) in settingsConfig" 
+                                        :key="settingType"
+                                        class="flex items-center justify-between py-3 border-b border-white/5 last:border-b-0"
+                                    >
+                                        <div class="flex-1">
+                                            <h5 class="text-sm font-medium text-light">{{ setting.title }}</h5>
+                                            <p class="text-xs text-muted mt-1">{{ setting.description }}</p>
                                         </div>
-                                        <button
-                                            @click="toggleEmail"
-                                            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-                                            :class="config.send_monitored_site_email ? 'bg-primary' : 'bg-gray-600'"
-                                            style="--tw-ring-offset-color: rgba(11, 18, 32, 0.8);"
-                                        >
-                                            <span
-                                                class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
-                                                :class="config.send_monitored_site_email ? 'translate-x-6' : 'translate-x-1'"
-                                            />
-                                        </button>
-                                    </div>
-                                    
-                                    <!-- Telegram Notifications Toggle -->
-                                    <div class="flex items-center justify-between py-2">
-                                        <div>
-                                            <h5 class="text-sm font-medium text-light">Telegram Notifications</h5>
-                                            <p class="text-xs text-muted">Receive Telegram alerts for monitored site status changes</p>
-                                        </div>
-                                        <button
-                                            @click="toggleNotifications"
-                                            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-                                            :class="config.send_monitored_site_notifications ? 'bg-primary' : 'bg-gray-600'"
-                                            style="--tw-ring-offset-color: rgba(11, 18, 32, 0.8);"
-                                        >
-                                            <span
-                                                class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
-                                                :class="config.send_monitored_site_notifications ? 'translate-x-6' : 'translate-x-1'"
-                                            />
-                                        </button>
+                                        <ToggleButton
+                                            :model-value="isSettingEnabled(settingType)"
+                                            :loading="isSettingLoading(settingType)"
+                                            :show-status="true"
+                                            @toggle="toggleSetting(settingType)"
+                                        />
                                     </div>
                                 </div>
                             </div>
@@ -90,8 +70,10 @@
 </template>
 
 <script setup>
+import { ref, computed, reactive } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import ToggleButton from '@/Components/ToggleButton.vue';
 
 const props = defineProps({
     status: {
@@ -103,12 +85,82 @@ const props = defineProps({
     },
 });
 
-const toggleEmail = () => {
-    router.patch(route('settings.toggle-email'));
+// Define all available settings with their configurations
+const settingsConfig = {
+    email: {
+        key: 'send_monitored_site_email',
+        route: 'settings.toggle-email',
+        title: 'Email Notifications',
+        description: 'Receive email alerts for monitored site status changes'
+    },
+    notifications: {
+        key: 'send_monitored_site_notifications',
+        route: 'settings.toggle-notifications',
+        title: 'Telegram Notifications',
+        description: 'Receive Telegram alerts for monitored site status changes'
+    }
+    // Future settings can be easily added here
+    // sms: {
+    //     key: 'send_sms_notifications',
+    //     route: 'settings.toggle-sms',
+    //     title: 'SMS Notifications',
+    //     description: 'Receive SMS alerts for monitored site status changes'
+    // }
 };
 
-const toggleNotifications = () => {
-    router.patch(route('settings.toggle-notifications'));
+// Loading states for all toggles
+const loadingStates = reactive(
+    Object.keys(settingsConfig).reduce((acc, key) => {
+        acc[key] = false;
+        return acc;
+    }, {})
+);
+
+// Local state for optimistic updates
+const localConfig = reactive({ ...props.config });
+
+// Generic toggle function that works for any setting
+const toggleSetting = (settingType) => {
+    const setting = settingsConfig[settingType];
+    if (!setting || loadingStates[settingType]) return;
+
+    const configKey = setting.key;
+    const routeName = setting.route;
+
+    // Set loading state
+    loadingStates[settingType] = true;
+    
+    // Optimistic update
+    const previousValue = localConfig[configKey];
+    localConfig[configKey] = !previousValue;
+
+    router.patch(route(routeName), {}, {
+        onSuccess: () => {
+            loadingStates[settingType] = false;
+        },
+        onError: (errors) => {
+            // Revert optimistic update on error
+            localConfig[configKey] = previousValue;
+            loadingStates[settingType] = false;
+            console.error(`Failed to update ${setting.title}:`, errors);
+        },
+        preserveState: true,
+        preserveScroll: true,
+    });
+};
+
+// Convenience methods for specific toggles (can be removed if using generic approach)
+const toggleEmail = () => toggleSetting('email');
+const toggleNotifications = () => toggleSetting('notifications');
+
+// Computed properties for easy access to setting states
+const isSettingEnabled = (settingType) => {
+    const setting = settingsConfig[settingType];
+    return setting ? localConfig[setting.key] : false;
+};
+
+const isSettingLoading = (settingType) => {
+    return loadingStates[settingType] || false;
 };
 </script>
 
