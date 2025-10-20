@@ -6,6 +6,7 @@ use Illuminate\Console\Command;
 use Webklex\IMAP\Facades\Client;
 use Illuminate\Support\Facades\Log;
 use App\Services\TelegramService;
+use App\Services\EmailProcessedService;
 use DOMDocument;
 use DOMXPath;
 
@@ -20,12 +21,18 @@ class MonitorRASupportEmail extends Command
     protected TelegramService $telegramService;
 
     /**
+     * The EmailProcessed service instance.
+     */
+    protected EmailProcessedService $emailProcessedService;
+
+    /**
      * Create a new command instance.
      */
-    public function __construct(TelegramService $telegramService)
+    public function __construct(TelegramService $telegramService, EmailProcessedService $emailProcessedService)
     {
         parent::__construct();
         $this->telegramService = $telegramService;
+        $this->emailProcessedService = $emailProcessedService;
     }
 
     public function handle()
@@ -79,11 +86,11 @@ class MonitorRASupportEmail extends Command
 
                     $result = $this->telegramService->sendMessage($botToken, $chatId, $messageText);
 
-                    if ($result['success']) {
-                        $this->info("Message sent to Telegram!");
-                    } else {
-                        $this->error("Telegram error: " . $result['error']);
-                    }
+                    // if ($result['success']) {
+                    //     $this->info("Message sent to Telegram!");
+                    // } else {
+                    //     $this->error("Telegram error: " . (isset($result['error']) ? $result['error'] : 'Unknown error'));
+                    // }
                     // mark as seen so we don’t reprocess
                     $message->setFlag('Seen');
                 }
@@ -203,11 +210,11 @@ class MonitorRASupportEmail extends Command
 
                     $result = $this->telegramService->sendMessage($botToken, $chatId, $messageText);
 
-                    if ($result['success']) {
-                        $this->info("Message sent to Telegram!");
-                    } else {
-                        $this->error("Telegram error: " . $result['error']);
-                    }
+                    // if ($result['success']) {
+                    //     $this->info("Message sent to Telegram!");
+                    // } else {
+                    //     $this->error("Telegram error: " . $result['error']);
+                    // }
 
                     // Mark email as seen
                     $message->setFlag('Seen');
@@ -269,17 +276,22 @@ class MonitorRASupportEmail extends Command
 
                     $result = $this->telegramService->sendMessage($botToken, $chatId, $messageText);
 
-                    if ($result['success']) {
-                        $this->info("Message sent to Telegram!");
-                    } else {
-                        $this->error("Telegram error: " . $result['error']);
-                    }
+                    // if ($result['success']) {
+                    //     $this->info("Message sent to Telegram!");
+                    // } else {
+                    //     $this->error("Telegram error: " . $result['error']);
+                    // }
                     // mark as seen so we don’t reprocess
                     $message->setFlag('Seen');
                 }
             }
 
-                $this->info("Processed ".count($messages)." new messages.");
+            // Record email processing statistics
+            if (count($messages) > 0) {
+                $this->emailProcessedService->recordEmailProcessed(count($messages));
+            }
+
+            $this->info("Processed ".count($messages)." new messages.");
     }
 
     private function extractBodyPart($body)
