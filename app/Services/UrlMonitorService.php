@@ -208,31 +208,42 @@ class UrlMonitorService
     protected function sendDownAlert(MonitoredSystem $site): void
     {
         try {
-            Mail::to($this->alertEmail)
-                ->send(new SiteDownAlert($site));
-
-            // Compile message for telegram
-            $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
-            $escapedUrlForLink = str_replace('|', '\\|', $escapedUrl);
-
-            $message = "🚨 *Site Down Alert*\n\n" .
-                "*Alert*: The monitored site \\\"" . $this->telegramService->escapeMarkdownV2($site->name) . "\\\" appears to be offline\\.\n\n" .
-                "*Site Details:*\n" .
-                "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
-                "*URL*: [" . $escapedUrlForLink . "](" . $escapedUrl . ")\n" .
-                "*Last Checked*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
-                "*Last Downtime*: " . $this->telegramService->escapeMarkdownV2(optional($site->last_downtime_at)->diffForHumans()) . "\n" .
-                "*Consecutive Failures*: " . $this->telegramService->escapeMarkdownV2($site->consecutive_failures) . "\n\n" .
-                "_Please investigate this issue as soon as possible\\._";
-
-            // Send to Telegram using TelegramService
-            $result = $this->telegramService->sendDefaultMessage($message);
-            
-            if (!$result['success']) {
-                Log::error("Failed to send Telegram message: " . ($result['error'] ?? 'Unknown error'));
+            // Send email alert only if email notifications are enabled
+            if (is_feature_enabled('send_monitored_site_email')) {
+                Mail::to($this->alertEmail)
+                    ->send(new SiteDownAlert($site));
+                Log::info("Down email alert sent for: {$site->name}");
+            } else {
+                Log::info("Email notifications disabled - skipping email alert for: {$site->name}");
             }
 
-            Log::info("Down alert sent for: {$site->name}");
+            // Send Telegram notification only if Telegram notifications are enabled
+            if (is_feature_enabled('send_monitored_site_notifications')) {
+                // Compile message for telegram
+                $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
+                $escapedUrlForLink = str_replace('|', '\\|', $escapedUrl);
+
+                $message = "🚨 *Site Down Alert*\n\n" .
+                    "*Alert*: The monitored site \\\"" . $this->telegramService->escapeMarkdownV2($site->name) . "\\\" appears to be offline\\.\n\n" .
+                    "*Site Details:*\n" .
+                    "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
+                    "*URL*: [" . $escapedUrlForLink . "](" . $escapedUrl . ")\n" .
+                    "*Last Checked*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
+                    "*Last Downtime*: " . $this->telegramService->escapeMarkdownV2(optional($site->last_downtime_at)->diffForHumans()) . "\n" .
+                    "*Consecutive Failures*: " . $this->telegramService->escapeMarkdownV2($site->consecutive_failures) . "\n\n" .
+                    "_Please investigate this issue as soon as possible\\._";
+
+                // Send to Telegram using TelegramService
+                $result = $this->telegramService->sendDefaultMessage($message);
+                
+                if (!$result['success']) {
+                    Log::error("Failed to send Telegram message: " . ($result['error'] ?? 'Unknown error'));
+                } else {
+                    Log::info("Down Telegram alert sent for: {$site->name}");
+                }
+            } else {
+                Log::info("Telegram notifications disabled - skipping Telegram alert for: {$site->name}");
+            }
         } catch (\Exception $e) {
             Log::error("Failed to send down alert for {$site->name}: {$e->getMessage()}");
         }
@@ -244,30 +255,41 @@ class UrlMonitorService
     protected function sendUpAlert(MonitoredSystem $site, float $responseTime, int $statusCode): void
     {
         try {
-            Mail::to($this->alertEmail)
-                ->send(new SiteUpAlert($site));
-
-            $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
-            $escapedUrlForLink = str_replace('|', '\\|', $escapedUrl);
-
-            $message = "✅ *Site Back Online*\n\n" .
-                "*Update*: The monitored site \\\"" . $this->telegramService->escapeMarkdownV2($site->name) . "\\\" is now back online\\.\n\n" .
-                "*Site Details:*\n" .
-                "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
-                "*URL*: [" . $escapedUrlForLink . "](" . $escapedUrl . ")\n" .
-                "*Checked At*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
-                "*Response Time*: " . $this->telegramService->escapeMarkdownV2(round($responseTime, 2)) . " ms\n" .
-                "*Status Code*: " . $this->telegramService->escapeMarkdownV2($statusCode) . "\n\n" .
-                "_No further action required\\._";
-
-            // Send to Telegram using TelegramService
-            $result = $this->telegramService->sendDefaultMessage($message);
-            
-            if (!$result['success']) {
-                Log::error("Failed to send Telegram message: " . ($result['error'] ?? 'Unknown error'));
+            // Send email alert only if email notifications are enabled
+            if (is_feature_enabled('send_monitored_site_email')) {
+                Mail::to($this->alertEmail)
+                    ->send(new SiteUpAlert($site));
+                Log::info("Up email alert sent for: {$site->name}");
+            } else {
+                Log::info("Email notifications disabled - skipping email alert for: {$site->name}");
             }
 
-            Log::info("Up alert sent for: {$site->name}");
+            // Send Telegram notification only if Telegram notifications are enabled
+            if (is_feature_enabled('send_monitored_site_notifications')) {
+                $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
+                $escapedUrlForLink = str_replace('|', '\\|', $escapedUrl);
+
+                $message = "✅ *Site Back Online*\n\n" .
+                    "*Update*: The monitored site \\\"" . $this->telegramService->escapeMarkdownV2($site->name) . "\\\" is now back online\\.\n\n" .
+                    "*Site Details:*\n" .
+                    "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
+                    "*URL*: [" . $escapedUrlForLink . "](" . $escapedUrl . ")\n" .
+                    "*Checked At*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
+                    "*Response Time*: " . $this->telegramService->escapeMarkdownV2(round($responseTime, 2)) . " ms\n" .
+                    "*Status Code*: " . $this->telegramService->escapeMarkdownV2($statusCode) . "\n\n" .
+                    "_No further action required\\._";
+
+                // Send to Telegram using TelegramService
+                $result = $this->telegramService->sendDefaultMessage($message);
+                
+                if (!$result['success']) {
+                    Log::error("Failed to send Telegram message: " . ($result['error'] ?? 'Unknown error'));
+                } else {
+                    Log::info("Up Telegram alert sent for: {$site->name}");
+                }
+            } else {
+                Log::info("Telegram notifications disabled - skipping Telegram alert for: {$site->name}");
+            }
         } catch (\Exception $e) {
             Log::error("Failed to send up alert for {$site->name}: {$e->getMessage()}");
         }
