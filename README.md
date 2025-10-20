@@ -378,15 +378,16 @@ npm run dev
 - Permission grouping by resource type
 - Real-time user count per role display
 
+### 📱 **Telegram Activity** (`/telegram-activity`)
+- Complete history of Telegram notifications sent by the system
+- Message timestamps and content display
+- Activity patterns and frequency analysis
+- Requires `view monitored systems` permission (available to all roles)
+
 ### �🚨 **Recent Alerts** (`/recent-alerts`)  
 - Detailed alert history with severity levels
 - Color-coded indicators (Critical, Warning, Info)
 - Searchable and filterable alert list
-
-### 📱 **Telegram Activity** (`/telegram-activity`)
-- Complete history of Telegram notifications
-- Message timestamps and content
-- Activity patterns and frequency analysis
 
 ### 👤 **User Profile** (`/profile`)
 - Account settings and preferences
@@ -574,7 +575,11 @@ php artisan test
   - `Create.vue` - Role creation with permission assignment
   - `Edit.vue` - Role editing with permission management
   - `Show.vue` - Role details with permissions and assigned users
-- `resources/js/Layouts/AuthenticatedLayout.vue` - Main application layout
+- `resources/js/Layouts/AuthenticatedLayout.vue` - Main application layout with navigation
+  - Desktop navigation with permission-based visibility
+  - Mobile responsive navigation with hamburger menu  
+  - Role-based menu item display
+  - User dropdown with profile and admin functions
 - `resources/js/Components/Dashboard/` - Reusable dashboard components
   - `SummaryCards.vue` - Summary statistics cards
   - `Chart.vue` - Chart.js wrapper component
@@ -635,6 +640,12 @@ php artisan test
 - `app/Http/Controllers/RoleController.php` - Complete role CRUD with permission management
 - `app/Http/Controllers/UserManagementController.php` - Complete user CRUD with role management
 - `app/Http/Controllers/UserProfileController.php` - User profile management
+
+### 🔧 **Middleware**
+- `app/Http/Middleware/SharePermissions.php` - Shares user permissions with Inertia frontend
+  - Provides role-based menu visibility (`viewTelegramActivities`, `manageUsers`, etc.)
+  - Gates integration for authorization checks
+  - Real-time permission sharing for reactive UI components
 
 ### 🔧 **Console Commands**
 - `app/Console/Commands/MonitorUrls.php` - URL monitoring command
@@ -979,6 +990,13 @@ All policies extend BasePolicy, ensuring admin users have unrestricted access wh
 - Check user permissions: `php artisan admin:test-access {user_id}`
 - Ensure proper role assignment in user creation/editing
 
+**Navigation Menu Missing:**
+- Clear permission cache: `php artisan permission:cache-reset`
+- Rebuild frontend assets: `npm run build`
+- Check user role assignment: ensure admin role is assigned
+- Verify SharePermissions middleware is sharing correct permissions
+- For Telegram Activities: requires `view monitored systems` permission
+
 ### 📝 **Logs and Debugging**
 
 ```bash
@@ -1071,6 +1089,11 @@ MIT License - see LICENSE file for details.
 **Current Branch: `feature/vilt`**
 
 **Latest Updates (October 2025):**
+- ✅ **Telegram Activities Navigation Fix**: Fixed missing navigation link and permission system
+- ✅ **SharePermissions Middleware Update**: Added viewTelegramActivities permission sharing
+- ✅ **Route Name Consistency**: Fixed telegram-activity route naming in navigation
+- ✅ **Mobile Navigation Enhancement**: Added Telegram Activities to responsive navigation menu
+- ✅ **Permission Cache Reset**: Implemented permission cache clearing for immediate updates
 - ✅ **Complete Role Management System**: Full CRUD with permission matrix and admin protection
 - ✅ **Role-Based Permission Assignment**: Granular permission management per role
 - ✅ **Admin Role Protection**: Prevents deletion and renaming of admin role
