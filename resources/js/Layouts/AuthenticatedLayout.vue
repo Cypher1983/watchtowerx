@@ -50,6 +50,13 @@ const showingNavigationDropdown = ref(false);
                                 >
                                     Monitored Sites
                                 </NavLink>
+                                <NavLink
+                                    v-if="$page.props.auth.user.can?.viewTelegramActivities"
+                                    :href="route('telegram-activity')"
+                                    :active="route().current('telegram-activity')"
+                                >
+                                    Telegram Activities
+                                </NavLink>
                                 <!-- <NavLink
                                     v-if="$page.props.auth.user.can?.viewAlerts"
                                     :href="route('recent-alerts')"
@@ -192,10 +199,18 @@ const showingNavigationDropdown = ref(false);
                             Dashboard
                         </ResponsiveNavLink>
                         <ResponsiveNavLink
+                            v-if="$page.props.auth.user.can?.viewMonitoredSites"
                             :href="route('monitored-sites.index')"
                             :active="route().current('monitored-sites.*')"
                         >
                             Monitored Sites
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="$page.props.auth.user.can?.viewTelegramActivities"
+                            :href="route('telegram-activity')"
+                            :active="route().current('telegram-activity')"
+                        >
+                            Telegram Activities
                         </ResponsiveNavLink>
                     </div>
 
