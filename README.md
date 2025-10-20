@@ -16,9 +16,13 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 
 ### 🎯 **Core Monitoring**
 - **Multi-Site Monitoring**: Monitor multiple websites/services for uptime and response time
+- **Intelligent Status Detection**: Supports multiple HTTP status codes (200, 201, 202, 204, 301, 302, 304)
+- **Connection Error Handling**: Detailed error reporting for DNS, timeout, and connection issues
+- **Response Time Tracking**: Millisecond-precision response time measurement
 - **Dual Alert System**: Email and Telegram notifications for site status changes
 - **Status Tracking**: Tracks consecutive failures, downtime history, and recovery
 - **Email Processing Monitoring**: Track email queue processing and performance
+- **Configurable Notifications**: Feature flags to enable/disable email and Telegram alerts
 
 ### 📊 **Modern Dashboard**
 - **Interactive Charts**: Real-time uptime, error counts, and email processing metrics
@@ -54,6 +58,10 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 - **Status Logging**: Comprehensive logging of system status changes
 - **Admin Commands**: Command-line tools for user management and testing
 - **Timezone Management**: Configurable timezone support with automatic conversion
+- **Global Configuration**: Feature flags system for runtime configuration
+- **Helper Functions**: Global PHP helpers for configuration and feature management
+- **MarkdownV2 Support**: Rich Telegram message formatting with automatic escaping
+- **Uptime Calculation**: 30-day rolling uptime percentage tracking
 - **Extensible Architecture**: Easy to add more notification channels
 
 ## Tech Stack
@@ -206,6 +214,32 @@ php artisan admin:ensure-permissions
 # Configure application timezone
 php artisan timezone:set [timezone]
 ```
+
+### Feature Configuration
+
+The application includes a global configuration system with feature flags:
+
+```php
+// Check if email notifications are enabled
+if (is_feature_enabled('send_monitored_site_email')) {
+    // Send email alert
+}
+
+// Check if Telegram notifications are enabled  
+if (is_feature_enabled('send_monitored_site_notifications')) {
+    // Send Telegram alert
+}
+
+// Get configuration values
+$value = app_config('key_name', 'default_value');
+
+// Toggle boolean configuration
+toggle_app_config('feature_flag');
+```
+
+**Available Feature Flags:**
+- `send_monitored_site_email` - Enable/disable email notifications for site monitoring
+- `send_monitored_site_notifications` - Enable/disable Telegram notifications for site monitoring
 
 ### Environment Variables
 
@@ -524,9 +558,18 @@ The monitoring can be run manually or scheduled:
 # Run monitoring for all active sites
 php artisan monitor:urls
 
-# Monitor specific email processing
+# Monitor specific email processing  
 php artisan monitor:sanral-email
 ```
+
+**Monitoring Features:**
+- **Timeout Configuration**: 60-second timeout for HTTP requests
+- **Multiple Status Codes**: Accepts 200, 201, 202, 204, 301, 302, 304 as valid
+- **Error Classification**: Distinguishes between server errors (5xx), client errors (4xx), and connection issues
+- **Response Time Tracking**: Microsecond precision timing converted to milliseconds
+- **Consecutive Failure Tracking**: Monitors failure streaks for escalation
+- **Status Change Detection**: Only sends alerts when status changes (up/down)
+- **URL Normalization**: Automatically adds HTTPS and removes trailing slashes
 
 ### 📊 **Chart Data**
 
@@ -1086,9 +1129,18 @@ MIT License - see LICENSE file for details.
 
 ### Version History
 
-**Current Branch: `feature/vilt`**
+**Current Branch: `main`**
 
 **Latest Updates (October 2025):**
+- ✅ **Advanced Monitoring System**: Intelligent HTTP status detection with 60-second timeouts
+- ✅ **Error Classification**: Detailed error handling for DNS, timeout, and connection issues  
+- ✅ **Feature Flag System**: Global configuration with runtime feature toggles
+- ✅ **Configuration Helpers**: PHP helper functions for configuration management
+- ✅ **MarkdownV2 Telegram**: Rich formatted Telegram messages with proper escaping
+- ✅ **Uptime Calculation**: 30-day rolling uptime percentage tracking
+- ✅ **Status Change Alerts**: Smart alerting only when site status changes
+- ✅ **Response Time Precision**: Microsecond timing with millisecond display
+- ✅ **URL Normalization**: Automatic HTTPS and trailing slash handling
 - ✅ **Telegram Activities Navigation Fix**: Fixed missing navigation link and permission system
 - ✅ **SharePermissions Middleware Update**: Added viewTelegramActivities permission sharing
 - ✅ **Route Name Consistency**: Fixed telegram-activity route naming in navigation
