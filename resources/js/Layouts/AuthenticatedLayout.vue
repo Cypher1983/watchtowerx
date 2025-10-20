@@ -129,6 +129,12 @@ const showingNavigationDropdown = ref(false);
                                         </DropdownLink>
                                         <DropdownSeparator v-if="$page.props.auth.user.can?.viewScheduledTasks || $page.props.auth.user.can?.manageUsers" />
                                         <DropdownLink
+                                            :href="route('settings.index')"
+                                        >
+                                            Settings
+                                        </DropdownLink>
+                                        <DropdownSeparator />
+                                        <DropdownLink
                                             :href="route('logout')"
                                             method="post"
                                             as="button"
@@ -231,6 +237,9 @@ const showingNavigationDropdown = ref(false);
                             </ResponsiveNavLink>
                             <ResponsiveNavLink :href="route('scheduled-tasks.index')">
                                 Scheduled Tasks
+                            </ResponsiveNavLink>
+                            <ResponsiveNavLink :href="route('settings.index')">
+                                Settings
                             </ResponsiveNavLink>
                             <ResponsiveNavLink
                                 :href="route('logout')"

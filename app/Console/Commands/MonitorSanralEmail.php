@@ -26,7 +26,6 @@ class MonitorSanralEmail extends Command
      * The EmailProcessed service instance.
      */
     protected EmailProcessedService $emailProcessedService;
-
     /**
      * Create a new command instance.
      */
