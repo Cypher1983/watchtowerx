@@ -25,5 +25,7 @@ class AppServiceProvider extends ServiceProvider
         
         // Use our custom Role model with Spatie Permission
         config(['permission.models.role' => \App\Models\Role::class]);
+        
+
     }
 }

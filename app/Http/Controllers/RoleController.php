@@ -102,8 +102,12 @@ class RoleController extends Controller
     /**
      * Display the specified role.
      */
-    public function show(Role $role): Response
+    public function show($role): Response
     {
+        if (is_numeric($role)) {
+            $role = Role::findOrFail($role);
+        }
+        
         $this->authorize('view', $role);
 
         $role->load('permissions', 'users');
@@ -130,8 +134,8 @@ class RoleController extends Controller
                 'users_count' => $role->users->count(),
                 'can_be_deleted' => $role->canBeDeleted(),
                 'is_admin' => $role->isAdmin(),
-                'created_at' => $role->created_at->format('M j, Y g:i A'),
-                'updated_at' => $role->updated_at->format('M j, Y g:i A'),
+                'created_at' => $role->created_at ? $role->created_at->format('M j, Y g:i A') : 'N/A',
+                'updated_at' => $role->updated_at ? $role->updated_at->format('M j, Y g:i A') : 'N/A',
             ],
         ]);
     }
@@ -139,8 +143,11 @@ class RoleController extends Controller
     /**
      * Show the form for editing the specified role.
      */
-    public function edit(Role $role): Response
+    public function edit($role): Response
     {
+        if (is_numeric($role)) {
+            $role = Role::findOrFail($role);
+        }
         $this->authorize('update', $role);
 
         $permissions = Permission::all(['id', 'name'])
@@ -173,8 +180,11 @@ class RoleController extends Controller
     /**
      * Update the specified role in storage.
      */
-    public function update(UpdateRoleRequest $request, Role $role)
+    public function update(UpdateRoleRequest $request, $role)
     {
+        if (is_numeric($role)) {
+            $role = Role::findOrFail($role);
+        }
         $validated = $request->validated();
 
         // Don't allow updating admin role name
@@ -196,8 +206,11 @@ class RoleController extends Controller
     /**
      * Remove the specified role from storage.
      */
-    public function destroy(Role $role)
+    public function destroy($role)
     {
+        if (is_numeric($role)) {
+            $role = Role::findOrFail($role);
+        }
         $this->authorize('delete', $role);
 
         // Additional check to prevent admin role deletion
@@ -264,8 +277,11 @@ class RoleController extends Controller
     /**
      * Update role permissions.
      */
-    public function updatePermissions(Request $request, Role $role)
+    public function updatePermissions(Request $request, $role)
     {
+        if (is_numeric($role)) {
+            $role = Role::findOrFail($role);
+        }
         $this->authorize('update', $role);
 
         $validated = $request->validate([

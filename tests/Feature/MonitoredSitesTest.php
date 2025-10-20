@@ -1,0 +1,277 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\MonitoredSystem;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class MonitoredSitesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        
+        // Create permissions
+        $permissions = [
+            'view monitored systems', 'manage monitored systems'
+        ];
+        
+        foreach ($permissions as $permission) {
+            Permission::create(['name' => $permission, 'guard_name' => 'web']);
+        }
+        
+        // Create roles
+        $adminRole = Role::create(['name' => 'admin', 'guard_name' => 'web']);
+        $userRole = Role::create(['name' => 'user', 'guard_name' => 'web']);
+        
+        // Give admin all permissions
+        $adminRole->givePermissionTo($permissions);
+        
+        // Give user only view permission
+        $userRole->givePermissionTo(['view monitored systems']);
+    }
+
+    public function test_admin_can_view_monitored_sites_index()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $response = $this->actingAs($admin)->get('/monitored-sites');
+
+        $response->assertStatus(200);
+    }
+
+    public function test_admin_can_create_monitored_site()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $siteData = [
+            'name' => 'Test Site',
+            'url' => 'https://example.com',
+            'notes' => 'Test site for monitoring',
+            'is_active' => true,
+        ];
+
+        $response = $this->actingAs($admin)->post('/monitored-sites', $siteData);
+
+        $response->assertRedirect('/monitored-sites');
+        $this->assertDatabaseHas('monitored_systems', [
+            'name' => 'Test Site',
+            'url' => 'https://example.com',
+            'type' => 'Website',
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_admin_can_view_monitored_site_details()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $site = MonitoredSystem::create([
+            'name' => 'Test Site',
+            'url' => 'https://example.com',
+            'type' => 'Website',
+            'is_active' => true,
+            'status' => 'Up',
+            'is_online' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->get("/monitored-sites/{$site->id}");
+
+        $response->assertStatus(200);
+    }
+
+    public function test_admin_can_update_monitored_site()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $site = MonitoredSystem::create([
+            'name' => 'Original Site',
+            'url' => 'https://original.com',
+            'type' => 'Website',
+            'is_active' => true,
+            'status' => 'Up',
+            'is_online' => true,
+        ]);
+
+        $updateData = [
+            'name' => 'Updated Site',
+            'url' => 'https://updated-unique.com', // Make sure URL is unique
+            'notes' => 'Updated notes',
+            'is_active' => '0', // Try string '0' for boolean false
+        ];
+        
+        $response = $this->actingAs($admin)->patch(route('monitored-sites.update', $site), $updateData);
+
+        $response->assertRedirect('/monitored-sites');
+        
+        $this->assertDatabaseHas('monitored_systems', [
+            'id' => $site->id,
+            'name' => 'Updated Site',
+            'url' => 'https://updated-unique.com',
+            'is_active' => 0, // Database stores as 0/1, not boolean
+        ]);
+    }
+
+    public function test_admin_can_delete_monitored_site()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $site = MonitoredSystem::create([
+            'name' => 'Test Site',
+            'url' => 'https://example.com',
+            'type' => 'Website',
+            'is_active' => true,
+            'status' => 'Up',
+            'is_online' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->delete("/monitored-sites/{$site->id}");
+
+        $response->assertRedirect('/monitored-sites');
+        $this->assertDatabaseMissing('monitored_systems', ['id' => $site->id]);
+    }
+
+    public function test_admin_can_toggle_site_active_status()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $site = MonitoredSystem::create([
+            'name' => 'Test Site',
+            'url' => 'https://example.com',
+            'type' => 'Website',
+            'is_active' => true,
+            'status' => 'Up',
+            'is_online' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->patch("/monitored-sites/{$site->id}/toggle-active");
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('monitored_systems', [
+            'id' => $site->id,
+            'is_active' => 0, // Database stores as 0/1, not boolean
+        ]);
+    }
+
+    public function test_user_can_view_monitored_sites_but_cannot_create()
+    {
+        $user = User::factory()->create();
+        $user->assignRole('user');
+
+        // Can view index
+        $response = $this->actingAs($user)->get('/monitored-sites');
+        $response->assertStatus(200);
+
+        // Cannot access create form
+        $response = $this->actingAs($user)->get('/monitored-sites/create');
+        $response->assertStatus(403);
+    }
+
+    public function test_monitored_site_validation_rules()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        // Test required name
+        $response = $this->actingAs($admin)->post('/monitored-sites', [
+            'url' => 'https://example.com',
+        ]);
+        $response->assertSessionHasErrors(['name']);
+
+        // Test required URL
+        $response = $this->actingAs($admin)->post('/monitored-sites', [
+            'name' => 'Test Site',
+        ]);
+        $response->assertSessionHasErrors(['url']);
+
+        // Test invalid URL format
+        $response = $this->actingAs($admin)->post('/monitored-sites', [
+            'name' => 'Test Site',
+            'url' => 'not-a-valid-url',
+        ]);
+        $response->assertSessionHasErrors(['url']);
+
+        // Test duplicate URL
+        MonitoredSystem::create([
+            'name' => 'Existing Site',
+            'url' => 'https://existing.com',
+            'type' => 'Website',
+            'is_active' => true,
+            'status' => 'Up',
+            'is_online' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->post('/monitored-sites', [
+            'name' => 'Duplicate Site',
+            'url' => 'https://existing.com',
+        ]);
+        $response->assertSessionHasErrors(['url']);
+    }
+
+    public function test_monitored_sites_search_functionality()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        // Create test sites
+        MonitoredSystem::create([
+            'name' => 'Google',
+            'url' => 'https://google.com',
+            'type' => 'Website',
+            'is_active' => true,
+            'status' => 'Up',
+            'is_online' => true,
+        ]);
+
+        MonitoredSystem::create([
+            'name' => 'GitHub',
+            'url' => 'https://github.com',
+            'type' => 'Website',
+            'is_active' => true,
+            'status' => 'Up',
+            'is_online' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->get('/monitored-sites?search=Google');
+        $response->assertStatus(200);
+    }
+
+    public function test_export_monitored_sites_to_csv()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        MonitoredSystem::create([
+            'name' => 'Test Site',
+            'url' => 'https://example.com',
+            'type' => 'Website',
+            'is_active' => true,
+            'status' => 'Up',
+            'is_online' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->get('/monitored-sites/export/csv');
+
+        $response->assertStatus(200);
+        $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+    }
+
+    public function test_guest_cannot_access_monitored_sites()
+    {
+        // Guest should get 403 response
+        $response = $this->get('/monitored-sites');
+        $response->assertStatus(403);
+    }
+}

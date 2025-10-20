@@ -60,8 +60,13 @@ class ApiMonitoredSystemController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(MonitoredSystem $monitoredSystem): JsonResponse
+    public function show($monitoredSystem): JsonResponse
     {
+        // Manual route model binding resolution
+        if (is_numeric($monitoredSystem)) {
+            $monitoredSystem = MonitoredSystem::findOrFail($monitoredSystem);
+        }
+        
         $this->authorize('view', $monitoredSystem);
 
         $monitoredSystem->load(['uptimeLogs' => function ($query) {
@@ -80,8 +85,13 @@ class ApiMonitoredSystemController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, MonitoredSystem $monitoredSystem): JsonResponse
+    public function update(Request $request, $monitoredSystem): JsonResponse
     {
+        // Manual route model binding resolution
+        if (is_numeric($monitoredSystem)) {
+            $monitoredSystem = MonitoredSystem::findOrFail($monitoredSystem);
+        }
+        
         $this->authorize('update', $monitoredSystem);
 
         $validated = $request->validate([
@@ -103,8 +113,13 @@ class ApiMonitoredSystemController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(MonitoredSystem $monitoredSystem): JsonResponse
+    public function destroy($monitoredSystem): JsonResponse
     {
+        // Manual route model binding resolution
+        if (is_numeric($monitoredSystem)) {
+            $monitoredSystem = MonitoredSystem::findOrFail($monitoredSystem);
+        }
+        
         $this->authorize('delete', $monitoredSystem);
 
         // Delete related records first

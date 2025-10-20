@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class UserManagementTest extends TestCase
@@ -15,9 +16,35 @@ class UserManagementTest extends TestCase
     {
         parent::setUp();
         
-        // Create roles
-        Role::create(['name' => 'admin']);
-        Role::create(['name' => 'user']);
+        // Seed permissions and roles
+        $this->seedPermissions();
+        
+        // Create additional test permissions if needed
+        $additionalPermissions = [
+            'view-users', 'create-users', 'edit-users', 'delete-users',
+            'view-roles', 'create-roles', 'edit-roles', 'delete-roles',
+            'view-monitored-systems', 'create-monitored-systems', 'edit-monitored-systems', 'delete-monitored-systems',
+            'view-scheduled-tasks', 'create-scheduled-tasks', 'edit-scheduled-tasks', 'delete-scheduled-tasks',
+            'view-alerts', 'create-alerts', 'edit-alerts', 'delete-alerts'
+        ];
+        
+        foreach ($additionalPermissions as $permission) {
+            Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
+        }
+        
+        // Use existing roles from seeder
+        $adminRole = Role::where('name', 'admin')->first();
+        $userRole = Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
+        
+        // Give admin all permissions
+        if ($adminRole) {
+            $adminRole->givePermissionTo($additionalPermissions);
+        }
+        
+        // Give user basic permissions
+        if ($userRole) {
+            $userRole->givePermissionTo(['view-monitored-systems', 'view-alerts']);
+        }
     }
 
     public function test_admin_can_view_users_index()
@@ -102,7 +129,7 @@ class UserManagementTest extends TestCase
         $response->assertRedirect();
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
-            'is_active' => false,
+            'is_active' => 0, // Database stores as 0/1, not boolean
         ]);
     }
 
