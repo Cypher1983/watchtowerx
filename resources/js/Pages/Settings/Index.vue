@@ -90,13 +90,13 @@ const settingsConfig = {
     email: {
         key: 'send_monitored_site_email',
         route: 'settings.toggle-email',
-        title: 'Email Notifications',
+        title: 'Monitored Site Email Notifications',
         description: 'Receive email alerts for monitored site status changes'
     },
     notifications: {
         key: 'send_monitored_site_notifications',
         route: 'settings.toggle-notifications',
-        title: 'Telegram Notifications',
+        title: 'Monitored Site Telegram Notifications',
         description: 'Receive Telegram alerts for monitored site status changes'
     }
     // Future settings can be easily added here
