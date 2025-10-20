@@ -56,7 +56,7 @@ class ScheduledTaskSeeder extends Seeder
                 'task_name' => 'Clear Logs',
                 'command' => 'log:clear',
                 'cron_expression' => '0 2 * * 0', // Sundays at 2:00 AM
-                'is_enabled' => true,
+                'is_enabled' => false,
                 'options' => json_encode([]),
                 'created_at' => now(),
                 'updated_at' => now(),
