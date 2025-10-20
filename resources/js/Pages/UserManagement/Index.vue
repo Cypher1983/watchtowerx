@@ -189,15 +189,25 @@
                                                     </svg>
                                                 </SecondaryButton>
                                             </Link>
-                                            <button
-                                                @click="toggleUserStatus(user)"
-                                                class="inline-flex items-center px-2 py-1 text-xs font-medium rounded border transition-colors"
-                                                :class="user.is_active 
-                                                    ? 'border-red-600/20 text-red-400 hover:bg-red-600/10' 
-                                                    : 'border-green-600/20 text-green-400 hover:bg-green-600/10'"
+                                            <DangerButton 
+                                                v-if="user.is_active"
+                                                @click="toggleUserStatus(user)" 
+                                                size="sm"
                                             >
-                                                {{ user.is_active ? 'Deactivate' : 'Activate' }}
-                                            </button>
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728L5.636 5.636m12.728 12.728L18.364 5.636M5.636 18.364l12.728-12.728"></path>
+                                                </svg>
+                                            </DangerButton>
+                                            <SecondaryButton 
+                                                v-else
+                                                @click="toggleUserStatus(user)" 
+                                                size="sm"
+                                                class="text-green-400 hover:text-green-300"
+                                            >
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                                </svg>
+                                            </SecondaryButton>
                                         </div>
                                     </td>
                                 </tr>
