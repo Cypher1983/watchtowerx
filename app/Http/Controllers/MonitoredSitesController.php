@@ -85,8 +85,12 @@ class MonitoredSitesController extends Controller
     /**
      * Display the specified monitored site.
      */
-    public function show(MonitoredSystem $monitoredSite)
+    public function show($monitoredSite)
     {
+        if (is_numeric($monitoredSite)) {
+            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
+        }
+        
         $this->authorize('view', $monitoredSite);
 
         $monitoredSite->load(['uptimeLogs' => function ($query) {
@@ -103,8 +107,12 @@ class MonitoredSitesController extends Controller
     /**
      * Show the form for editing the specified monitored site.
      */
-    public function edit(MonitoredSystem $monitoredSite)
+    public function edit($monitoredSite)
     {
+        if (is_numeric($monitoredSite)) {
+            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
+        }
+        
         $this->authorize('update', $monitoredSite);
 
         return Inertia::render('MonitoredSites/Edit', [
@@ -115,8 +123,13 @@ class MonitoredSitesController extends Controller
     /**
      * Update the specified monitored site in storage.
      */
-    public function update(Request $request, MonitoredSystem $monitoredSite)
+    public function update(Request $request, $monitoredSite)
     {
+        // Handle route model binding manually if needed
+        if (is_numeric($monitoredSite)) {
+            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
+        }
+        
         $this->authorize('update', $monitoredSite);
 
         $validator = Validator::make($request->all(), [
@@ -145,8 +158,12 @@ class MonitoredSitesController extends Controller
     /**
      * Remove the specified monitored site from storage.
      */
-    public function destroy(MonitoredSystem $monitoredSite)
+    public function destroy($monitoredSite)
     {
+        if (is_numeric($monitoredSite)) {
+            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
+        }
+        
         $this->authorize('delete', $monitoredSite);
 
         // Delete related records first
@@ -163,8 +180,12 @@ class MonitoredSitesController extends Controller
     /**
      * Toggle the active status of a monitored site.
      */
-    public function toggleActive(MonitoredSystem $monitoredSite)
+    public function toggleActive($monitoredSite)
     {
+        if (is_numeric($monitoredSite)) {
+            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
+        }
+        
         $this->authorize('toggleActive', $monitoredSite);
 
         $monitoredSite->update([

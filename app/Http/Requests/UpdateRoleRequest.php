@@ -12,7 +12,11 @@ class UpdateRoleRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('update', $this->route('role'));
+        $role = $this->route('role');
+        if (is_numeric($role)) {
+            $role = Role::findOrFail($role);
+        }
+        return $this->user()->can('update', $role);
     }
 
     /**
@@ -22,8 +26,11 @@ class UpdateRoleRequest extends FormRequest
      */
     public function rules(): array
     {
-        $roleId = $this->route('role')->id;
         $role = $this->route('role');
+        if (is_numeric($role)) {
+            $role = Role::findOrFail($role);
+        }
+        $roleId = $role->id;
 
         $rules = [
             'permissions' => 'array',
@@ -59,6 +66,9 @@ class UpdateRoleRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $role = $this->route('role');
+        if (is_numeric($role)) {
+            $role = Role::findOrFail($role);
+        }
         
         // Only prepare name if it's not the admin role and name is provided
         if (!$role->isAdmin() && $this->has('name')) {

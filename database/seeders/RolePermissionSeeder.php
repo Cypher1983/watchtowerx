@@ -57,11 +57,17 @@ class RolePermissionSeeder extends Seeder
         // Create roles and assign permissions
         
         // Admin role - can do everything
-        $adminRole = Role::firstOrCreate(['name' => 'admin']);
+        $adminRole = Role::where('name', 'admin')->first();
+        if (!$adminRole) {
+            $adminRole = Role::create(['name' => 'admin']);
+        }
         $adminRole->syncPermissions(Permission::all());
 
         // Manager role - can manage most things but not users/system settings
-        $managerRole = Role::firstOrCreate(['name' => 'manager']);
+        $managerRole = Role::where('name', 'manager')->first();
+        if (!$managerRole) {
+            $managerRole = Role::create(['name' => 'manager']);
+        }
         $managerRole->syncPermissions([
             'view monitored systems',
             'manage monitored systems',
@@ -74,7 +80,10 @@ class RolePermissionSeeder extends Seeder
         ]);
 
         // Viewer role - read-only access
-        $viewerRole = Role::firstOrCreate(['name' => 'viewer']);
+        $viewerRole = Role::where('name', 'viewer')->first();
+        if (!$viewerRole) {
+            $viewerRole = Role::create(['name' => 'viewer']);
+        }
         $viewerRole->syncPermissions([
             'view monitored systems',
             'view alerts',

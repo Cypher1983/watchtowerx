@@ -102,8 +102,11 @@ class UserManagementController extends Controller
     /**
      * Display the specified user.
      */
-    public function show(User $user): Response
+    public function show($user): Response
     {
+        if (is_numeric($user)) {
+            $user = User::findOrFail($user);
+        }
         $this->authorize('view', $user);
 
         $user->load('roles', 'permissions');
@@ -126,8 +129,11 @@ class UserManagementController extends Controller
     /**
      * Show the form for editing the specified user.
      */
-    public function edit(User $user): Response
+    public function edit($user): Response
     {
+        if (is_numeric($user)) {
+            $user = User::findOrFail($user);
+        }
         $this->authorize('update', $user);
 
         $roles = Role::all(['id', 'name']);
@@ -148,8 +154,11 @@ class UserManagementController extends Controller
     /**
      * Update the specified user in storage.
      */
-    public function update(UpdateUserRequest $request, User $user)
+    public function update(UpdateUserRequest $request, $user)
     {
+        if (is_numeric($user)) {
+            $user = User::findOrFail($user);
+        }
         $validated = $request->validated();
 
         $updateData = [
@@ -176,8 +185,11 @@ class UserManagementController extends Controller
     /**
      * Remove the specified user from storage.
      */
-    public function destroy(User $user)
+    public function destroy($user)
     {
+        if (is_numeric($user)) {
+            $user = User::findOrFail($user);
+        }
         $this->authorize('delete', $user);
 
         // Prevent deletion of the last admin user
@@ -199,8 +211,11 @@ class UserManagementController extends Controller
     /**
      * Update user roles.
      */
-    public function updateRoles(Request $request, User $user)
+    public function updateRoles(Request $request, $user)
     {
+        if (is_numeric($user)) {
+            $user = User::findOrFail($user);
+        }
         $this->authorize('manageRoles', $user);
 
         $validated = $request->validate([
@@ -217,8 +232,11 @@ class UserManagementController extends Controller
     /**
      * Toggle user status (activate/deactivate).
      */
-    public function toggleStatus(User $user)
+    public function toggleStatus($user)
     {
+        if (is_numeric($user)) {
+            $user = User::findOrFail($user);
+        }
         $this->authorize('update', $user);
 
         $user->update(['is_active' => !$user->is_active]);
