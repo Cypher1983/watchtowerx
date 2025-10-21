@@ -21,6 +21,10 @@ class MonitoredSitesController extends Controller
         $perPage = $request->get('per_page', 15);
 
         $query = MonitoredSystem::query()
+            ->with(['statusLogs' => function ($query) {
+                $query->where('status', '!=', 'Up')
+                      ->where('created_at', '>=', now()->subDay());
+            }])
             ->when($search, function ($query, $search) {
                 $query->where('name', 'like', "%{$search}%")
                       ->orWhere('url', 'like', "%{$search}%")
@@ -29,6 +33,12 @@ class MonitoredSitesController extends Controller
             ->orderBy('name');
 
         $sites = $query->paginate($perPage)->withQueryString();
+        
+        // Add errors count for last 24h to each site (using status logs like dashboard)
+        $sites->getCollection()->transform(function ($site) {
+            $site->errors_24h = $site->statusLogs->count();
+            return $site;
+        });
 
         return Inertia::render('MonitoredSites/Index', [
             'sites' => $sites,
@@ -97,7 +107,14 @@ class MonitoredSitesController extends Controller
             $query->orderBy('created_at', 'desc')->limit(100);
         }, 'alerts' => function ($query) {
             $query->orderBy('created_at', 'desc')->limit(20);
+        }, 'statusLogs' => function ($query) {
+            $query->where('status', '!=', 'Up')
+                  ->where('created_at', '>=', now()->subDay())
+                  ->orderBy('created_at', 'desc');
         }]);
+
+        // Add errors count for last 24h (using status logs like dashboard)
+        $monitoredSite->errors_24h = $monitoredSite->statusLogs->count();
 
         return Inertia::render('MonitoredSites/Show', [
             'site' => $monitoredSite,
@@ -207,6 +224,10 @@ class MonitoredSitesController extends Controller
         $search = $request->get('search');
 
         $query = MonitoredSystem::query()
+            ->with(['statusLogs' => function ($query) {
+                $query->where('status', '!=', 'Up')
+                      ->where('created_at', '>=', now()->subDay());
+            }])
             ->when($search, function ($query, $search) {
                 $query->where('name', 'like', "%{$search}%")
                       ->orWhere('url', 'like', "%{$search}%")
@@ -214,7 +235,10 @@ class MonitoredSitesController extends Controller
             })
             ->orderBy('name');
 
-        $sites = $query->get();
+        $sites = $query->get()->transform(function ($site) {
+            $site->errors_24h = $site->statusLogs->count();
+            return $site;
+        });
 
         $filename = 'monitored_sites_export_' . now()->format('Y_m_d_H_i_s') . '.csv';
 
@@ -236,6 +260,7 @@ class MonitoredSitesController extends Controller
                 'Active', 
                 'Online', 
                 'Uptime (30d)', 
+                'Errors (24h)',
                 'Notes', 
                 'Last Checked', 
                 'Last Downtime', 
@@ -254,6 +279,7 @@ class MonitoredSitesController extends Controller
                     $site->is_active ? 'Yes' : 'No',
                     $site->is_online ? 'Yes' : 'No',
                     $site->uptime_30d ? number_format($site->uptime_30d, 2) . '%' : 'N/A',
+                    $site->errors_24h ?? 0,
                     $site->notes,
                     $site->last_checked_at ? $site->last_checked_at->format('Y-m-d H:i:s') : 'Never',
                     $site->last_downtime_at ? $site->last_downtime_at->format('Y-m-d H:i:s') : 'Never',

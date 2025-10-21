@@ -104,6 +104,21 @@ const formatDate = (dateString) => {
     if (!dateString) return 'Never';
     return new Date(dateString).toLocaleString();
 };
+
+const getErrorBadgeColor = (errorCount) => {
+    if (errorCount === 0) {
+        return 'bg-green-400/10 text-green-400 border-green-400/20';
+    } else if (errorCount <= 5) {
+        return 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20';
+    } else {
+        return 'bg-red-400/10 text-red-400 border-red-400/20';
+    }
+};
+
+const getErrorMessage = (errorCount) => {
+    if (errorCount === 0) return 'No errors';
+    return errorCount === 1 ? '1 error' : `${errorCount} errors`;
+};
 </script>
 
 <template>
@@ -189,6 +204,9 @@ const formatDate = (dateString) => {
                                         Last Checked
                                     </th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
+                                        Errors (24h)
+                                    </th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
                                         Active
                                     </th>
                                     <th class="px-6 py-4 text-right text-xs font-medium text-muted uppercase tracking-wider">
@@ -221,6 +239,15 @@ const formatDate = (dateString) => {
                                     </td>
                                     <td class="px-6 py-4">
                                         <span class="text-sm text-muted">{{ formatDate(site.last_checked_at) }}</span>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <span 
+                                            class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"
+                                            :class="getErrorBadgeColor(site.errors_24h || 0)"
+                                            :title="getErrorMessage(site.errors_24h || 0) + ' in the last 24 hours'"
+                                        >
+                                            {{ site.errors_24h || 0 }}
+                                        </span>
                                     </td>
                                     <td class="px-6 py-4">
                                         <button
@@ -263,7 +290,7 @@ const formatDate = (dateString) => {
                                     </td>
                                 </tr>
                                 <tr v-if="sites.data.length === 0">
-                                    <td colspan="7" class="px-6 py-12 text-center">
+                                    <td colspan="8" class="px-6 py-12 text-center">
                                         <div class="text-muted">
                                             <svg class="mx-auto h-12 w-12 mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
