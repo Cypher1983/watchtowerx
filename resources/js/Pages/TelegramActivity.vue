@@ -1,26 +1,172 @@
+<script setup>
+import { ref } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import TextInput from '@/Components/TextInput.vue';
+
+// Simple debounce function
+const debounce = (func, wait) => {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+};
+
+const props = defineProps({
+    telegram: {
+        type: Object,
+        default: () => ({})
+    },
+    filters: {
+        type: Object,
+        default: () => ({})
+    }
+});
+
+const filters = ref({
+    search: props.filters.search || '',
+    per_page: props.filters.per_page || 15
+});
+
+const updateFilters = debounce(() => {
+    router.get(route('telegram-activity'), filters.value, {
+        preserveState: true,
+        preserveScroll: true
+    });
+}, 300);
+
+const formatDate = (dateString) => {
+    if (!dateString) return 'Never';
+    return new Date(dateString).toLocaleString();
+};
+</script>
+
 <template>
     <Head title="Telegram Activity" />
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="dashboard-header">
+            <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="dashboard-title">Telegram Activity</h2>
-                    <div class="dashboard-subtitle">Recent Telegram notifications and activity</div>
+                    <h2 class="text-xl font-semibold text-light">Telegram Activity</h2>
+                    <p class="text-sm text-muted mt-1">Recent Telegram notifications and activity</p>
                 </div>
-                <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
             </div>
         </template>
 
-        <div class="dashboard-content">
-            <div class="dashboard-grid">
-                <div class="activity-section">
-                    <div class="activity-card">
-                        <!-- <h3 class="activity-card-title">Recent Activity</h3> -->
-                        <div class="activity-list">
-                            <div class="activity-item" v-for="activity in sampleActivity" :key="activity.id">
-                                <div class="activity-message">{{ activity.message_text }}</div>
-                                <div class="activity-time">{{ activity.time }}</div>
+        <div class="py-12">
+            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+                <!-- Search and filters -->
+                <div class="mb-6">
+                    <div class="bg-dark-card rounded-lg p-4 border border-white/10">
+                        <div class="flex flex-col lg:flex-row gap-4">
+                            <div class="flex-1">
+                                <TextInput
+                                    v-model="filters.search"
+                                    placeholder="Search telegram messages..."
+                                    class="w-full"
+                                    @input="updateFilters"
+                                />
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-4">
+                                <select
+                                    v-model="filters.per_page"
+                                    @change="updateFilters"
+                                    class="select-style"
+                                >
+                                    <option value="15">15 per page</option>
+                                    <option value="25">25 per page</option>
+                                    <option value="50">50 per page</option>
+                                    <option value="100">100 per page</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Activity table -->
+                <div class="bg-dark-card rounded-lg border border-white/10 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-white/5 border-b border-white/10">
+                                <tr>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
+                                        Message
+                                    </th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
+                                        Sent At
+                                    </th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
+                                        Time Ago
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/10">
+                                <tr v-for="activity in telegram.data" :key="activity.id" class="hover:bg-white/5 transition-colors">
+                                    <td class="px-6 py-4">
+                                        <div class="text-sm text-light break-words">
+                                            {{ activity.message_text }}
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <div class="text-sm text-muted">
+                                            {{ formatDate(activity.sent_at) }}
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <div class="text-sm text-muted">
+                                            {{ activity.time }}
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr v-if="telegram.data.length === 0">
+                                    <td colspan="3" class="px-6 py-8 text-center text-muted">
+                                        <div class="flex flex-col items-center">
+                                            <svg class="w-12 h-12 mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                            </svg>
+                                            <p class="text-lg font-medium mb-2">No Telegram activity found</p>
+                                            <p class="text-sm">
+                                                {{ filters.search ? 'Try adjusting your search criteria.' : 'Telegram messages will appear here once notifications are sent.' }}
+                                            </p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div v-if="telegram.links && telegram.links.length > 3" class="px-6 py-4 border-t border-white/10">
+                        <div class="flex items-center justify-between">
+                            <div class="text-sm text-muted">
+                                Showing {{ telegram.from }} to {{ telegram.to }} of {{ telegram.total }} results
+                            </div>
+                            <div class="flex space-x-1">
+                                <template v-for="link in telegram.links" :key="link.label">
+                                    <Link
+                                        v-if="link.url"
+                                        :href="link.url"
+                                        class="px-3 py-2 text-sm rounded-md transition-colors"
+                                        :class="[
+                                            link.active
+                                                ? 'bg-primary text-white'
+                                                : 'text-muted hover:text-light hover:bg-white/5'
+                                        ]"
+                                    >
+                                        <span v-html="link.label"></span>
+                                    </Link>
+                                    <span
+                                        v-else
+                                        class="px-3 py-2 text-sm rounded-md transition-colors text-gray-500 cursor-not-allowed"
+                                        v-html="link.label"
+                                    />
+                                </template>
                             </div>
                         </div>
                     </div>
@@ -30,156 +176,42 @@
     </AuthenticatedLayout>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue';
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link } from '@inertiajs/vue3';
-
-const props = defineProps({
-    telegram: Array
-});
-
-// Sample data - you can replace this with real data from props
-const sampleActivity = ref(props.telegram || []);
-
-const lastUpdated = ref('');
-
-onMounted(() => {
-    updateTimestamp();
-    setInterval(updateTimestamp, 60000);
-});
-
-function updateTimestamp() {
-    lastUpdated.value = new Date().toLocaleString();
-}
-</script>
-
 <style scoped>
-.dashboard-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0;
-}
-
-.dashboard-title {
+.text-light {
     color: #e6eef6;
-    font-size: 1.25rem;
-    font-weight: 600;
-    margin: 0;
 }
 
-.dashboard-subtitle {
+.text-muted {
     color: #9aa4b2;
-    font-size: 0.875rem;
-    margin-top: 0.25rem;
 }
 
-.dashboard-meta {
-    color: #9aa4b2;
-    font-size: 0.8125rem;
-}
-
-.dashboard-content {
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 20px;
-    background: transparent;
-}
-
-.dashboard-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 16px;
-}
-
-.activity-section {
-    grid-column: span 1;
-}
-
-.activity-card {
+.bg-dark-card {
     background: #0b1220;
-    border-radius: 12px;
-    padding: 20px;
-    box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
 }
 
-.activity-card-title {
-    margin: 0 0 16px 0;
-    font-size: 1.125rem;
-    color: #e6eef6;
-    font-weight: 600;
+.bg-primary {
+    background: #3b82f6;
 }
 
-.activity-list {
-    margin-bottom: 20px;
-}
-
-.activity-item {
-    margin-bottom: 1rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    padding-bottom: 1rem;
-}
-
-.activity-item:last-child {
-    border-bottom: none;
-    margin-bottom: 0;
-}
-
-.activity-time {
-    color: #9aa4b2;
-    font-size: 0.875rem;
-    margin-bottom: 0.5rem;
-    font-weight: 500;
-    text-align: right;
-    margin-top: 0.5rem;
-}
-
-.activity-message {
+.select-style {
+    background: #1a2332;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 6px 10px;
     color: #e6eef6;
     font-size: 0.875rem;
-    line-height: 1.5;
-}
-
-.activity-actions {
-    padding-top: 16px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.btn-back {
-    font-family: 'Inter', system-ui, sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    background-color: #0f1724;
-    color: white;
-    padding: 0.6rem 1.2rem;
-    border-radius: 0.5rem;
-    text-decoration: none;
-    border: none;
     cursor: pointer;
-    transition: background-color 0.3s ease;
-    display: inline-block;
+    transition: border-color 0.2s ease;
+    min-width: 120px;
 }
 
-.btn-back:hover {
-    background-color: #3b82f6;
+.select-style:hover {
+    border-color: rgba(255, 255, 255, 0.2);
 }
 
-/* Responsive design */
-@media (max-width: 768px) {
-    .dashboard-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.5rem;
-    }
-    
-    .dashboard-content {
-        padding: 12px;
-        margin: 12px auto;
-    }
-    
-    .activity-card {
-        padding: 16px;
-    }
+.select-style:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 </style>

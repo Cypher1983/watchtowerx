@@ -28,16 +28,32 @@ class DashboardsController extends Controller
         ]);
     }
 
-    public function telegramactivity(): Response
+    public function telegramactivity(Request $request): Response
     {
         $this->authorize('viewAny', MonitoredSystem::class);
 
-        $telegram = TelegramActivity::orderBy('sent_at', 'desc')->take(20)->get()->map(function ($t) {
+        $search = $request->get('search');
+        $perPage = $request->get('per_page', 15);
+
+        $query = TelegramActivity::query()
+            ->when($search, function ($query, $search) {
+                $query->where('message_text', 'like', "%{$search}%");
+            })
+            ->orderBy('sent_at', 'desc');
+
+        $telegram = $query->paginate($perPage)->withQueryString();
+        
+        $telegram->getCollection()->transform(function ($t) {
             $t->time = $t->sent_at->diffForHumans();
             return $t;
         });
+            
         return Inertia::render('TelegramActivity', [
-            'telegram' => $telegram
+            'telegram' => $telegram,
+            'filters' => [
+                'search' => $search,
+                'per_page' => $perPage,
+            ],
         ]);
     }
 
