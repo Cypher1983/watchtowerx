@@ -22,6 +22,8 @@ class MonitoredSystem extends Model
         'last_downtime_at',
         'consecutive_failures',
         'response_times',
+        'host',
+        'env_type'
     ];
 
     protected $casts = [
