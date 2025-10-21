@@ -119,7 +119,7 @@ const formatDate = (dateString) => {
                                         </div>
                                     </td>
                                     <td class="px-6 py-4">
-                                        <div class="text-sm text-muted">
+                                        <div class="text-sm text-muted whitespace-nowrap">
                                             {{ activity.time }}
                                         </div>
                                     </td>
