@@ -8,7 +8,7 @@
         <div class="summary-card">
             <div class="sum-title">Emails Processed Today</div>
             <div class="sum-value">{{ data.emailsToday }}</div>
-            <div class="sum-delta">{{ data.emailsDelta }}</div>
+            <div class="sum-delta" :class="getEmailDeltaClass(data.emailsDelta)">{{ data.emailsDelta }}</div>
         </div>
         <div class="summary-card">
             <div class="sum-title">Uptime (30d avg)</div>
@@ -41,6 +41,19 @@ defineProps({
         })
     }
 });
+
+function getEmailDeltaClass(deltaText) {
+    if (deltaText.includes('+') && deltaText.includes('%')) {
+        return 'positive';
+    } else if (deltaText.includes('-') && deltaText.includes('%')) {
+        return 'negative';
+    } else if (deltaText.includes('New activity')) {
+        return 'positive';
+    } else if (deltaText.includes('No data')) {
+        return 'neutral';
+    }
+    return '';
+}
 </script>
 
 <style scoped>
@@ -77,6 +90,18 @@ defineProps({
 
 .sum-delta.critical {
     color: #ffcc66;
+}
+
+.sum-delta.positive {
+    color: #6ee7b7; /* Green for positive changes */
+}
+
+.sum-delta.negative {
+    color: #ff7b7b; /* Red for negative changes */
+}
+
+.sum-delta.neutral {
+    color: #9aa4b2; /* Gray for neutral/no data */
 }
 
 @media (max-width: 768px) {

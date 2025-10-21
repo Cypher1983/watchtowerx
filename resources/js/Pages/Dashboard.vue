@@ -18,15 +18,32 @@ const props = defineProps({
     errorData: Array
 });
 // Summary data for dashboard cards
-const summaryData = ref({
-    sitesCount: props.summary?.total_systems || 0,
-    sitesCountDelta: `${props.summary?.online_systems || 0}/${props.summary?.total_active_systems || 0} online`,
-    emailsToday: props.summary?.total_emails?.toLocaleString() || '0',
-    emailsDelta: '0% vs yesterday',
-    uptimeAvg: props.summary?.average_uptime ? `${props.summary.average_uptime.toFixed(2)}%` : '0%',
-    uptimeDelta: props.summary?.average_uptime >= 99 ? 'Excellent' : props.summary?.average_uptime >= 95 ? 'Good' : 'Needs attention',
-    activeAlerts: props.summary?.total_alerts || 0,
-    criticalAlerts: 0
+const summaryData = computed(() => {
+    const change = props.summary?.email_percentage_change || 0;
+    const yesterdayEmails = props.summary?.yesterday_emails || 0;
+    const todayEmails = props.summary?.total_emails || 0;
+    
+    let emailsDelta = '0% vs yesterday';
+    
+    if (yesterdayEmails === 0 && todayEmails > 0) {
+        emailsDelta = 'New activity today';
+    } else if (yesterdayEmails === 0) {
+        emailsDelta = 'No data yesterday';
+    } else {
+        const sign = change >= 0 ? '+' : '';
+        emailsDelta = `${sign}${change.toFixed(1)}% vs yesterday`;
+    }
+    
+    return {
+        sitesCount: props.summary?.total_systems || 0,
+        sitesCountDelta: `${props.summary?.online_systems || 0}/${props.summary?.total_active_systems || 0} online`,
+        emailsToday: todayEmails.toLocaleString(),
+        emailsDelta: emailsDelta,
+        uptimeAvg: props.summary?.average_uptime ? `${props.summary.average_uptime.toFixed(2)}%` : '0%',
+        uptimeDelta: props.summary?.average_uptime >= 99 ? 'Excellent' : props.summary?.average_uptime >= 95 ? 'Good' : 'Needs attention',
+        activeAlerts: props.summary?.total_alerts || 0,
+        criticalAlerts: 0
+    };
 });
 
 const alerts = ref(props.alerts || []);

@@ -10,6 +10,7 @@ use App\Models\EmailProcessing;
 use App\Models\MonitoredSystem;
 use App\Models\TelegramActivity;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use App\Models\Error;
 use Carbon\Carbon;
 use Inertia\Inertia;
@@ -170,6 +171,24 @@ class DashboardsController extends Controller
         });
         $errorData = Error::orderby('occurred_at')->get();
 
+        // Calculate email totals for today and yesterday
+        $today = Carbon::today();
+        $yesterday = Carbon::yesterday();
+        
+        $todayEmailTotal = EmailProcessing::whereDate('process_date', $today)
+            ->sum('emails_processed');
+        
+        $yesterdayEmailTotal = EmailProcessing::whereDate('process_date', $yesterday)
+            ->sum('emails_processed');
+        
+        // Calculate percentage change from yesterday to today
+        $emailPercentageChange = 0;
+        if ($yesterdayEmailTotal > 0) {
+            $emailPercentageChange = (($todayEmailTotal - $yesterdayEmailTotal) / $yesterdayEmailTotal) * 100;
+        } elseif ($todayEmailTotal > 0) {
+            $emailPercentageChange = 100; // 100% increase if yesterday was 0 and today has emails
+        }
+
         // Calculate average uptime from active systems
         $avgUptime = MonitoredSystem::where('is_active', 1)
             ->whereNotNull('uptime_30d')
@@ -184,7 +203,9 @@ class DashboardsController extends Controller
             'online_systems' => $onlineSystems,
             'total_active_systems' => $totalActiveSystems,
             'total_alerts' => $alerts->count(),
-            'total_emails' => $emailData->sum('emails_processed'),
+            'total_emails' => $todayEmailTotal,
+            'yesterday_emails' => $yesterdayEmailTotal,
+            'email_percentage_change' => round($emailPercentageChange, 1),
             'average_uptime' => round($avgUptime, 2),
         ];
         
