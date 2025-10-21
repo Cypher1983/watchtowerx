@@ -414,8 +414,15 @@ npm run dev
 
 ### 📱 **Telegram Activity** (`/telegram-activity`)
 - Complete history of Telegram notifications sent by the system
-- Message timestamps and content display
-- Activity patterns and frequency analysis
+- **Advanced Search**: Real-time search through message content with debounced input
+- **Flexible Pagination**: Choose from 15, 25, 50, or 100 items per page
+- **Detailed View**: Click view button to see individual message details
+- **Message Statistics**: Character count, word count, and line count analysis
+- **Table Layout**: Clean table interface with message content, timestamps, and relative time
+- **Empty State Handling**: Context-aware messages for no data vs. search results
+- **Responsive Design**: Mobile-optimized with proper column handling
+- **State Preservation**: Search terms and pagination settings preserved in URL
+- **Consistent UI**: Matches design patterns of other management pages
 - Requires `view monitored systems` permission (available to all roles)
 
 ### �🚨 **Recent Alerts** (`/recent-alerts`)  
@@ -606,7 +613,9 @@ php artisan test
   - `Index.vue` - Tasks listing with enable/disable
   - `Create.vue` - Add new scheduled task
   - `Edit.vue` - Edit task configuration
-- `resources/js/Pages/TelegramActivity.vue` - Telegram activity history page
+- `resources/js/Pages/TelegramActivity/` - Telegram activity management interface
+  - `Index.vue` - Activity listing with search, pagination, and view actions
+  - `Show.vue` - Individual message details with statistics and metadata
 - `resources/js/Pages/RecentAlerts.vue` - Alert history with severity indicators
 - `resources/js/Pages/Users/` - User management interface
   - `Index.vue` - User listing with bulk operations and CSV export
@@ -748,8 +757,11 @@ $data = $dashboardController->index(); // Returns Inertia response
 // Get recent alerts
 $alerts = $dashboardController->recentalerts();
 
-// Get Telegram activity
-$activity = $dashboardController->telegramactivity();
+// Get Telegram activity with search and pagination
+$activity = $dashboardController->telegramactivity($request);
+
+// View individual Telegram activity
+$details = $dashboardController->showtelegramactivity($telegramActivity);
 ```
 
 **Monitored Sites Controller:**
@@ -1132,6 +1144,14 @@ MIT License - see LICENSE file for details.
 **Current Branch: `main`**
 
 **Latest Updates (October 2025):**
+- ✅ **Enhanced Telegram Activity Management**: Complete overhaul with search, pagination, and detail views
+- ✅ **Telegram Activity Search**: Real-time search through message content with 300ms debounce
+- ✅ **Flexible Pagination**: Choose from 15, 25, 50, or 100 items per page with URL state preservation
+- ✅ **Individual Message Details**: Dedicated show page with message statistics and metadata
+- ✅ **Table-Based Interface**: Clean table layout matching other management pages design patterns
+- ✅ **View Button Integration**: Eye icon view buttons with tooltips for detailed message inspection
+- ✅ **Message Statistics**: Character count, word count, and line count analysis on detail pages
+- ✅ **Responsive Telegram Interface**: Mobile-optimized with proper column handling and no-wrap time display
 - ✅ **Advanced Monitoring System**: Intelligent HTTP status detection with 60-second timeouts
 - ✅ **Error Classification**: Detailed error handling for DNS, timeout, and connection issues  
 - ✅ **Feature Flag System**: Global configuration with runtime feature toggles
