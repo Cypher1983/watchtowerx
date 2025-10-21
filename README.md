@@ -26,10 +26,13 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 
 ### 📊 **Modern Dashboard**
 - **Interactive Charts**: Real-time uptime, error counts, and email processing metrics
-- **Live Updates**: Real-time timestamp updates and data refreshing
+- **Auto-Refresh System**: Dashboard automatically refreshes every 30 seconds without page reload
+- **Live Updates**: Real-time timestamp updates and seamless data refreshing
 - **Responsive Design**: Mobile-friendly dark-themed interface
 - **Activity Feeds**: Recent alerts and Telegram activity panels
 - **System Health Table**: At-a-glance status of all monitored systems
+- **Instant Chart Updates**: Chart data updates without animations for immediate feedback
+- **Memory Efficient**: Proper cleanup prevents memory leaks during auto-refresh
 
 ### � **User Management & Security**
 - **Complete User CRUD**: Full user management with advanced features
@@ -48,8 +51,11 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 - **Recovery Notifications**: Automatic alerts when sites come back online
 - **Configurable Alerts**: Customizable alert messages with detailed information
 
-### 🛠 **Technical Features**
+### 🛠️ **Technical Features**
 - **Vue.js Frontend**: Modern reactive components with Inertia.js
+- **Auto-Refresh Architecture**: 30-second automatic data refresh using Inertia partial reloads
+- **Chart.js Integration**: Dynamic chart updates with disabled animations for instant feedback
+- **Key-Based Re-rendering**: Stable chart updates without recursion or memory issues
 - **Spatie Permissions**: Laravel permissions package for role management
 - **Real-time Charts**: Chart.js integration for data visualization
 - **Portal Dropdowns**: Advanced z-index handling for UI components
@@ -505,10 +511,12 @@ Common monitoring tasks are typically configured:
    - Access the main dashboard at `/dashboard`
 
 2. **Monitor System Health:**
-   - View real-time uptime statistics and charts
+   - View real-time uptime statistics and charts that auto-refresh every 30 seconds
+   - Charts update instantly without animations for immediate feedback
    - Check 24-hour uptime percentages in the system health table
    - Monitor email processing performance
    - Review recent alerts and system status
+   - Watch live data updates without manual page refreshing
 
 3. **Manage Monitored Sites:**
    - Navigate to `/monitored-sites` to manage your monitored websites
@@ -603,7 +611,16 @@ php artisan test
 ## Project Structure
 
 ### 🎨 **Frontend Architecture**
-- `resources/js/Pages/Dashboard.vue` - Main dashboard with charts and feeds
+- `resources/js/Pages/Dashboard.vue` - Main dashboard with auto-refresh charts and feeds
+  - 30-second auto-refresh using Inertia partial reloads
+  - Key-based chart re-rendering for stable updates
+  - Enhanced uptime status calculation (Excellent, Very Good, Good, Fair)
+  - Improved error handling and memory management
+- `resources/js/Components/Dashboard/Chart.vue` - Chart.js wrapper with auto-update capability
+  - Disabled animations for instant data updates
+  - Computed data processing for stable chart updates
+  - Proxy-safe data handling to prevent recursion errors
+  - Automatic chart cleanup to prevent memory leaks
 - `resources/js/Pages/MonitoredSites/` - Monitored sites CRUD interface
   - `Index.vue` - Sites listing with pagination
   - `Create.vue` - Add new monitored site
@@ -1018,10 +1035,28 @@ All policies extend BasePolicy, ensuring admin users have unrestricted access wh
 - The app uses portal-based dropdowns via Vue's `<Teleport>`
 - If dropdowns appear behind content, check for new stacking contexts
 
-**Chart Not Rendering:**
-- Ensure Chart.js is properly imported
-- Check console for JavaScript errors
-- Verify chart data format matches Chart.js requirements
+**Dashboard Auto-Refresh Issues:**
+- Auto-refresh runs every 30 seconds automatically
+- If data appears stale, check network connectivity
+- Charts should update without animations - if animations appear, rebuild frontend: `npm run build`
+- Memory usage should remain stable - auto-refresh includes cleanup mechanisms
+
+**Chart Rendering Issues:**
+- Charts now use key-based re-rendering to prevent update conflicts
+- If charts don't update, check browser console for JavaScript errors
+- Charts should render instantly without animation effects
+- Clear browser cache if old chart behavior persists
+
+**Auto-Refresh Not Working:**
+- Verify you're on the dashboard page (`/dashboard`)
+- Check browser console for network errors during refresh
+- Auto-refresh uses Inertia partial reloads - ensure Inertia.js is properly loaded
+- If refresh stops working, reload the page manually to restart the interval
+
+**Chart Data Issues:**
+- Dashboard should handle missing data gracefully with fallback structures
+- If charts show "no data", verify monitoring is running: `php artisan monitor:urls`
+- Chart errors are logged to console with detailed information for debugging
 
 **Hot Reload Not Working:**
 - Stop and restart `npm run dev`
@@ -1144,6 +1179,14 @@ MIT License - see LICENSE file for details.
 **Current Branch: `main`**
 
 **Latest Updates (October 2025):**
+- ✅ **Auto-Refresh Dashboard**: Dashboard now auto-refreshes every 30 seconds without page reload
+- ✅ **Chart Animation Control**: Disabled chart animations for instant data updates
+- ✅ **Real-Time Data Updates**: Chart data updates seamlessly with new monitoring data
+- ✅ **Key-Based Chart Re-rendering**: Implemented stable chart updates without recursion errors
+- ✅ **Enhanced Chart Error Handling**: Robust error handling prevents JavaScript crashes
+- ✅ **Proxy-Safe Data Processing**: Fixed Vue.js proxy issues with chart data structures
+- ✅ **Memory Leak Prevention**: Proper chart cleanup and interval management
+- ✅ **Improved Uptime Status**: More granular uptime status levels (Excellent, Very Good, Good, Fair)
 - ✅ **Enhanced Telegram Activity Management**: Complete overhaul with search, pagination, and detail views
 - ✅ **Telegram Activity Search**: Real-time search through message content with 300ms debounce
 - ✅ **Flexible Pagination**: Choose from 15, 25, 50, or 100 items per page with URL state preservation
