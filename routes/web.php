@@ -24,6 +24,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/my-profile', [App\Http\Controllers\UserProfileController::class, 'destroy'])->name('my-profile.destroy');
     Route::get('/recent-alerts', [DashboardsController::class, 'recentalerts'])->name('recent-alerts');
     Route::get('/telegram-activity', [DashboardsController::class, 'telegramactivity'])->name('telegram-activity');
+    Route::get('/telegram-activity/{telegramActivity}', [DashboardsController::class, 'showtelegramactivity'])->name('telegram-activity.show');
     
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

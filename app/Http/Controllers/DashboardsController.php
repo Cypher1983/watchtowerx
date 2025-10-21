@@ -48,7 +48,7 @@ class DashboardsController extends Controller
             return $t;
         });
             
-        return Inertia::render('TelegramActivity', [
+        return Inertia::render('TelegramActivity/Index', [
             'telegram' => $telegram,
             'filters' => [
                 'search' => $search,
@@ -57,7 +57,20 @@ class DashboardsController extends Controller
         ]);
     }
 
+    public function showtelegramactivity(TelegramActivity $telegramActivity): Response
+    {
+        $this->authorize('viewAny', MonitoredSystem::class);
 
+        return Inertia::render('TelegramActivity/Show', [
+            'activity' => [
+                'id' => $telegramActivity->id,
+                'message_text' => $telegramActivity->message_text,
+                'sent_at' => $telegramActivity->sent_at,
+                'formatted_sent_at' => $telegramActivity->sent_at->format('M j, Y \a\t g:i A'),
+                'time_ago' => $telegramActivity->sent_at->diffForHumans(),
+            ]
+        ]);
+    }
 
     /**
      * Get uptime chart data for the last 30 days from status logs
