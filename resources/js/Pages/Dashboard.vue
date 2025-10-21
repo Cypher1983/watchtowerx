@@ -1,12 +1,12 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
 import AlertsFeed from '@/Components/Dashboard/AlertsFeed.vue';
 import TelegramPanel from '@/Components/Dashboard/TelegramPanel.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 
 const props = defineProps({
     systems: Array,
@@ -40,7 +40,7 @@ const summaryData = computed(() => {
         emailsToday: todayEmails.toLocaleString(),
         emailsDelta: emailsDelta,
         uptimeAvg: props.summary?.average_uptime ? `${props.summary.average_uptime.toFixed(2)}%` : '0%',
-        uptimeDelta: props.summary?.average_uptime >= 99 ? 'Excellent' : props.summary?.average_uptime >= 95 ? 'Good' : 'Needs attention',
+        uptimeDelta: getUptimeStatus(props.summary?.average_uptime),
         activeAlerts: props.summary?.total_alerts || 0,
         criticalAlerts: 0
     };
@@ -51,21 +51,6 @@ const alerts = ref(props.alerts || []);
 const telegramActivities = ref(props.telegram || []);
 
 const systemsHealth = ref(props.systems || []);
-
-// Chart data - initialize with props data
-const uptimeChartData = ref(props.uptimeChartData || {
-    labels: [],
-    datasets: [{
-        label: 'Uptime %',
-        data: [],
-        fill: true,
-        tension: 0.3,
-        pointRadius: 2,
-        backgroundColor: 'rgba(110, 231, 183, 0.1)',
-        borderColor: 'rgba(110, 231, 183, 1)',
-        pointBackgroundColor: 'rgba(110, 231, 183, 1)',
-    }]
-});
 
 const errorsChartData = ref({
     labels: [],
@@ -87,6 +72,75 @@ const emailsChartData = ref({
 });
 
 const lastUpdated = ref('');
+const refreshInterval = ref(null);
+const chartKey = ref(0);
+
+// Force chart re-render when data changes
+watch(() => props.uptimeChartData, () => {
+    chartKey.value++;
+}, { deep: true });
+
+// Helper function for uptime status
+const getUptimeStatus = (uptime) => {
+    if (!uptime || uptime === 0) return 'No data';
+    if (uptime >= 99.5) return 'Excellent';
+    if (uptime >= 98) return 'Very Good';
+    if (uptime >= 95) return 'Good';
+    if (uptime >= 90) return 'Fair';
+    return 'Needs attention';
+};
+
+// Auto-refresh function
+const refreshData = () => {
+    router.reload({
+        only: ['systems', 'uptimeChartData', 'emailData', 'alerts', 'telegram', 'summary', 'errorData'],
+        preserveState: true,
+        preserveScroll: true,
+    });
+};
+
+// Computed property for safe chart data
+const safeUptimeChartData = computed(() => {
+    if (!props.uptimeChartData) {
+        return {
+            labels: [],
+            datasets: [{
+                label: 'Uptime %',
+                data: [],
+                fill: true,
+                tension: 0.3,
+                pointRadius: 2,
+                backgroundColor: 'rgba(110, 231, 183, 0.1)',
+                borderColor: 'rgba(110, 231, 183, 1)',
+                pointBackgroundColor: 'rgba(110, 231, 183, 1)',
+            }]
+        };
+    }
+    
+    // Return a clean copy to avoid proxy issues
+    return {
+        labels: [...(props.uptimeChartData.labels || [])],
+        datasets: props.uptimeChartData.datasets?.map(dataset => ({
+            label: dataset.label || 'Uptime %',
+            data: [...(dataset.data || [])],
+            fill: dataset.fill !== undefined ? dataset.fill : true,
+            tension: dataset.tension !== undefined ? dataset.tension : 0.3,
+            pointRadius: dataset.pointRadius !== undefined ? dataset.pointRadius : 2,
+            backgroundColor: dataset.backgroundColor || 'rgba(110, 231, 183, 0.1)',
+            borderColor: dataset.borderColor || 'rgba(110, 231, 183, 1)',
+            pointBackgroundColor: dataset.pointBackgroundColor || 'rgba(110, 231, 183, 1)',
+        })) || [{
+            label: 'Uptime %',
+            data: [],
+            fill: true,
+            tension: 0.3,
+            pointRadius: 2,
+            backgroundColor: 'rgba(110, 231, 183, 0.1)',
+            borderColor: 'rgba(110, 231, 183, 1)',
+            pointBackgroundColor: 'rgba(110, 231, 183, 1)',
+        }]
+    };
+});
 
 // Responsive chart dimensions
 const chartDimensions = computed(() => {
@@ -122,6 +176,35 @@ onMounted(() => {
     
     // Update timestamp every minute
     setInterval(updateTimestamp, 60000);
+    
+    // Auto-refresh data every 30 seconds
+    refreshInterval.value = setInterval(refreshData, 30000);
+});
+
+// Watch for changes in props and update reactive data
+watch(() => props.systems, (newSystems) => {
+    if (newSystems) {
+        systemsHealth.value = newSystems;
+    }
+});
+
+watch(() => props.alerts, (newAlerts) => {
+    if (newAlerts) {
+        alerts.value = newAlerts;
+    }
+});
+
+watch(() => props.telegram, (newTelegram) => {
+    if (newTelegram) {
+        telegramActivities.value = newTelegram;
+    }
+});
+
+onUnmounted(() => {
+    // Clear the refresh interval when component is destroyed
+    if (refreshInterval.value) {
+        clearInterval(refreshInterval.value);
+    }
 });
 
 // function generateSampleData() {
@@ -205,10 +288,11 @@ function updateTimestamp() {
                 <!-- Charts Section -->
                 <section class="charts-section">
                     <Chart 
+                        :key="chartKey"
                         chart-id="uptimeChart"
                         title="Monitored Sites Uptime % (last 30 days)"
                         type="line"
-                        :data="uptimeChartData"
+                        :data="safeUptimeChartData"
                         :height="chartDimensions.uptimeHeight"
                         :options="{ 
                             responsive: true,
@@ -228,8 +312,8 @@ function updateTimestamp() {
                             scales: { 
                                 y: { 
                                     beginAtZero: false,
-                                    min: uptimeChartData.minUptime || 0,
-                                    max: uptimeChartData.maxUptime || 100,
+                                    min: props.uptimeChartData?.minUptime || 0,
+                                    max: props.uptimeChartData?.maxUptime || 100,
                                     ticks: {
                                         callback: function(value) {
                                             return value.toFixed(1) + '%';

@@ -120,7 +120,8 @@ class DashboardsController extends Controller
         $nonZeroData = array_filter($validData, function($value) { return $value > -1; });
         
         $minUptime = !empty($nonZeroData) ? min($nonZeroData) : 0;
-        $maxUptime = !empty($validData) ? max($validData) : 100;
+        $maxUptime = 100;
+        // $maxUptime = !empty($validData) ? max($validData) : 100;
         
         // Adjust min for better visualization (add some padding)
         $minUptime = max(0, $minUptime - 2);

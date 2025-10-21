@@ -8,7 +8,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, onUnmounted, computed } from 'vue';
 
 const props = defineProps({
     chartId: {
@@ -42,6 +42,38 @@ const props = defineProps({
 });
 
 const chartRef = ref(null);
+
+// Computed property to create a stable data structure
+const chartData = computed(() => {
+    if (!props.data || !props.data.datasets || !Array.isArray(props.data.datasets)) {
+        return {
+            labels: [],
+            datasets: [{
+                label: 'Uptime %',
+                data: [],
+                fill: true,
+                tension: 0.3,
+                pointRadius: 2,
+                backgroundColor: 'rgba(110, 231, 183, 0.1)',
+                borderColor: 'rgba(110, 231, 183, 1)',
+                pointBackgroundColor: 'rgba(110, 231, 183, 1)',
+            }]
+        };
+    }
+
+    return {
+        labels: props.data.labels || [],
+        datasets: props.data.datasets.map(dataset => ({
+            ...dataset,
+            borderColor: dataset.borderColor || '#6ee7b7',
+            backgroundColor: dataset.backgroundColor || (props.type === 'line' ? 'rgba(110, 231, 183, 0.1)' : '#6ee7b7'),
+            tension: dataset.tension !== undefined ? dataset.tension : 0.3,
+            pointRadius: dataset.pointRadius !== undefined ? dataset.pointRadius : 2,
+            barThickness: dataset.barThickness || 18,
+            data: dataset.data || []
+        }))
+    };
+});
 
 onMounted(async () => {
     // Import Chart.js dynamically
@@ -103,23 +135,17 @@ onMounted(async () => {
         }
     };
 
-    const chartData = {
-        ...props.data,
-        datasets: props.data.datasets.map(dataset => ({
-            ...dataset,
-            borderColor: dataset.borderColor || '#6ee7b7',
-            backgroundColor: dataset.backgroundColor || (props.type === 'line' ? 'rgba(110, 231, 183, 0.1)' : '#6ee7b7'),
-            tension: dataset.tension !== undefined ? dataset.tension : 0.3,
-            pointRadius: dataset.pointRadius !== undefined ? dataset.pointRadius : 2,
-            barThickness: dataset.barThickness || 18
-        }))
-    };
-
     chartRef.value = new Chart(ctx, {
         type: props.type,
-        data: chartData,
+        data: chartData.value,
         options: { ...defaultOptions, ...props.options }
     });
+});
+
+onUnmounted(() => {
+    if (chartRef.value) {
+        chartRef.value.destroy();
+    }
 });
 </script>
 
