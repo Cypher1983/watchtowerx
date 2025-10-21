@@ -6,6 +6,7 @@
                 <thead>
                     <tr>
                         <th>Site / Source</th>
+                        <th>Env. Type</th>
                         <th>Last Check</th>
                         <th>Uptime (30d)</th>
                         <th style="text-align: center !important;">Errors (24h)</th>
@@ -15,7 +16,15 @@
                 </thead>
                 <tbody>
                     <tr v-for="system in systems" :key="system.id">
-                        <td class="site-name">{{ system.name }}</td>
+                        <td class="site-name">
+                            <div class="text-sm font-medium text-light">{{ system.name }}</div>
+                            <div v-if="system.host" class="text-xs text-muted mt-1">Hosted with <strong>{{ system.host }}</strong></div>
+                        </td>
+                        <td><span 
+                                class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"
+                                :class="getEnvBadgeColor(system.env_type)"
+                                :title="system.env_type"
+                            >{{ system.env_type ?? 'N/A' }}</span></td>
                         <td>{{ system.last_checked }}</td>
                         <td>{{ system.uptime_30d }}</td>
                         <td class="text-center">
@@ -66,6 +75,19 @@ const getErrorBadgeColor = (errorCount) => {
         return 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20';
     } else {
         return 'bg-red-400/10 text-red-400 border-red-400/20';
+    }
+};
+
+const getEnvBadgeColor = (env) => {
+    switch (env) {
+        case 'Production':
+            return 'bg-green-400/10 text-green-400 border-green-400/20';
+        case 'Staging':
+            return 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20';
+        case 'Development':
+            return 'bg-blue-400/10 text-blue-400 border-blue-400/20';
+        default:
+            return 'bg-gray-400/10 text-gray-400 border-gray-400/20';
     }
 };
 
