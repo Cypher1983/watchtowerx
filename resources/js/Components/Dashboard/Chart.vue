@@ -54,6 +54,9 @@ onMounted(async () => {
         responsive: true,
         maintainAspectRatio: false,
         resizeDelay: 0,
+        animation: {
+            duration: 0
+        },
         plugins: {
             legend: {
                 display: false
