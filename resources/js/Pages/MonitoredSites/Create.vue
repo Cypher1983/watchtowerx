@@ -13,9 +13,10 @@ import Checkbox from '@/Components/Checkbox.vue';
 const form = useForm({
     name: '',
     url: '',
-    type: 'Website',
+    type: '',
     notes: '',
     is_active: true,
+    host: '',
 });
 
 const submit = () => {
@@ -27,8 +28,9 @@ const submit = () => {
 };
 
 const types = [
-    { value: 'Website', label: 'Website' },
-    { value: 'Email', label: 'Email Service' },
+    { value: 'Production', label: 'Production' },
+    { value: 'Staging', label: 'Staging' },
+    { value: 'Development', label: 'Development' },
 ];
 </script>
 
@@ -90,14 +92,27 @@ const types = [
                             <p class="mt-1 text-xs text-muted">The full URL to monitor (must start with http:// or https://)</p>
                         </div>
 
+                        <!-- Host -->
+                        <div>
+                            <InputLabel for="host" value="Host" />
+                            <TextInput
+                                id="host"
+                                v-model="form.host"
+                                type="text"
+                                class="mt-1 block w-full"
+                                placeholder="e.g., example.com"
+                            />
+                            <InputError class="mt-2" :message="form.errors.host" />
+                            <p class="mt-1 text-xs text-muted">The host of the monitored site</p>
+                        </div>
+
                         <!-- Type -->
-                        <!-- <div>
+                        <div>
                             <InputLabel for="type" value="Type" />
                             <select
                                 id="type"
                                 v-model="form.type"
                                 class="mt-1 block w-full rounded-md border-gray-600 bg-gray-700 text-white placeholder-gray-400 shadow-sm focus:border-primary focus:ring-primary focus:ring-1"
-                                required
                             >
                                 <option v-for="type in types" :key="type.value" :value="type.value">
                                     {{ type.label }}
@@ -105,7 +120,7 @@ const types = [
                             </select>
                             <InputError class="mt-2" :message="form.errors.type" />
                             <p class="mt-1 text-xs text-muted">Select the type of service being monitored</p>
-                        </div> -->
+                        </div>
 
                         <!-- Notes -->
                         <div>

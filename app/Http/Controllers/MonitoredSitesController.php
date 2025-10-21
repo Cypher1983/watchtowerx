@@ -28,7 +28,9 @@ class MonitoredSitesController extends Controller
             ->when($search, function ($query, $search) {
                 $query->where('name', 'like', "%{$search}%")
                       ->orWhere('url', 'like', "%{$search}%")
-                      ->orWhere('notes', 'like', "%{$search}%");
+                      ->orWhere('notes', 'like', "%{$search}%")
+                      ->orWhere('host', 'like', "%{$search}%")
+                      ->orWhere('env_type', 'like', "%{$search}%");
             })
             ->orderBy('name');
 
@@ -86,6 +88,8 @@ class MonitoredSitesController extends Controller
             'status' => 'Up',
             'is_online' => true,
             'consecutive_failures' => 0,
+            'host' => $request->host,
+            'env_type' => $request->type,
         ]);
 
         return redirect()->route('monitored-sites.index')
@@ -166,6 +170,8 @@ class MonitoredSitesController extends Controller
             'type' => 'Website',
             'notes' => $request->notes,
             'is_active' => $request->boolean('is_active'),
+            'host' => $request->host,
+            'env_type' => $request->type,
         ]);
 
         return redirect()->route('monitored-sites.index')

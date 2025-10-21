@@ -95,6 +95,19 @@ const getStatusBadgeColor = (status) => {
     }
 };
 
+const getEnvBadgeColor = (env) => {
+    switch (env) {
+        case 'Production':
+            return 'bg-green-400/10 text-green-400 border-green-400/20';
+        case 'Staging':
+            return 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20';
+        case 'Development':
+            return 'bg-blue-400/10 text-blue-400 border-blue-400/20';
+        default:
+            return 'bg-gray-400/10 text-gray-400 border-gray-400/20';
+    }
+};
+
 const formatUptime = (uptime) => {
     if (!uptime) return 'N/A';
     return `${parseFloat(uptime).toFixed(2)}%`;
@@ -195,7 +208,7 @@ const getErrorMessage = (errorCount) => {
                                         Status
                                     </th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                        Type
+                                        Env. Type
                                     </th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
                                         Uptime
@@ -220,7 +233,7 @@ const getErrorMessage = (errorCount) => {
                                         <div>
                                             <div class="text-sm font-medium text-light">{{ site.name }}</div>
                                             <div class="text-sm text-muted">{{ site.url }}</div>
-                                            <div v-if="site.notes" class="text-xs text-muted mt-1">{{ site.notes }}</div>
+                                            <div v-if="site.host" class="text-xs text-muted mt-1">Hosted with <strong>{{ site.host }}</strong></div>
                                         </div>
                                     </td>
                                     <td class="px-6 py-4">
@@ -232,7 +245,10 @@ const getErrorMessage = (errorCount) => {
                                         </span>
                                     </td>
                                     <td class="px-6 py-4">
-                                        <span class="text-sm text-light">{{ site.type }}</span>
+                                        <span 
+                                            class="inline-flex px-2 py-1 text-xs font-medium rounded-full border"
+                                            :class="getEnvBadgeColor(site.env_type)"
+                                        >{{ site.env_type ?? 'N/A' }}</span>
                                     </td>
                                     <td class="px-6 py-4">
                                         <span class="text-sm text-light">{{ formatUptime(site.uptime_30d) }}</span>
@@ -240,7 +256,7 @@ const getErrorMessage = (errorCount) => {
                                     <td class="px-6 py-4">
                                         <span class="text-sm text-muted">{{ formatDate(site.last_checked_at) }}</span>
                                     </td>
-                                    <td class="px-6 py-4">
+                                    <td class="px-6 py-4 text-center">
                                         <span 
                                             class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"
                                             :class="getErrorBadgeColor(site.errors_24h || 0)"

@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
             $table->string('host')->nullable()->after('response_times');
-            $table->string('env_type')->nullable()->after('host');
+            $table->enum('env_type', ['Production', 'Staging', 'Development'])->nullable()->after('host');
         });
     }
 
