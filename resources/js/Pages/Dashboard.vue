@@ -96,6 +96,10 @@ const refreshData = () => {
         only: ['systems', 'uptimeChartData', 'emailData', 'alerts', 'telegram', 'summary', 'errorData'],
         preserveState: true,
         preserveScroll: true,
+        onSuccess: () => {
+            // Update timestamp when data refresh completes
+            updateTimestamp();
+        }
     });
 };
 
