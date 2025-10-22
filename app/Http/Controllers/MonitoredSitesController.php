@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\MonitoredSystem;
+use App\Models\MonitoredSystemActiveLog;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Validation\Rule;
@@ -213,6 +214,12 @@ class MonitoredSitesController extends Controller
 
         $monitoredSite->update([
             'is_active' => !$monitoredSite->is_active,
+        ]);
+
+        MonitoredSystemActiveLog::create([
+            'system_id' => $monitoredSite->id,
+            'changed_at' => now(),
+            'is_active' => $monitoredSite->is_active,
         ]);
 
         $status = $monitoredSite->is_active ? 'activated' : 'deactivated';

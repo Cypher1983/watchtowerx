@@ -10,7 +10,7 @@ class MonitoredSystemActiveLog extends Model
     use HasFactory;
 
     protected $fillable = [
-        'monitored_system_id',
+        'system_id',
         'changed_at',
         'is_active',
     ];
