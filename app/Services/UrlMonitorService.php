@@ -8,6 +8,7 @@ use App\Mail\SiteUpAlert;
 use App\Services\TelegramService;
 use App\Services\TimezoneService;
 use App\Models\MonitoredSystemStatusLog;
+use App\Models\Error;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
@@ -47,6 +48,8 @@ class UrlMonitorService
             $statusCode = null;
             $newStatus = 'Up';
             $error = null;
+            $errorType = null;
+            $errorMessage = null;
 
             if ($site->type === 'Website') {
                 try {
@@ -59,31 +62,61 @@ class UrlMonitorService
                         $newStatus = 'Down';
                         // Provide more descriptive error messages for different status code ranges
                         if ($statusCode >= 500) {
+                            $statusCode = $statusCode;
                             $error = "Server Error (HTTP {$statusCode})";
+                            $errorType = 'ServerError';
+                            $errorMessage = "Server Error (HTTP {$statusCode})";
                         } elseif ($statusCode >= 400) {
+                            $statusCode = $statusCode;
                             $error = "Client Error (HTTP {$statusCode})";
+                            $errorType = 'ClientError';
+                            $errorMessage = "Client Error (HTTP {$statusCode})";
                         } else {
+                            $statusCode = $statusCode;
                             $error = "HTTP {$statusCode}";
+                            $errorType = 'HttpError';
+                            $errorMessage = "Unexpected HTTP status code: {$statusCode}";
                         }
                     }
                 } catch (\Illuminate\Http\Client\ConnectionException $e) {
                     $responseTime = (microtime(true) - $startTime) * 1000; // ms
                     $newStatus = 'Down';
                     $errorMessage = $e->getMessage();
+                    $errorType = get_class($e);
                     
                     // Check for common connection issues
                     if (strpos($errorMessage, 'Could not resolve host') !== false || 
                         strpos($errorMessage, 'getaddrinfo failed') !== false ||
                         strpos($errorMessage, 'Name or service not known') !== false) {
-                        $error = "Could not resolve host";
+                            $statusCode = 'cURL error 6';
+                            $error = "Could not resolve host";
+                            $errorType = 'DnsError';
+                            $errorMessage = "Could not resolve host";
                     } elseif (strpos($errorMessage, 'Connection timed out') !== false ||
                               strpos($errorMessage, 'timeout') !== false) {
-                        $error = "Connection timeout";
+                            $statusCode = 'cURL error 28';
+                            $error = "Connection timeout";
+                            $errorType = 'TimeoutError';
+                            $errorMessage = "Connection timed out";
                     } elseif (strpos($errorMessage, 'Connection refused') !== false) {
+                        $statusCode = 'cURL error 7';
                         $error = "Connection refused";
+                        $errorType = 'ConnectionRefusedError';
+                        $errorMessage = "Connection refused by server";
                     } else {
+                        $statusCode = 'cURL error';
                         $error = "Connection error: " . $errorMessage;
+                        $errorType = 'ConnectionError';
+                        $errorMessage = "Connection error: " . $errorMessage;
                     }
+
+                    Error::create([
+                        'system_id' => $site->id,
+                        'error_code' => $statusCode,
+                        'error_type' => $errorType,
+                        'error_message' => $errorMessage,
+                        'occurred_at' => now(),
+                    ]);
                 }
             }
 
