@@ -11,7 +11,7 @@
                         <th>Uptime (30d)</th>
                         <th style="text-align: center !important;">Errors (24h)</th>
                         <th style="text-align: center !important;">Status</th>
-                        <th>Notes</th>
+                        <!-- <th>Notes</th> -->
                     </tr>
                 </thead>
                 <tbody>
@@ -39,7 +39,7 @@
                         <td class="text-center">
                             <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full border"  :class="getStatusColor(system.status)">{{ system.status.toUpperCase() }}</span>
                         </td>
-                        <td style="width:25% !important;">{{ system.notes }}</td>
+                        <!-- <td style="width:25% !important;">{{ system.notes }}</td> -->
                     </tr>
                 </tbody>
             </table>
