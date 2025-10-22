@@ -47,6 +47,10 @@ class MonitoredSystem extends Model
         return $this->hasMany(MonitoredSystemStatusLog::class, 'monitored_system_id');
     }
 
+    public function activeLogs() {
+        return $this->hasMany(MonitoredSystemActiveLog::class, 'monitored_system_id');
+    }
+
     public function errors() {
         return $this->hasMany(Error::class, 'system_id');
     }
@@ -107,5 +111,27 @@ class MonitoredSystem extends Model
             'last_checked_at' => now(),
             'last_downtime_at' => $wasOnline ? now() : $this->last_downtime_at,
         ]);
+    }
+
+    /**
+     * Log an active state change
+     */
+    public function logActiveStateChange(bool $isActive): void
+    {
+        $this->activeLogs()->create([
+            'changed_at' => now(),
+            'is_active' => $isActive,
+        ]);
+    }
+
+    /**
+     * Update active status and log the change
+     */
+    public function updateActiveStatus(bool $isActive): void
+    {
+        if ($this->is_active !== $isActive) {
+            $this->update(['is_active' => $isActive]);
+            $this->logActiveStateChange($isActive);
+        }
     }
 }
