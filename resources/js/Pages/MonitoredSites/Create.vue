@@ -100,7 +100,7 @@ const types = [
                                 v-model="form.host"
                                 type="text"
                                 class="mt-1 block w-full"
-                                placeholder="e.g., Afrihost, TechnoDezi, Nymis, etc."
+                                placeholder="e.g., Afrihost, TechnoDezi, Nymbis, etc."
                             />
                             <InputError class="mt-2" :message="form.errors.host" />
                             <p class="mt-1 text-xs text-muted">The host of the monitored site</p>
