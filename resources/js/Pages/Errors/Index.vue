@@ -54,6 +54,9 @@
                                         System
                                     </th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
+                                        Env. Type
+                                    </th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
                                         Error Code
                                     </th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
@@ -70,7 +73,17 @@
                             <tbody class="divide-y divide-white/10">
                                 <tr v-for="error in (errors.data ?? [])" :key="error.id" class="hover:bg-white/5 transition-colors">
                                     <td class="px-6 py-4 text-light whitespace-nowrap">
-                                        {{ error.system }}
+                                        <div>
+                                            <div class="text-sm font-medium text-light">{{ error.system_name }}</div>
+                                            <div class="text-sm text-muted">{{ error.system_url }}</div>
+                                            <div v-if="error.system_host" class="text-xs text-muted mt-1">Hosted with <strong>{{ error.system_host }}</strong></div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <span 
+                                            class="inline-flex px-2 py-1 text-xs font-medium rounded-full border"
+                                            :class="getEnvBadgeColor(error.system_env_type)"
+                                        >{{ error.system_env_type ?? 'N/A' }}</span>
                                     </td>
                                     <td class="px-6 py-4 text-light whitespace-nowrap">
                                         {{ error.error_code }}
@@ -174,6 +187,19 @@ const updateFilters = debounce(() => {
         preserveScroll: true
     });
 }, 300);
+
+const getEnvBadgeColor = (env) => {
+    switch (env) {
+        case 'Production':
+            return 'bg-green-400/10 text-green-400 border-green-400/20';
+        case 'Staging':
+            return 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20';
+        case 'Development':
+            return 'bg-blue-400/10 text-blue-400 border-blue-400/20';
+        default:
+            return 'bg-gray-400/10 text-gray-400 border-gray-400/20';
+    }
+};
 </script>
 
 <style scoped>
