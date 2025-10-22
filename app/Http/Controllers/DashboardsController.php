@@ -150,14 +150,14 @@ class DashboardsController extends Controller
 
         // Eager load systemLogs from the last 24 hours for each monitored site
         $systems = MonitoredSystem::where('is_active', 1)
-            ->with(['statusLogs' => function ($query) {
-            $query->where('status', '!=', 'Up')->where('created_at', '>=', Carbon::now()->subDay());
+            ->with(['errors' => function ($query) {
+                $query->where('occurred_at', '>=', now()->subDay());
             }])
             ->get()
             ->map(function ($t) {
             $t->last_checked = Carbon::parse($t->last_checked_at)->format('d M Y H:i');
             // Add count of statusLogs from the last 24 hours
-            $t->status_logs_count_24h = $t->statusLogs->count();
+            $t->status_logs_count_24h = $t->errors->count();
             return $t;
             });
         

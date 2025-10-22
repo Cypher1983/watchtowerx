@@ -22,9 +22,8 @@ class MonitoredSitesController extends Controller
         $perPage = $request->get('per_page', 15);
 
         $query = MonitoredSystem::query()
-            ->with(['statusLogs' => function ($query) {
-                $query->where('status', '!=', 'Up')
-                      ->where('created_at', '>=', now()->subDay());
+            ->with(['errors' => function ($query) {
+                $query->where('occurred_at', '>=', now()->subDay());
             }])
             ->when($search, function ($query, $search) {
                 $query->where('name', 'like', "%{$search}%")
@@ -39,7 +38,7 @@ class MonitoredSitesController extends Controller
         
         // Add errors count for last 24h to each site (using status logs like dashboard)
         $sites->getCollection()->transform(function ($site) {
-            $site->errors_24h = $site->statusLogs->count();
+            $site->errors_24h = $site->errors->count();
             return $site;
         });
 
