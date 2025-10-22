@@ -51,29 +51,51 @@
                             <thead class="bg-white/5 border-b border-white/10">
                                 <tr>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                        User
+                                        System
                                     </th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                        Status
+                                        Error Code
                                     </th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                        Roles
+                                        Error Type
                                     </th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                        Created
+                                        Error
                                     </th>
                                     <th class="px-6 py-4 text-right text-xs font-medium text-muted uppercase tracking-wider">
-                                        Actions
+                                        Date Occurred
                                     </th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-white/10">
+                                <tr v-for="error in (errors.data ?? [])" :key="error.id" class="hover:bg-white/5 transition-colors">
+                                    <td class="px-6 py-4 text-light whitespace-nowrap">
+                                        {{ error.system }}
+                                    </td>
+                                    <td class="px-6 py-4 text-light whitespace-nowrap">
+                                        {{ error.error_code }}
+                                    </td>
+                                    <td class="px-6 py-4 text-light whitespace-nowrap">
+                                        {{ error.error_type }}
+                                    </td>
+                                    <td class="px-6 py-4 text-light">
+                                        {{ error.error_message }}
+                                    </td>
+                                    <td class="px-6 py-4 text-light text-right whitespace-nowrap">
+                                        {{ error.date_occurred }}
+                                    </td>
+                                </tr>
+                                <tr v-if="!errors.data || errors.data.length === 0">
+                                    <td colspan="5" class="px-6 py-4 text-center text-muted">
+                                        No errors found.
+                                    </td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
 
                     <!-- Pagination -->
-                    <div v-if="errors.links && errors.links.length > 3" class="px-6 py-4 border-t border-white/10">
+                    <div v-if="errors.links && Array.isArray(errors.links) && errors.links.length > 3" class="px-6 py-4 border-t border-white/10">
                         <div class="flex items-center justify-between">
                             <div class="text-sm text-muted">
                                 Showing {{ errors.from }} to {{ errors.to }} of {{ errors.total }} results
