@@ -38,7 +38,11 @@ class RolePermissionSeeder extends Seeder
             
             // Roles
             'manage roles',
-            
+
+            //errors
+            'view errors',
+            'manage errors',
+
             // System Settings
             'manage system settings',
             
@@ -74,6 +78,7 @@ class RolePermissionSeeder extends Seeder
             'view alerts',
             'manage alerts',
             'view scheduled tasks',
+            'view errors', // Add view errors permission for managers
             'view dashboard',
             'view reports',
             'export reports',

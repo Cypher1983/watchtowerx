@@ -9,6 +9,14 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
+/**
+ * @method \Illuminate\Database\Eloquent\Collection getAllPermissions()
+ * @method \Illuminate\Support\Collection getRoleNames()
+ * @method bool hasRole(string|array|\Spatie\Permission\Contracts\Role $roles, string $guard = null)
+ * @method bool hasPermissionTo(string|\Spatie\Permission\Contracts\Permission $permission, string $guard = null)
+ * @method bool hasAnyPermission(string|array|\Spatie\Permission\Contracts\Permission $permissions, string $guard = null)
+ * @method \Illuminate\Database\Eloquent\Model assignRole(string|array|\Spatie\Permission\Contracts\Role $roles)
+ */
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
@@ -89,5 +97,13 @@ class User extends Authenticatable
     {
         return $this->isAdmin() || 
                $this->hasAnyPermission(["view {$resource}", "manage {$resource}"]);
+    }
+
+    /**
+     * Get the errors associated with the user (if any tracking is needed).
+     */
+    public function errors()
+    {
+        return $this->hasMany(Error::class, 'user_id');
     }
 }

@@ -38,4 +38,36 @@ class Error extends Model
         return $this->occurred_at ? 
             \App\Services\TimezoneService::formatForDisplay($this->occurred_at) : '';
     }
+
+    /**
+     * Get the monitored system that this error belongs to
+     */
+    public function monitoredSystem()
+    {
+        return $this->belongsTo(MonitoredSystem::class, 'system_id');
+    }
+
+    /**
+     * Scope to get errors for a specific system
+     */
+    public function scopeForSystem($query, $systemId)
+    {
+        return $query->where('system_id', $systemId);
+    }
+
+    /**
+     * Scope to get recent errors
+     */
+    public function scopeRecent($query, $days = 7)
+    {
+        return $query->where('occurred_at', '>=', now()->subDays($days));
+    }
+
+    /**
+     * Scope to get errors by type
+     */
+    public function scopeByType($query, $type)
+    {
+        return $query->where('error_type', $type);
+    }
 }

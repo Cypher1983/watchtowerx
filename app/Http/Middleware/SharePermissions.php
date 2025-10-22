@@ -23,8 +23,8 @@ class SharePermissions
             
             // Share user permissions and roles with frontend
             Inertia::share([
-                'auth.user.permissions' => method_exists($user, 'getAllPermissions') ? $user->getAllPermissions()->pluck('name') : collect(),
-                'auth.user.roles' => method_exists($user, 'getRoleNames') ? $user->getRoleNames() : collect(),
+                'auth.user.permissions' => $user->getAllPermissions()->pluck('name'),
+                'auth.user.roles' => $user->getRoleNames(),
                 'auth.user.can' => [
                     'viewMonitoredSites' => Gate::forUser($user)->allows('viewAny', \App\Models\MonitoredSystem::class),
                     'manageMonitoredSites' => Gate::forUser($user)->allows('create', \App\Models\MonitoredSystem::class),
@@ -32,14 +32,14 @@ class SharePermissions
                     'manageAlerts' => Gate::forUser($user)->allows('create', \App\Models\Alert::class),
                     'viewScheduledTasks' => Gate::forUser($user)->allows('viewAny', \App\Models\ScheduledTask::class),
                     'manageScheduledTasks' => Gate::forUser($user)->allows('create', \App\Models\ScheduledTask::class),
+                    'viewErrors' => Gate::forUser($user)->allows('viewAny', \App\Models\Error::class),
+                    'manageErrors' => Gate::forUser($user)->allows('create', \App\Models\Error::class),
                     'viewTelegramActivities' => Gate::forUser($user)->allows('viewAny', \App\Models\MonitoredSystem::class),
-                    'manageRoles' => (method_exists($user, 'hasPermissionTo') && $user->hasPermissionTo('manage roles')) || 
-                                   (method_exists($user, 'hasRole') && $user->hasRole('admin')),
-                    'manageUsers' => (method_exists($user, 'hasPermissionTo') && $user->hasPermissionTo('manage users')) || 
-                                   (method_exists($user, 'hasRole') && $user->hasRole('admin')),
-                    'isAdmin' => method_exists($user, 'hasRole') && $user->hasRole('admin'),
-                    'isManager' => method_exists($user, 'hasRole') && $user->hasRole('manager'),
-                    'isViewer' => method_exists($user, 'hasRole') && $user->hasRole('viewer'),
+                    'manageRoles' => $user->hasPermissionTo('manage roles') || $user->hasRole('admin'),
+                    'manageUsers' => $user->hasPermissionTo('manage users') || $user->hasRole('admin'),
+                    'isAdmin' => $user->hasRole('admin'),
+                    'isManager' => $user->hasRole('manager'),
+                    'isViewer' => $user->hasRole('viewer'),
                 ]
             ]);
         }

@@ -67,7 +67,7 @@ const showingNavigationDropdown = ref(false);
                                 <NavLink
                                     v-if="$page.props.auth.user.can?.manageErrors"
                                     :href="route('errors.index')"
-                                    :active="route().current('errrors.*')"
+                                    :active="route().current('errors.*')"
                                 >
                                     Errors
                                 </NavLink>
