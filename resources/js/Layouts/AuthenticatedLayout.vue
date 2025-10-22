@@ -64,13 +64,13 @@ const showingNavigationDropdown = ref(false);
                                 >
                                     Alerts
                                 </NavLink> -->
-                                <!-- <NavLink
-                                    v-if="$page.props.auth.user.can?.manageUsers"
-                                    :href="route('users.index')"
-                                    :active="route().current('users.*')"
+                                <NavLink
+                                    v-if="$page.props.auth.user.can?.manageErrors"
+                                    :href="route('errors.index')"
+                                    :active="route().current('errrors.*')"
                                 >
-                                    Users
-                                </NavLink> -->
+                                    Errors
+                                </NavLink>
                             </div>
                         </div>
 
