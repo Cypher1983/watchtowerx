@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\SystemServices;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Config;
