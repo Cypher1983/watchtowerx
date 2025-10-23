@@ -49,11 +49,18 @@ class MonitorRASupportEmail extends Command
             new \App\Services\EmailHandlers\ConsulteazeNewTicketOpenedHandler(),
         ];
 
+        // Default extractBodyPart closure
+        $extractBodyPart = function ($message) {
+            // Prefer HTML body, fallback to text
+            return $message->getHTMLBody() ?: $message->getTextBody();
+        };
+
         foreach ($messages as $message) {
             foreach ($handlers as $handler) {
                 $result = $handler->handle(
                     $message,
-                    $this->telegramService
+                    $this->telegramService,
+                    $extractBodyPart
                 );
                 if ($result) {
                     break; // Stop after first match
