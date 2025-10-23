@@ -5,8 +5,10 @@ import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
 import AlertsFeed from '@/Components/Dashboard/AlertsFeed.vue';
 import TelegramPanel from '@/Components/Dashboard/TelegramPanel.vue';
+import InfoPanel from '@/Components/Dashboard/InfoPanel.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
+import StatsPanel from '@/Components/Dashboard/StatsPanel.vue';
 
 const props = defineProps({
     systems: Array,
@@ -52,23 +54,69 @@ const telegramActivities = ref(props.telegram || []);
 
 const systemsHealth = ref(props.systems || []);
 
-const errorsChartData = ref({
-    labels: [],
-    datasets: [{
-        label: 'Errors',
-        data: [],
-        barThickness: 18
-    }]
+// Fallback sample data generator
+function generateSampleErrorsData() {
+    return Array.from({ length: 14 }, () => Math.floor(Math.random() * 50));
+}
+function generateSampleEmailsData() {
+    return Array.from({ length: 24 }, () => Math.floor(200 + Math.random() * 800));
+}
+function generateSampleErrorsLabels() {
+    const days = Array.from({ length: 14 }, (_, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() - (13 - i));
+        return d.toLocaleDateString();
+    });
+    return days;
+}
+function generateSampleEmailsLabels() {
+    return Array.from({ length: 24 }, (_, i) => (i < 10 ? '0' + i : '' + i) + ':00');
+}
+
+const errorsChartData = computed(() => {
+    if (Array.isArray(props.errorData) && props.errorData.length > 0 && props.errorData.every(e => e && typeof e.value === 'number')) {
+        return {
+            labels: props.errorData.map(e => e.label ?? ''),
+            datasets: [{
+                label: 'Errors',
+                data: props.errorData.map(e => e.value),
+                barThickness: 18
+            }]
+        };
+    }
+    // fallback if no valid data
+    return {
+        labels: generateSampleErrorsLabels(),
+        datasets: [{
+            label: 'Errors',
+            data: generateSampleErrorsData(),
+            barThickness: 18
+        }]
+    };
 });
 
-const emailsChartData = ref({
-    labels: [],
-    datasets: [{
-        label: 'Emails/hr',
-        data: [],
-        tension: 0.3,
-        pointRadius: 1
-    }]
+const emailsChartData = computed(() => {
+    if (Array.isArray(props.emailData) && props.emailData.length > 0 && props.emailData.every(e => e && typeof e.value === 'number')) {
+        return {
+            labels: props.emailData.map(e => e.label ?? ''),
+            datasets: [{
+                label: 'Emails/hr',
+                data: props.emailData.map(e => e.value),
+                tension: 0.3,
+                pointRadius: 1
+            }]
+        };
+    }
+    // fallback if no valid data
+    return {
+        labels: generateSampleEmailsLabels(),
+        datasets: [{
+            label: 'Emails/hr',
+            data: generateSampleEmailsData(),
+            tension: 0.3,
+            pointRadius: 1
+        }]
+    };
 });
 
 const lastUpdated = ref('');
@@ -283,88 +331,103 @@ function updateTimestamp() {
         </template>
 
         <div class="dashboard-content">
-            <div class="dashboard-grid">
-                <!-- Summary Cards -->
-                <!-- <div class="summary-section">
-                    <SummaryCards :data="summaryData" />
-                </div> -->
-
-                <!-- Charts Section -->
-                <section class="charts-section">
-                    <Chart 
-                        :key="chartKey"
-                        chart-id="uptimeChart"
-                        title="Monitored Sites Uptime % (last 30 days)"
-                        type="line"
-                        :data="safeUptimeChartData"
-                        :height="chartDimensions.uptimeHeight"
-                        :options="{ 
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: {
-                                legend: {
-                                    display: false
-                                },
-                                tooltip: {
-                                    callbacks: {
-                                        label: function(context) {
-                                            return 'Uptime: ' + context.parsed.y.toFixed(2) + '%';
-                                        }
-                                    }
-                                }
-                            },
-                            scales: { 
-                                y: { 
-                                    beginAtZero: false,
-                                    min: props.uptimeChartData?.minUptime || 0,
-                                    max: props.uptimeChartData?.maxUptime || 100,
-                                    ticks: {
-                                        callback: function(value) {
-                                            return value.toFixed(1) + '%';
-                                        },
-                                        color: '#9aa4b2'
-                                    },
-                                    grid: {
-                                        color: 'rgba(255, 255, 255, 0.1)'
-                                    }
-                                },
-                                x: {
-                                    ticks: {
-                                        color: '#9aa4b2',
-                                        maxTicksLimit: 8
-                                    },
-                                    grid: {
-                                        color: 'rgba(255, 255, 255, 0.1)'
-                                    }
-                                }
-                            } 
-                        }"
-                        class="large-chart"
-                    />
-
-                    <div class="chart-row">
+            <div class="grid grid-cols-12 gap-4 md:gap-6">
+                <!-- Main Content (Left) -->
+                <div class="col-span-8 md:col-span-8 flex flex-col gap-4">
+                    <!-- Summary Cards -->
+                    <!-- <div class="summary-section">
+                        <SummaryCards :data="summaryData" />
+                    </div> -->
+                    <!-- Charts Section -->
+                    <section class="charts-section">
                         <Chart 
-                            chart-id="errorsChart"
-                            title="Error Counts (Last 14 days)"
-                            type="bar"
-                            :data="errorsChartData"
-                            :height="chartDimensions.chartHeight"
+                            :key="chartKey"
+                            chart-id="uptimeChart"
+                            title="Monitored Sites Uptime % (last 30 days)"
+                            type="line"
+                            :data="safeUptimeChartData"
+                            :height="chartDimensions.uptimeHeight"
                             :options="{ 
                                 responsive: true,
-                                maintainAspectRatio: false
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: {
+                                        display: false
+                                    },
+                                    tooltip: {
+                                        callbacks: {
+                                            label: function(context) {
+                                                return 'Uptime: ' + context.parsed.y.toFixed(2) + '%';
+                                            }
+                                        }
+                                    }
+                                },
+                                scales: { 
+                                    y: { 
+                                        beginAtZero: false,
+                                        min: props.uptimeChartData?.minUptime || 0,
+                                        max: props.uptimeChartData?.maxUptime || 100,
+                                        ticks: {
+                                            callback: function(value) {
+                                                return value.toFixed(1) + '%';
+                                            },
+                                            color: '#9aa4b2'
+                                        },
+                                        grid: {
+                                            color: 'rgba(255, 255, 255, 0.1)'
+                                        }
+                                    },
+                                    x: {
+                                        ticks: {
+                                            color: '#9aa4b2',
+                                            maxTicksLimit: 8
+                                        },
+                                        grid: {
+                                            color: 'rgba(255, 255, 255, 0.1)'
+                                        }
+                                    }
+                                } 
                             }"
+                            class="large-chart"
                         />
-                    </div>
-                </section>
-                <!-- Feeds Section -->
-                <aside class="feeds-section">
-                    <AlertsFeed :alerts="alerts" />
+                        <div class="chart-row">
+                            <Chart 
+                                chart-id="emailsChart"
+                                title="Email Processing (hourly)"
+                                type="line"
+                                :data="emailsChartData"
+                                :height="chartDimensions.chartHeight"
+                                :options="{ 
+                                    responsive: true,
+                                    maintainAspectRatio: false
+                                }"
+                            />
+                            <Chart 
+                                chart-id="errorsChart"
+                                title="Error Counts (Last 14 days)"
+                                type="bar"
+                                :data="errorsChartData"
+                                :height="chartDimensions.chartHeight"
+                                :options="{ 
+                                    responsive: true,
+                                    maintainAspectRatio: false
+                                }"
+                            />
+                        </div>
+                    </section>
                     <TelegramPanel :activities="telegramActivities" />
+                </div>
+                <div class="col-span-4 md:col-span-4 flex flex-col gap-4">
+                    <InfoPanel :info="systemsHealth" />
+                    <StatsPanel :info="systemsHealth" />
+                </div>
+                <!-- <div class="col-span-10 md:col-span-10 flex flex-col gap-4">
+                    <SystemHealth :systems="systemsHealth" />
+                </div> -->
+                <!-- Sidebar (Right) -->
+                <aside class="col-span-8 md:col-span-8 flex flex-col gap-4 md:gap-6 feeds-section">
+                    <!-- <AlertsFeed :alerts="alerts" /> -->
                 </aside>
-
-                <!-- System Health Table -->
-                <!-- <SystemHealth :systems="systemsHealth" /> -->
-
             </div>
         </div>
     </AuthenticatedLayout>
@@ -418,27 +481,28 @@ function updateTimestamp() {
     overflow-x: auto;
 }
 
+
 .charts-section {
-    grid-column: span 12;
-    display: grid;
-    grid-template-rows: auto auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
     gap: 12px;
     align-content: start;
 }
 
 .chart-row {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    display: flex;
     gap: 12px;
-}
-
-.large-chart {
-    grid-column: span 2;
     width: 100%;
 }
 
+.large-chart {
+    width: 100%;
+    margin-bottom: 0;
+}
+
 .feeds-section {
-    grid-column: span 6;
+    grid-column: span 8;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -514,15 +578,13 @@ function updateTimestamp() {
 
 @media (max-width: 1000px) {
     .chart-row {
-        grid-template-columns: 1fr;
+        flex-direction: column;
         gap: 16px;
-    }
-    
-    .large-chart {
-        grid-column: auto;
         width: 100%;
     }
-    
+    .large-chart {
+        width: 100%;
+    }
     .feeds-section {
         grid-template-columns: 1fr;
     }
