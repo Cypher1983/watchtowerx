@@ -113,22 +113,22 @@ const formatDate = (dateString) => {
                             <tbody class="divide-y divide-white/10">
                                 <tr v-for="activity in telegram.data" :key="activity.id" class="hover:bg-white/5 transition-colors">
                                     <td class="px-6 py-4">
-                                        <div class="text-sm text-light break-words">
+                                        <div class="text-sm text-light break-words break-all">
                                             {{ activity.message_text }}
                                         </div>
                                     </td>
-                                    <td class="px-6 py-4">
+                                    <td class="px-6 py-4 align-top">
                                         <div class="text-sm text-muted">
                                             {{ formatDate(activity.sent_at) }}
                                         </div>
                                     </td>
-                                    <td class="px-6 py-4">
+                                    <td class="px-6 py-4 align-top">
                                         <div class="text-sm text-muted whitespace-nowrap">
                                             {{ activity.time }}
                                         </div>
                                     </td>
-                                    <td class="px-6 py-4 text-right">
-                                        <div class="flex items-center justify-end">
+                                    <td class="px-6 py-4 text-right align-top">
+                                        <div class="flex items-start justify-end">
                                             <Link :href="route('telegram-activity.show', activity.id)">
                                                 <SecondaryButton size="sm" title="View Details">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
