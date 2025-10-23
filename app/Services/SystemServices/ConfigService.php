@@ -22,7 +22,7 @@ class ConfigService
     {
         return Cache::remember(self::CACHE_KEY, self::CACHE_TTL, function () {
             $config = Config::getInstance();
-            
+
             return [
                 'send_monitored_site_email' => $config->send_monitored_site_email,
                 'send_monitored_site_notifications' => $config->send_monitored_site_notifications,
@@ -55,18 +55,18 @@ class ConfigService
     public static function set(string $key, $value): bool
     {
         $config = Config::getInstance();
-        
+
         // Validate that the field exists in the fillable array
         if (!in_array($key, $config->getFillable())) {
             return false;
         }
 
         $success = $config->update([$key => $value]);
-        
+
         if ($success) {
             self::clearCache();
         }
-        
+
         return $success;
     }
 
@@ -79,7 +79,7 @@ class ConfigService
     public static function toggle(string $key): bool
     {
         $config = Config::getInstance();
-        
+
         // Validate that the field exists in the fillable array
         if (!in_array($key, $config->getFillable())) {
             return false;
@@ -87,11 +87,11 @@ class ConfigService
 
         $currentValue = $config->$key;
         $success = $config->update([$key => !$currentValue]);
-        
+
         if ($success) {
             self::clearCache();
         }
-        
+
         return $success;
     }
 

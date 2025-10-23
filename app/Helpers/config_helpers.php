@@ -10,12 +10,12 @@ if (!function_exists('app_config')) {
      */
     function app_config(?string $key = null, $default = null)
     {
-        $configService = app(\App\Services\ConfigService::class);
-        
+        $configService = app(\App\Services\SystemServices\ConfigService::class);
+
         if ($key === null) {
             return $configService::all();
         }
-        
+
         return $configService::get($key, $default);
     }
 }
@@ -42,7 +42,7 @@ if (!function_exists('toggle_app_config')) {
      */
     function toggle_app_config(string $key): bool
     {
-        $configService = app(\App\Services\ConfigService::class);
+        $configService = app(\App\Services\SystemServices\ConfigService::class);
         return $configService::toggle($key);
     }
 }
