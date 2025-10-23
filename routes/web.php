@@ -6,7 +6,9 @@ use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\DashboardsController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ScheduledTasksController;
+use App\Http\Controllers\MonitoredSitesController;
 use Carbon\Carbon;
+use Illuminate\Contracts\Queue\Monitor;
 use Inertia\Inertia;
 
 Route::get('/', function () {
@@ -15,6 +17,7 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardsController::class, 'index'])->name('dashboard');
+    Route::get('/monitored-sites/dashboard/{system_id}', [MonitoredSitesController::class, 'dashboard'])->name('monitored-sites.dashboard');
 
     // User Profile routes (extended)
     Route::get('/my-profile', [App\Http\Controllers\UserProfileController::class, 'show'])->name('my-profile.show');
@@ -25,31 +28,31 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/recent-alerts', [DashboardsController::class, 'recentalerts'])->name('recent-alerts');
     Route::get('/telegram-activity', [DashboardsController::class, 'telegramactivity'])->name('telegram-activity');
     Route::get('/telegram-activity/{telegramActivity}', [DashboardsController::class, 'showtelegramactivity'])->name('telegram-activity.show');
-    
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-    
+
     // Settings routes
     Route::get('/settings', [App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
     Route::patch('/settings/toggle-email', [App\Http\Controllers\SettingsController::class, 'toggleEmail'])->name('settings.toggle-email');
     Route::patch('/settings/toggle-notifications', [App\Http\Controllers\SettingsController::class, 'toggleNotifications'])->name('settings.toggle-notifications');
     // Generic route for future settings
     Route::patch('/settings/toggle/{field}', [App\Http\Controllers\SettingsController::class, 'toggleGeneric'])->name('settings.toggle-generic');
-    
+
     // Monitored Sites routes
     Route::resource('monitored-sites', App\Http\Controllers\MonitoredSitesController::class)->parameters([
         'monitored-sites' => 'monitoredSite'
     ]);
     Route::patch('/monitored-sites/{monitoredSite}/toggle-active', [App\Http\Controllers\MonitoredSitesController::class, 'toggleActive'])->name('monitored-sites.toggle-active');
     Route::get('/monitored-sites/export/csv', [App\Http\Controllers\MonitoredSitesController::class, 'export'])->name('monitored-sites.export');
-    
+
     // Scheduled Tasks routes
     Route::resource('scheduled-tasks', ScheduledTasksController::class)->parameters([
         'scheduled-tasks' => 'scheduledTask'
     ]);
     Route::patch('/scheduled-tasks/{scheduledTask}/toggle-enabled', [ScheduledTasksController::class, 'toggleEnabled'])->name('scheduled-tasks.toggle-enabled');
-    
+
     // Role Management routes (admin only)
     Route::get('/roles/export/csv', [App\Http\Controllers\RoleController::class, 'export'])->name('roles.export');
     Route::post('/roles/bulk-action', [App\Http\Controllers\RoleController::class, 'bulkAction'])->name('roles.bulk-action');
@@ -57,7 +60,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/roles/statistics', [App\Http\Controllers\RoleController::class, 'statistics'])->name('roles.statistics');
     Route::get('/roles/search', [App\Http\Controllers\RoleController::class, 'search'])->name('roles.search');
     Route::resource('roles', App\Http\Controllers\RoleController::class);
-    
+
     // User Management routes (admin only)
     Route::get('/users/export/csv', [App\Http\Controllers\UserManagementController::class, 'export'])->name('users.export');
     Route::post('/users/bulk-action', [App\Http\Controllers\UserManagementController::class, 'bulkAction'])->name('users.bulk-action');
@@ -66,7 +69,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('users', App\Http\Controllers\UserManagementController::class);
 
     Route::resource('errors', App\Http\Controllers\ErrorsController::class);
-    
+
     Route::get('/telegram-test', function () {
         $response = Http::post(
             "https://api.telegram.org/bot" . config('app.telegram_bot_token') . "/sendMessage",
@@ -78,19 +81,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return $response->body();
     });
-    
+
     // Update uptime cache route (for testing/manual trigger)
     Route::get('/update-uptime-cache', function () {
         $service = new App\Services\UptimeCalculationService();
         $service->updateAllUptimeCache();
-        
+
         return response()->json([
             'message' => 'Uptime cache updated successfully',
             'stats' => $service->getUptimeStatistics()
         ]);
     })->name('update-uptime-cache');
-    
-
 });
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

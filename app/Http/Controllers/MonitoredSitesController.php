@@ -8,9 +8,166 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Validator;
+use App\Models\EmailProcessing;
+use App\Models\Alert;
+use App\Models\TelegramActivity;
+use App\Models\Error;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class MonitoredSitesController extends Controller
 {
+    public function dashboard(Request $request, $system_id = null)
+    {
+        $this->authorize('viewAny', MonitoredSystem::class);
+
+        // Eager load systemLogs from the last 24 hours for each monitored site
+        $systems = MonitoredSystem::where('id', $system_id)
+            ->with(['errors' => function ($query) {
+                $query->where('occurred_at', '>=', now()->subDay());
+            }])
+            ->get()
+            ->map(function ($t) {
+                $t->last_checked = Carbon::parse($t->last_checked_at)->format('d M Y H:i');
+                // Add count of statusLogs from the last 24 hours
+                $t->status_logs_count_24h = $t->errors->count();
+                return $t;
+            });
+
+        // Get uptime data for the last 30 days for chart
+        $uptimeChartData = $this->getUptimeChartData();
+
+        $emailData = EmailProcessing::orderBy('process_date')->get();
+        $alerts = Alert::latest()->take(5)->get();
+        $telegram = TelegramActivity::orderBy('sent_at', 'desc')->take(5)->get()->map(function ($t) {
+            $t->time = $t->sent_at->diffForHumans();
+            return $t;
+        });
+        $errorData = Error::orderby('occurred_at')->get();
+
+        // Calculate email totals for today and yesterday
+        $today = Carbon::today();
+        $yesterday = Carbon::yesterday();
+
+        $todayEmailTotal = EmailProcessing::whereDate('process_date', $today)
+            ->sum('emails_processed');
+
+        $yesterdayEmailTotal = EmailProcessing::whereDate('process_date', $yesterday)
+            ->sum('emails_processed');
+
+        // Calculate percentage change from yesterday to today
+        $emailPercentageChange = 0;
+        if ($yesterdayEmailTotal > 0) {
+            $emailPercentageChange = (($todayEmailTotal - $yesterdayEmailTotal) / $yesterdayEmailTotal) * 100;
+        } elseif ($todayEmailTotal > 0) {
+            $emailPercentageChange = 100; // 100% increase if yesterday was 0 and today has emails
+        }
+
+        // Calculate average uptime from active systems
+        $avgUptime = MonitoredSystem::where('is_active', 1)
+            ->whereNotNull('uptime_30d')
+            ->avg('uptime_30d') ?? 0;
+
+        // Count systems by status
+        $onlineSystems = MonitoredSystem::where('is_active', 1)->where('is_online', 1)->count();
+        $totalActiveSystems = MonitoredSystem::where('is_active', 1)->count();
+
+        $summary = [
+            'total_systems' => $systems->count(),
+            'online_systems' => $onlineSystems,
+            'total_active_systems' => $totalActiveSystems,
+            'total_alerts' => $alerts->count(),
+            'total_emails' => $todayEmailTotal,
+            'yesterday_emails' => $yesterdayEmailTotal,
+            'email_percentage_change' => round($emailPercentageChange, 1),
+            'average_uptime' => round($avgUptime, 2),
+        ];
+
+        return Inertia::render('MonitoredSites/MonitoredSiteDashboard', [
+            'systems' => $systems,
+            'uptimeChartData' => $uptimeChartData,
+            'emailData' => $emailData,
+            'alerts' => $alerts,
+            'telegramActivities' => $telegram,
+            'errorData' => $errorData,
+            'summary' => $summary,
+        ]);
+    }
+
+    /**
+     * Get uptime chart data for the last 30 days from status logs
+     */
+    private function getUptimeChartData(): array
+    {
+        $endDate = Carbon::now()->endOfDay();
+        $startDate = Carbon::now()->subDays(30)->startOfDay();
+
+        // Calculate daily uptime from status logs
+        $dailyUptime = DB::table('monitored_system_status_logs')
+            ->select(DB::raw('DATE(checked_at) as date, 
+                COUNT(*) as total_checks,
+                SUM(CASE WHEN status = "Up" THEN 1 ELSE 0 END) as up_checks'))
+            ->whereBetween('checked_at', [$startDate, $endDate])
+            ->groupBy(DB::raw('DATE(checked_at)'))
+            ->orderBy('date')
+            ->get();
+
+        // Create arrays for chart
+        $labels = [];
+        $data = [];
+
+        // Fill in daily data - only use real data, no sample/fallback data
+        for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
+            $dateStr = $date->format('Y-m-d');
+            $labels[] = $date->format('M j'); // Format: "Oct 18"
+
+            $dayData = $dailyUptime->firstWhere('date', $dateStr);
+            if ($dayData && $dayData->total_checks > 0) {
+                // Convert up_checks to integer in case it's a string
+                $upChecks = (int) $dayData->up_checks;
+                $totalChecks = (int) $dayData->total_checks;
+                $uptimePercent = ($upChecks / $totalChecks) * 100;
+                $data[] = round($uptimePercent, 2);
+            } else {
+                // No data for this day - show null to create gaps in the line
+                // No data for this day - show 0 baseline
+                $data[] = 0;
+                $validData[] = 0; // Ensure 0 is included for min/max calculation
+            }
+        }
+
+        // Calculate min and max for chart scaling (filter out null values)
+        $validData = array_filter($data, function ($value) {
+            return $value !== null;
+        });
+        $nonZeroData = array_filter($validData, function ($value) {
+            return $value > -1;
+        });
+
+        $minUptime = !empty($nonZeroData) ? min($nonZeroData) : 0;
+        $maxUptime = 100;
+        // $maxUptime = !empty($validData) ? max($validData) : 100;
+
+        // Adjust min for better visualization (add some padding)
+        $minUptime = max(0, $minUptime - 2);
+
+        return [
+            'labels' => $labels,
+            'datasets' => [
+                [
+                    'data' => $data,
+                    'fill' => false,
+                    'tension' => 0.3,
+                    'pointRadius' => 4,
+                    'borderColor' => 'rgba(21, 68, 210, 1)',
+                    'pointBackgroundColor' => 'rgba(84, 182, 218, 1)',
+                ]
+            ],
+            'minUptime' => $minUptime,
+            'maxUptime' => $maxUptime
+        ];
+    }
+
     /**
      * Display a listing of monitored sites.
      */
@@ -27,15 +184,15 @@ class MonitoredSitesController extends Controller
             }])
             ->when($search, function ($query, $search) {
                 $query->where('name', 'like', "%{$search}%")
-                      ->orWhere('url', 'like', "%{$search}%")
-                      ->orWhere('notes', 'like', "%{$search}%")
-                      ->orWhere('host', 'like', "%{$search}%")
-                      ->orWhere('env_type', 'like', "%{$search}%");
+                    ->orWhere('url', 'like', "%{$search}%")
+                    ->orWhere('notes', 'like', "%{$search}%")
+                    ->orWhere('host', 'like', "%{$search}%")
+                    ->orWhere('env_type', 'like', "%{$search}%");
             })
             ->orderBy('name');
 
         $sites = $query->paginate($perPage)->withQueryString();
-        
+
         // Add errors count for last 24h to each site (using status logs like dashboard)
         $sites->getCollection()->transform(function ($site) {
             $site->errors_24h = $site->errors->count();
@@ -104,7 +261,7 @@ class MonitoredSitesController extends Controller
         if (is_numeric($monitoredSite)) {
             $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
         }
-        
+
         $this->authorize('view', $monitoredSite);
 
         $monitoredSite->load(['uptimeLogs' => function ($query) {
@@ -113,8 +270,8 @@ class MonitoredSitesController extends Controller
             $query->orderBy('created_at', 'desc')->limit(20);
         }, 'statusLogs' => function ($query) {
             $query->where('status', '!=', 'Up')
-                  ->where('created_at', '>=', now()->subDay())
-                  ->orderBy('created_at', 'desc');
+                ->where('created_at', '>=', now()->subDay())
+                ->orderBy('created_at', 'desc');
         }]);
 
         // Add errors count for last 24h (using status logs like dashboard)
@@ -133,7 +290,7 @@ class MonitoredSitesController extends Controller
         if (is_numeric($monitoredSite)) {
             $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
         }
-        
+
         $this->authorize('update', $monitoredSite);
 
         return Inertia::render('MonitoredSites/Edit', [
@@ -150,7 +307,7 @@ class MonitoredSitesController extends Controller
         if (is_numeric($monitoredSite)) {
             $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
         }
-        
+
         $this->authorize('update', $monitoredSite);
 
         $validator = Validator::make($request->all(), [
@@ -186,13 +343,13 @@ class MonitoredSitesController extends Controller
         if (is_numeric($monitoredSite)) {
             $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
         }
-        
+
         $this->authorize('delete', $monitoredSite);
 
         // Delete related records first
         $monitoredSite->uptimeLogs()->delete();
         $monitoredSite->alerts()->delete();
-        
+
         // Delete the monitored site
         $monitoredSite->delete();
 
@@ -208,7 +365,7 @@ class MonitoredSitesController extends Controller
         if (is_numeric($monitoredSite)) {
             $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
         }
-        
+
         $this->authorize('toggleActive', $monitoredSite);
 
         $monitoredSite->update([
@@ -238,12 +395,12 @@ class MonitoredSitesController extends Controller
         $query = MonitoredSystem::query()
             ->with(['statusLogs' => function ($query) {
                 $query->where('status', '!=', 'Up')
-                      ->where('created_at', '>=', now()->subDay());
+                    ->where('created_at', '>=', now()->subDay());
             }])
             ->when($search, function ($query, $search) {
                 $query->where('name', 'like', "%{$search}%")
-                      ->orWhere('url', 'like', "%{$search}%")
-                      ->orWhere('notes', 'like', "%{$search}%");
+                    ->orWhere('url', 'like', "%{$search}%")
+                    ->orWhere('notes', 'like', "%{$search}%");
             })
             ->orderBy('name');
 
@@ -259,25 +416,25 @@ class MonitoredSitesController extends Controller
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
         ];
 
-        $callback = function() use ($sites) {
+        $callback = function () use ($sites) {
             $file = fopen('php://output', 'w');
 
             // CSV headers
             fputcsv($file, [
-                'ID', 
-                'Name', 
-                'URL', 
-                'Type', 
-                'Status', 
-                'Active', 
-                'Online', 
-                'Uptime (30d)', 
+                'ID',
+                'Name',
+                'URL',
+                'Type',
+                'Status',
+                'Active',
+                'Online',
+                'Uptime (30d)',
                 'Errors (24h)',
-                'Notes', 
-                'Last Checked', 
-                'Last Downtime', 
-                'Consecutive Failures', 
-                'Average Response Time (ms)', 
+                'Notes',
+                'Last Checked',
+                'Last Downtime',
+                'Consecutive Failures',
+                'Average Response Time (ms)',
                 'Created At'
             ]);
 
