@@ -83,21 +83,25 @@ class UrlMonitorService
                     $newStatus = 'Down';
                     $errorMessage = $e->getMessage();
                     $errorType = get_class($e);
-                    
+
                     // Check for common connection issues
-                    if (strpos($errorMessage, 'Could not resolve host') !== false || 
+                    if (
+                        strpos($errorMessage, 'Could not resolve host') !== false ||
                         strpos($errorMessage, 'getaddrinfo failed') !== false ||
-                        strpos($errorMessage, 'Name or service not known') !== false) {
-                            $statusCode = 'cURL error 6';
-                            $error = "Could not resolve host";
-                            $errorType = 'DnsError';
-                            $errorMessage = "Could not resolve host";
-                    } elseif (strpos($errorMessage, 'Connection timed out') !== false ||
-                              strpos($errorMessage, 'timeout') !== false) {
-                            $statusCode = 'cURL error 28';
-                            $error = "Connection timeout";
-                            $errorType = 'TimeoutError';
-                            $errorMessage = "Connection timed out";
+                        strpos($errorMessage, 'Name or service not known') !== false
+                    ) {
+                        $statusCode = 'cURL error 6';
+                        $error = "Could not resolve host";
+                        $errorType = 'DnsError';
+                        $errorMessage = "Could not resolve host";
+                    } elseif (
+                        strpos($errorMessage, 'Connection timed out') !== false ||
+                        strpos($errorMessage, 'timeout') !== false
+                    ) {
+                        $statusCode = 'cURL error 28';
+                        $error = "Connection timeout";
+                        $errorType = 'TimeoutError';
+                        $errorMessage = "Connection timed out";
                     } elseif (strpos($errorMessage, 'Connection refused') !== false) {
                         $statusCode = 'cURL error 7';
                         $error = "Connection refused";
@@ -187,15 +191,15 @@ class UrlMonitorService
     protected function handleSiteOnline(MonitoredSystem $site, float $responseTime, int $statusCode): void
     {
         $wasOffline = !$site->is_online;
-        
+
         $site->markOnline($responseTime);
-        
+
         if ($wasOffline) {
             Log::info("Site back online: {$site->name} ({$site->url})");
             // Send "site back up" email
             $this->sendUpAlert($site, $responseTime, $statusCode);
         }
-        
+
         Log::info("Site online: {$site->name} - {$responseTime}ms - HTTP {$statusCode}");
     }
 
@@ -205,7 +209,7 @@ class UrlMonitorService
     protected function handleSiteOffline(MonitoredSystem $site, string $error): void
     {
         $wasOnline = $site->is_online;
-        
+
         $site->markOffline();
         // try {
         //     MonitoredSystemStatusLog::create([
@@ -230,7 +234,7 @@ class UrlMonitorService
 
         // $site->save();
         Log::warning("Site offline: {$site->name} ({$site->url}) - {$error}");
-        
+
         // Send alert email on every failure
         $this->sendDownAlert($site);
     }
@@ -268,7 +272,7 @@ class UrlMonitorService
 
                 // Send to Telegram using TelegramService
                 $result = $this->telegramService->sendDefaultMessage($message);
-                
+
                 if (!$result['success']) {
                     Log::error("Failed to send Telegram message: " . ($result['error'] ?? 'Unknown error'));
                 } else {
@@ -314,7 +318,7 @@ class UrlMonitorService
 
                 // Send to Telegram using TelegramService
                 $result = $this->telegramService->sendDefaultMessage($message);
-                
+
                 if (!$result['success']) {
                     Log::error("Failed to send Telegram message: " . ($result['error'] ?? 'Unknown error'));
                 } else {
@@ -376,7 +380,7 @@ class UrlMonitorService
         if (!preg_match('/^https?:\/\//', $url)) {
             $url = 'https://' . $url;
         }
-        
+
         return rtrim($url, '/');
     }
 }
