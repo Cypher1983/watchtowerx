@@ -75,7 +75,7 @@ class TimezoneService
 
         $converted = self::toAppTimezone($datetime);
         $timezone = self::getAppTimezone();
-        
+
         return $converted->format('Y-m-d H:i:s') . " {$timezone}";
     }
 
