@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\MonitoredSystemServices;
 
 use App\Models\MonitoredSystem;
 use App\Mail\SiteDownAlert;
@@ -260,7 +260,7 @@ class UrlMonitorService
                 $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
                 $escapedUrlForLink = str_replace('|', '\\|', $escapedUrl);
 
-                $message = "🚨 *Site Down Alert*\n\n" .
+                $message = "[31m\ud83d\udea8 *Site Down Alert*\n\n" .
                     "*Alert*: The monitored site \\\"" . $this->telegramService->escapeMarkdownV2($site->name) . "\\\" appears to be offline\\.\n\n" .
                     "*Site Details:*\n" .
                     "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
@@ -306,7 +306,7 @@ class UrlMonitorService
                 $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
                 $escapedUrlForLink = str_replace('|', '\\|', $escapedUrl);
 
-                $message = "✅ *Site Back Online*\n\n" .
+                $message = "[32m\u2705 *Site Back Online*\n\n" .
                     "*Update*: The monitored site \\\"" . $this->telegramService->escapeMarkdownV2($site->name) . "\\\" is now back online\\.\n\n" .
                     "*Site Details:*\n" .
                     "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .

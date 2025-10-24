@@ -2,14 +2,14 @@
 
 namespace App\Console\Commands;
 
-use App\Services\UrlMonitorService;
+use App\Services\MonitoredSystemServices\UrlMonitorService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class MonitorUrls extends Command
 {
     protected $signature = 'monitor:urls';
-    
+
     protected $description = 'Monitor URLs and send email alerts when sites go offline';
 
     public function handle(UrlMonitorService $monitorService): int
@@ -28,28 +28,28 @@ class MonitorUrls extends Command
     protected function monitorAllSites(UrlMonitorService $monitorService): int
     {
         $this->info('🔍 Starting URL monitoring...');
-        
+
         try {
             $results = $monitorService->monitorAllSites();
         } catch (\Exception $e) {
             $this->error("Error monitoring sites: {$e->getMessage()}");
             return 1;
         }
-        
+
         if (empty($results)) {
             $this->warn('No active sites to monitor. Use --add option to add sites.');
             return 0;
         }
 
         $this->displayResults($results);
-        
+
         // Fail if any site is offline
         $offline = collect($results)->where('status', 'offline');
         if ($offline->isNotEmpty()) {
             $this->error("Monitoring failed: {$offline->count()} site(s) offline.");
             return 1;
         }
-        
+
         return 0;
     }
 
@@ -84,8 +84,8 @@ class MonitorUrls extends Command
         if ($online->isNotEmpty()) {
             $this->info('Online Sites:');
             foreach ($online as $result) {
-                $responseTime = isset($result['response_time']) 
-                    ? ' (' . number_format($result['response_time'], 2) . 'ms)' 
+                $responseTime = isset($result['response_time'])
+                    ? ' (' . number_format($result['response_time'], 2) . 'ms)'
                     : ' (Unknown response time)';
                 $this->line("  • {$result['site']}{$responseTime}");
             }

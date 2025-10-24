@@ -84,7 +84,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Update uptime cache route (for testing/manual trigger)
     Route::get('/update-uptime-cache', function () {
-        $service = new App\Services\UptimeCalculationService();
+        $service = new App\Services\MonitoredSystemServices\UptimeCalculationService();
         $service->updateAllUptimeCache();
 
         return response()->json([

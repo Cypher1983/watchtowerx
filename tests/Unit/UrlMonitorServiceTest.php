@@ -4,7 +4,7 @@ namespace Tests\Unit;
 
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemStatusLog;
-use App\Services\UrlMonitorService;
+use App\Services\MonitoredSystemServices\UrlMonitorService;
 use App\Services\TelegramService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\MonitoredSystemServices;
 
 use App\Models\MonitoredSystem;
 use Illuminate\Support\Facades\Log;
@@ -13,7 +13,7 @@ class UptimeCalculationService
     public function updateAllUptimeCache(): void
     {
         $systems = MonitoredSystem::where('is_active', true)->get();
-        
+
         foreach ($systems as $system) {
             try {
                 $system->updateUptimeCache();
@@ -43,7 +43,7 @@ class UptimeCalculationService
     public function getUptimeStatistics(): array
     {
         $systems = MonitoredSystem::where('is_active', true)->get();
-        
+
         $stats = [
             'total_systems' => $systems->count(),
             'online_systems' => $systems->where('is_online', true)->count(),
