@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
+import { Inertia } from '@inertiajs/inertia';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -59,6 +60,40 @@ const getStatusBadgeColor = (isEnabled) => {
 const getStatusText = (isEnabled) => {
     return isEnabled ? 'Enabled' : 'Disabled';
 };
+
+const showExecuteModal = ref(false);
+const executeLoading = ref(false);
+const executeOutput = ref(null);
+const executeTaskName = ref('');
+
+async function executeTask(task) {
+    showExecuteModal.value = true;
+    executeLoading.value = true;
+    executeOutput.value = null;
+    executeTaskName.value = task.task_name;
+    try {
+        const response = await fetch(route('scheduled-tasks.execute', task.id), {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content'),
+                'Accept': 'application/json',
+            },
+        });
+        const data = await response.json();
+        executeOutput.value = data.output || (data.success ? 'Task executed successfully.' : 'No output.');
+    } catch (e) {
+        executeOutput.value = 'An error occurred while executing the task.';
+    } finally {
+        executeLoading.value = false;
+    }
+}
+
+function closeExecuteModal() {
+    showExecuteModal.value = false;
+    executeOutput.value = null;
+    executeTaskName.value = '';
+}
 </script>
 
 <template>
@@ -164,6 +199,16 @@ const getStatusText = (isEnabled) => {
                                     </td>
                                     <td class="px-6 py-4 text-right">
                                         <div class="flex items-center justify-end space-x-2">
+                                            <!-- Play/Execute button -->
+                                            <button
+                                                class="p-2 rounded bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 transition"
+                                                :title="'Execute Task'"
+                                                @click="executeTask(task)"
+                                            >
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v18l15-9-15-9z" />
+                                                </svg>
+                                            </button>
                                             <Link :href="route('scheduled-tasks.show', task.id)">
                                                 <SecondaryButton size="sm">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -212,6 +257,30 @@ const getStatusText = (isEnabled) => {
                 </div>
             </div>
         </div>
+
+        <!-- Execute Task Modal -->
+        <Modal :show="showExecuteModal" @close="closeExecuteModal">
+            <div class="p-6 min-w-[320px] max-w-[90vw]">
+                <div class="flex items-center mb-4">
+                    <svg v-if="executeLoading" class="animate-spin h-6 w-6 text-primary mr-3" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                    </svg>
+                    <h3 class="text-base font-semibold leading-6 text-light">
+                        {{ executeLoading ? 'Executing' : 'Task Output' }}: <span class="font-normal">{{ executeTaskName }}</span>
+                    </h3>
+                </div>
+                <div v-if="executeLoading" class="text-muted text-center py-8">
+                    Running task, please wait...
+                </div>
+                <div v-else class="bg-dark-card border border-white/10 rounded p-4 max-h-72 overflow-auto text-xs font-mono text-light whitespace-pre-wrap">
+                    {{ executeOutput }}
+                </div>
+                <div class="mt-6 flex justify-end">
+                    <PrimaryButton @click="closeExecuteModal">Close</PrimaryButton>
+                </div>
+            </div>
+        </Modal>
 
         <!-- Delete Confirmation Modal -->
         <Modal :show="showDeleteModal" @close="closeDeleteModal">

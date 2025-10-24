@@ -4,7 +4,7 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use Inertia\Middleware;
-use App\Services\ConfigService;
+use App\Services\SystemServices\ConfigService;
 
 class HandleInertiaRequests extends Middleware
 {

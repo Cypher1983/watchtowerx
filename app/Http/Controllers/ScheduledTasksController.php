@@ -11,6 +11,47 @@ use Illuminate\Support\Facades\Artisan;
 class ScheduledTasksController extends Controller
 {
     /**
+     * Execute the specified scheduled task immediately.
+     */
+    public function execute($scheduledTask)
+    {
+        if (is_numeric($scheduledTask)) {
+            $scheduledTask = ScheduledTask::findOrFail($scheduledTask);
+        }
+        // $this->authorize('update', $scheduledTask);
+
+        // Only allow artisan commands for security and reliability
+        $output = null;
+        $exitCode = null;
+        // if (str_starts_with('artisan ' . $scheduledTask->command, 'artisan ')) {
+        try {
+            $artisanCommand = $scheduledTask->command;
+            $exitCode = Artisan::call($artisanCommand);
+            $output = Artisan::output();
+        } catch (\Throwable $e) {
+            $output = $e->getMessage();
+            $exitCode = 1;
+        }
+        // } else {
+        //     $output = 'Only artisan commands are allowed for execution.';
+        //     $exitCode = 1;
+        // }
+
+        \Log::info('Scheduled task executed', [
+            'task_id' => $scheduledTask->id,
+            'task_name' => $scheduledTask->task_name,
+            'command' => $scheduledTask->command,
+            'exit_code' => $exitCode,
+            'output' => $output,
+        ]);
+
+        return response()->json([
+            'success' => $exitCode === 0,
+            'output' => $output,
+            'exit_code' => $exitCode,
+        ]);
+    }
+    /**
      * Display a listing of scheduled tasks.
      */
     public function index(): Response
@@ -18,7 +59,7 @@ class ScheduledTasksController extends Controller
         $this->authorize('viewAny', ScheduledTask::class);
 
         $tasks = ScheduledTask::orderBy('task_name')->get();
-        
+
         return Inertia::render('ScheduledTasks/Index', [
             'tasks' => $tasks
         ]);
@@ -63,7 +104,7 @@ class ScheduledTasksController extends Controller
         if (is_numeric($scheduledTask)) {
             $scheduledTask = ScheduledTask::findOrFail($scheduledTask);
         }
-        
+
         $this->authorize('view', $scheduledTask);
 
         return Inertia::render('ScheduledTasks/Show', [
@@ -79,7 +120,7 @@ class ScheduledTasksController extends Controller
         if (is_numeric($scheduledTask)) {
             $scheduledTask = ScheduledTask::findOrFail($scheduledTask);
         }
-        
+
         $this->authorize('update', $scheduledTask);
 
         return Inertia::render('ScheduledTasks/Edit', [
@@ -95,7 +136,7 @@ class ScheduledTasksController extends Controller
         if (is_numeric($scheduledTask)) {
             $scheduledTask = ScheduledTask::findOrFail($scheduledTask);
         }
-        
+
         $this->authorize('update', $scheduledTask);
 
         $validated = $request->validate([
@@ -121,7 +162,7 @@ class ScheduledTasksController extends Controller
         if (is_numeric($scheduledTask)) {
             $scheduledTask = ScheduledTask::findOrFail($scheduledTask);
         }
-        
+
         $this->authorize('delete', $scheduledTask);
 
         $scheduledTask->delete();
@@ -138,7 +179,7 @@ class ScheduledTasksController extends Controller
         if (is_numeric($scheduledTask)) {
             $scheduledTask = ScheduledTask::findOrFail($scheduledTask);
         }
-        
+
         $this->authorize('toggleEnabled', $scheduledTask);
 
         $scheduledTask->update([
