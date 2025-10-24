@@ -17,44 +17,38 @@ defineProps({
 
 <template>
     <Head title="Profile" />
-
     <AuthenticatedLayout>
         <template #header>
-            <h2
-                class="text-xl font-semibold leading-tight text-gray-800"
-            >
-                Profile
-            </h2>
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-semibold text-light">Profile</h2>
+                    <p class="text-sm text-muted mt-1">Manage your profile information and account security.</p>
+                </div>
+            </div>
         </template>
-
         <div class="py-12">
-            <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
-                <!-- Profile and Password sections inline -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div
-                        class="bg-white p-4 shadow sm:rounded-lg sm:p-8"
-                    >
-                        <UpdateProfileInformationForm
-                            :must-verify-email="mustVerifyEmail"
-                            :status="status"
-                            class="max-w-xl"
-                        />
+            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+                <div class="flex flex-col lg:flex-row gap-6">
+                    <div class="flex-1 flex flex-col">
+                        <UpdateProfileInformationForm :must-verify-email="mustVerifyEmail" :status="status" class="h-full" />
                     </div>
-
-                    <div
-                        class="bg-white p-4 shadow sm:rounded-lg sm:p-8"
-                    >
-                        <UpdatePasswordForm class="max-w-xl" />
+                    <div class="flex-1 flex flex-col">
+                        <UpdatePasswordForm class="h-full" />
                     </div>
                 </div>
-
-                <!-- Delete user section full width -->
-                <div
-                    class="bg-white p-4 shadow sm:rounded-lg sm:p-8"
-                >
-                    <DeleteUserForm class="max-w-xl" />
+                <div class="w-full">
+                    <DeleteUserForm class="w-full" />
                 </div>
             </div>
         </div>
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+.text-light {
+    color: rgb(230, 238, 246);
+}
+.text-muted {
+    color: rgb(154, 164, 178);
+}
+</style>
