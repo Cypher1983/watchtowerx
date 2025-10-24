@@ -49,6 +49,7 @@ class MonitorRASupportEmail extends Command
             new \App\Services\EmailHandlers\ConsulteazeNewTicketOpenedHandler(),
             new \App\Services\EmailHandlers\SasolSLAWarningHandler(),
             new \App\Services\EmailHandlers\SasolTicketResolvedHandler(),
+            new \App\Services\EmailHandlers\SasolPriorityUpgradedHandler(),
         ];
 
         // Default extractBodyPart closure
