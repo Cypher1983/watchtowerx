@@ -68,7 +68,7 @@ class MonitorRASupportEmail extends Command
                     break; // Stop after first match
                 }
             }
-            $message->setFlag('Seen'); // Always mark as seen after processing
+            // $message->setFlag('Seen'); // Always mark as seen after processing
         }
 
         // Record email processing statistics

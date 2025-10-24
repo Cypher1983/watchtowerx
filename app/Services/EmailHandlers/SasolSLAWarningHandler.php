@@ -152,7 +152,7 @@ class SasolSLAWarningHandler
                 . "*Escalations:* {$escapedEscalations}\n"
                 . "*Expedite:* {$escapedExpedite}\n";
 
-
+            $message->setFlag('Seen');
             $botToken = config('app.telegram_support_bot_token');
             $chatId = config('app.telegram_support_chat_id');
             $telegramService->sendMessage($botToken, $chatId, $messageText);
