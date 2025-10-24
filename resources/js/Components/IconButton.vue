@@ -14,7 +14,8 @@ const buttonClasses = computed(() => ({
 <template>
     <button
         :class="buttonClasses"
-        :title="'Execute Task'"
+        :title="title" 
+        :disabled="disabled"
     >
         <slot />
     </button>
