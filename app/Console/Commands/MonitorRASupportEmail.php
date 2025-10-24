@@ -57,6 +57,7 @@ class MonitorRASupportEmail extends Command
             return $message->getHTMLBody() ?: $message->getTextBody();
         };
 
+        $handledCount = 0;
         foreach ($messages as $message) {
             foreach ($handlers as $handler) {
                 $result = $handler->handle(
@@ -65,6 +66,7 @@ class MonitorRASupportEmail extends Command
                     $extractBodyPart
                 );
                 if ($result) {
+                    $handledCount++;
                     break; // Stop after first match
                 }
             }
@@ -76,6 +78,7 @@ class MonitorRASupportEmail extends Command
             $this->emailProcessedService->recordEmailProcessed(count($messages));
         }
 
-        $this->info("Processed " . count($messages) . " new messages.");
+        $this->info("Processed " . $handledCount . " new messages. " . count($messages) . " total messages checked.");
+        return $handledCount > 0;
     }
 }
