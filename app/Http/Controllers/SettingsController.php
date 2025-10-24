@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use App\Services\ConfigService;
+use App\Services\MonitoredSystemServices\ConfigService;
 
 class SettingsController extends Controller
 {
@@ -26,7 +26,7 @@ class SettingsController extends Controller
     private function toggleSetting(string $field, string $settingName)
     {
         $success = ConfigService::toggle($field);
-        
+
         if (!$success) {
             return redirect()->back()->withErrors(['error' => 'Invalid setting field.']);
         }
@@ -58,7 +58,7 @@ class SettingsController extends Controller
     {
         // Get metadata to find the setting title
         $metadata = ConfigService::getMetadata();
-        
+
         if (!array_key_exists($field, $metadata)) {
             return redirect()->back()->withErrors(['error' => 'Invalid setting field.']);
         }
