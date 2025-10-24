@@ -18,17 +18,21 @@ class SasolSLAWarningHandler
             $parsedBody = \App\Helpers\EmailBodyHelper::extractBodyPart($body);
             $isHtml = $parsedBody['isHtml'];
             $content = $parsedBody['content'];
-            $ticketLogged = $summary = $description = 'N/A';
+            $ticketLogged = $summary = $description = $created = $expedite = $escalations = 'N/A';
+
             if ($isHtml) {
+
                 $doc = new DOMDocument();
                 @$doc->loadHTML('<?xml encoding="UTF-8">' . $content);
                 $xpath = new DOMXPath($doc);
+
                 $cleanText = function ($text) {
                     $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
                     $text = strip_tags($text);
                     $text = preg_replace('/\s+/', ' ', $text);
                     return trim($text);
                 };
+
                 $ticketLoggedNodes = $xpath->query("//td[contains(translate(normalize-space(.), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'ticket logged')]/following-sibling::td[1]");
                 if ($ticketLoggedNodes->length > 0) {
                     $ticketLogged = $cleanText($ticketLoggedNodes->item(0)->nodeValue);
@@ -43,6 +47,7 @@ class SasolSLAWarningHandler
                         $ticketLogged = 'N/A';
                     }
                 }
+
                 $createdNodes = $xpath->query("//td[contains(translate(normalize-space(.), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'created')]/following-sibling::td[1]");
                 if ($createdNodes->length > 0) {
                     // Use saveHTML to get the full HTML of the node, not just nodeValue
@@ -61,6 +66,7 @@ class SasolSLAWarningHandler
                     preg_match('/<td[^>]*>\s*Created[^<]*<\/td>\s*<td[^>]*>\s*([\s\S]*?)\s*(?:<\/td>|$)/is', $content, $createdMatch);
                     $created = isset($createdMatch[1]) ? $cleanText($createdMatch[1]) : 'N/A';
                 }
+
                 $summaryNodes = $xpath->query("//td[contains(translate(normalize-space(.), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'summary')]/following-sibling::td[1]");
                 if ($summaryNodes->length > 0) {
                     // Use saveHTML to get the full HTML of the node, not just nodeValue
@@ -79,6 +85,7 @@ class SasolSLAWarningHandler
                     preg_match('/<td[^>]*>\s*Summary[^<]*<\/td>\s*<td[^>]*>\s*([\s\S]*?)\s*(?:<\/td>|$)/is', $content, $summaryMatch);
                     $summary = isset($summaryMatch[1]) ? $cleanText($summaryMatch[1]) : 'N/A';
                 }
+
                 $descriptionNodes = $xpath->query("//td[contains(translate(normalize-space(.), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'description')]/following-sibling::td[1]");
                 if ($descriptionNodes->length > 0) {
                     // Use saveHTML to get the full HTML of the node, not just nodeValue
@@ -97,6 +104,7 @@ class SasolSLAWarningHandler
                     preg_match('/<td[^>]*>\s*Description[^<]*<\/td>\s*<td[^>]*>\s*([\s\S]*?)\s*(?:<\/td>|$)/is', $content, $descriptionMatch);
                     $description = isset($descriptionMatch[1]) ? $cleanText($descriptionMatch[1]) : 'N/A';
                 }
+
                 $statusNodes = $xpath->query("//td[contains(translate(normalize-space(.), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'status:')]/following-sibling::td[1]");
                 if ($statusNodes->length > 0) {
                     $status = $cleanText($statusNodes->item(0)->nodeValue);
@@ -105,14 +113,7 @@ class SasolSLAWarningHandler
                     preg_match('/<td[^>]*>\s*Status:[^<]*<\/td>\s*<td[^>]*>([\s\S]*?)(?=<td[^>]*>\s*(?:Last additional comments|Work notes):|$)/is', $content, $statusMatch);
                     $status = isset($statusMatch[1]) ? $cleanText($statusMatch[1]) : 'N/A';
                 }
-                $statusNodes = $xpath->query("//td[contains(translate(normalize-space(.), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'status:')]/following-sibling::td[1]");
-                if ($statusNodes->length > 0) {
-                    $status = $cleanText($statusNodes->item(0)->nodeValue);
-                } else {
-                    $statusMatch = [];
-                    preg_match('/<td[^>]*>\s*Status:[^<]*<\/td>\s*<td[^>]*>([\s\S]*?)(?=<td[^>]*>\s*(?:Last additional comments|Work notes):|$)/is', $content, $statusMatch);
-                    $status = isset($statusMatch[1]) ? $cleanText($statusMatch[1]) : 'N/A';
-                }
+
                 $escalationsNodes = $xpath->query("//td[contains(translate(normalize-space(.), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'escalations:')]/following-sibling::td[1]");
                 if ($escalationsNodes->length > 0) {
                     $escalations = $cleanText($escalationsNodes->item(0)->nodeValue);
@@ -121,6 +122,7 @@ class SasolSLAWarningHandler
                     preg_match('/<td[^>]*>\s*Escalations:[^<]*<\/td>\s*<td[^>]*>([\s\S]*?)(?=<td[^>]*>\s*(?:Last additional comments|Work notes):|$)/is', $content, $escalationsMatch);
                     $escalations = isset($escalationsMatch[1]) ? $cleanText($escalationsMatch[1]) : 'N/A';
                 }
+
                 $expediteNodes = $xpath->query("//td[contains(translate(normalize-space(.), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'expedite:')]/following-sibling::td[1]");
                 if ($expediteNodes->length > 0) {
                     $expedite = $cleanText($expediteNodes->item(0)->nodeValue);
@@ -130,6 +132,7 @@ class SasolSLAWarningHandler
                     $expedite = isset($expediteMatch[1]) ? $cleanText($expediteMatch[1]) : 'N/A';
                 }
             }
+
             $escapedSubject = $telegramService->escapeMarkdownV2($subject);
             $escapedTicketLogged = $telegramService->escapeMarkdownV2($ticketLogged);
             $escapedSummary = $telegramService->escapeMarkdownV2($summary);
@@ -149,7 +152,7 @@ class SasolSLAWarningHandler
                 . "*Escalations:* {$escapedEscalations}\n"
                 . "*Expedite:* {$escapedExpedite}\n";
 
-            // $message->setFlag('Seen');
+
             $botToken = config('app.telegram_support_bot_token');
             $chatId = config('app.telegram_support_chat_id');
             $telegramService->sendMessage($botToken, $chatId, $messageText);
