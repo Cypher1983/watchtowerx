@@ -1,0 +1,21 @@
+<script setup>
+import { computed } from 'vue';
+
+const props = defineProps({ title: String, type: String, disabled: Boolean });
+const buttonClasses = computed(() => ({
+  'p-2 rounded bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 transition': props.type === 'success',
+  'p-2 rounded bg-blue-400/10 border border-blue-400/20 text-blue-400 hover:bg-blue-400/20 transition': props.type === 'primary',
+  'p-2 rounded bg-yellow-400/10 border border-yellow-400/20 text-yellow-400 hover:bg-yellow-400/20 transition': props.type === 'warning',
+  'p-2 rounded bg-red-400/10 border border-red-400/20 text-red-400 hover:bg-red-400/20 transition': props.type === 'danger',
+  'btn-disabled': props.disabled,
+}));
+</script>
+
+<template>
+    <button
+        :class="buttonClasses"
+        :title="'Execute Task'"
+    >
+        <slot />
+    </button>
+</template>

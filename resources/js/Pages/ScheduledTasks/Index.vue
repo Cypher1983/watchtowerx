@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Inertia } from '@inertiajs/inertia';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import IconButton from '@/Components/IconButton.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
@@ -200,48 +201,34 @@ function closeExecuteModal() {
                                     <td class="px-6 py-4 text-right">
                                         <div class="flex items-center justify-end space-x-2">
                                             <!-- Play/Execute button -->
-                                            <button
-                                                class="p-2 rounded bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 transition"
-                                                :title="'Execute Task'"
-                                                @click="executeTask(task)"
-                                            >
+                                            <IconButton :type="'success'" :title="'Execute Task'" @click="executeTask(task)">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v18l15-9-15-9z" />
                                                 </svg>
-                                            </button>
+                                            </IconButton>
                                             <!-- View button styled like execute -->
                                             <Link :href="route('scheduled-tasks.show', task.id)">
-                                                <button
-                                                    class="p-2 rounded bg-blue-400/10 border border-blue-400/20 text-blue-400 hover:bg-blue-400/20 transition"
-                                                    :title="'View Task'"
-                                                >
+                                                <IconButton :type="'primary'" :title="'View Task'">
                                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                                     </svg>
-                                                </button>
+                                                </IconButton>
                                             </Link>
                                             <!-- Edit button styled like execute -->
                                             <Link :href="route('scheduled-tasks.edit', task.id)">
-                                                <button
-                                                    class="p-2 rounded bg-yellow-400/10 border border-yellow-400/20 text-yellow-400 hover:bg-yellow-400/20 transition"
-                                                    :title="'Edit Task'"
-                                                >
+                                                <IconButton :type="'warning'" :title="'Edit Task'">
                                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                                     </svg>
-                                                </button>
+                                                </IconButton>
                                             </Link>
                                             <!-- Delete button styled like execute -->
-                                            <button
-                                                class="p-2 rounded bg-red-400/10 border border-red-400/20 text-red-400 hover:bg-red-400/20 transition"
-                                                :title="'Delete Task'"
-                                                @click="openDeleteModal(task)"
-                                            >
+                                            <IconButton :type="'danger'" :title="'Delete Task'" @click="openDeleteModal(task)">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                                 </svg>
-                                            </button>
+                                            </IconButton>
                                         </div>
                                     </td>
                                 </tr>
