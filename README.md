@@ -4,13 +4,28 @@
   <img src="public/images/logo.png" alt="WatchTowerX Logo" width="200">
 </p>
 
-**Advanced URL and Service Monitoring System with Modern Dashboard & User Management**
+**Advanced URL and Service Monitoring System with Modern Dashboard & Comprehensive User Management**
 
-Built with Laravel 12 + Vue.js 3 + Inertia.js + Spatie Permissions
+Built with Laravel 12 + Vue.js 3.5 + Inertia.js 2.0 + Spatie Permissions 6.21
+
+---
+
+## 📋 Quick Overview
+
+WatchTowerX is a production-ready monitoring solution that combines intelligent website uptime tracking with a powerful role-based user management system. The application automatically monitors registered websites, tracks response times, logs status changes, and delivers real-time alerts through email and Telegram. Built on Laravel 12 with a modern Vue.js 3.5 frontend, it features an auto-refreshing dashboard, interactive charts, comprehensive user/role management, and a flexible feature flag system for runtime configuration.
 
 ## Overview
 
-WatchTowerX is a comprehensive monitoring solution that tracks website uptime, email processing, and system health with a modern Vue.js dashboard. The application automatically monitors registered websites, logs their status, and provides real-time alerts through multiple channels including email and Telegram notifications. Features include interactive charts, real-time updates, role-based access control, complete user management system, and a responsive dark-themed interface.
+WatchTowerX is a comprehensive monitoring solution that tracks website uptime, email processing, and system health through a modern Vue.js dashboard. The application automatically monitors registered websites, logs their status with microsecond precision, and provides real-time alerts through multiple channels including email and Telegram notifications.
+
+**Key capabilities include:**
+
+-   **Intelligent Monitoring**: 60-second HTTP timeouts with support for multiple valid status codes (200-304 range)
+-   **Smart Alerting**: Dual-channel notifications (Email + Telegram) with status change detection
+-   **Interactive Dashboard**: Auto-refreshing every 30 seconds with Chart.js visualizations and real-time feeds
+-   **Complete User Management**: Role-based access control (Admin/Manager/Viewer) with granular permissions
+-   **Database-Driven Configuration**: Feature flags, scheduled tasks, and timezone settings manageable via web interface
+-   **Production Ready**: Comprehensive error handling, logging, and monitoring with Laravel 12 architecture
 
 ## Features
 
@@ -57,34 +72,37 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 
 ### 🛠️ **Technical Features**
 
--   **Vue.js Frontend**: Modern reactive components with Inertia.js
--   **Auto-Refresh Architecture**: 30-second automatic data refresh using Inertia partial reloads
+-   **Vue.js 3.5 Frontend**: Modern reactive components with Composition API and Inertia.js 2.0
+-   **Auto-Refresh Architecture**: 30-second automatic data refresh using Inertia partial reloads with state preservation
 -   **Chart.js Integration**: Dynamic chart updates with disabled animations for instant feedback
--   **Key-Based Re-rendering**: Stable chart updates without recursion or memory issues
--   **Spatie Permissions**: Laravel permissions package for role management
--   **Real-time Charts**: Chart.js integration for data visualization
--   **Portal Dropdowns**: Advanced z-index handling for UI components
--   **CRUD Management**: Full management interfaces for monitored sites, users, and scheduled tasks
--   **Dynamic Scheduling**: Database-driven task scheduling system
--   **Status Logging**: Comprehensive logging of system status changes
--   **Admin Commands**: Command-line tools for user management and testing
--   **Timezone Management**: Configurable timezone support with automatic conversion
--   **Global Configuration**: Feature flags system for runtime configuration
--   **Helper Functions**: Global PHP helpers for configuration and feature management
--   **MarkdownV2 Support**: Rich Telegram message formatting with automatic escaping
--   **Uptime Calculation**: 30-day rolling uptime percentage tracking
--   **Extensible Architecture**: Easy to add more notification channels
+-   **Key-Based Re-rendering**: Stable chart updates using reactive keys to prevent recursion errors
+-   **Spatie Permissions 6.21**: Advanced role and permission management with caching
+-   **Portal Dropdowns**: Teleport-based dropdowns preventing z-index conflicts
+-   **Complete CRUD Interfaces**: Full management for monitored sites, users, roles, and scheduled tasks
+-   **Database-Driven Scheduling**: Dynamic task scheduling with JSON options and enable/disable toggles
+-   **Comprehensive Logging**: Status changes, active logs, uptime logs, and Telegram activity tracking
+-   **CLI Admin Tools**: 10+ artisan commands for user management, testing, and system configuration
+-   **Timezone Management**: Configurable timezone with automatic UTC conversion and Blade directives
+-   **Feature Flags System**: Database-driven configuration with global PHP helpers (`is_feature_enabled()`, `app_config()`)
+-   **MarkdownV2 Support**: Rich Telegram formatting with comprehensive `escapeMarkdownV2()` method
+-   **Uptime Calculation**: 30-day rolling average with cache optimization via `UptimeCalculationService`
+-   **Service Layer Architecture**: Dedicated services for monitoring, Telegram, timezone, configuration, and email processing
+-   **Policy-Based Authorization**: BasePolicy pattern with automatic admin bypass
+-   **IMAP Integration**: Email monitoring via Webklex IMAP package with custom handlers
+-   **Extensible Architecture**: Easy to add notification channels and monitoring types
 
 ## Tech Stack
 
 ### Backend
 
--   **Laravel 12** (PHP 8.2+)
--   **MySQL/SQLite** (configurable database)
--   **Laravel Mail** system for email notifications
--   **Telegram Bot API** integration
--   **IMAP Integration** for email monitoring
--   **Dynamic Task Scheduling** system
+-   **Laravel 12** (PHP 8.2+) with latest framework features
+-   **MySQL/SQLite** (configurable database with Eloquent ORM)
+-   **Laravel Mail** system for email notifications (SMTP/queue support)
+-   **Telegram Bot API** direct HTTP integration with MarkdownV2
+-   **Webklex IMAP** package for email monitoring
+-   **Spatie Permission** package for roles and permissions
+-   **Laravel Sanctum** for API token authentication
+-   **Database-Driven Scheduling** with dynamic task loading
 
 ### Frontend
 
@@ -96,19 +114,22 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 
 ### Development
 
--   **Laravel Breeze** for authentication scaffolding
--   **Spatie Permission** for role and permission management
--   **Hot Module Replacement** for development
--   **Component-based architecture**
+-   **Laravel Breeze** for authentication scaffolding with Inertia stack
+-   **Laravel Pail** for real-time log monitoring
+-   **Concurrently** for running multiple dev services
+-   **Hot Module Replacement** via Vite dev server
+-   **Component-based architecture** with reusable Vue components
+-   **Composer Dev Script** - single command for full dev environment
 
 ## Getting Started
 
 ### Prerequisites
 
--   PHP 8.2+
--   Composer
--   Node.js 18+ & npm
--   MySQL or SQLite database
+-   **PHP 8.2+** with required extensions (OpenSSL, PDO, Mbstring, Tokenizer, XML, Ctype, JSON, BCMath)
+-   **Composer** 2.0+
+-   **Node.js 18+** & npm
+-   **MySQL 8.0+** or **SQLite 3** database
+-   **Web server** (Apache/Nginx) for production deployment
 
 ### Installation
 
@@ -158,22 +179,36 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
     npm run dev
     ```
 
-8. **Setup roles and permissions:**
+8. **Seed roles and permissions:**
 
     ```bash
     php artisan db:seed --class=RolePermissionSeeder
+    php artisan db:seed --class=AdminUserSeeder
     ```
 
-9. **Start the application:**
+9. **Clear permission cache (if needed):**
 
     ```bash
-    php artisan serve
+    php artisan permission:cache-reset
     ```
 
-10. **Visit the dashboard:**
+10. **Start the application:**
+
+    ```bash
+    # Development - runs all services concurrently
+    composer dev
+
+    # OR manually start individual services:
+    php artisan serve           # Laravel server
+    npm run dev                # Vite dev server
+    php artisan queue:listen   # Queue worker
+    php artisan pail           # Log monitoring
+    ```
+
+11. **Visit the dashboard:**
     - Navigate to `http://localhost:8000`
     - Login with admin credentials: `admin@watchtowerx.com` / `admin123`
-    - Change the default password immediately
+    - **⚠️ IMPORTANT**: Change the default password immediately using the profile settings
 
 ## Dashboard Features
 
@@ -236,11 +271,21 @@ php artisan admin:test-access {user_id}
 # Show policy and role summary
 php artisan admin:policy-summary
 
-# Create/ensure admin user has all permissions
+# Ensure admin user has all permissions
 php artisan admin:ensure-permissions
 
 # Configure application timezone
 php artisan timezone:set [timezone]
+
+# Run URL monitoring manually
+php artisan monitor:urls
+
+# Monitor email processing
+php artisan monitor:sanral-email
+php artisan monitor:ra-support-email
+
+# Clear log files
+php artisan clear:logs
 ```
 
 ### Feature Configuration
@@ -398,7 +443,20 @@ For complete timezone documentation, see [`TIMEZONE_CONFIGURATION.md`](./TIMEZON
 
 ### Development Setup
 
-For development with hot module replacement:
+**Recommended: Use Composer Dev Script (All-in-One)**
+
+```bash
+composer dev
+```
+
+This single command runs all development services concurrently with proper logging:
+
+-   🔵 **Laravel Server** (`php artisan serve`) - Backend API on port 8000
+-   🟣 **Queue Worker** (`php artisan queue:listen --tries=1`) - Background job processing
+-   🔴 **Laravel Pail** (`php artisan pail --timeout=0`) - Real-time log monitoring
+-   🟠 **Vite Dev Server** (`npm run dev`) - Frontend with hot module replacement
+
+**Manual Setup (Individual Services)**
 
 ```bash
 # Terminal 1: Start the Laravel server
@@ -406,7 +464,20 @@ php artisan serve
 
 # Terminal 2: Start Vite dev server for hot reload
 npm run dev
+
+# Terminal 3: Start queue worker (optional, for background jobs)
+php artisan queue:listen --tries=1
+
+# Terminal 4: Monitor logs in real-time (optional)
+php artisan pail
 ```
+
+**Development Features:**
+
+-   Hot Module Replacement (HMR) for instant frontend updates
+-   Auto-refresh dashboard every 30 seconds
+-   Real-time log monitoring with color-coded output
+-   Queue worker for background monitoring tasks
 
 ## Dashboard Navigation
 
@@ -661,80 +732,87 @@ php artisan test
 
 ### 🎨 **Frontend Architecture**
 
--   `resources/js/Pages/Dashboard.vue` - Main dashboard with auto-refresh charts and feeds
-    -   30-second auto-refresh using Inertia partial reloads
-    -   Key-based chart re-rendering for stable updates
-    -   Enhanced uptime status calculation (Excellent, Very Good, Good, Fair)
-    -   Improved error handling and memory management
--   `resources/js/Components/Dashboard/Chart.vue` - Chart.js wrapper with auto-update capability
-    -   Disabled animations for instant data updates
-    -   Computed data processing for stable chart updates
-    -   Proxy-safe data handling to prevent recursion errors
-    -   Automatic chart cleanup to prevent memory leaks
+-   `resources/js/Pages/Dashboard.vue` - Main dashboard with auto-refresh (30s), charts, and real-time feeds
+    -   Auto-refresh using Inertia partial reloads with state preservation
+    -   Key-based chart re-rendering for stable updates without recursion
+    -   Enhanced uptime status calculation (Excellent ≥99.5%, Very Good ≥98%, Good ≥95%, Fair ≥90%)
+    -   Computed data processing to prevent Vue proxy issues
+    -   Automatic cleanup on unmount to prevent memory leaks
+-   `resources/js/Components/Dashboard/Chart.vue` - Chart.js wrapper with dynamic updates
+    -   Disabled animations for instant feedback on data changes
+    -   Computed data processing for stable chart rendering
+    -   Automatic chart instance cleanup
+    -   Dark theme optimized configuration
 -   `resources/js/Pages/MonitoredSites/` - Monitored sites CRUD interface
-    -   `Index.vue` - Sites listing with pagination
-    -   `Create.vue` - Add new monitored site
-    -   `Edit.vue` - Edit existing site
-    -   `Show.vue` - Site details and history
+    -   `Index.vue` - Sites listing with pagination, search, and bulk actions
+    -   `Create.vue` - Add new monitored site with host and environment fields
+    -   `Edit.vue` - Edit existing site configuration
+    -   `Show.vue` - Site details with monitoring history and statistics
 -   `resources/js/Pages/ScheduledTasks/` - Task management interface
-    -   `Index.vue` - Tasks listing with enable/disable
-    -   `Create.vue` - Add new scheduled task
-    -   `Edit.vue` - Edit task configuration
--   `resources/js/Pages/TelegramActivity/` - Telegram activity management interface
-    -   `Index.vue` - Activity listing with search, pagination, and view actions
-    -   `Show.vue` - Individual message details with statistics and metadata
--   `resources/js/Pages/RecentAlerts.vue` - Alert history with severity indicators
--   `resources/js/Pages/Users/` - User management interface
-    -   `Index.vue` - User listing with bulk operations and CSV export
+    -   `Index.vue` - Tasks listing with enable/disable toggles
+    -   `Create.vue` - Add new scheduled task with cron expression
+    -   `Edit.vue` - Edit task configuration and JSON options
+-   `resources/js/Pages/TelegramActivity/` - Telegram activity management
+    -   `Index.vue` - Activity listing with real-time search, flexible pagination (15/25/50/100), and view actions
+    -   `Show.vue` - Individual message details with character/word/line count statistics
+-   `resources/js/Pages/Users/` - User management interface (Admin only)
+    -   `Index.vue` - User listing with bulk operations (activate/deactivate/delete) and CSV export
     -   `Create.vue` - User creation with role assignment
     -   `Edit.vue` - User editing with role management
     -   `Show.vue` - User details and activity history
--   `resources/js/Pages/RoleManagement/` - Role management interface
-    -   `Index.vue` - Role listing with permission counts and bulk operations
-    -   `Create.vue` - Role creation with permission assignment
+-   `resources/js/Pages/RoleManagement/` - Role management interface (Admin only)
+    -   `Index.vue` - Role listing with permission counts, bulk operations, and CSV export
+    -   `Create.vue` - Role creation with permission matrix assignment
     -   `Edit.vue` - Role editing with permission management
-    -   `Show.vue` - Role details with permissions and assigned users
--   `resources/js/Layouts/AuthenticatedLayout.vue` - Main application layout with navigation
+    -   `Show.vue` - Role details with permissions list and assigned users
+-   `resources/js/Pages/RecentAlerts.vue` - Alert history with severity indicators and filtering
+-   `resources/js/Pages/Settings/Index.vue` - Application settings and feature flag toggles
+-   `resources/js/Layouts/AuthenticatedLayout.vue` - Main application layout with responsive navigation
     -   Desktop navigation with permission-based visibility
-    -   Mobile responsive navigation with hamburger menu
-    -   Role-based menu item display
-    -   User dropdown with profile and admin functions
--   `resources/js/Components/Dashboard/` - Reusable dashboard components
-    -   `SummaryCards.vue` - Summary statistics cards
-    -   `Chart.vue` - Chart.js wrapper component
-    -   `AlertsFeed.vue` - Recent alerts feed
-    -   `TelegramPanel.vue` - Telegram activity panel
-    -   `SystemHealth.vue` - System status table with uptime stats
+    -   Mobile responsive navigation with animated hamburger menu
+    -   Role-based menu item display using SharePermissions middleware
+    -   User dropdown with profile, settings, and admin functions
+-   `resources/js/Components/Dashboard/` - Reusable dashboard widgets
+    -   `SummaryCards.vue` - Summary statistics cards with dynamic data
+    -   `Chart.vue` - Reusable Chart.js component
+    -   `AlertsFeed.vue` - Recent alerts feed with severity colors
+    -   `TelegramPanel.vue` - Telegram activity panel with recent messages
+    -   `SystemHealth.vue` - System status table with 24-hour uptime stats
 
 ### 🔧 **Core Services**
 
--   `app/Services/UrlMonitorService.php` - Main monitoring logic and site status handling
--   `app/Services/TelegramService.php` - Telegram messaging and activity logging
--   `app/Services/UptimeCalculationService.php` - Uptime statistics and calculations
--   `app/Services/TimezoneService.php` - Timezone conversion and formatting utilities
+-   `app/Services/MonitoredSystemServices/UrlMonitorService.php` - Main monitoring logic with HTTP status validation and dual-channel alerting
+-   `app/Services/TelegramService.php` - Telegram messaging with MarkdownV2 formatting and activity logging
+-   `app/Services/MonitoredSystemServices/UptimeCalculationService.php` - 30-day uptime statistics and cache management
+-   `app/Services/SystemServices/TimezoneService.php` - Timezone conversion, formatting utilities, and Blade directives
+-   `app/Services/SystemServices/ConfigService.php` - Database-driven feature flags and configuration management
+-   `app/Services/EmailProcessedService.php` - Email processing metrics and statistics tracking
+-   `app/Services/EmailHandlers/` - Specialized email handlers for different ticket systems (Sasol, Consulteaze)
 
 ### 📊 **Models & Database**
 
--   `app/Models/User.php` - Enhanced user model with role management helper methods
--   `app/Models/Role.php` - Custom role model extending Spatie's Role with admin protection
--   `app/Models/MonitoredSystem.php` - Eloquent model for monitored systems
--   `app/Models/MonitoredSystemStatusLog.php` - Detailed status change logging
--   `app/Models/ScheduledTask.php` - Database-driven scheduled tasks
--   `app/Models/TelegramActivity.php` - Telegram message logging model
--   `app/Models/Alert.php` - System alerts and notifications
--   `app/Models/UptimeLog.php` - Uptime statistics and history
--   `app/Models/EmailProcessing.php` - Email processing metrics
--   `app/Models/Error.php` - Error tracking and logging
+-   `app/Models/User.php` - Enhanced user model with Spatie HasRoles trait and role management helpers
+-   `app/Models/Role.php` - Custom role model extending Spatie's Role with `isAdmin()` and `canBeDeleted()` methods
+-   `app/Models/MonitoredSystem.php` - Monitored sites with relationships, scopes, and computed uptime attributes
+-   `app/Models/MonitoredSystemStatusLog.php` - Detailed status change history with timestamps and error messages
+-   `app/Models/MonitoredSystemActiveLog.php` - Active/inactive state change tracking
+-   `app/Models/ScheduledTask.php` - Database-driven scheduled tasks with JSON options
+-   `app/Models/TelegramActivity.php` - Telegram message logging with searchable content
+-   `app/Models/Alert.php` - System alerts and notifications with severity levels
+-   `app/Models/UptimeLog.php` - Uptime statistics and historical data
+-   `app/Models/EmailProcessing.php` - Email processing metrics and hourly statistics
+-   `app/Models/Error.php` - Application error tracking and logging
+-   `app/Models/Config.php` - Feature flags and configuration with JSON metadata
 
 ### 🔐 **Authorization & Policies**
 
--   `app/Policies/BasePolicy.php` - Abstract base policy with admin bypass functionality
+-   `app/Policies/BasePolicy.php` - Abstract base policy with admin bypass in `before()` method
+-   `app/Policies/UserPolicy.php` - User management authorization with self-edit permissions
 -   `app/Policies/RolePolicy.php` - Role management authorization with admin role protection
--   `app/Policies/UserPolicy.php` - User management authorization
--   `app/Policies/AlertPolicy.php` - Alert management authorization
--   `app/Policies/MonitoredSystemPolicy.php` - Monitored system authorization
+-   `app/Policies/MonitoredSystemPolicy.php` - Monitored system authorization with view/manage permissions
 -   `app/Policies/ScheduledTaskPolicy.php` - Scheduled task authorization
--   `app/Http/Middleware/EnsureAdminAccess.php` - Admin-only middleware
+-   `app/Policies/AlertPolicy.php` - Alert management authorization
+-   `app/Policies/ErrorPolicy.php` - Error tracking authorization
 
 ### 📧 **Mail & Notifications**
 
@@ -745,13 +823,18 @@ php artisan test
 
 ### 🗄️ **Database Migrations**
 
--   `create_monitored_systems_table.php` - Monitored systems configuration
--   `create_monitored_system_status_logs_table.php` - Detailed status change logging
+-   `create_users_table.php` - Users with active status and Breeze authentication
+-   `create_permission_tables.php` - Spatie Permission package tables (roles, permissions, pivots)
+-   `create_monitored_systems_table.php` - Monitored sites with host, environment type, and status tracking
+-   `create_monitored_system_status_logs_table.php` - Detailed status change history
+-   `create_monitored_system_active_logs_table.php` - Active/inactive state change logging
 -   `create_scheduled_tasks_table.php` - Database-driven task scheduling
--   `create_telegram_activity_table.php` - Telegram activity logging
+-   `create_telegram_activity_table.php` - Telegram notification logging
 -   `create_alerts_table.php` - System alerts and notifications
 -   `create_uptime_logs_table.php` - Uptime tracking data
 -   `create_email_processings_table.php` - Email processing metrics
+-   `create_errors_table.php` - Application error logging
+-   `create_configs_table.php` - Feature flags and configuration storage
 
 ### 🗄️ **Database Seeders**
 
@@ -760,30 +843,36 @@ php artisan test
 
 ### 🎯 **Controllers**
 
--   `app/Http/Controllers/DashboardsController.php` - Dashboard data and views
--   `app/Http/Controllers/MonitoredSitesController.php` - CRUD operations for monitored sites
--   `app/Http/Controllers/ScheduledTasksController.php` - Task management interface
--   `app/Http/Controllers/RoleController.php` - Complete role CRUD with permission management
--   `app/Http/Controllers/UserManagementController.php` - Complete user CRUD with role management
--   `app/Http/Controllers/UserProfileController.php` - User profile management
+-   `app/Http/Controllers/DashboardsController.php` - Dashboard data aggregation, recent alerts, and Telegram activity
+-   `app/Http/Controllers/MonitoredSitesController.php` - Complete CRUD for monitored sites with toggle actions
+-   `app/Http/Controllers/ScheduledTasksController.php` - Task management interface with enable/disable controls
+-   `app/Http/Controllers/RoleController.php` - Complete role CRUD with permission matrix management
+-   `app/Http/Controllers/UserManagementController.php` - Complete user CRUD with role assignment and bulk operations
+-   `app/Http/Controllers/UserProfileController.php` - User profile and password management
+-   `app/Http/Controllers/SettingsController.php` - Application settings and feature flag toggles
+-   `app/Http/Controllers/ErrorsController.php` - Error tracking and management
+-   `app/Http/Controllers/ProfileController.php` - Laravel Breeze profile controller
 
 ### 🔧 **Middleware**
 
--   `app/Http/Middleware/SharePermissions.php` - Shares user permissions with Inertia frontend
-    -   Provides role-based menu visibility (`viewTelegramActivities`, `manageUsers`, etc.)
-    -   Gates integration for authorization checks
-    -   Real-time permission sharing for reactive UI components
+-   `app/Http/Middleware/SharePermissions.php` - Shares user permissions with Inertia frontend for reactive UI
+    -   Provides role-based menu visibility (`viewMonitoredSites`, `viewTelegramActivities`, `manageUsers`, etc.)
+    -   Integrates with Laravel gates for authorization checks
+    -   Enables reactive permission-based UI components in Vue
+    -   Automatically shares on every Inertia request
 
 ### 🔧 **Console Commands**
 
--   `app/Console/Commands/MonitorUrls.php` - URL monitoring command
--   `app/Console/Commands/MonitorSanralEmail.php` - Email monitoring command
--   `app/Console/Commands/EnsureAdminPermissions.php` - Admin permission setup
--   `app/Console/Commands/TestUserAccess.php` - User access testing
--   `app/Console/Commands/PolicySummary.php` - Policy and role documentation
--   `app/Console/Commands/LoginAsAdmin.php` - Admin login helper
--   `app/Console/Commands/ResetAdminPassword.php` - Admin password reset
--   `app/Console/Commands/SetTimezone.php` - Interactive timezone configuration
+-   `app/Console/Commands/MonitorUrls.php` - Primary URL monitoring command for all active sites
+-   `app/Console/Commands/MonitorSanralEmail.php` - Email monitoring command (SANRAL specific)
+-   `app/Console/Commands/MonitorRASupportEmail.php` - RA support email monitoring command
+-   `app/Console/Commands/EnsureAdminPermissions.php` - Admin permission setup and verification
+-   `app/Console/Commands/TestAdminAccess.php` - User access and permission testing utility
+-   `app/Console/Commands/PolicySummary.php` - Policy and role documentation generator
+-   `app/Console/Commands/LoginAsAdmin.php` - Admin login credentials display helper
+-   `app/Console/Commands/ResetAdminPassword.php` - Admin password reset utility
+-   `app/Console/Commands/SetTimezone.php` - Interactive timezone configuration command
+-   `app/Console/Commands/ClearLogFiles.php` - Log file cleanup and maintenance utility
 
 ### 📝 **Form Requests**
 
@@ -1206,9 +1295,10 @@ php artisan key:generate
 # 2. Database setup
 php artisan migrate
 php artisan db:seed --class=RolePermissionSeeder
+php artisan db:seed --class=AdminUserSeeder
 
 # 3. Admin account setup
-php artisan admin:reset-password
+php artisan admin:reset-password --password=YourSecurePassword123
 php artisan admin:login-details
 
 # 4. Build frontend
@@ -1219,7 +1309,21 @@ php artisan admin:policy-summary
 php artisan monitor:urls
 
 # 6. Start the application
-php artisan serve
+composer dev
+```
+
+**Permission Issues:**
+
+```bash
+# If permission caching causes issues
+php artisan permission:cache-reset
+php artisan optimize:clear
+
+# Ensure admin has all permissions
+php artisan admin:ensure-permissions
+
+# Test specific user access
+php artisan admin:test-access 1
 ```
 
 ### 🛠️ **Development Workflow**
@@ -1229,10 +1333,31 @@ php artisan serve
 composer dev
 
 # This runs concurrently:
-# - php artisan serve (Laravel server)
-# - php artisan queue:listen (Queue worker)
-# - php artisan pail (Log monitoring)
-# - npm run dev (Vite dev server)
+# - php artisan serve (Laravel server on port 8000)
+# - php artisan queue:listen --tries=1 (Queue worker)
+# - php artisan pail --timeout=0 (Real-time logs)
+# - npm run dev (Vite dev server with HMR)
+```
+
+**Individual Commands (if needed):**
+
+```bash
+# Build production assets
+npm run build
+
+# Watch for file changes (development)
+npm run watch
+
+# Run tests
+php artisan test
+composer test
+
+# Code formatting
+php artisan pint
+
+# Clear all caches
+php artisan optimize:clear
+php artisan permission:cache-reset
 ```
 
 ## Contributing
@@ -1259,76 +1384,71 @@ MIT License - see LICENSE file for details.
 
 **Latest Updates (October 2025):**
 
--   ✅ **Enhanced Monitored Sites**: Added host provider and environment type fields for better site categorization
--   ✅ **Host Provider Tracking**: Optional host field to track which provider hosts each site (Afrihost, TechnoDezi, Nymbis, etc.)
--   ✅ **Environment Classification**: Environment type field with Production, Staging, and Development options
--   ✅ **Improved Site Management**: Enhanced site listing with environment badges and host information display
--   ✅ **Auto-Refresh Dashboard**: Dashboard now auto-refreshes every 30 seconds without page reload
--   ✅ **Chart Animation Control**: Disabled chart animations for instant data updates
--   ✅ **Real-Time Data Updates**: Chart data updates seamlessly with new monitoring data
--   ✅ **Key-Based Chart Re-rendering**: Implemented stable chart updates without recursion errors
--   ✅ **Enhanced Chart Error Handling**: Robust error handling prevents JavaScript crashes
--   ✅ **Proxy-Safe Data Processing**: Fixed Vue.js proxy issues with chart data structures
--   ✅ **Memory Leak Prevention**: Proper chart cleanup and interval management
--   ✅ **Improved Uptime Status**: More granular uptime status levels (Excellent, Very Good, Good, Fair)
--   ✅ **Enhanced Telegram Activity Management**: Complete overhaul with search, pagination, and detail views
--   ✅ **Telegram Activity Search**: Real-time search through message content with 300ms debounce
--   ✅ **Flexible Pagination**: Choose from 15, 25, 50, or 100 items per page with URL state preservation
--   ✅ **Individual Message Details**: Dedicated show page with message statistics and metadata
--   ✅ **Table-Based Interface**: Clean table layout matching other management pages design patterns
--   ✅ **View Button Integration**: Eye icon view buttons with tooltips for detailed message inspection
--   ✅ **Message Statistics**: Character count, word count, and line count analysis on detail pages
--   ✅ **Responsive Telegram Interface**: Mobile-optimized with proper column handling and no-wrap time display
--   ✅ **Advanced Monitoring System**: Intelligent HTTP status detection with 60-second timeouts
--   ✅ **Error Classification**: Detailed error handling for DNS, timeout, and connection issues
--   ✅ **Feature Flag System**: Global configuration with runtime feature toggles
--   ✅ **Configuration Helpers**: PHP helper functions for configuration management
--   ✅ **MarkdownV2 Telegram**: Rich formatted Telegram messages with proper escaping
--   ✅ **Uptime Calculation**: 30-day rolling uptime percentage tracking
--   ✅ **Status Change Alerts**: Smart alerting only when site status changes
--   ✅ **Response Time Precision**: Microsecond timing with millisecond display
--   ✅ **URL Normalization**: Automatic HTTPS and trailing slash handling
--   ✅ **Telegram Activities Navigation Fix**: Fixed missing navigation link and permission system
--   ✅ **SharePermissions Middleware Update**: Added viewTelegramActivities permission sharing
--   ✅ **Route Name Consistency**: Fixed telegram-activity route naming in navigation
--   ✅ **Mobile Navigation Enhancement**: Added Telegram Activities to responsive navigation menu
--   ✅ **Permission Cache Reset**: Implemented permission cache clearing for immediate updates
--   ✅ **Complete Role Management System**: Full CRUD with permission matrix and admin protection
--   ✅ **Role-Based Permission Assignment**: Granular permission management per role
--   ✅ **Admin Role Protection**: Prevents deletion and renaming of admin role
--   ✅ **Role Export Functionality**: CSV export for roles and permissions data
--   ✅ **Permission Grouping**: Organized permission assignment by resource type
--   ✅ **Bulk Role Operations**: Multiple role management with safeguards
--   ✅ **Timezone Configuration System**: Configurable timezone support with automatic conversion
--   ✅ **TimezoneService**: Centralized timezone handling and formatting utilities
--   ✅ **Interactive Timezone Setup**: `php artisan timezone:set` command with timezone selection
--   ✅ **Blade Directives**: @datetime, @datetimeFormat, @appTimezone for templates
--   ✅ **Timezone-Aware Alerts**: Telegram messages include configured timezone information
--   ✅ **Complete User Management System**: Full CRUD with role management and bulk operations
--   ✅ **Role-Based Access Control**: Admin, Manager, Viewer roles with proper authorization
--   ✅ **BasePolicy Architecture**: Centralized policy system with admin bypass functionality
--   ✅ **Admin Protection**: Prevents deletion of last admin user with safeguards
--   ✅ **CSV Export**: User data export functionality for reporting
--   ✅ **Advanced Search & Filtering**: Comprehensive user search with role filtering
--   ✅ **Admin Commands**: CLI tools for user management, testing, and documentation
--   ✅ **Policy Testing**: Automated commands to verify user access permissions
--   ✅ **Dashboard Authorization**: Fixed dashboard route to use proper controller method
--   ✅ **Scheduled Task CRUD**: Complete web interface for managing scheduled tasks
--   ✅ **24-Hour Uptime Tracking**: Enhanced dashboard with 24-hour uptime statistics
--   ✅ **Monitored Sites Management**: Full CRUD interface for site management
--   ✅ **Status Logging**: Detailed logging of system status changes
--   ✅ **Dynamic Task Scheduling**: Database-driven task scheduling system
--   ✅ **Laravel 12 Upgrade**: Updated to latest Laravel version
--   ✅ **Vue.js 3.5**: Updated frontend to latest Vue.js version
--   ✅ **Improved Dashboard Layout**: Enhanced styling and user experience
--   ✅ **Toggle Controls**: One-click enable/disable for sites and tasks
+#### 🎨 **Frontend Enhancements**
 
-**Development Features:**
+-   ✅ **Auto-Refresh Dashboard**: Dashboard auto-refreshes every 30 seconds without page reload using Inertia partial reloads
+-   ✅ **Chart Animation Control**: Disabled chart animations for instant data updates and improved performance
+-   ✅ **Key-Based Chart Re-rendering**: Stable chart updates without recursion errors using Vue reactive keys
+-   ✅ **Proxy-Safe Data Processing**: Fixed Vue.js proxy issues with computed properties for chart data
+-   ✅ **Memory Leak Prevention**: Proper chart cleanup and interval management in component lifecycle
+-   ✅ **Enhanced Uptime Status**: Granular uptime status levels (Excellent ≥99.5%, Very Good ≥98%, Good ≥95%, Fair ≥90%)
 
--   **Composer Dev Script**: Single command to start all development services
--   **Laravel Pail**: Real-time log monitoring
--   **Hot Module Replacement**: Instant frontend updates during development
--   **Concurrent Development**: Laravel, queue, logs, and Vite all running together
+#### 🔐 **User Management & Authorization**
+
+-   ✅ **Complete User Management**: Full CRUD with role assignment, bulk operations, and CSV export
+-   ✅ **Role Management System**: Complete CRUD with permission matrix and admin role protection
+-   ✅ **BasePolicy Architecture**: Centralized policy system with admin bypass in `before()` method
+-   ✅ **Admin Protection**: Database constraints prevent deletion of last admin user and admin role
+-   ✅ **SharePermissions Middleware**: Shares user permissions with Inertia for reactive permission-based UI
+-   ✅ **Permission Caching**: Spatie's built-in cache with `permission:cache-reset` command
+
+#### 📱 **Telegram Integration**
+
+-   ✅ **Enhanced Telegram Activity Management**: Search, pagination (15/25/50/100 per page), and detail views
+-   ✅ **Real-time Search**: Debounced search through message content with URL state preservation
+-   ✅ **Individual Message Details**: Statistics (character/word/line count) and metadata display
+-   ✅ **MarkdownV2 Formatting**: Rich formatted messages with comprehensive `escapeMarkdownV2()` method
+-   ✅ **Activity Logging**: All messages automatically logged to `telegram_activity` table
+
+#### 🌐 **Monitoring Capabilities**
+
+-   ✅ **Enhanced Monitored Sites**: Host provider and environment type fields (Production/Staging/Development)
+-   ✅ **Advanced Monitoring**: 60-second timeouts with intelligent HTTP status detection (200-304 range)
+-   ✅ **Error Classification**: Distinguishes 4xx, 5xx, DNS, timeout, and connection errors
+-   ✅ **Response Time Tracking**: Microsecond precision stored as milliseconds
+-   ✅ **Status Change Alerts**: Smart alerting only when site status changes (up ↔ down)
+-   ✅ **30-Day Uptime Calculation**: Rolling uptime percentage with cache optimization
+
+#### ⚙️ **System Configuration**
+
+-   ✅ **Feature Flag System**: Database-driven feature toggles with global PHP helpers (`is_feature_enabled()`, `toggle_app_config()`)
+-   ✅ **Timezone Configuration**: Configurable timezone with `php artisan timezone:set` command and Blade directives
+-   ✅ **TimezoneService**: Centralized timezone handling with automatic UTC conversion
+-   ✅ **Dynamic Task Scheduling**: Database-driven scheduled tasks with web interface management
+-   ✅ **Scheduled Task CRUD**: Enable/disable toggles, cron expressions, and JSON options support
+
+#### 🛠️ **Development Tools**
+
+-   ✅ **Admin Commands**: `admin:reset-password`, `admin:test-access`, `admin:policy-summary`, `admin:ensure-permissions`
+-   ✅ **Composer Dev Script**: Single command starts Laravel server, queue worker, Pail logs, and Vite dev server
+-   ✅ **Laravel Pail**: Real-time log monitoring with `php artisan pail --timeout=0`
+-   ✅ **Hot Module Replacement**: Vite 6.4 with instant frontend updates
+
+#### 🗄️ **Data Management**
+
+-   ✅ **24-Hour Uptime Tracking**: Enhanced dashboard with hourly uptime statistics
+-   ✅ **Status Logging**: Comprehensive logging via `MonitoredSystemStatusLog` and `MonitoredSystemActiveLog`
+-   ✅ **CSV Export**: User and role data export with applied filters
+-   ✅ **Bulk Operations**: Multi-select for users (activate/deactivate/delete) and roles
+
+#### 📦 **Technology Stack Updates**
+
+-   ✅ **Laravel 12**: Updated to latest Laravel version with PHP 8.2+ support
+-   ✅ **Vue.js 3.5**: Latest Vue.js with Composition API and improved reactivity
+-   ✅ **Inertia.js 2.0**: SPA-like experience with partial reloads and state preservation
+-   ✅ **Chart.js 4.5**: Dynamic imports for performance optimization
+-   ✅ **Vite 6.4**: Modern build tool with HMR and optimized production builds
+-   ✅ **Spatie Permission 6.21**: Enhanced role and permission management
 
 ---
 
