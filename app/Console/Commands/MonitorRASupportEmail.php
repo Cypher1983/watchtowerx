@@ -76,7 +76,7 @@ class MonitorRASupportEmail extends Command
 
         // Record email processing statistics
         if (count($messages) > 0) {
-            $this->emailProcessedService->recordEmailProcessed(count($messages));
+            $this->emailProcessedService->recordEmailProcessed($handledCount);
         }
 
         $this->info("Processed " . $handledCount . " new messages. " . count($messages) . " total messages checked.");
