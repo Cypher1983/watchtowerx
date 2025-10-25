@@ -53,6 +53,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     ]);
     Route::patch('/scheduled-tasks/{scheduledTask}/toggle-enabled', [ScheduledTasksController::class, 'toggleEnabled'])->name('scheduled-tasks.toggle-enabled');
     Route::post('/scheduled-tasks/{scheduledTask}/execute', [ScheduledTasksController::class, 'execute'])->name('scheduled-tasks.execute');
+    Route::patch('/scheduled-tasks/{scheduledTask}/restore', [ScheduledTasksController::class, 'restore'])->name('scheduled-tasks.restore');
+    Route::delete('/scheduled-tasks/{scheduledTask}/force-delete', [ScheduledTasksController::class, 'forceDelete'])->name('scheduled-tasks.force-delete');
 
     // Role Management routes (admin only)
     Route::get('/roles/export/csv', [App\Http\Controllers\RoleController::class, 'export'])->name('roles.export');

@@ -33,7 +33,7 @@ Artisan::command('inspire', function () {
 // Dynamically schedule tasks from the database, but only if the table exists
 
 if (Schema::hasTable('scheduled_tasks')) {
-    foreach (ScheduledTask::where('is_enabled', true)->get() as $task) {
+    foreach (ScheduledTask::withTrashed()->where('is_enabled', true)->get() as $task) {
         $schedule = Schedule::command($task->command);
         // Parse cron expression
         if ($task->cron_expression) {

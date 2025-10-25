@@ -18,13 +18,22 @@ const props = defineProps({
 });
 
 const search = ref('');
+const showDeleted = ref(false);
 const showDeleteModal = ref(false);
+const showForceDeleteModal = ref(false);
 const taskToDelete = ref(null);
+const taskToForceDelete = ref(null);
 
 const filteredTasks = computed(() => {
-    if (!search.value) return props.tasks;
+    let tasks = props.tasks;
     
-    return props.tasks.filter(task =>
+    if (!showDeleted.value) {
+        tasks = tasks.filter(task => !task.deleted_at);
+    }
+    
+    if (!search.value) return tasks;
+    
+    return tasks.filter(task =>
         task.task_name.toLowerCase().includes(search.value.toLowerCase()) ||
         task.command.toLowerCase().includes(search.value.toLowerCase())
     );
@@ -44,6 +53,28 @@ const deleteTask = () => {
     if (taskToDelete.value) {
         router.delete(route('scheduled-tasks.destroy', taskToDelete.value.id), {
             onSuccess: () => closeDeleteModal(),
+        });
+    }
+};
+
+const restoreTask = (task) => {
+    router.patch(route('scheduled-tasks.restore', task.id));
+};
+
+const openForceDeleteModal = (task) => {
+    taskToForceDelete.value = task;
+    showForceDeleteModal.value = true;
+};
+
+const closeForceDeleteModal = () => {
+    showForceDeleteModal.value = false;
+    taskToForceDelete.value = null;
+};
+
+const forceDeleteTask = () => {
+    if (taskToForceDelete.value) {
+        router.delete(route('scheduled-tasks.force-delete', taskToForceDelete.value.id), {
+            onSuccess: () => closeForceDeleteModal(),
         });
     }
 };
@@ -131,8 +162,18 @@ function closeExecuteModal() {
                                     class="w-full"
                                 />
                             </div>
-                            <div class="flex items-center text-sm text-muted">
-                                {{ filteredTasks.length }} of {{ tasks.length }} tasks
+                            <div class="flex items-center gap-4">
+                                <label class="flex items-center">
+                                    <input
+                                        type="checkbox"
+                                        v-model="showDeleted"
+                                        class="rounded border-gray-300 text-primary shadow-sm focus:ring-primary"
+                                    />
+                                    <span class="ml-2 text-sm text-muted">Show deleted tasks</span>
+                                </label>
+                                <div class="text-sm text-muted">
+                                    {{ filteredTasks.length }} of {{ tasks.length }} tasks
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -165,10 +206,15 @@ function closeExecuteModal() {
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-white/10">
-                                <tr v-for="task in filteredTasks" :key="task.id" class="hover:bg-white/5 transition-colors">
+                                <tr v-for="task in filteredTasks" :key="task.id" class="hover:bg-white/5 transition-colors" :class="{ 'opacity-60': task.deleted_at }">
                                     <td class="px-6 py-4">
                                         <div>
-                                            <div class="text-sm font-medium text-light">{{ task.task_name }}</div>
+                                            <div class="text-sm font-medium text-light" :class="{ 'line-through': task.deleted_at }">
+                                                {{ task.task_name }}
+                                                <span v-if="task.deleted_at" class="ml-2 inline-flex px-2 py-1 text-xs font-medium rounded-full bg-red-400/10 text-red-400 border border-red-400/20">
+                                                    Deleted
+                                                </span>
+                                            </div>
                                             <div class="text-sm text-muted font-mono">{{ task.command }}</div>
                                         </div>
                                     </td>
@@ -188,6 +234,7 @@ function closeExecuteModal() {
                                     </td>
                                     <td class="px-6 py-4">
                                         <button
+                                            v-if="!task.deleted_at"
                                             @click="toggleEnabled(task)"
                                             class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-dark"
                                             :class="task.is_enabled ? 'bg-primary' : 'bg-gray-600'"
@@ -197,16 +244,22 @@ function closeExecuteModal() {
                                                 :class="task.is_enabled ? 'translate-x-6' : 'translate-x-1'"
                                             />
                                         </button>
+                                        <span v-else class="text-sm text-muted">-</span>
                                     </td>
                                     <td class="px-6 py-4 text-right">
                                         <div class="flex items-center justify-end space-x-2">
-                                            <!-- Play/Execute button -->
-                                            <IconButton :type="'success'" :title="'Execute Task'" @click="executeTask(task)">
+                                            <!-- Execute button (only for non-deleted tasks) -->
+                                            <IconButton 
+                                                v-if="!task.deleted_at"
+                                                :type="'success'" 
+                                                :title="'Execute Task'" 
+                                                @click="executeTask(task)"
+                                            >
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v18l15-9-15-9z" />
                                                 </svg>
                                             </IconButton>
-                                            <!-- View button styled like execute -->
+                                            <!-- View button -->
                                             <Link :href="route('scheduled-tasks.show', task.id)">
                                                 <IconButton :type="'primary'" :title="'View Task'">
                                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -215,18 +268,45 @@ function closeExecuteModal() {
                                                     </svg>
                                                 </IconButton>
                                             </Link>
-                                            <!-- Edit button styled like execute -->
-                                            <Link :href="route('scheduled-tasks.edit', task.id)">
+                                            <!-- Edit button (only for non-deleted tasks) -->
+                                            <Link v-if="!task.deleted_at" :href="route('scheduled-tasks.edit', task.id)">
                                                 <IconButton :type="'warning'" :title="'Edit Task'">
                                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                                     </svg>
                                                 </IconButton>
                                             </Link>
-                                            <!-- Delete button styled like execute -->
-                                            <IconButton :type="'danger'" :title="'Delete Task'" @click="openDeleteModal(task)">
+                                            <!-- Restore button (only for deleted tasks) -->
+                                            <IconButton 
+                                                v-if="task.deleted_at"
+                                                :type="'success'" 
+                                                :title="'Restore Task'" 
+                                                @click="restoreTask(task)"
+                                            >
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                                </svg>
+                                            </IconButton>
+                                            <!-- Delete/Restore buttons -->
+                                            <IconButton 
+                                                v-if="!task.deleted_at"
+                                                :type="'danger'" 
+                                                :title="'Delete Task'" 
+                                                @click="openDeleteModal(task)"
+                                            >
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                </svg>
+                                            </IconButton>
+                                            <!-- Force delete button (only for deleted tasks) -->
+                                            <IconButton 
+                                                v-if="task.deleted_at"
+                                                :type="'danger'" 
+                                                :title="'Permanently Delete Task'" 
+                                                @click="openForceDeleteModal(task)"
+                                            >
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16M10 11v6M14 11v6" />
                                                 </svg>
                                             </IconButton>
                                         </div>
@@ -283,13 +363,26 @@ function closeExecuteModal() {
         <ConfirmationModal
             :show="showDeleteModal"
             title="Delete Scheduled Task"
-            :message="`Are you sure you want to delete &quot;<span class='font-medium text-light'>${taskToDelete?.task_name}</span>&quot;? This action cannot be undone and the task will no longer run automatically.`"
+            :message="`Are you sure you want to delete &quot;<span class='font-medium text-light'>${taskToDelete?.task_name}</span>&quot;?`"
             confirm-text="Delete Task"
             cancel-text="Cancel"
             type="danger"
             @confirm="deleteTask"
             @cancel="closeDeleteModal"
             @close="closeDeleteModal"
+        />
+
+        <!-- Force Delete Confirmation Modal -->
+        <ConfirmationModal
+            :show="showForceDeleteModal"
+            title="Force Delete Scheduled Task"
+            :message="`Are you sure you want to force delete &quot;<span class='font-medium text-light'>${taskToForceDelete?.task_name}</span>&quot;? This action cannot be undone and will permanently remove the task.`"
+            confirm-text="Force Delete Task"
+            cancel-text="Cancel"
+            type="danger"
+            @confirm="forceDeleteTask"
+            @cancel="closeForceDeleteModal"
+            @close="closeForceDeleteModal"
         />
     </AuthenticatedLayout>
 </template>

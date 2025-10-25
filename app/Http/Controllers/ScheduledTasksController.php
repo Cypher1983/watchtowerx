@@ -61,7 +61,7 @@ class ScheduledTasksController extends Controller
     {
         $this->authorize('viewAny', ScheduledTask::class);
 
-        $tasks = ScheduledTask::orderBy('task_name')->get();
+        $tasks = ScheduledTask::withTrashed()->orderBy('task_name')->get();
 
         return Inertia::render('ScheduledTasks/Index', [
             'tasks' => $tasks
@@ -191,5 +191,41 @@ class ScheduledTasksController extends Controller
 
         return redirect()->route('scheduled-tasks.index')
             ->with('success', 'Scheduled task ' . ($scheduledTask->is_enabled ? 'enabled' : 'disabled') . ' successfully.');
+    }
+
+    /**
+     * Restore the specified soft deleted scheduled task.
+     */
+    public function restore($scheduledTask)
+    {
+        if (is_numeric($scheduledTask)) {
+            $scheduledTask = ScheduledTask::withTrashed()->findOrFail($scheduledTask);
+        }
+
+        $this->authorize('restore', $scheduledTask);
+
+        $scheduledTask->restore();
+        Artisan::call('schedule:clear-cache');
+
+        return redirect()->route('scheduled-tasks.index')
+            ->with('success', 'Scheduled task restored successfully.');
+    }
+
+    /**
+     * Permanently delete the specified scheduled task.
+     */
+    public function forceDelete($scheduledTask)
+    {
+        if (is_numeric($scheduledTask)) {
+            $scheduledTask = ScheduledTask::withTrashed()->findOrFail($scheduledTask);
+        }
+
+        $this->authorize('forceDelete', $scheduledTask);
+
+        $scheduledTask->forceDelete();
+        Artisan::call('schedule:clear-cache');
+
+        return redirect()->route('scheduled-tasks.index')
+            ->with('success', 'Scheduled task permanently deleted successfully.');
     }
 }
