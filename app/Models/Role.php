@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Permission\Models\Role as SpatieRole;
 
 class Role extends SpatieRole
 {
+    use SoftDeletes;
     /**
      * The attributes that are mass assignable.
      *
@@ -73,6 +75,13 @@ class Role extends SpatieRole
         static::deleting(function ($role) {
             if ($role->isAdmin()) {
                 throw new \Exception('Cannot delete the admin role.');
+            }
+        });
+
+        // Also prevent force deletion of admin role
+        static::forceDeleting(function ($role) {
+            if ($role->isAdmin()) {
+                throw new \Exception('Cannot force delete the admin role.');
             }
         });
     }
