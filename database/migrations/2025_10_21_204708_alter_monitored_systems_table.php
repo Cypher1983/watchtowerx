@@ -12,8 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->string('host')->nullable()->after('response_times');
-            $table->enum('env_type', ['Production', 'Staging', 'Development'])->nullable()->after('host');
+            if (!Schema::hasColumn('monitored_systems', 'host')) {
+                $table->string('host')->nullable()->after('response_times');
+            }
+            if (!Schema::hasColumn('monitored_systems', 'env_type')) {
+                $table->enum('env_type', ['Production', 'Staging', 'Development'])->nullable()->after('host');
+            }
         });
     }
 
@@ -23,8 +27,12 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->dropColumn('host');
-            $table->dropColumn('env_type');
+            if (Schema::hasColumn('monitored_systems', 'host')) {
+                $table->dropColumn('host');
+            }
+            if (Schema::hasColumn('monitored_systems', 'env_type')) {
+                $table->dropColumn('env_type');
+            }
         });
     }
 };

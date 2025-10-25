@@ -4,10 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class MonitoredSystem extends Model
 {
-        use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -33,25 +34,31 @@ class MonitoredSystem extends Model
         'last_downtime_at' => 'datetime',
         'response_times' => 'array',
         'uptime_30d' => 'decimal:2',
+        'deleted_at' => 'datetime',
     ];
 
-    public function uptimeLogs() {
+    public function uptimeLogs()
+    {
         return $this->hasMany(UptimeLog::class, 'system_id');
     }
 
-    public function alerts() {
+    public function alerts()
+    {
         return $this->hasMany(Alert::class, 'system_id');
     }
 
-    public function statusLogs() {
+    public function statusLogs()
+    {
         return $this->hasMany(MonitoredSystemStatusLog::class, 'monitored_system_id');
     }
 
-    public function activeLogs() {
+    public function activeLogs()
+    {
         return $this->hasMany(MonitoredSystemActiveLog::class, 'monitored_system_id');
     }
 
-    public function errors() {
+    public function errors()
+    {
         return $this->hasMany(Error::class, 'system_id');
     }
 
@@ -62,12 +69,12 @@ class MonitoredSystem extends Model
     {
         $times = $this->response_times ?? [];
         array_unshift($times, $responseTime);
-        
+
         // Keep only the last 10 response times
         if (count($times) > 10) {
             $times = array_slice($times, 0, 10);
         }
-        
+
         $this->response_times = $times;
     }
 
@@ -79,7 +86,7 @@ class MonitoredSystem extends Model
         if (empty($this->response_times)) {
             return 0;
         }
-        
+
         return array_sum($this->response_times) / count($this->response_times);
     }
 
@@ -94,7 +101,7 @@ class MonitoredSystem extends Model
             'last_checked_at' => now(),
             'status' => 'Up',
         ]);
-        
+
         $this->addResponseTime($responseTime);
         $this->save();
     }

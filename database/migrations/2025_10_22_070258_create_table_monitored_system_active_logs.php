@@ -11,16 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('monitored_system_active_logs', function (Blueprint $table) {
-            $table->id();
-            $table->unsignedBigInteger('system_id');
-            $table->timestamp('changed_at');
-            $table->boolean('is_active');
-            $table->timestamps();
+        if (!Schema::hasTable('monitored_system_active_logs')) {
+            Schema::create('monitored_system_active_logs', function (Blueprint $table) {
+                $table->id();
+                $table->unsignedBigInteger('system_id');
+                $table->timestamp('changed_at');
+                $table->boolean('is_active');
+                $table->timestamps();
 
-            $table->foreign('system_id')->references('id')->on('monitored_systems')->onDelete('cascade');
-            $table->index(['system_id', 'changed_at']);
-        });
+                $table->foreign('system_id')->references('id')->on('monitored_systems')->onDelete('cascade');
+                $table->index(['system_id', 'changed_at']);
+            });
+        }
     }
 
     /**
