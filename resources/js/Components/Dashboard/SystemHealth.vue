@@ -15,7 +15,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="system in systems" :key="system.id">
+                    <tr v-for="system in systems" :key="system.id" :class="system.status === 'Down' ? 'bg-red-400/10 border border-red-400/20 text-red-400 hover:bg-red-400/20' : ''">
                         <td class="site-name">
                             <div class="text-sm font-medium text-light">{{ system.name }}</div>
                             <div v-if="system.host" class="text-xs text-muted mt-1">Hosted with <strong>{{ system.host }}</strong></div>

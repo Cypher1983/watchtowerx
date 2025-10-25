@@ -6,7 +6,7 @@ use App\Models\MonitoredSystem;
 use App\Mail\SiteDownAlert;
 use App\Mail\SiteUpAlert;
 use App\Services\TelegramService;
-use App\Services\TimezoneService;
+use App\Services\SystemServices\TimezoneService;
 use App\Models\MonitoredSystemStatusLog;
 use App\Models\Error;
 use Illuminate\Support\Facades\Http;
@@ -78,6 +78,25 @@ class UrlMonitorService
                             $errorMessage = "Unexpected HTTP status code: {$statusCode}";
                         }
                     }
+
+                    // Log this check in monitored_system_status_logs
+                    MonitoredSystemStatusLog::create([
+                        'monitored_system_id' => $site->id,
+                        'status' => $newStatus,
+                        'checked_at' => now(),
+                        'response_time' => $responseTime ? round($responseTime, 2) : null,
+                        'status_code' => $statusCode,
+                    ]);
+
+                    // Update status field first
+                    $site->status = $newStatus;
+                    $site->notes = $error ?? null;
+
+                    // Calculate uptime_30d
+                    $this->calculateAndUpdateUptime($site);
+
+                    // Save all changes including uptime calculation
+                    $site->save();
                 } catch (\Illuminate\Http\Client\ConnectionException $e) {
                     $responseTime = (microtime(true) - $startTime) * 1000; // ms
                     $newStatus = 'Down';
@@ -121,27 +140,27 @@ class UrlMonitorService
                         'error_message' => $errorMessage,
                         'occurred_at' => now(),
                     ]);
+
+                    // Log this check in monitored_system_status_logs
+                    MonitoredSystemStatusLog::create([
+                        'monitored_system_id' => $site->id,
+                        'status' => $newStatus,
+                        'checked_at' => now(),
+                        'response_time' => $responseTime ? round($responseTime, 2) : null,
+                        'status_code' => $statusCode,
+                    ]);
+
+                    // Update status field first
+                    $site->status = $newStatus;
+                    $site->notes = $error ?? null;
+
+                    // Calculate uptime_30d
+                    $this->calculateAndUpdateUptime($site);
+
+                    // Save all changes including uptime calculation
+                    $site->save();
                 }
             }
-
-            // Log this check in monitored_system_status_logs
-            MonitoredSystemStatusLog::create([
-                'monitored_system_id' => $site->id,
-                'status' => $newStatus,
-                'checked_at' => now(),
-                'response_time' => $responseTime ? round($responseTime, 2) : null,
-                'status_code' => $statusCode,
-            ]);
-
-            // Update status field first
-            $site->status = $newStatus;
-            $site->notes = $error ?? null;
-
-            // Calculate uptime_30d
-            $this->calculateAndUpdateUptime($site);
-
-            // Save all changes including uptime calculation
-            $site->save();
 
             if ($newStatus === 'Up') {
                 $this->handleSiteOnline($site, $responseTime ?? 0, $statusCode ?? 200);

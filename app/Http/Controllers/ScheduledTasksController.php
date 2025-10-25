@@ -25,6 +25,9 @@ class ScheduledTasksController extends Controller
         $exitCode = null;
         // if (str_starts_with('artisan ' . $scheduledTask->command, 'artisan ')) {
         try {
+            // Increase PHP execution time for long-running artisan commands
+            set_time_limit(300); // 5 minutes
+
             $artisanCommand = $scheduledTask->command;
             $exitCode = Artisan::call($artisanCommand);
             $output = Artisan::output();

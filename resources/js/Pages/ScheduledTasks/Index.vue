@@ -83,7 +83,7 @@ async function executeTask(task) {
         const data = await response.json();
         executeOutput.value = data.output || (data.success ? 'Task executed successfully.' : 'No output.');
     } catch (e) {
-        executeOutput.value = 'An error occurred while executing the task.';
+        executeOutput.value = 'An error occurred while executing the task.' + (e?.message ? `\n${e.message}` : '');
     } finally {
         executeLoading.value = false;
     }
