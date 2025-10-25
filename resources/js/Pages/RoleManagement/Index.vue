@@ -43,17 +43,18 @@
                                     @input="updateFilters"
                                 />
                             </div>
-                            <div class="flex flex-col sm:flex-row gap-4">
-                                <select
-                                    v-model="filters.per_page"
-                                    @change="updateFilters"
-                                    class="role-select"
-                                >
-                                    <option value="15">15 per page</option>
-                                    <option value="25">25 per page</option>
-                                    <option value="50">50 per page</option>
-                                    <option value="100">100 per page</option>
-                                </select>
+                            <div class="flex items-center gap-4">
+                                <label class="flex items-center">
+                                    <input
+                                        type="checkbox"
+                                        v-model="showDeleted"
+                                        class="rounded border-gray-300 text-primary shadow-sm focus:ring-primary"
+                                    />
+                                    <span class="ml-2 text-sm text-muted">Show deleted roles</span>
+                                </label>
+                                <div class="text-sm text-muted">
+                                    {{ roles.total }} total roles
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -108,12 +109,12 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-white/10">
-                                <tr v-for="role in roles.data" :key="role.id" class="hover:bg-white/5 transition-colors">
+                                <tr v-for="role in roles.data" :key="role.id" class="hover:bg-white/5 transition-colors" :class="{ 'opacity-60': role.deleted_at }">
                                     <td class="px-6 py-4">
                                         <Checkbox
                                             :checked="selectedRoles.includes(role.id)"
                                             @change="toggleRoleSelection(role.id)"
-                                            :disabled="!role.can_be_deleted"
+                                            :disabled="!role.can_be_deleted || role.deleted_at"
                                         />
                                     </td>
                                     <td class="px-6 py-4">
@@ -126,8 +127,11 @@
                                                 </div>
                                             </div>
                                             <div class="ml-4">
-                                                <div class="text-sm font-medium text-light flex items-center">
+                                                <div class="text-sm font-medium text-light flex items-center" :class="{ 'line-through': role.deleted_at }">
                                                     {{ role.name }}
+                                                    <span v-if="role.deleted_at" class="ml-2 inline-flex px-2 py-1 text-xs font-medium rounded-full bg-red-400/10 text-red-400 border border-red-400/20">
+                                                        Deleted
+                                                    </span>
                                                     <span v-if="role.is_admin" class="ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-400/10 text-red-400 border border-red-400/20">
                                                         Admin
                                                     </span>
@@ -158,6 +162,7 @@
                                     </td>
                                     <td class="px-6 py-4 text-right">
                                         <div class="flex items-center justify-end space-x-2">
+                                            <!-- View button -->
                                             <Link :href="route('roles.show', role.id)">
                                                 <IconButton :type="'primary'" :title="'View Details'">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -166,21 +171,45 @@
                                                     </svg>
                                                 </IconButton>
                                             </Link>
-                                            <Link :href="route('roles.edit', role.id)">
+                                            <!-- Edit button (only for non-deleted roles) -->
+                                            <Link v-if="!role.deleted_at" :href="route('roles.edit', role.id)">
                                                 <IconButton :type="'warning'" :title="'Edit Role'">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                                                     </svg>
                                                 </IconButton>
                                             </Link>
-                                            <IconButton
-                                                v-if="role.can_be_deleted"
-                                                :type="'danger'"
-                                                :title="'Delete Role'"
-                                                @click="deleteRole(role)"
+                                            <!-- Restore button (only for deleted roles) -->
+                                            <IconButton 
+                                                v-if="role.deleted_at"
+                                                :type="'success'" 
+                                                :title="'Restore Role'" 
+                                                @click="openRestoreModal(role)"
+                                            >
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                                </svg>
+                                            </IconButton>
+                                            <!-- Delete/Restore buttons -->
+                                            <IconButton 
+                                                v-if="!role.deleted_at"
+                                                :type="'danger'" 
+                                                :title="'Delete Role'" 
+                                                @click="openDeleteModal(role)"
                                             >
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                                </svg>
+                                            </IconButton>
+                                            <!-- Force delete button (only for deleted roles) -->
+                                            <IconButton 
+                                                v-if="role.deleted_at"
+                                                :type="'danger'" 
+                                                :title="'Permanently Delete Role'" 
+                                                @click="openForceDeleteModal(role)"
+                                            >
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16M10 11v6M14 11v6" />
                                                 </svg>
                                             </IconButton>
                                         </div>
@@ -241,6 +270,57 @@
                 </div>
             </div>
         </div>
+
+        <!-- Delete Confirmation Modal -->
+        <ConfirmationModal
+            :show="showDeleteModal"
+            title="Delete Role"
+            :message="`Are you sure you want to delete &quot;<span class='font-medium text-light'>${getRoleName(roleIdToDelete)}</span>&quot;? This action cannot be undone.`"
+            confirm-text="Delete Role"
+            cancel-text="Cancel"
+            type="danger"
+            @confirm="confirmDeleteRole"
+            @cancel="closeDeleteModal"
+            @close="closeDeleteModal"
+        />
+
+        <!-- Restore Confirmation Modal -->
+        <ConfirmationModal
+            :show="showRestoreModal"
+            title="Restore Role"
+            :message="`Are you sure you want to restore &quot;<span class='font-medium text-light'>${getRoleName(roleIdToRestore)}</span>&quot;? The role will be available for use again.`"
+            confirm-text="Restore Role"
+            cancel-text="Cancel"
+            type="warning"
+            @confirm="confirmRestoreRole"
+            @cancel="closeRestoreModal"
+            @close="closeRestoreModal"
+        />
+
+        <!-- Force Delete Confirmation Modal -->
+        <ConfirmationModal
+            :show="showForceDeleteModal"
+            title="Force Delete Role"
+            :message="`Are you sure you want to force delete &quot;<span class='font-medium text-light'>${getRoleName(roleIdToForceDelete)}</span>&quot;? This action cannot be undone and will permanently remove the role and all its data.`"
+            confirm-text="Force Delete Role"
+            cancel-text="Cancel"
+            type="danger"
+            @confirm="confirmForceDeleteRole"
+            @cancel="closeForceDeleteModal"
+            @close="closeForceDeleteModal"
+        />
+
+        <!-- Error Modal -->
+        <ConfirmationModal
+            :show="showErrorModal"
+            title="Error"
+            :message="errorMessage"
+            confirm-text="OK"
+            type="warning"
+            :show-cancel="false"
+            @confirm="closeErrorModal"
+            @close="closeErrorModal"
+        />
     </AuthenticatedLayout>
 </template>
 
@@ -252,6 +332,7 @@ import IconButton from '@/Components/IconButton.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
+import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import TextInput from '@/Components/TextInput.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 // Simple debounce function
@@ -285,6 +366,26 @@ const selectedRoles = ref([]);
 const filters = ref({
     search: props.filters.search || '',
     per_page: props.filters.per_page || 15,
+    show_deleted: props.filters.show_deleted || false,
+});
+
+// Modal state
+const showDeleteModal = ref(false);
+const showRestoreModal = ref(false);
+const showForceDeleteModal = ref(false);
+const showErrorModal = ref(false);
+const errorMessage = ref('');
+const roleIdToDelete = ref(null);
+const roleIdToRestore = ref(null);
+const roleIdToForceDelete = ref(null);
+
+// Show deleted roles
+const showDeleted = computed({
+    get: () => filters.value.show_deleted,
+    set: (value) => {
+        filters.value.show_deleted = value;
+        updateFilters();
+    }
 });
 
 const selectAll = computed(() => {
@@ -328,9 +429,110 @@ const clearSelection = () => {
     selectedRoles.value = [];
 };
 
-const deleteRole = (role) => {
-    if (confirm(`Are you sure you want to delete the role "${role.name}"? This action cannot be undone.`)) {
-        router.delete(route('roles.destroy', role.id));
+const getRoleName = (roleId) => {
+    if (!roleId) return '';
+    const role = props.roles.data.find(r => r.id === roleId);
+    return role ? role.name : '';
+};
+
+const openDeleteModal = (role) => {
+    roleIdToDelete.value = role.id;
+    showDeleteModal.value = true;
+};
+
+const closeDeleteModal = () => {
+    showDeleteModal.value = false;
+    roleIdToDelete.value = null;
+};
+
+const confirmDeleteRole = () => {
+    const roleId = roleIdToDelete.value;
+    if (roleId) {
+        router.delete(route('roles.destroy', roleId), {
+            onBefore: () => {
+                // Close modal immediately when request starts
+                closeDeleteModal();
+            },
+            onError: (errors) => {
+                // Show error modal without re-opening confirmation modal
+                if (errors.delete) {
+                    errorMessage.value = errors.delete;
+                    showErrorModal.value = true;
+                } else {
+                    errorMessage.value = 'An error occurred while deleting the role.';
+                    showErrorModal.value = true;
+                }
+            }
+        });
+    }
+};
+
+const openRestoreModal = (role) => {
+    roleIdToRestore.value = role.id;
+    showRestoreModal.value = true;
+};
+
+const closeRestoreModal = () => {
+    showRestoreModal.value = false;
+    roleIdToRestore.value = null;
+};
+
+const confirmRestoreRole = () => {
+    const roleId = roleIdToRestore.value;
+    if (roleId) {
+        router.patch(route('roles.restore', roleId), {
+            onBefore: () => {
+                // Close modal immediately when request starts
+                closeRestoreModal();
+            },
+            onError: (errors) => {
+                // Show error modal without re-opening confirmation modal
+                if (errors.restore) {
+                    errorMessage.value = errors.restore;
+                    showErrorModal.value = true;
+                } else {
+                    errorMessage.value = 'An error occurred while restoring the role.';
+                    showErrorModal.value = true;
+                }
+            }
+        });
+    }
+};
+
+const openForceDeleteModal = (role) => {
+    roleIdToForceDelete.value = role.id;
+    showForceDeleteModal.value = true;
+};
+
+const closeForceDeleteModal = () => {
+    showForceDeleteModal.value = false;
+    roleIdToForceDelete.value = null;
+};
+
+const closeErrorModal = () => {
+    showErrorModal.value = false;
+    errorMessage.value = '';
+};
+
+const confirmForceDeleteRole = () => {
+    const roleId = roleIdToForceDelete.value;
+    if (roleId) {
+        router.delete(route('roles.force-delete', roleId), {
+            onBefore: () => {
+                // Close modal immediately when request starts
+                closeForceDeleteModal();
+            },
+            onError: (errors) => {
+                // Show error modal without re-opening confirmation modal
+                if (errors.force_delete) {
+                    errorMessage.value = errors.force_delete;
+                    showErrorModal.value = true;
+                } else {
+                    errorMessage.value = 'An error occurred while permanently deleting the role.';
+                    showErrorModal.value = true;
+                }
+            }
+        });
     }
 };
 
@@ -339,6 +541,7 @@ const bulkAction = (action) => {
         'delete': 'delete'
     };
     
+    // For bulk actions, we'll use a simple confirm for now since it's multiple items
     if (confirm(`Are you sure you want to ${actionText[action]} ${selectedRoles.value.length} role(s)?`)) {
         router.post(route('roles.bulk-action'), {
             action,

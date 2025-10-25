@@ -62,6 +62,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/roles/export/csv', [App\Http\Controllers\RoleController::class, 'export'])->name('roles.export');
     Route::post('/roles/bulk-action', [App\Http\Controllers\RoleController::class, 'bulkAction'])->name('roles.bulk-action');
     Route::patch('/roles/{role}/permissions', [App\Http\Controllers\RoleController::class, 'updatePermissions'])->name('roles.update-permissions');
+    Route::patch('/roles/{role}/restore', [App\Http\Controllers\RoleController::class, 'restore'])->name('roles.restore');
+    Route::delete('/roles/{role}/force-delete', [App\Http\Controllers\RoleController::class, 'forceDelete'])->name('roles.force-delete');
     Route::get('/roles/statistics', [App\Http\Controllers\RoleController::class, 'statistics'])->name('roles.statistics');
     Route::get('/roles/search', [App\Http\Controllers\RoleController::class, 'search'])->name('roles.search');
     Route::resource('roles', App\Http\Controllers\RoleController::class);

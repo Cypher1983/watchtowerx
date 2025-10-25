@@ -21,8 +21,12 @@ class RoleController extends Controller
 
         $search = $request->get('search');
         $perPage = $request->get('per_page', 15);
+        $showDeleted = $request->boolean('show_deleted', false);
 
         $query = Role::with('permissions')
+            ->when($showDeleted, function ($query) {
+                $query->withTrashed();
+            })
             ->when($search, function ($query, $search) {
                 $query->where('name', 'like', "%{$search}%");
             })
@@ -41,6 +45,7 @@ class RoleController extends Controller
                 'users_count' => $role->users()->count(),
                 'can_be_deleted' => $role->canBeDeleted(),
                 'is_admin' => $role->isAdmin(),
+                'deleted_at' => $role->deleted_at?->format('M j, Y'),
                 'created_at' => $role->created_at->format('M j, Y'),
             ];
         });
@@ -50,6 +55,7 @@ class RoleController extends Controller
             'filters' => [
                 'search' => $search,
                 'per_page' => $perPage,
+                'show_deleted' => $showDeleted,
             ],
         ]);
     }
@@ -107,7 +113,7 @@ class RoleController extends Controller
         if (is_numeric($role)) {
             $role = Role::findOrFail($role);
         }
-        
+
         $this->authorize('view', $role);
 
         $role->load('permissions', 'users');
@@ -234,6 +240,40 @@ class RoleController extends Controller
     }
 
     /**
+     * Restore the specified soft deleted role.
+     */
+    public function restore($role)
+    {
+        if (is_numeric($role)) {
+            $role = Role::withTrashed()->findOrFail($role);
+        }
+
+        $this->authorize('restore', $role);
+
+        $role->restore();
+
+        return redirect()->route('roles.index')
+            ->with('message', 'Role restored successfully.');
+    }
+
+    /**
+     * Permanently delete the specified role.
+     */
+    public function forceDelete($role)
+    {
+        if (is_numeric($role)) {
+            $role = Role::withTrashed()->findOrFail($role);
+        }
+
+        $this->authorize('forceDelete', $role);
+
+        $role->forceDelete();
+
+        return redirect()->route('roles.index')
+            ->with('message', 'Role permanently deleted successfully.');
+    }
+
+    /**
      * Handle bulk actions on multiple roles.
      */
     public function bulkAction(Request $request)
@@ -249,9 +289,9 @@ class RoleController extends Controller
 
         // Check permissions and filter out admin roles
         $deletableRoles = $roles->filter(function ($role) use ($currentUser) {
-            return $currentUser->can('delete', $role) && 
-                   $role->canBeDeleted() && 
-                   $role->users()->count() === 0;
+            return $currentUser->can('delete', $role) &&
+                $role->canBeDeleted() &&
+                $role->users()->count() === 0;
         });
 
         if ($deletableRoles->isEmpty()) {
@@ -338,7 +378,7 @@ class RoleController extends Controller
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
         ];
 
-        $callback = function() use ($roles) {
+        $callback = function () use ($roles) {
             $file = fopen('php://output', 'w');
 
             // CSV headers
@@ -373,8 +413,8 @@ class RoleController extends Controller
         $limit = min($request->get('limit', 10), 50); // Max 50 results
 
         $roles = Role::when($search, function ($query, $search) {
-                $query->where('name', 'like', "%{$search}%");
-            })
+            $query->where('name', 'like', "%{$search}%");
+        })
             ->orderBy('name')
             ->limit($limit)
             ->get(['id', 'name'])
