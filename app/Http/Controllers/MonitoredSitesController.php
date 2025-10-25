@@ -175,36 +175,19 @@ class MonitoredSitesController extends Controller
     {
         $this->authorize('viewAny', MonitoredSystem::class);
 
-        $search = $request->get('search');
-        $perPage = $request->get('per_page', 15);
-
-        $query = MonitoredSystem::query()
+        $sites = MonitoredSystem::withTrashed()
             ->with(['errors' => function ($query) {
                 $query->where('occurred_at', '>=', now()->subDay());
             }])
-            ->when($search, function ($query, $search) {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('url', 'like', "%{$search}%")
-                    ->orWhere('notes', 'like', "%{$search}%")
-                    ->orWhere('host', 'like', "%{$search}%")
-                    ->orWhere('env_type', 'like', "%{$search}%");
-            })
-            ->orderBy('name');
-
-        $sites = $query->paginate($perPage)->withQueryString();
-
-        // Add errors count for last 24h to each site (using status logs like dashboard)
-        $sites->getCollection()->transform(function ($site) {
-            $site->errors_24h = $site->errors->count();
-            return $site;
-        });
+            ->orderBy('name')
+            ->get()
+            ->transform(function ($site) {
+                $site->errors_24h = $site->errors->count();
+                return $site;
+            });
 
         return Inertia::render('MonitoredSites/Index', [
             'sites' => $sites,
-            'filters' => [
-                'search' => $search,
-                'per_page' => $perPage,
-            ],
         ]);
     }
 
@@ -355,6 +338,37 @@ class MonitoredSitesController extends Controller
 
         return redirect()->route('monitored-sites.index')
             ->with('message', 'Monitored site deleted successfully.');
+    }
+
+    /**
+     * Restore the specified soft deleted monitored site.
+     */
+    public function restore($monitoredSiteId)
+    {
+        $monitoredSite = MonitoredSystem::withTrashed()->findOrFail($monitoredSiteId);
+
+        $this->authorize('restore', $monitoredSite);
+
+        $monitoredSite->restore();
+
+        return redirect()->route('monitored-sites.index')
+            ->with('message', 'Monitored site restored successfully.');
+    }
+
+    /**
+     * Permanently delete the specified monitored site.
+     */
+    public function forceDelete($monitoredSiteId)
+    {
+        $monitoredSite = MonitoredSystem::withTrashed()->findOrFail($monitoredSiteId);
+
+        $this->authorize('forceDelete', $monitoredSite);
+
+        // Force delete the monitored site (database will handle cascade deletions)
+        $monitoredSite->forceDelete();
+
+        return redirect()->route('monitored-sites.index')
+            ->with('message', 'Monitored site permanently deleted successfully.');
     }
 
     /**

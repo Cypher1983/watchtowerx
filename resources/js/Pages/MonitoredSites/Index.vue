@@ -6,7 +6,7 @@ import IconButton from '@/Components/IconButton.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
-import Modal from '@/Components/Modal.vue';
+import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import TextInput from '@/Components/TextInput.vue';
 
 // Simple debounce function
@@ -24,29 +24,35 @@ const debounce = (func, wait) => {
 
 const props = defineProps({
     sites: {
-        type: Object,
-        default: () => ({})
-    },
-    filters: {
-        type: Object,
-        default: () => ({})
+        type: Array,
+        default: () => []
     }
 });
 
-const filters = ref({
-    search: props.filters.search || '',
-    per_page: props.filters.per_page || 15
-});
-
+const search = ref('');
+const showDeleted = ref(false);
 const showDeleteModal = ref(false);
+const showForceDeleteModal = ref(false);
 const siteToDelete = ref(null);
+const siteToForceDelete = ref(null);
 
-const updateFilters = debounce(() => {
-    router.get(route('monitored-sites.index'), filters.value, {
-        preserveState: true,
-        preserveScroll: true
-    });
-}, 300);
+const filteredSites = computed(() => {
+    let sites = props.sites;
+    
+    if (!showDeleted.value) {
+        sites = sites.filter(site => !site.deleted_at);
+    }
+    
+    if (!search.value) return sites;
+    
+    return sites.filter(site =>
+        site.name.toLowerCase().includes(search.value.toLowerCase()) ||
+        site.url.toLowerCase().includes(search.value.toLowerCase()) ||
+        (site.notes && site.notes.toLowerCase().includes(search.value.toLowerCase())) ||
+        (site.host && site.host.toLowerCase().includes(search.value.toLowerCase())) ||
+        (site.env_type && site.env_type.toLowerCase().includes(search.value.toLowerCase()))
+    );
+});
 
 const openDeleteModal = (site) => {
     siteToDelete.value = site;
@@ -62,6 +68,28 @@ const deleteSite = () => {
     if (siteToDelete.value) {
         router.delete(route('monitored-sites.destroy', siteToDelete.value.id), {
             onSuccess: () => closeDeleteModal(),
+        });
+    }
+};
+
+const restoreSite = (site) => {
+    router.patch(route('monitored-sites.restore', site.id));
+};
+
+const openForceDeleteModal = (site) => {
+    siteToForceDelete.value = site;
+    showForceDeleteModal.value = true;
+};
+
+const closeForceDeleteModal = () => {
+    showForceDeleteModal.value = false;
+    siteToForceDelete.value = null;
+};
+
+const forceDeleteSite = () => {
+    if (siteToForceDelete.value) {
+        router.delete(route('monitored-sites.force-delete', siteToForceDelete.value.id), {
+            onSuccess: () => closeForceDeleteModal(),
         });
     }
 };
@@ -146,7 +174,7 @@ const getErrorMessage = (errorCount) => {
                     <p class="text-sm text-muted mt-1">Manage and monitor your websites and services</p>
                 </div>
                 <div class="flex space-x-2">
-                    <a :href="route('monitored-sites.export', filters)" target="_blank">
+                    <a :href="route('monitored-sites.export')" target="_blank">
                         <SecondaryButton>
                             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-4-4m4 4l4-4m-6 4h.01M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -171,26 +199,26 @@ const getErrorMessage = (errorCount) => {
                 <!-- Search and filters -->
                 <div class="mb-6">
                     <div class="bg-dark-card rounded-lg p-4 border border-white/10">
-                        <div class="flex flex-col lg:flex-row gap-4">
+                        <div class="flex flex-col sm:flex-row gap-4">
                             <div class="flex-1">
                                 <TextInput
-                                    v-model="filters.search"
+                                    v-model="search"
                                     placeholder="Search sites by name, URL, or notes..."
                                     class="w-full"
-                                    @input="updateFilters"
                                 />
                             </div>
-                            <div class="flex flex-col sm:flex-row gap-4">
-                                <select
-                                    v-model="filters.per_page"
-                                    @change="updateFilters"
-                                    class="select-style"
-                                >
-                                    <option value="15">15 per page</option>
-                                    <option value="25">25 per page</option>
-                                    <option value="50">50 per page</option>
-                                    <option value="100">100 per page</option>
-                                </select>
+                            <div class="flex items-center gap-4">
+                                <label class="flex items-center">
+                                    <input
+                                        type="checkbox"
+                                        v-model="showDeleted"
+                                        class="rounded border-gray-300 text-primary shadow-sm focus:ring-primary"
+                                    />
+                                    <span class="ml-2 text-sm text-muted">Show deleted sites</span>
+                                </label>
+                                <div class="text-sm text-muted">
+                                    {{ filteredSites.length }} of {{ sites.length }} sites
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -229,10 +257,15 @@ const getErrorMessage = (errorCount) => {
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-white/10">
-                                <tr v-for="site in sites.data" :key="site.id" class="hover:bg-white/5 transition-colors">
+                                <tr v-for="site in filteredSites" :key="site.id" class="hover:bg-white/5 transition-colors" :class="{ 'opacity-60': site.deleted_at }">
                                     <td class="px-6 py-4">
                                         <div>
-                                            <div class="text-sm font-medium text-light">{{ site.name }}</div>
+                                            <div class="text-sm font-medium text-light" :class="{ 'line-through': site.deleted_at }">
+                                                {{ site.name }}
+                                                <span v-if="site.deleted_at" class="ml-2 inline-flex px-2 py-1 text-xs font-medium rounded-full bg-red-400/10 text-red-400 border border-red-400/20">
+                                                    Deleted
+                                                </span>
+                                            </div>
                                             <div class="text-sm text-muted">{{ site.url }}</div>
                                             <div v-if="site.host" class="text-xs text-muted mt-1">Hosted with <strong>{{ site.host }}</strong></div>
                                         </div>
@@ -268,6 +301,7 @@ const getErrorMessage = (errorCount) => {
                                     </td>
                                     <td class="px-6 py-4">
                                         <button
+                                            v-if="!site.deleted_at"
                                             @click="toggleActive(site)"
                                             class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-dark"
                                             :class="site.is_active ? 'bg-primary' : 'bg-gray-600'"
@@ -277,9 +311,11 @@ const getErrorMessage = (errorCount) => {
                                                 :class="site.is_active ? 'translate-x-6' : 'translate-x-1'"
                                             />
                                         </button>
+                                        <span v-else class="text-sm text-muted">-</span>
                                     </td>
                                     <td class="px-6 py-4 text-right">
                                         <div class="flex items-center justify-end space-x-2">
+                                            <!-- View button -->
                                             <Link :href="route('monitored-sites.show', site.id)">
                                                 <IconButton :type="'primary'" :title="'View Monitored Site'">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -288,24 +324,51 @@ const getErrorMessage = (errorCount) => {
                                                     </svg>
                                                 </IconButton>
                                             </Link>
-                                            <Link :href="route('monitored-sites.edit', site.id)">
+                                            <!-- Edit button (only for non-deleted sites) -->
+                                            <Link v-if="!site.deleted_at" :href="route('monitored-sites.edit', site.id)">
                                                 <IconButton :type="'warning'" :title="'Edit Monitored Site'">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                                                     </svg>
                                                 </IconButton>
                                             </Link>
-                                            <IconButton :type="'danger'" :title="'Delete Monitored Site'"
+                                            <!-- Restore button (only for deleted sites) -->
+                                            <IconButton 
+                                                v-if="site.deleted_at"
+                                                :type="'success'" 
+                                                :title="'Restore Monitored Site'" 
+                                                @click="restoreSite(site)"
+                                            >
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                                </svg>
+                                            </IconButton>
+                                            <!-- Delete/Restore buttons -->
+                                            <IconButton 
+                                                v-if="!site.deleted_at"
+                                                :type="'danger'" 
+                                                :title="'Delete Monitored Site'" 
                                                 @click="openDeleteModal(site)"
                                             >
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                                                 </svg>
                                             </IconButton>
+                                            <!-- Force delete button (only for deleted sites) -->
+                                            <IconButton 
+                                                v-if="site.deleted_at"
+                                                :type="'danger'" 
+                                                :title="'Permanently Delete Monitored Site'" 
+                                                @click="openForceDeleteModal(site)"
+                                            >
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16M10 11v6M14 11v6" />
+                                                </svg>
+                                            </IconButton>
                                         </div>
                                     </td>
                                 </tr>
-                                <tr v-if="sites.data.length === 0">
+                                <tr v-if="filteredSites.length === 0">
                                     <td colspan="8" class="px-6 py-12 text-center">
                                         <div class="text-muted">
                                             <svg class="mx-auto h-12 w-12 mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -313,9 +376,9 @@ const getErrorMessage = (errorCount) => {
                                             </svg>
                                             <p class="text-lg font-medium mb-2">No sites found</p>
                                             <p class="text-sm">
-                                                {{ filters.search ? 'No sites match your search criteria.' : 'Get started by adding your first monitored site.' }}
+                                                {{ search ? 'No sites match your search criteria.' : 'Get started by adding your first monitored site.' }}
                                             </p>
-                                            <Link v-if="!filters.search" :href="route('monitored-sites.create')" class="mt-4 inline-block">
+                                            <Link v-if="!search" :href="route('monitored-sites.create')" class="mt-4 inline-block">
                                                 <PrimaryButton>Add Your First Site</PrimaryButton>
                                             </Link>
                                         </div>
@@ -324,69 +387,35 @@ const getErrorMessage = (errorCount) => {
                             </tbody>
                         </table>
                     </div>
-
-                    <!-- Pagination -->
-                    <div v-if="sites.links && sites.links.length > 3" class="px-6 py-4 border-t border-white/10">
-                        <div class="flex items-center justify-between">
-                            <div class="text-sm text-muted">
-                                Showing {{ sites.from }} to {{ sites.to }} of {{ sites.total }} results
-                            </div>
-                            <div class="flex space-x-1">
-                                <template v-for="link in sites.links" :key="link.label">
-                                    <Link
-                                        v-if="link.url"
-                                        :href="link.url"
-                                        class="px-3 py-2 text-sm rounded-md transition-colors"
-                                        :class="[
-                                            link.active
-                                                ? 'bg-primary text-white'
-                                                : 'text-muted hover:text-light hover:bg-white/5'
-                                        ]"
-                                    >
-                                        <span v-html="link.label"></span>
-                                    </Link>
-                                    <span
-                                        v-else
-                                        class="px-3 py-2 text-sm rounded-md transition-colors text-gray-500 cursor-not-allowed"
-                                        v-html="link.label"
-                                    />
-                                </template>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
 
         <!-- Delete Confirmation Modal -->
-        <Modal :show="showDeleteModal" @close="closeDeleteModal">
-            <div class="p-6">
-                <div class="flex items-center">
-                    <div class="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
-                        <svg class="h-6 w-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                        </svg>
-                    </div>
-                    <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left">
-                        <h3 class="text-base font-semibold leading-6 text-light">Delete Monitored Site</h3>
-                        <div class="mt-2">
-                            <p class="text-sm text-muted">
-                                Are you sure you want to delete "<span class="font-medium">{{ siteToDelete?.name }}</span>"?
-                                This action cannot be undone and will also delete all associated uptime logs and alerts.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                <div class="mt-5 sm:mt-4 sm:flex sm:flex-row-reverse">
-                    <DangerButton @click="deleteSite" class="w-full sm:ml-3 sm:w-auto">
-                        Delete Site
-                    </DangerButton>
-                    <SecondaryButton @click="closeDeleteModal" class="mt-3 w-full sm:mt-0 sm:w-auto">
-                        Cancel
-                    </SecondaryButton>
-                </div>
-            </div>
-        </Modal>
+        <ConfirmationModal
+            :show="showDeleteModal"
+            title="Delete Monitored Site"
+            :message="`Are you sure you want to delete &quot;<span class='font-medium text-light'>${siteToDelete?.name}</span>&quot;?`"
+            confirm-text="Delete Site"
+            cancel-text="Cancel"
+            type="danger"
+            @confirm="deleteSite"
+            @cancel="closeDeleteModal"
+            @close="closeDeleteModal"
+        />
+
+        <!-- Force Delete Confirmation Modal -->
+        <ConfirmationModal
+            :show="showForceDeleteModal"
+            title="Force Delete Monitored Site"
+            :message="`Are you sure you want to force delete &quot;<span class='font-medium text-light'>${siteToForceDelete?.name}</span>&quot;? This action cannot be undone and will permanently remove the site and all its data.`"
+            confirm-text="Force Delete Site"
+            cancel-text="Cancel"
+            type="danger"
+            @confirm="forceDeleteSite"
+            @cancel="closeForceDeleteModal"
+            @close="closeForceDeleteModal"
+        />
     </AuthenticatedLayout>
 </template>
 
@@ -401,27 +430,5 @@ const getErrorMessage = (errorCount) => {
 
 .bg-dark-card {
     background: #0b1220;
-}
-
-.select-style {
-    background: #1a2332;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 6px;
-    padding: 6px 10px;
-    color: #e6eef6;
-    font-size: 0.875rem;
-    cursor: pointer;
-    transition: border-color 0.2s ease;
-    min-width: 120px;
-}
-
-.select-style:hover {
-    border-color: rgba(255, 255, 255, 0.2);
-}
-
-.select-style:focus {
-    outline: none;
-    border-color: #60a5fa;
-    box-shadow: 0 0 0 1px #60a5fa;
 }
 </style>

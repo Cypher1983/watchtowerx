@@ -45,6 +45,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         'monitored-sites' => 'monitoredSite'
     ]);
     Route::patch('/monitored-sites/{monitoredSite}/toggle-active', [App\Http\Controllers\MonitoredSitesController::class, 'toggleActive'])->name('monitored-sites.toggle-active');
+    Route::patch('/monitored-sites/{monitoredSiteId}/restore', [App\Http\Controllers\MonitoredSitesController::class, 'restore'])->name('monitored-sites.restore');
+    Route::delete('/monitored-sites/{monitoredSiteId}/force-delete', [App\Http\Controllers\MonitoredSitesController::class, 'forceDelete'])->name('monitored-sites.force-delete');
     Route::get('/monitored-sites/export/csv', [App\Http\Controllers\MonitoredSitesController::class, 'export'])->name('monitored-sites.export');
 
     // Scheduled Tasks routes
