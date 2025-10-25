@@ -72,7 +72,7 @@ const handleCancel = () => {
 
 <template>
     <Modal :show="show" :max-width="maxWidth" @close="handleCancel">
-        <div class="bg-dark-card border border-white/10 rounded-lg p-6 w-full">
+        <div class="p-6 w-full">
             <div class="flex items-start gap-4">
                 <div class="flex h-12 w-12 items-center justify-center rounded-full" :class="iconConfig.bgClass">
                     <svg class="h-6 w-6" :class="iconConfig.iconClass" fill="none" stroke="currentColor" viewBox="0 0 24 24">

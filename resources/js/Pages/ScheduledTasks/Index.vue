@@ -7,6 +7,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import Modal from '@/Components/Modal.vue';
+import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import TextInput from '@/Components/TextInput.vue';
 
 const props = defineProps({
@@ -279,34 +280,17 @@ function closeExecuteModal() {
         </Modal>
 
         <!-- Delete Confirmation Modal -->
-        <Modal :show="showDeleteModal" @close="closeDeleteModal">
-            <div class="bg-dark-card border border-white/10 rounded-lg p-6 w-full max-w-md mx-auto">
-                <div class="flex items-start gap-4">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-red-400/10 border border-red-400/20">
-                        <svg class="h-6 w-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                        </svg>
-                    </div>
-                    <div class="flex-1">
-                        <h3 class="text-xl font-semibold text-light">Delete Scheduled Task</h3>
-                        <div class="mt-2">
-                            <p class="text-sm text-muted">
-                                Are you sure you want to delete "<span class="font-medium text-light">{{ taskToDelete?.task_name }}</span>"?
-                                This action cannot be undone and the task will no longer run automatically.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                <div class="mt-6 flex flex-col sm:flex-row-reverse gap-2">
-                    <DangerButton @click="deleteTask" class="w-full sm:w-auto">
-                        Delete Task
-                    </DangerButton>
-                    <SecondaryButton @click="closeDeleteModal" class="w-full sm:w-auto">
-                        Cancel
-                    </SecondaryButton>
-                </div>
-            </div>
-        </Modal>
+        <ConfirmationModal
+            :show="showDeleteModal"
+            title="Delete Scheduled Task"
+            :message="`Are you sure you want to delete &quot;<span class='font-medium text-light'>${taskToDelete?.task_name}</span>&quot;? This action cannot be undone and the task will no longer run automatically.`"
+            confirm-text="Delete Task"
+            cancel-text="Cancel"
+            type="danger"
+            @confirm="deleteTask"
+            @cancel="closeDeleteModal"
+            @close="closeDeleteModal"
+        />
     </AuthenticatedLayout>
 </template>
 
