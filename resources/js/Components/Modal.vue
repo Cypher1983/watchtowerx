@@ -80,7 +80,7 @@ const maxWidthClass = computed(() => {
         ref="dialog"
     >
         <div
-            class="fixed inset-0 z-50 overflow-y-auto px-4 py-6 sm:px-0"
+            class="fixed inset-0 z-50 flex items-center justify-center px-4 py-6 sm:px-0"
             scroll-region
         >
             <Transition
@@ -97,7 +97,7 @@ const maxWidthClass = computed(() => {
                     @click="close"
                 >
                     <div
-                        class="absolute inset-0 bg-gray-500 opacity-75"
+                        class="absolute inset-0 bg-black/60"
                     />
                 </div>
             </Transition>
@@ -112,7 +112,7 @@ const maxWidthClass = computed(() => {
             >
                 <div
                     v-show="show"
-                    class="mb-6 transform overflow-hidden rounded-lg bg-white shadow-xl transition-all sm:mx-auto sm:w-full"
+                    class="relative transform overflow-hidden rounded-lg bg-dark-card border border-white/10 p-4 shadow-xl transition-all w-full text-light"
                     :class="maxWidthClass"
                 >
                     <slot v-if="showSlot" />
@@ -121,3 +121,13 @@ const maxWidthClass = computed(() => {
         </div>
     </dialog>
 </template>
+
+<style scoped>
+.bg-dark-card {
+    background: linear-gradient(180deg, #071021 0%, #071829 100%);
+    opacity: 1 !important;
+}
+.text-light {
+    color: #e6eef6 !important;
+}
+</style>
