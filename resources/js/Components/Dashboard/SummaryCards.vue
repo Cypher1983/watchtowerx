@@ -6,11 +6,6 @@
             <div class="sum-delta">{{ data.sitesCountDelta }}</div>
         </div>
         <div class="summary-card">
-            <div class="sum-title">Emails Processed Today</div>
-            <div class="sum-value">{{ data.emailsToday }}</div>
-            <div class="sum-delta" :class="getEmailDeltaClass(data.emailsDelta)">{{ data.emailsDelta }}</div>
-        </div>
-        <div class="summary-card">
             <div class="sum-title">Uptime (30d avg)</div>
             <div class="sum-value">{{ data.uptimeAvg }}</div>
             <div class="sum-delta">{{ data.uptimeDelta }}</div>
@@ -21,6 +16,11 @@
             <div class="sum-delta" :class="{ 'critical': data.criticalAlerts > 0 }">
                 {{ data.criticalAlerts > 0 ? `${data.criticalAlerts} critical` : 'All clear' }}
             </div>
+        </div>
+        <div class="summary-card">
+            <div class="sum-title">Emails Processed Today</div>
+            <div class="sum-value">{{ data.emailsToday }}</div>
+            <div class="sum-delta" :class="getEmailDeltaClass(data.emailsDelta)">{{ data.emailsDelta }}</div>
         </div>
     </div>
 </template>
