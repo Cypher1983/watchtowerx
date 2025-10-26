@@ -6,13 +6,13 @@
 
 **Advanced URL and Service Monitoring System with Modern Dashboard & Comprehensive User Management**
 
-Built with Laravel 12 + Vue.js 3.5 + Inertia.js 2.0 + Spatie Permissions 6.21
+Built with Laravel 12 + Vue.js 3.5.22 + Inertia.js 2.2.8 + Spatie Permissions 6.21
 
 ---
 
 ## 📋 Quick Overview
 
-WatchTowerX is a production-ready monitoring solution that combines intelligent website uptime tracking with a powerful role-based user management system. The application automatically monitors registered websites, tracks response times, logs status changes, and delivers real-time alerts through email and Telegram. Built on Laravel 12 with a modern Vue.js 3.5 frontend, it features an auto-refreshing dashboard, interactive charts, comprehensive user/role management, and a flexible feature flag system for runtime configuration.
+WatchTowerX is a production-ready monitoring solution that combines intelligent website uptime tracking with a powerful role-based user management system. The application automatically monitors registered websites, tracks response times, logs status changes, and delivers real-time alerts through email and Telegram. Built on Laravel 12 with a modern Vue.js 3.5.22 frontend, it features an auto-refreshing dashboard, interactive charts, comprehensive user/role management, and a flexible feature flag system for runtime configuration.
 
 ## Overview
 
@@ -72,7 +72,7 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 
 ### 🛠️ **Technical Features**
 
--   **Vue.js 3.5 Frontend**: Modern reactive components with Composition API and Inertia.js 2.0
+-   **Vue.js 3.5.22 Frontend**: Modern reactive components with Composition API and Inertia.js 2.2.8
 -   **Auto-Refresh Architecture**: 30-second automatic data refresh using Inertia partial reloads with state preservation
 -   **Chart.js Integration**: Dynamic chart updates with disabled animations for instant feedback
 -   **Key-Based Re-rendering**: Stable chart updates using reactive keys to prevent recursion errors
@@ -106,11 +106,11 @@ WatchTowerX is a comprehensive monitoring solution that tracks website uptime, e
 
 ### Frontend
 
--   **Vue.js 3.5** with Composition API
--   **Inertia.js** for SPA-like experience
+-   **Vue.js 3.5.22** with Composition API
+-   **Inertia.js 2.2.8** for SPA-like experience
 -   **Tailwind CSS** for styling
--   **Chart.js** for data visualization
--   **Vite 6.4** for asset bundling
+-   **Chart.js 4.5.1** for data visualization
+-   **Vite 7.0.0** for asset bundling
 
 ### Development
 
@@ -1185,6 +1185,16 @@ All policies extend BasePolicy, ensuring admin users have unrestricted access wh
 -   **Status Toggle**: Quick activate/deactivate user accounts
 -   **Admin Protection**: System prevents deletion of the last admin user
 
+## Documentation
+
+The project includes comprehensive documentation for advanced configuration and implementation details:
+
+-   **[Authorization Implementation](./docs/AUTHORIZATION_IMPLEMENTATION.md)** - Detailed guide to the role-based access control system and policy architecture
+-   **[Global Config Implementation](./docs/GLOBAL_CONFIG_IMPLEMENTATION.md)** - Feature flag system and database-driven configuration
+-   **[Timezone Configuration](./docs/TIMEZONE_CONFIGURATION.md)** - Complete timezone setup and usage guide
+-   **[Adding New Settings](./docs/ADDING_NEW_SETTINGS.md)** - How to extend the configuration system
+-   **[EmailProcessedService Usage](./docs/EmailProcessedServiceUsage.php)** - Email processing service documentation
+
 ## Troubleshooting
 
 ### 🐛 **Common Issues**
@@ -1382,7 +1392,7 @@ MIT License - see LICENSE file for details.
 
 **Current Branch: `main`**
 
-**Latest Updates (October 2025):**
+**Latest Updates (October 26, 2025):**
 
 #### 🎨 **Frontend Enhancements**
 
@@ -1432,7 +1442,7 @@ MIT License - see LICENSE file for details.
 -   ✅ **Admin Commands**: `admin:reset-password`, `admin:test-access`, `admin:policy-summary`, `admin:ensure-permissions`
 -   ✅ **Composer Dev Script**: Single command starts Laravel server, queue worker, Pail logs, and Vite dev server
 -   ✅ **Laravel Pail**: Real-time log monitoring with `php artisan pail --timeout=0`
--   ✅ **Hot Module Replacement**: Vite 6.4 with instant frontend updates
+-   ✅ **Hot Module Replacement**: Vite 7.0.0 with instant frontend updates
 
 #### 🗄️ **Data Management**
 
@@ -1444,10 +1454,10 @@ MIT License - see LICENSE file for details.
 #### 📦 **Technology Stack Updates**
 
 -   ✅ **Laravel 12**: Updated to latest Laravel version with PHP 8.2+ support
--   ✅ **Vue.js 3.5**: Latest Vue.js with Composition API and improved reactivity
--   ✅ **Inertia.js 2.0**: SPA-like experience with partial reloads and state preservation
--   ✅ **Chart.js 4.5**: Dynamic imports for performance optimization
--   ✅ **Vite 6.4**: Modern build tool with HMR and optimized production builds
+-   ✅ **Vue.js 3.5.22**: Latest Vue.js with Composition API and improved reactivity
+-   ✅ **Inertia.js 2.2.8**: SPA-like experience with partial reloads and state preservation
+-   ✅ **Chart.js 4.5.1**: Dynamic imports for performance optimization
+-   ✅ **Vite 7.0.0**: Modern build tool with HMR and optimized production builds
 -   ✅ **Spatie Permission 6.21**: Enhanced role and permission management
 
 ---
