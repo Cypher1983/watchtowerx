@@ -142,7 +142,7 @@ class SasolSLAWarningHandler
             $escapedEscalations = $telegramService->escapeMarkdownV2($escalations);
             $escapedExpedite = $telegramService->escapeMarkdownV2($expedite);
 
-            $messageText = "⛏️ *Hard Barrier and Resource Allocation*\n\n"
+            $messageText = "*Hard Barrier and Resource Allocation*\n\n"
                 . "*{$escapedSubject}*\n"
                 . "*Ticket Logged:* {$escapedTicketLogged}\n"
                 . "*Created:* {$escapedCreated}\n"

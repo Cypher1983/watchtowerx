@@ -81,7 +81,7 @@ class SasolTicketResolvedHandler
             $escapedSummary = substr($telegramService->escapeMarkdownV2($summary), 0, 4000);
             $escapedStatus = $telegramService->escapeMarkdownV2($status);
 
-            $messageText = "⛏️ *Hard Barrier and Resource Allocation*\n\n"
+            $messageText = "*Hard Barrier and Resource Allocation*\n\n"
                 . "*{$escapedSubject}*\n"
                 . "*Ticket Created:* {$escapedTicketCreated}\n"
                 . "*Summary:* {$escapedSummary}\n"

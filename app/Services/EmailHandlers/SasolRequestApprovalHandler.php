@@ -34,7 +34,7 @@ class SasolRequestApprovalHandler
             $escapedDescription = $telegramService->escapeMarkdownV2($description);
             $escapedLink = $telegramService->escapeMarkdownV2($link);
 
-            $messageText = "⛏️ *Hard Barrier and Resource Allocation*\n\n"
+            $messageText = "*Hard Barrier and Resource Allocation*\n\n"
                 . "*{$escapedSubject}*\n"
                 . "*Task ID:* {$escapedTaskId}\n"
                 . "*Summary:* {$escapedSummary}\n"

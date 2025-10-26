@@ -35,7 +35,7 @@ class SasolPriorityUpgradedHandler
             $escapedDescription = $telegramService->escapeMarkdownV2($description);
             $escapedStatus = $telegramService->escapeMarkdownV2($status);
 
-            $messageText = "⛏️ *Hard Barrier and Resource Allocation*\n\n"
+            $messageText = "*Hard Barrier and Resource Allocation*\n\n"
                 . "*{$escapedSubject}*\n"
                 . "*Created:* {$escapedCreated}\n"
                 . "*Summary:* {$escapedSummary}\n"
