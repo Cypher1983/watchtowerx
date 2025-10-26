@@ -43,7 +43,7 @@ const summaryData = computed(() => {
         emailsDelta: emailsDelta,
         uptimeAvg: props.summary?.average_uptime ? `${props.summary.average_uptime.toFixed(2)}%` : '0%',
         uptimeDelta: getUptimeStatus(props.summary?.average_uptime),
-        activeAlerts: props.summary?.total_alerts || 0,
+        errors24h: props.summary?.errors_last_24h || 0,
         criticalAlerts: 0
     };
 });

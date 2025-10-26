@@ -206,11 +206,14 @@ class DashboardsController extends Controller
         $onlineSystems = MonitoredSystem::where('is_active', 1)->where('is_online', 1)->count();
         $totalActiveSystems = MonitoredSystem::where('is_active', 1)->count();
 
+        // Count errors from the last 24 hours
+        $errorsLast24h = Error::where('occurred_at', '>=', now()->subDay())->count();
+
         $summary = [
             'total_systems' => $systems->count(),
             'online_systems' => $onlineSystems,
             'total_active_systems' => $totalActiveSystems,
-            'total_alerts' => $alerts->count(),
+            'errors_last_24h' => $errorsLast24h,
             'total_emails' => $todayEmailTotal,
             'yesterday_emails' => $yesterdayEmailTotal,
             'email_trend' => $emailTrend,

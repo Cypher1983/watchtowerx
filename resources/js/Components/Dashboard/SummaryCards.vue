@@ -11,10 +11,10 @@
             <div class="sum-delta">{{ data.uptimeDelta }}</div>
         </div>
         <div class="summary-card">
-            <div class="sum-title">Active Alerts</div>
-            <div class="sum-value">{{ data.activeAlerts }}</div>
-            <div class="sum-delta" :class="{ 'critical': data.criticalAlerts > 0 }">
-                {{ data.criticalAlerts > 0 ? `${data.criticalAlerts} critical` : 'All clear' }}
+            <div class="sum-title">Errors (24h)</div>
+            <div class="sum-value">{{ data.errors24h }}</div>
+            <div class="sum-delta" :class="{ 'critical': data.errors24h > 0 }">
+                {{ data.errors24h > 0 ? 'Issues detected' : 'All clear' }}
             </div>
         </div>
         <div class="summary-card">
