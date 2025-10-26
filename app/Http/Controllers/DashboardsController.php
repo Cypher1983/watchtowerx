@@ -43,12 +43,12 @@ class DashboardsController extends Controller
             ->orderBy('sent_at', 'desc');
 
         $telegram = $query->paginate($perPage)->withQueryString();
-        
+
         $telegram->getCollection()->transform(function ($t) {
             $t->time = $t->sent_at->diffForHumans();
             return $t;
         });
-            
+
         return Inertia::render('TelegramActivity/Index', [
             'telegram' => $telegram,
             'filters' => [
@@ -80,7 +80,7 @@ class DashboardsController extends Controller
     {
         $endDate = Carbon::now()->endOfDay();
         $startDate = Carbon::now()->subDays(30)->startOfDay();
-        
+
         // Calculate daily uptime from status logs
         $dailyUptime = DB::table('monitored_system_status_logs')
             ->select(DB::raw('DATE(checked_at) as date, 
@@ -90,16 +90,16 @@ class DashboardsController extends Controller
             ->groupBy(DB::raw('DATE(checked_at)'))
             ->orderBy('date')
             ->get();
-        
+
         // Create arrays for chart
         $labels = [];
         $data = [];
-        
+
         // Fill in daily data - only use real data, no sample/fallback data
         for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
             $dateStr = $date->format('Y-m-d');
             $labels[] = $date->format('M j'); // Format: "Oct 18"
-            
+
             $dayData = $dailyUptime->firstWhere('date', $dateStr);
             if ($dayData && $dayData->total_checks > 0) {
                 // Convert up_checks to integer in case it's a string
@@ -114,18 +114,22 @@ class DashboardsController extends Controller
                 $validData[] = 0; // Ensure 0 is included for min/max calculation
             }
         }
-        
+
         // Calculate min and max for chart scaling (filter out null values)
-        $validData = array_filter($data, function($value) { return $value !== null; });
-        $nonZeroData = array_filter($validData, function($value) { return $value > -1; });
-        
+        $validData = array_filter($data, function ($value) {
+            return $value !== null;
+        });
+        $nonZeroData = array_filter($validData, function ($value) {
+            return $value > -1;
+        });
+
         $minUptime = !empty($nonZeroData) ? min($nonZeroData) : 0;
         $maxUptime = 100;
         // $maxUptime = !empty($validData) ? max($validData) : 100;
-        
+
         // Adjust min for better visualization (add some padding)
         $minUptime = max(0, $minUptime - 2);
-        
+
         return [
             'labels' => $labels,
             'datasets' => [
@@ -155,15 +159,15 @@ class DashboardsController extends Controller
             }])
             ->get()
             ->map(function ($t) {
-            $t->last_checked = Carbon::parse($t->last_checked_at)->format('d M Y H:i');
-            // Add count of statusLogs from the last 24 hours
-            $t->status_logs_count_24h = $t->errors->count();
-            return $t;
+                $t->last_checked = Carbon::parse($t->last_checked_at)->format('d M Y H:i');
+                // Add count of statusLogs from the last 24 hours
+                $t->status_logs_count_24h = $t->errors->count();
+                return $t;
             });
-        
+
         // Get uptime data for the last 30 days for chart
         $uptimeChartData = $this->getUptimeChartData();
-        
+
         $emailData = EmailProcessing::orderBy('process_date')->get();
         $alerts = Alert::latest()->take(5)->get();
         $telegram = TelegramActivity::orderBy('sent_at', 'desc')->take(5)->get()->map(function ($t) {
@@ -175,19 +179,22 @@ class DashboardsController extends Controller
         // Calculate email totals for today and yesterday
         $today = Carbon::today();
         $yesterday = Carbon::yesterday();
-        
+
         $todayEmailTotal = EmailProcessing::whereDate('process_date', $today)
             ->sum('emails_processed');
-        
+
         $yesterdayEmailTotal = EmailProcessing::whereDate('process_date', $yesterday)
             ->sum('emails_processed');
-        
-        // Calculate percentage change from yesterday to today
-        $emailPercentageChange = 0;
-        if ($yesterdayEmailTotal > 0) {
-            $emailPercentageChange = (($todayEmailTotal - $yesterdayEmailTotal) / $yesterdayEmailTotal) * 100;
-        } elseif ($todayEmailTotal > 0) {
-            $emailPercentageChange = 100; // 100% increase if yesterday was 0 and today has emails
+
+        // Calculate if today was more or less than yesterday
+        $emailTrend = 'same';
+        $emailDifference = 0;
+        if ($todayEmailTotal > $yesterdayEmailTotal) {
+            $emailTrend = 'up';
+            $emailDifference = $todayEmailTotal - $yesterdayEmailTotal;
+        } elseif ($todayEmailTotal < $yesterdayEmailTotal) {
+            $emailTrend = 'down';
+            $emailDifference = $yesterdayEmailTotal - $todayEmailTotal;
         }
 
         // Calculate average uptime from active systems
@@ -206,10 +213,11 @@ class DashboardsController extends Controller
             'total_alerts' => $alerts->count(),
             'total_emails' => $todayEmailTotal,
             'yesterday_emails' => $yesterdayEmailTotal,
-            'email_percentage_change' => round($emailPercentageChange, 1),
+            'email_trend' => $emailTrend,
+            'email_difference' => $emailDifference,
             'average_uptime' => round($avgUptime, 2),
         ];
-        
+
         return Inertia::render('Dashboard', [
             'systems' => $systems,
             'uptimeChartData' => $uptimeChartData,
@@ -220,5 +228,4 @@ class DashboardsController extends Controller
             'errorData' => $errorData
         ]);
     }
-
 }

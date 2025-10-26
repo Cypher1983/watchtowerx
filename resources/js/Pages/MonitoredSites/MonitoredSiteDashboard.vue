@@ -21,19 +21,21 @@ const props = defineProps({
 });
 // Summary data for dashboard cards
 const summaryData = computed(() => {
-    const change = props.summary?.email_percentage_change || 0;
+    const trend = props.summary?.email_trend || 'same';
+    const difference = props.summary?.email_difference || 0;
     const yesterdayEmails = props.summary?.yesterday_emails || 0;
     const todayEmails = props.summary?.total_emails || 0;
     
-    let emailsDelta = '0% vs yesterday';
+    let emailsDelta = 'Same as yesterday';
     
     if (yesterdayEmails === 0 && todayEmails > 0) {
         emailsDelta = 'New activity today';
     } else if (yesterdayEmails === 0) {
         emailsDelta = 'No data yesterday';
-    } else {
-        const sign = change >= 0 ? '+' : '';
-        emailsDelta = `${sign}${change.toFixed(1)}% vs yesterday`;
+    } else if (trend === 'up') {
+        emailsDelta = `${difference.toLocaleString()} more than yesterday`;
+    } else if (trend === 'down') {
+        emailsDelta = `${difference.toLocaleString()} less than yesterday`;
     }
     
     return {

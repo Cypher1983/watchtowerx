@@ -55,12 +55,15 @@ class MonitoredSitesController extends Controller
         $yesterdayEmailTotal = EmailProcessing::whereDate('process_date', $yesterday)
             ->sum('emails_processed');
 
-        // Calculate percentage change from yesterday to today
-        $emailPercentageChange = 0;
-        if ($yesterdayEmailTotal > 0) {
-            $emailPercentageChange = (($todayEmailTotal - $yesterdayEmailTotal) / $yesterdayEmailTotal) * 100;
-        } elseif ($todayEmailTotal > 0) {
-            $emailPercentageChange = 100; // 100% increase if yesterday was 0 and today has emails
+        // Calculate if today was more or less than yesterday
+        $emailTrend = 'same';
+        $emailDifference = 0;
+        if ($todayEmailTotal > $yesterdayEmailTotal) {
+            $emailTrend = 'up';
+            $emailDifference = $todayEmailTotal - $yesterdayEmailTotal;
+        } elseif ($todayEmailTotal < $yesterdayEmailTotal) {
+            $emailTrend = 'down';
+            $emailDifference = $yesterdayEmailTotal - $todayEmailTotal;
         }
 
         // Calculate average uptime from active systems
@@ -79,7 +82,8 @@ class MonitoredSitesController extends Controller
             'total_alerts' => $alerts->count(),
             'total_emails' => $todayEmailTotal,
             'yesterday_emails' => $yesterdayEmailTotal,
-            'email_percentage_change' => round($emailPercentageChange, 1),
+            'email_trend' => $emailTrend,
+            'email_difference' => $emailDifference,
             'average_uptime' => round($avgUptime, 2),
         ];
 
