@@ -25,7 +25,6 @@ class StoreUserRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
             'roles' => 'array',
             'roles.*' => 'string|exists:roles,name',
         ];
@@ -43,9 +42,6 @@ class StoreUserRequest extends FormRequest
             'email.required' => 'The email address is required.',
             'email.email' => 'Please provide a valid email address.',
             'email.unique' => 'This email address is already taken.',
-            'password.required' => 'A password is required.',
-            'password.min' => 'The password must be at least 8 characters.',
-            'password.confirmed' => 'The password confirmation does not match.',
             'roles.*.exists' => 'One or more selected roles are invalid.',
         ];
     }

@@ -2,14 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreUserRequest;
-use App\Http\Requests\UpdateUserRequest;
-use App\Models\User;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
+use App\Mail\WelcomeEmail;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class UserManagementController extends Controller
 {
@@ -27,7 +22,7 @@ class UserManagementController extends Controller
         $query = User::with('roles')
             ->when($search, function ($query, $search) {
                 $query->where('name', 'like', "%{$search}%")
-                      ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%");
             })
             ->when($roleFilter, function ($query, $roleFilter) {
                 $query->whereHas('roles', function ($q) use ($roleFilter) {
@@ -84,10 +79,13 @@ class UserManagementController extends Controller
     {
         $validated = $request->validated();
 
+        // Generate a random password
+        $generatedPassword = Str::random(12);
+
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'password' => bcrypt($validated['password']),
+            'password' => bcrypt($generatedPassword),
         ]);
 
         // Assign roles if provided
@@ -95,8 +93,11 @@ class UserManagementController extends Controller
             $user->assignRole($validated['roles']);
         }
 
+        // Send welcome email with generated password
+        Mail::to($user->email)->send(new WelcomeEmail($user, $generatedPassword));
+
         return redirect()->route('users.index')
-            ->with('message', 'User created successfully.');
+            ->with('message', 'User created successfully. A welcome email with login credentials has been sent.');
     }
 
     /**
@@ -295,7 +296,7 @@ class UserManagementController extends Controller
                 // Prevent deletion of admin users if it would leave no admins
                 $adminUsers = $users->filter(fn($user) => $user->hasRole('admin'));
                 $remainingAdmins = User::role('admin')->whereNotIn('id', $validated['user_ids'])->count();
-                
+
                 if ($adminUsers->count() > 0 && $remainingAdmins == 0) {
                     return back()->withErrors([
                         'bulk_action' => 'Cannot delete all admin users.'
@@ -323,7 +324,7 @@ class UserManagementController extends Controller
         $query = User::with('roles')
             ->when($search, function ($query, $search) {
                 $query->where('name', 'like', "%{$search}%")
-                      ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%");
             })
             ->when($roleFilter, function ($query, $roleFilter) {
                 $query->whereHas('roles', function ($q) use ($roleFilter) {
@@ -341,7 +342,7 @@ class UserManagementController extends Controller
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
         ];
 
-        $callback = function() use ($users) {
+        $callback = function () use ($users) {
             $file = fopen('php://output', 'w');
 
             // CSV headers
@@ -376,9 +377,9 @@ class UserManagementController extends Controller
         $limit = min($request->get('limit', 10), 50); // Max 50 results
 
         $users = User::when($search, function ($query, $search) {
-                $query->where('name', 'like', "%{$search}%")
-                      ->orWhere('email', 'like', "%{$search}%");
-            })
+            $query->where('name', 'like', "%{$search}%")
+                ->orWhere('email', 'like', "%{$search}%");
+        })
             ->where('is_active', true)
             ->orderBy('name')
             ->limit($limit)
