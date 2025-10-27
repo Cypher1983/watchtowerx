@@ -71,4 +71,12 @@ class ScheduledTaskPolicy extends BasePolicy
     {
         return $user->hasPermissionTo('manage scheduled tasks');
     }
+
+    /**
+     * Determine whether the user can execute the task.
+     */
+    public function execute(User $user, ScheduledTask $scheduledTask): bool
+    {
+        return $user->hasPermissionTo('manage scheduled tasks');
+    }
 }

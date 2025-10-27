@@ -277,16 +277,15 @@ class UrlMonitorService
             if (is_feature_enabled('send_monitored_site_notifications')) {
                 // Compile message for telegram
                 $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
-                $escapedUrlForLink = str_replace('|', '\\|', $escapedUrl);
 
-                $message = "[31m\ud83d\udea8 *Site Down Alert*\n\n" .
-                    "*Alert*: The monitored site \\\"" . $this->telegramService->escapeMarkdownV2($site->name) . "\\\" appears to be offline\\.\n\n" .
+                $message = "*Site Down Alert*\n\n" .
+                    "*Alert*: The monitored site \"" . $this->telegramService->escapeMarkdownV2($site->name) . "\" appears to be offline\\.\n\n" .
                     "*Site Details:*\n" .
                     "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
-                    "*URL*: [" . $escapedUrlForLink . "](" . $escapedUrl . ")\n" .
+                    "*URL*: " . $this->telegramService->escapeMarkdownV2($site->url) . "\n" .
                     "*Last Checked*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
                     "*Last Downtime*: " . $this->telegramService->escapeMarkdownV2(optional($site->last_downtime_at)->diffForHumans()) . "\n" .
-                    "*Consecutive Failures*: " . $this->telegramService->escapeMarkdownV2($site->consecutive_failures) . "\n\n" .
+                    "*Consecutive Failures*: " . $this->telegramService->escapeMarkdownV2((string)($site->consecutive_failures ?? 0)) . "\n\n" .
                     "_Please investigate this issue as soon as possible\\._";
 
                 // Send to Telegram using TelegramService
@@ -323,13 +322,12 @@ class UrlMonitorService
             // Send Telegram notification only if Telegram notifications are enabled
             if (is_feature_enabled('send_monitored_site_notifications')) {
                 $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
-                $escapedUrlForLink = str_replace('|', '\\|', $escapedUrl);
 
-                $message = "[32m\u2705 *Site Back Online*\n\n" .
-                    "*Update*: The monitored site \\\"" . $this->telegramService->escapeMarkdownV2($site->name) . "\\\" is now back online\\.\n\n" .
+                $message = "*Site Back Online*\n\n" .
+                    "*Update*: The monitored site \"" . $this->telegramService->escapeMarkdownV2($site->name) . "\" is now back online\\.\n\n" .
                     "*Site Details:*\n" .
                     "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
-                    "*URL*: [" . $escapedUrlForLink . "](" . $escapedUrl . ")\n" .
+                    "*URL*: " . $this->telegramService->escapeMarkdownV2($site->url) . "\n" .
                     "*Checked At*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
                     "*Response Time*: " . $this->telegramService->escapeMarkdownV2(round($responseTime, 2)) . " ms\n" .
                     "*Status Code*: " . $this->telegramService->escapeMarkdownV2($statusCode) . "\n\n" .

@@ -13,12 +13,9 @@ class ScheduledTasksController extends Controller
     /**
      * Execute the specified scheduled task immediately.
      */
-    public function execute($scheduledTask)
+    public function execute(ScheduledTask $scheduledTask)
     {
-        if (is_numeric($scheduledTask)) {
-            $scheduledTask = ScheduledTask::findOrFail($scheduledTask);
-        }
-        // $this->authorize('update', $scheduledTask);
+        $this->authorize('execute', $scheduledTask);
 
         // Only allow artisan commands for security and reliability
         $output = null;
@@ -102,12 +99,8 @@ class ScheduledTasksController extends Controller
     /**
      * Display the specified scheduled task.
      */
-    public function show($scheduledTask): Response
+    public function show(ScheduledTask $scheduledTask): Response
     {
-        if (is_numeric($scheduledTask)) {
-            $scheduledTask = ScheduledTask::findOrFail($scheduledTask);
-        }
-
         $this->authorize('view', $scheduledTask);
 
         return Inertia::render('ScheduledTasks/Show', [
@@ -118,12 +111,8 @@ class ScheduledTasksController extends Controller
     /**
      * Show the form for editing the specified scheduled task.
      */
-    public function edit($scheduledTask): Response
+    public function edit(ScheduledTask $scheduledTask): Response
     {
-        if (is_numeric($scheduledTask)) {
-            $scheduledTask = ScheduledTask::findOrFail($scheduledTask);
-        }
-
         $this->authorize('update', $scheduledTask);
 
         return Inertia::render('ScheduledTasks/Edit', [
@@ -134,12 +123,8 @@ class ScheduledTasksController extends Controller
     /**
      * Update the specified scheduled task in storage.
      */
-    public function update(Request $request, $scheduledTask)
+    public function update(Request $request, ScheduledTask $scheduledTask)
     {
-        if (is_numeric($scheduledTask)) {
-            $scheduledTask = ScheduledTask::findOrFail($scheduledTask);
-        }
-
         $this->authorize('update', $scheduledTask);
 
         $validated = $request->validate([
@@ -160,12 +145,8 @@ class ScheduledTasksController extends Controller
     /**
      * Remove the specified scheduled task from storage.
      */
-    public function destroy($scheduledTask)
+    public function destroy(ScheduledTask $scheduledTask)
     {
-        if (is_numeric($scheduledTask)) {
-            $scheduledTask = ScheduledTask::findOrFail($scheduledTask);
-        }
-
         $this->authorize('delete', $scheduledTask);
 
         $scheduledTask->delete();
@@ -177,12 +158,8 @@ class ScheduledTasksController extends Controller
     /**
      * Toggle the enabled status of a scheduled task.
      */
-    public function toggleEnabled($scheduledTask)
+    public function toggleEnabled(ScheduledTask $scheduledTask)
     {
-        if (is_numeric($scheduledTask)) {
-            $scheduledTask = ScheduledTask::findOrFail($scheduledTask);
-        }
-
         $this->authorize('toggleEnabled', $scheduledTask);
 
         $scheduledTask->update([
