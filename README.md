@@ -1,31 +1,42 @@
-# WatchTowerX Monitoring Dashboard
+# WatchTowerX
+
+A production-ready monitoring dashboard for website uptime, email processing, and alerting. WatchTowerX pairs a Laravel 12 backend with a Vue 3 + Inertia frontend to provide real-time monitoring, role-based access control, and flexible notification channels (Email & Telegram).
 
 <p align="center">
-  <img src="public/images/logo.png" alt="WatchTowerX Logo" width="200">
+    <img src="public/images/logo.png" alt="WatchTowerX Logo" width="200">
 </p>
-
-**Advanced URL and Service Monitoring System with Modern Dashboard & Comprehensive User Management**
-
-Built with Laravel 12 + Vue.js 3.5.22 + Inertia.js 2.2.8 + Spatie Permissions 6.21
 
 ---
 
-## 📋 Quick Overview
+## Quick start
 
-WatchTowerX is a production-ready monitoring solution that combines intelligent website uptime tracking with a powerful role-based user management system. The application automatically monitors registered websites, tracks response times, logs status changes, and delivers real-time alerts through email and Telegram. Built on Laravel 12 with a modern Vue.js 3.5.22 frontend, it features an auto-refreshing dashboard, interactive charts, comprehensive user/role management, and a flexible feature flag system for runtime configuration.
+This README gives a short summary and quick start. Detailed documentation and advanced configuration live in the `docs/` directory.
 
-## Overview
+Prerequisites:
 
-WatchTowerX is a comprehensive monitoring solution that tracks website uptime, email processing, and system health through a modern Vue.js dashboard. The application automatically monitors registered websites, logs their status with microsecond precision, and provides real-time alerts through multiple channels including email and Telegram notifications.
+-   PHP 8.2+, Composer
+-   Node.js 18+, npm
+-   MySQL 8+ or SQLite
 
-**Key capabilities include:**
+Minimal install (development):
 
--   **Intelligent Monitoring**: 60-second HTTP timeouts with support for multiple valid status codes (200-304 range)
--   **Smart Alerting**: Dual-channel notifications (Email + Telegram) with status change detection
--   **Interactive Dashboard**: Auto-refreshing every 30 seconds with Chart.js visualizations and real-time feeds
--   **Complete User Management**: Role-based access control (Admin/Manager/Viewer) with granular permissions
--   **Database-Driven Configuration**: Feature flags, scheduled tasks, and timezone settings manageable via web interface
--   **Production Ready**: Comprehensive error handling, logging, and monitoring with Laravel 12 architecture
+```bash
+git clone <your-repo-url>
+cd monitoring-app
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan db:seed --class=RolePermissionSeeder
+php artisan db:seed --class=AdminUserSeeder
+npm run dev    # or npm run build for production
+composer dev    # optional: runs Laravel server, queue worker, pail, and Vite concurrently
+```
+
+Open your browser at http://localhost:8000 and login with the seeded admin user (change the password immediately).
+
+For full setup details, environment variables, and advanced usage, see the docs folder (`docs/`) or the full sections below in this README.
 
 ## Features
 

@@ -157,6 +157,7 @@ class DashboardsController extends Controller
             ->with(['errors' => function ($query) {
                 $query->where('occurred_at', '>=', now()->subDay());
             }])
+            ->orderBy('uptime_30d', 'asc')
             ->get()
             ->map(function ($t) {
                 $t->last_checked = Carbon::parse($t->last_checked_at)->format('d M Y H:i');
