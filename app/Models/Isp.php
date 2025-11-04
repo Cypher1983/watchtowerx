@@ -18,6 +18,12 @@ class Isp extends Model
         'website',
         'contact_email',
         'contact_phone',
+        'info_email',
+        'info_phone',
+        'sales_email',
+        'sales_phone',
+        'support_email',
+        'support_phone',
         'notes',
         'is_active',
     ];

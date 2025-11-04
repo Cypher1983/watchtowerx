@@ -15,17 +15,14 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('code', 10)->unique(); // Short code/abbreviation
-            $table->string('country', 100)->nullable();
             $table->string('website')->nullable();
-            $table->string('contact_email')->nullable();
-            $table->string('contact_phone')->nullable();
             $table->text('notes')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
             $table->softDeletes();
 
             // Indexes
-            $table->index(['is_active', 'country']);
+            $table->index(['is_active']);
             $table->index('code');
         });
     }

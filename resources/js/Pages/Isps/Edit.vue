@@ -25,10 +25,13 @@ const form = useForm({
     name: props.isp.name,
     code: props.isp.code,
     country_id: props.isp.country_id || '',
-    country_name: props.isp.country_name || '',
     website: props.isp.website || '',
-    contact_email: props.isp.contact_email || '',
-    contact_phone: props.isp.contact_phone || '',
+    info_email: props.isp.info_email || '',
+    info_phone: props.isp.info_phone || '',
+    sales_email: props.isp.sales_email || '',
+    sales_phone: props.isp.sales_phone || '',
+    support_email: props.isp.support_email || '',
+    support_phone: props.isp.support_phone || '',
     notes: props.isp.notes || '',
     is_active: props.isp.is_active,
 });
@@ -143,20 +146,6 @@ const updateCountryFields = () => {
                                 <p class="mt-1 text-xs text-muted">Select the country where this ISP operates</p>
                             </div>
 
-                            <!-- Manual Country Name (fallback) -->
-                            <div v-if="!form.country_id">
-                                <InputLabel for="country_name" value="Country Name (Manual)" />
-                                <TextInput
-                                    id="country_name"
-                                    v-model="form.country_name"
-                                    type="text"
-                                    class="mt-1 block w-full"
-                                    placeholder="e.g., South Africa"
-                                />
-                                <InputError class="mt-2" :message="form.errors.country_name" />
-                                <p class="mt-1 text-xs text-muted">Enter country name manually if not in the list above</p>
-                            </div>
-
                             <!-- Website -->
                             <div>
                                 <InputLabel for="website" value="Website (Optional)" />
@@ -171,32 +160,87 @@ const updateCountryFields = () => {
                                 <p class="mt-1 text-xs text-muted">The official website URL of the ISP</p>
                             </div>
 
-                            <!-- Contact Email -->
-                            <div>
-                                <InputLabel for="contact_email" value="Contact Email (Optional)" />
-                                <TextInput
-                                    id="contact_email"
-                                    v-model="form.contact_email"
-                                    type="email"
-                                    class="mt-1 block w-full"
-                                    placeholder="support@example.com"
-                                />
-                                <InputError class="mt-2" :message="form.errors.contact_email" />
-                                <p class="mt-1 text-xs text-muted">Primary contact email for support or inquiries</p>
-                            </div>
+                            <!-- Department Contact Information -->
+                            <div class="border-t border-white/10 pt-6">
+                                <h4 class="text-sm font-medium text-light mb-4">Department Contact Information</h4>
 
-                            <!-- Contact Phone -->
-                            <div>
-                                <InputLabel for="contact_phone" value="Contact Phone (Optional)" />
-                                <TextInput
-                                    id="contact_phone"
-                                    v-model="form.contact_phone"
-                                    type="tel"
-                                    class="mt-1 block w-full"
-                                    placeholder="+27 21 123 4567"
-                                />
-                                <InputError class="mt-2" :message="form.errors.contact_phone" />
-                                <p class="mt-1 text-xs text-muted">Primary contact phone number</p>
+                                <!-- Info Email & Phone -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                    <div>
+                                        <InputLabel for="info_email" value="Info Email (Optional)" />
+                                        <TextInput
+                                            id="info_email"
+                                            v-model="form.info_email"
+                                            type="email"
+                                            class="mt-1 block w-full"
+                                            placeholder="info@example.com"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.info_email" />
+                                    </div>
+                                    <div>
+                                        <InputLabel for="info_phone" value="Info Phone (Optional)" />
+                                        <TextInput
+                                            id="info_phone"
+                                            v-model="form.info_phone"
+                                            type="tel"
+                                            class="mt-1 block w-full"
+                                            placeholder="+27 21 123 4567"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.info_phone" />
+                                    </div>
+                                </div>
+
+                                <!-- Sales Email & Phone -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                    <div>
+                                        <InputLabel for="sales_email" value="Sales Email (Optional)" />
+                                        <TextInput
+                                            id="sales_email"
+                                            v-model="form.sales_email"
+                                            type="email"
+                                            class="mt-1 block w-full"
+                                            placeholder="sales@example.com"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.sales_email" />
+                                    </div>
+                                    <div>
+                                        <InputLabel for="sales_phone" value="Sales Phone (Optional)" />
+                                        <TextInput
+                                            id="sales_phone"
+                                            v-model="form.sales_phone"
+                                            type="tel"
+                                            class="mt-1 block w-full"
+                                            placeholder="+27 21 123 4567"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.sales_phone" />
+                                    </div>
+                                </div>
+
+                                <!-- Support Email & Phone -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <InputLabel for="support_email" value="Support Email (Optional)" />
+                                        <TextInput
+                                            id="support_email"
+                                            v-model="form.support_email"
+                                            type="email"
+                                            class="mt-1 block w-full"
+                                            placeholder="support@example.com"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.support_email" />
+                                    </div>
+                                    <div>
+                                        <InputLabel for="support_phone" value="Support Phone (Optional)" />
+                                        <TextInput
+                                            id="support_phone"
+                                            v-model="form.support_phone"
+                                            type="tel"
+                                            class="mt-1 block w-full"
+                                            placeholder="+27 21 123 4567"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.support_phone" />
+                                    </div>
+                                </div>
                             </div>
 
                             <!-- Notes -->

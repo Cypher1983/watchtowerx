@@ -90,27 +90,83 @@ const props = defineProps({
                                             </a>
                                         </p>
                                     </div>
-                                    <div v-if="isp.contact_email">
-                                        <label class="block text-sm font-medium text-muted">Contact Email</label>
-                                        <p class="text-light">
-                                            <a :href="`mailto:${isp.contact_email}`" class="text-primary hover:text-primary-light underline">
-                                                {{ isp.contact_email }}
-                                            </a>
-                                        </p>
-                                    </div>
-                                    <div v-if="isp.contact_phone">
-                                        <label class="block text-sm font-medium text-muted">Contact Phone</label>
-                                        <p class="text-light">
-                                            <a :href="`tel:${isp.contact_phone}`" class="text-primary hover:text-primary-light underline">
-                                                {{ isp.contact_phone }}
-                                            </a>
-                                        </p>
-                                    </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Notes Card -->
+                        <!-- Department Contact Information Card -->
+                        <div v-if="isp.info_email || isp.info_phone || isp.sales_email || isp.sales_phone || isp.support_email || isp.support_phone" class="bg-dark-card rounded-lg border border-white/10 p-6">
+                            <h3 class="text-lg font-medium text-light mb-4 flex items-center">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                                </svg>
+                                Department Contacts
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <!-- Info Department -->
+                                <div v-if="isp.info_email || isp.info_phone" class="space-y-2">
+                                    <h4 class="text-sm font-medium text-primary">Info Department</h4>
+                                    <div v-if="isp.info_email" class="flex items-center text-sm">
+                                        <svg class="w-3 h-3 mr-2 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                                        </svg>
+                                        <a :href="`mailto:${isp.info_email}`" class="text-light hover:text-primary underline">
+                                            {{ isp.info_email }}
+                                        </a>
+                                    </div>
+                                    <div v-if="isp.info_phone" class="flex items-center text-sm">
+                                        <svg class="w-3 h-3 mr-2 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
+                                        </svg>
+                                        <a :href="`tel:${isp.info_phone}`" class="text-light hover:text-primary underline">
+                                            {{ isp.info_phone }}
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <!-- Sales Department -->
+                                <div v-if="isp.sales_email || isp.sales_phone" class="space-y-2">
+                                    <h4 class="text-sm font-medium text-primary">Sales Department</h4>
+                                    <div v-if="isp.sales_email" class="flex items-center text-sm">
+                                        <svg class="w-3 h-3 mr-2 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                                        </svg>
+                                        <a :href="`mailto:${isp.sales_email}`" class="text-light hover:text-primary underline">
+                                            {{ isp.sales_email }}
+                                        </a>
+                                    </div>
+                                    <div v-if="isp.sales_phone" class="flex items-center text-sm">
+                                        <svg class="w-3 h-3 mr-2 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
+                                        </svg>
+                                        <a :href="`tel:${isp.sales_phone}`" class="text-light hover:text-primary underline">
+                                            {{ isp.sales_phone }}
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <!-- Support Department -->
+                                <div v-if="isp.support_email || isp.support_phone" class="space-y-2">
+                                    <h4 class="text-sm font-medium text-primary">Support Department</h4>
+                                    <div v-if="isp.support_email" class="flex items-center text-sm">
+                                        <svg class="w-3 h-3 mr-2 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                                        </svg>
+                                        <a :href="`mailto:${isp.support_email}`" class="text-light hover:text-primary underline">
+                                            {{ isp.support_email }}
+                                        </a>
+                                    </div>
+                                    <div v-if="isp.support_phone" class="flex items-center text-sm">
+                                        <svg class="w-3 h-3 mr-2 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
+                                        </svg>
+                                        <a :href="`tel:${isp.support_phone}`" class="text-light hover:text-primary underline">
+                                            {{ isp.support_phone }}
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                         <div v-if="isp.notes" class="bg-dark-card rounded-lg border border-white/10 p-6">
                             <h3 class="text-lg font-medium text-light mb-4 flex items-center">
                                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
