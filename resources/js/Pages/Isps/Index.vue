@@ -50,7 +50,6 @@ const filteredIsps = computed(() => {
         isp.country_display.toLowerCase().includes(search.value.toLowerCase()) ||
         (isp.website && isp.website.toLowerCase().includes(search.value.toLowerCase())) ||
         (isp.contact_email && isp.contact_email.toLowerCase().includes(search.value.toLowerCase())) ||
-        (isp.contact_phone && isp.contact_phone.toLowerCase().includes(search.value.toLowerCase())) ||
         (isp.info_email && isp.info_email.toLowerCase().includes(search.value.toLowerCase())) ||
         (isp.info_phone && isp.info_phone.toLowerCase().includes(search.value.toLowerCase())) ||
         (isp.sales_email && isp.sales_email.toLowerCase().includes(search.value.toLowerCase())) ||

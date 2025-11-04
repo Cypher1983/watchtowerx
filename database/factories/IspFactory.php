@@ -23,7 +23,6 @@ class IspFactory extends Factory
             'website' => $this->faker->url(),
             'notes' => $this->faker->sentence(),
             'contact_email' => $this->faker->email(),
-            'contact_phone' => $this->faker->phoneNumber(),
             'info_email' => $this->faker->email(),
             'info_phone' => $this->faker->phoneNumber(),
             'sales_email' => $this->faker->email(),

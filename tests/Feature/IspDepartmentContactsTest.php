@@ -19,7 +19,6 @@ class IspDepartmentContactsTest extends TestCase
             'name' => 'Test ISP',
             'code' => 'TEST',
             'contact_email' => 'general@testisp.com',
-            'contact_phone' => '+1234567890',
             'info_email' => 'info@testisp.com',
             'info_phone' => '+1234567891',
             'sales_email' => 'sales@testisp.com',
@@ -33,7 +32,6 @@ class IspDepartmentContactsTest extends TestCase
 
         $this->assertDatabaseHas('isps', $ispData);
         $this->assertEquals('general@testisp.com', $isp->contact_email);
-        $this->assertEquals('+1234567890', $isp->contact_phone);
         $this->assertEquals('info@testisp.com', $isp->info_email);
         $this->assertEquals('+1234567891', $isp->info_phone);
         $this->assertEquals('sales@testisp.com', $isp->sales_email);
@@ -83,7 +81,6 @@ class IspDepartmentContactsTest extends TestCase
         $fillable = (new Isp())->getFillable();
 
         $this->assertContains('contact_email', $fillable);
-        $this->assertContains('contact_phone', $fillable);
         $this->assertContains('info_email', $fillable);
         $this->assertContains('info_phone', $fillable);
         $this->assertContains('sales_email', $fillable);
@@ -100,7 +97,6 @@ class IspDepartmentContactsTest extends TestCase
         $isp = Isp::factory()->create();
 
         $this->assertNotNull($isp->contact_email);
-        $this->assertNotNull($isp->contact_phone);
         $this->assertNotNull($isp->info_email);
         $this->assertNotNull($isp->info_phone);
         $this->assertNotNull($isp->sales_email);
