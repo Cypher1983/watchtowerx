@@ -12,16 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('isps', function (Blueprint $table) {
-            // Rename existing country column to preserve data
-            $table->renameColumn('country', 'country_name');
-
             // Add new country_id foreign key column
             $table->foreignId('country_id')->nullable()->after('code')->constrained('countries')->onDelete('set null');
 
-            // Drop old index and create new ones
-            $table->dropIndex(['is_active', 'country']);
-            $table->index(['is_active', 'country_name']);
+            // Add country_name string column
+            $table->string('country_name')->nullable()->after('country_id');
+
+            // Create new indexes
             $table->index(['country_id', 'is_active']);
+            $table->index(['is_active', 'country_name']);
         });
     }
 
@@ -36,14 +35,8 @@ return new class extends Migration
             $table->dropIndex(['is_active', 'country_name']);
             $table->dropForeign(['country_id']);
 
-            // Drop the new country_id column
-            $table->dropColumn('country_id');
-
-            // Rename country_name back to country
-            $table->renameColumn('country_name', 'country');
-
-            // Recreate original index
-            $table->index(['is_active', 'country']);
+            // Drop the new columns
+            $table->dropColumn(['country_id', 'country_name']);
         });
     }
 };
