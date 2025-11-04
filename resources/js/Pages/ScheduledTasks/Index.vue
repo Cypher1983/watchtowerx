@@ -98,27 +98,28 @@ const executeLoading = ref(false);
 const executeOutput = ref(null);
 const executeTaskName = ref('');
 
+const executeForm = useForm({});
+
 async function executeTask(task) {
     showExecuteModal.value = true;
     executeLoading.value = true;
     executeOutput.value = null;
     executeTaskName.value = task.task_name;
-    try {
-        const response = await fetch(route('scheduled-tasks.execute', task.id), {
-            method: 'POST',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content'),
-                'Accept': 'application/json',
-            },
-        });
-        const data = await response.json();
-        executeOutput.value = data.output || (data.success ? 'Task executed successfully.' : 'No output.');
-    } catch (e) {
-        executeOutput.value = 'An error occurred while executing the task.' + (e?.message ? `\n${e.message}` : '');
-    } finally {
-        executeLoading.value = false;
-    }
+
+    executeForm.post(route('scheduled-tasks.execute', task.id), {
+        onSuccess: (page) => {
+            executeOutput.value = page.props.output || (page.props.success ? 'Task executed successfully.' : 'No output.');
+        },
+        onError: (errors) => {
+            executeOutput.value = 'An error occurred while executing the task.';
+            if (errors.message) {
+                executeOutput.value += `\n${errors.message}`;
+            }
+        },
+        onFinish: () => {
+            executeLoading.value = false;
+        }
+    });
 }
 
 function closeExecuteModal() {

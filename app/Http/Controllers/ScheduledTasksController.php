@@ -45,9 +45,10 @@ class ScheduledTasksController extends Controller
             'output' => $output,
         ]);
 
-        return response()->json([
-            'success' => $exitCode === 0,
+        return Inertia::render('ScheduledTasks/Index', [
+            'tasks' => ScheduledTask::withTrashed()->orderBy('task_name')->get(),
             'output' => $output,
+            'success' => $exitCode === 0,
             'exit_code' => $exitCode,
         ]);
     }
