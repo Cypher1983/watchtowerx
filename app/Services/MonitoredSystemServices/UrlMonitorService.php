@@ -286,6 +286,7 @@ class UrlMonitorService
                     "*Site Details:*\n" .
                     "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
                     "*URL*: " . $this->telegramService->escapeMarkdownV2($site->url) . "\n" .
+                    "*Host*: " . $this->telegramService->escapeMarkdownV2($site->host ?? 'N/A') . "\n" .
                     "*Last Checked*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
                     "*Last Downtime*: " . $this->telegramService->escapeMarkdownV2(optional($site->last_downtime_at)->diffForHumans()) . "\n" .
                     "*Consecutive Failures*: " . $this->telegramService->escapeMarkdownV2((string)($site->consecutive_failures ?? 0));
@@ -342,6 +343,7 @@ class UrlMonitorService
                     "*Site Details:*\n" .
                     "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
                     "*URL*: " . $this->telegramService->escapeMarkdownV2($site->url) . "\n" .
+                    "*Host*: " . $this->telegramService->escapeMarkdownV2($site->host ?? 'N/A') . "\n" .
                     "*Checked At*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
                     "*Response Time*: " . $this->telegramService->escapeMarkdownV2(round($responseTime, 2)) . " ms\n" .
                     "*Status Code*: " . $this->telegramService->escapeMarkdownV2($statusCode) . "\n\n" .
