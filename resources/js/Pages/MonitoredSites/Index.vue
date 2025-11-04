@@ -49,7 +49,8 @@ const filteredSites = computed(() => {
         site.name.toLowerCase().includes(search.value.toLowerCase()) ||
         site.url.toLowerCase().includes(search.value.toLowerCase()) ||
         (site.notes && site.notes.toLowerCase().includes(search.value.toLowerCase())) ||
-        (site.host && site.host.toLowerCase().includes(search.value.toLowerCase())) ||
+        (site.isp && site.isp.name.toLowerCase().includes(search.value.toLowerCase())) ||
+        (site.isp && site.isp.code.toLowerCase().includes(search.value.toLowerCase())) ||
         (site.env_type && site.env_type.toLowerCase().includes(search.value.toLowerCase()))
     );
 });
@@ -267,7 +268,7 @@ const getErrorMessage = (errorCount) => {
                                                 </span>
                                             </div>
                                             <div class="text-sm text-muted">{{ site.url }}</div>
-                                            <div v-if="site.host" class="text-xs text-muted mt-1">Hosted with <strong>{{ site.host }}</strong></div>
+                                            <div v-if="site.isp" class="text-xs text-muted mt-1">Hosted with <strong>{{ site.isp.name }} ({{ site.isp.code }})</strong></div>
                                         </div>
                                     </td>
                                     <td class="px-6 py-4">

@@ -23,7 +23,7 @@ class MonitoredSystem extends Model
         'last_downtime_at',
         'consecutive_failures',
         'response_times',
-        'host',
+        'isp_id',
         'env_type'
     ];
 
@@ -60,6 +60,14 @@ class MonitoredSystem extends Model
     public function errors()
     {
         return $this->hasMany(Error::class, 'system_id');
+    }
+
+    /**
+     * Get the ISP that this monitored system belongs to
+     */
+    public function isp()
+    {
+        return $this->belongsTo(Isp::class);
     }
 
     /**

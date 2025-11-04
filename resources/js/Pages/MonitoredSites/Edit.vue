@@ -11,6 +11,7 @@ import Checkbox from '@/Components/Checkbox.vue';
 
 const props = defineProps({
     site: Object,
+    isps: Array,
 });
 
 const form = useForm({
@@ -19,7 +20,7 @@ const form = useForm({
     type: props.site.env_type,
     notes: props.site.notes || '',
     is_active: props.site.is_active,
-    host: props.site.host || '',
+    isp_id: props.site.isp_id || '',
 });
 
 const submit = () => {
@@ -106,18 +107,22 @@ const types = [
                             <p class="mt-1 text-xs text-muted">The full URL to monitor (must start with http:// or https://)</p>
                         </div>
 
-                        <!-- Host -->
+                        <!-- ISP -->
                         <div>
-                            <InputLabel for="host" value="Host" />
-                            <TextInput
-                                id="host"
-                                v-model="form.host"
-                                type="text"
-                                class="mt-1 block w-full"
-                                placeholder="e.g., Afrihost, TechnoDezi, Nymbis, etc."
-                            />
-                            <InputError class="mt-2" :message="form.errors.host" />
-                            <p class="mt-1 text-xs text-muted">The host of the monitored site</p>
+                            <InputLabel for="isp_id" value="ISP" />
+                            <select
+                                id="isp_id"
+                                v-model="form.isp_id"
+                                class="mt-1 block w-full rounded-md border-gray-600 bg-gray-700 text-white placeholder-gray-400 shadow-sm focus:border-primary focus:ring-primary focus:ring-1"
+                                required
+                            >
+                                <option value="">Select an ISP...</option>
+                                <option v-for="isp in isps" :key="isp.id" :value="isp.id">
+                                    {{ isp.name }} ({{ isp.code }})
+                                </option>
+                            </select>
+                            <InputError class="mt-2" :message="form.errors.isp_id" />
+                            <p class="mt-1 text-xs text-muted">The ISP that hosts this monitored site</p>
                         </div> 
 
                         <!-- Type -->

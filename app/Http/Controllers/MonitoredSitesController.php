@@ -185,7 +185,7 @@ class MonitoredSitesController extends Controller
         $sites = MonitoredSystem::withTrashed()
             ->with(['errors' => function ($query) {
                 $query->where('occurred_at', '>=', now()->subDay());
-            }])
+            }, 'isp'])
             ->orderBy('name')
             ->get()
             ->transform(function ($site) {
@@ -205,7 +205,11 @@ class MonitoredSitesController extends Controller
     {
         $this->authorize('create', MonitoredSystem::class);
 
-        return Inertia::render('MonitoredSites/Create');
+        $isps = \App\Models\Isp::active()->orderBy('name')->get(['id', 'name', 'code']);
+
+        return Inertia::render('MonitoredSites/Create', [
+            'isps' => $isps,
+        ]);
     }
 
     /**
@@ -218,6 +222,7 @@ class MonitoredSitesController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'url' => 'required|url|unique:monitored_systems,url',
+            'isp_id' => 'required|exists:isps,id',
             'notes' => 'nullable|string|max:255',
             'is_active' => 'boolean',
         ]);
@@ -235,7 +240,7 @@ class MonitoredSitesController extends Controller
             'status' => 'Up',
             'is_online' => true,
             'consecutive_failures' => 0,
-            'host' => $request->host,
+            'isp_id' => $request->isp_id,
             'env_type' => $request->type,
         ]);
 
@@ -262,7 +267,7 @@ class MonitoredSitesController extends Controller
             $query->where('status', '!=', 'Up')
                 ->where('created_at', '>=', now()->subDay())
                 ->orderBy('created_at', 'desc');
-        }]);
+        }, 'isp']);
 
         // Add errors count for last 24h (using status logs like dashboard)
         $monitoredSite->errors_24h = $monitoredSite->statusLogs->count();
@@ -283,8 +288,11 @@ class MonitoredSitesController extends Controller
 
         $this->authorize('update', $monitoredSite);
 
+        $isps = \App\Models\Isp::active()->orderBy('name')->get(['id', 'name', 'code']);
+
         return Inertia::render('MonitoredSites/Edit', [
             'site' => $monitoredSite,
+            'isps' => $isps,
         ]);
     }
 
@@ -303,6 +311,7 @@ class MonitoredSitesController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'url' => ['required', 'url', Rule::unique('monitored_systems', 'url')->ignore($monitoredSite->id)],
+            'isp_id' => 'required|exists:isps,id',
             'notes' => 'nullable|string|max:255',
             'is_active' => 'boolean',
         ]);
@@ -317,7 +326,7 @@ class MonitoredSitesController extends Controller
             'type' => 'Website',
             'notes' => $request->notes,
             'is_active' => $request->boolean('is_active'),
-            'host' => $request->host,
+            'isp_id' => $request->isp_id,
             'env_type' => $request->type,
         ]);
 

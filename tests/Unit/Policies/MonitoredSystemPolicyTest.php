@@ -19,25 +19,26 @@ class MonitoredSystemPolicyTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         $this->policy = new MonitoredSystemPolicy();
-        
+
         // Create permissions
         $permissions = [
-            'view monitored systems', 'manage monitored systems'
+            'view monitored systems',
+            'manage monitored systems'
         ];
-        
+
         foreach ($permissions as $permission) {
             Permission::create(['name' => $permission, 'guard_name' => 'web']);
         }
-        
+
         // Create roles
         $adminRole = Role::create(['name' => 'admin', 'guard_name' => 'web']);
         $userRole = Role::create(['name' => 'user', 'guard_name' => 'web']);
-        
+
         // Give admin all permissions
         $adminRole->givePermissionTo($permissions);
-        
+
         // Give user only view permission
         $userRole->givePermissionTo(['view monitored systems']);
     }
@@ -77,6 +78,7 @@ class MonitoredSystemPolicyTest extends TestCase
             'type' => 'Website',
             'status' => 'Up',
             'is_active' => true,
+            'isp_id' => \App\Models\Isp::factory()->create()->id,
         ]);
 
         $this->assertTrue($this->policy->view($admin, $system));
@@ -109,6 +111,7 @@ class MonitoredSystemPolicyTest extends TestCase
             'type' => 'Website',
             'status' => 'Up',
             'is_active' => true,
+            'isp_id' => \App\Models\Isp::factory()->create()->id,
         ]);
 
         $this->assertTrue($this->policy->update($admin, $system));
@@ -125,6 +128,7 @@ class MonitoredSystemPolicyTest extends TestCase
             'type' => 'Website',
             'status' => 'Up',
             'is_active' => true,
+            'isp_id' => \App\Models\Isp::factory()->create()->id,
         ]);
 
         $this->assertFalse($this->policy->update($user, $system));
@@ -141,6 +145,7 @@ class MonitoredSystemPolicyTest extends TestCase
             'type' => 'Website',
             'status' => 'Up',
             'is_active' => true,
+            'isp_id' => \App\Models\Isp::factory()->create()->id,
         ]);
 
         $this->assertTrue($this->policy->delete($admin, $system));
@@ -157,6 +162,7 @@ class MonitoredSystemPolicyTest extends TestCase
             'type' => 'Website',
             'status' => 'Up',
             'is_active' => true,
+            'isp_id' => \App\Models\Isp::factory()->create()->id,
         ]);
 
         $this->assertFalse($this->policy->delete($user, $system));
@@ -173,6 +179,7 @@ class MonitoredSystemPolicyTest extends TestCase
             'type' => 'Website',
             'status' => 'Up',
             'is_active' => true,
+            'isp_id' => \App\Models\Isp::factory()->create()->id,
         ]);
 
         $this->assertTrue($this->policy->toggleActive($admin, $system));
@@ -189,6 +196,7 @@ class MonitoredSystemPolicyTest extends TestCase
             'type' => 'Website',
             'status' => 'Up',
             'is_active' => true,
+            'isp_id' => \App\Models\Isp::factory()->create()->id,
         ]);
 
         $this->assertFalse($this->policy->toggleActive($user, $system));
