@@ -15,7 +15,6 @@ class Isp extends Model
         'code',
         'country_id',
         'website',
-        'contact_email',
         'info_email',
         'info_phone',
         'sales_email',
@@ -87,6 +86,6 @@ class Isp extends Model
      */
     public function hasContactInfo(): bool
     {
-        return !empty($this->contact_email);
+        return false; // No general contact info, only department-specific
     }
 }

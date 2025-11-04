@@ -318,18 +318,6 @@ const submit = () => {
                                 </p>
                             </div>
 
-                            <div v-if="isp.contact_email" class="border-t border-white/10 pt-4">
-                                <span class="font-medium text-muted">Contact Information:</span>
-                                <div class="mt-2 space-y-2">
-                                    <div v-if="isp.contact_email" class="flex items-center text-light">
-                                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-                                        </svg>
-                                        {{ isp.contact_email }}
-                                    </div>
-                                </div>
-                            </div>
-
                             <div v-if="isp.notes" class="border-t border-white/10 pt-4">
                                 <span class="font-medium text-muted">Notes:</span>
                                 <p class="text-light mt-1">{{ isp.notes }}</p>

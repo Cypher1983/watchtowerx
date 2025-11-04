@@ -210,7 +210,7 @@ const props = defineProps({
                         </div>
 
                         <!-- Contact Information Card -->
-                        <div v-if="isp.contact_email || isp.website" class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <div v-if="isp.website" class="bg-dark-card rounded-lg border border-white/10 p-6">
                             <h3 class="text-lg font-medium text-light mb-4 flex items-center">
                                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
@@ -218,18 +218,6 @@ const props = defineProps({
                                 Contact Information
                             </h3>
                             <div class="space-y-3">
-                                <div v-if="isp.contact_email" class="flex items-center">
-                                    <svg class="w-4 h-4 mr-3 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-                                    </svg>
-                                    <div>
-                                        <p class="text-xs text-muted uppercase tracking-wide">Email</p>
-                                        <a :href="`mailto:${isp.contact_email}`" class="text-light hover:text-primary underline">
-                                            {{ isp.contact_email }}
-                                        </a>
-                                    </div>
-                                </div>
-
                                 <div v-if="isp.website" class="flex items-center">
                                     <svg class="w-4 h-4 mr-3 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>

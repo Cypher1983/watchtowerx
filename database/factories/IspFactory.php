@@ -22,7 +22,6 @@ class IspFactory extends Factory
             'country_id' => null,
             'website' => $this->faker->url(),
             'notes' => $this->faker->sentence(),
-            'contact_email' => $this->faker->email(),
             'info_email' => $this->faker->email(),
             'info_phone' => $this->faker->phoneNumber(),
             'sales_email' => $this->faker->email(),

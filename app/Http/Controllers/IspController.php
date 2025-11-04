@@ -58,7 +58,6 @@ class IspController extends Controller
             'code' => 'required|string|max:10|unique:isps,code',
             'country_id' => 'nullable|exists:countries,id',
             'website' => 'nullable|url|max:255',
-            'contact_email' => 'nullable|email|max:255',
             'info_email' => 'nullable|email|max:255',
             'info_phone' => 'nullable|string|max:50',
             'sales_email' => 'nullable|email|max:255',
@@ -78,7 +77,6 @@ class IspController extends Controller
             'code' => strtoupper($request->code),
             'country_id' => $request->country_id,
             'website' => $request->website,
-            'contact_email' => $request->contact_email,
             'info_email' => $request->info_email,
             'info_phone' => $request->info_phone,
             'sales_email' => $request->sales_email,
@@ -146,7 +144,6 @@ class IspController extends Controller
             'code' => ['required', 'string', 'max:10', Rule::unique('isps', 'code')->ignore($isp->id)],
             'country_id' => 'nullable|exists:countries,id',
             'website' => 'nullable|url|max:255',
-            'contact_email' => 'nullable|email|max:255',
             'info_email' => 'nullable|email|max:255',
             'info_phone' => 'nullable|string|max:50',
             'sales_email' => 'nullable|email|max:255',
@@ -166,7 +163,6 @@ class IspController extends Controller
             'code' => strtoupper($request->code),
             'country_id' => $request->country_id,
             'website' => $request->website,
-            'contact_email' => $request->contact_email,
             'info_email' => $request->info_email,
             'info_phone' => $request->info_phone,
             'sales_email' => $request->sales_email,
@@ -268,7 +264,6 @@ class IspController extends Controller
                                 ->orWhere('code', 'like', "%{$search}%");
                         })
                         ->orWhere('website', 'like', "%{$search}%")
-                        ->orWhere('contact_email', 'like', "%{$search}%")
                         ->orWhere('notes', 'like', "%{$search}%");
                 });
             })
@@ -293,7 +288,6 @@ class IspController extends Controller
                 'Code',
                 'Country',
                 'Website',
-                'Contact Email',
                 'Info Email',
                 'Info Phone',
                 'Sales Email',
@@ -313,7 +307,6 @@ class IspController extends Controller
                     $isp->code,
                     $isp->country?->name ?: 'N/A',
                     $isp->website ?: '',
-                    $isp->contact_email ?: '',
                     $isp->info_email ?: '',
                     $isp->info_phone ?: '',
                     $isp->sales_email ?: '',
