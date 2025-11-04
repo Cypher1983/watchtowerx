@@ -14,7 +14,6 @@ class Isp extends Model
         'name',
         'code',
         'country_id',
-        'country_name',
         'website',
         'contact_email',
         'contact_phone',
@@ -46,12 +45,9 @@ class Isp extends Model
      */
     public function scopeByCountry($query, string $country)
     {
-        return $query->where(function ($q) use ($country) {
-            $q->where('country_name', $country)
-                ->orWhereHas('country', function ($countryQuery) use ($country) {
-                    $countryQuery->where('name', $country)
-                        ->orWhere('code', $country);
-                });
+        return $query->whereHas('country', function ($countryQuery) use ($country) {
+            $countryQuery->where('name', $country)
+                ->orWhere('code', $country);
         });
     }
 
@@ -64,11 +60,11 @@ class Isp extends Model
     }
 
     /**
-     * Get the country name (from relationship or legacy field)
+     * Get the country name (from relationship)
      */
     public function getCountryNameAttribute(): ?string
     {
-        return $this->country?->name ?? $this->attributes['country_name'] ?? null;
+        return $this->country?->name;
     }
 
     /**

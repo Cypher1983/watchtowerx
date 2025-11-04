@@ -43,15 +43,6 @@ const submit = () => {
         },
     });
 };
-
-const updateCountryFields = () => {
-    const selectedCountry = props.countries.find(country => country.id == form.country_id);
-    if (selectedCountry) {
-        form.country_name = selectedCountry.name;
-    } else {
-        form.country_name = '';
-    }
-};
 </script>
 
 <template>
@@ -130,7 +121,6 @@ const updateCountryFields = () => {
                                 <select
                                     id="country_id"
                                     v-model="form.country_id"
-                                    @change="updateCountryFields"
                                     class="mt-1 block w-full rounded-md border-gray-600 bg-gray-700 text-white placeholder-gray-400 shadow-sm focus:border-primary focus:ring-primary focus:ring-1"
                                 >
                                     <option value="">Select a country...</option>

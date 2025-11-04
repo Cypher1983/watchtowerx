@@ -20,7 +20,6 @@ class IspFactory extends Factory
             'name' => $this->faker->company(),
             'code' => strtoupper($this->faker->unique()->lexify('???')),
             'country_id' => null,
-            'country_name' => $this->faker->country(),
             'website' => $this->faker->url(),
             'notes' => $this->faker->sentence(),
             'contact_email' => $this->faker->email(),

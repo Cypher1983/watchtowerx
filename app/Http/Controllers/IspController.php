@@ -23,7 +23,7 @@ class IspController extends Controller
             ->orderBy('name')
             ->get()
             ->transform(function ($isp) {
-                $isp->country_display = $isp->country_name ?: 'N/A';
+                $isp->country_display = $isp->country?->name ?: 'N/A';
                 return $isp;
             });
 
@@ -57,7 +57,6 @@ class IspController extends Controller
             'name' => 'required|string|max:255',
             'code' => 'required|string|max:10|unique:isps,code',
             'country_id' => 'nullable|exists:countries,id',
-            'country_name' => 'nullable|string|max:100',
             'website' => 'nullable|url|max:255',
             'contact_email' => 'nullable|email|max:255',
             'contact_phone' => 'nullable|string|max:50',
@@ -79,7 +78,6 @@ class IspController extends Controller
             'name' => $request->name,
             'code' => strtoupper($request->code),
             'country_id' => $request->country_id,
-            'country_name' => $request->country_name,
             'website' => $request->website,
             'contact_email' => $request->contact_email,
             'contact_phone' => $request->contact_phone,
@@ -149,7 +147,6 @@ class IspController extends Controller
             'name' => 'required|string|max:255',
             'code' => ['required', 'string', 'max:10', Rule::unique('isps', 'code')->ignore($isp->id)],
             'country_id' => 'nullable|exists:countries,id',
-            'country_name' => 'nullable|string|max:100',
             'website' => 'nullable|url|max:255',
             'contact_email' => 'nullable|email|max:255',
             'contact_phone' => 'nullable|string|max:50',
@@ -171,7 +168,6 @@ class IspController extends Controller
             'name' => $request->name,
             'code' => strtoupper($request->code),
             'country_id' => $request->country_id,
-            'country_name' => $request->country_name,
             'website' => $request->website,
             'contact_email' => $request->contact_email,
             'contact_phone' => $request->contact_phone,
@@ -271,7 +267,10 @@ class IspController extends Controller
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
                         ->orWhere('code', 'like', "%{$search}%")
-                        ->orWhere('country_name', 'like', "%{$search}%")
+                        ->orWhereHas('country', function ($countryQuery) use ($search) {
+                            $countryQuery->where('name', 'like', "%{$search}%")
+                                ->orWhere('code', 'like', "%{$search}%");
+                        })
                         ->orWhere('website', 'like', "%{$search}%")
                         ->orWhere('contact_email', 'like', "%{$search}%")
                         ->orWhere('notes', 'like', "%{$search}%");
@@ -317,7 +316,7 @@ class IspController extends Controller
                     $isp->id,
                     $isp->name,
                     $isp->code,
-                    $isp->country_name ?: ($isp->country?->name ?: 'N/A'),
+                    $isp->country?->name ?: 'N/A',
                     $isp->website ?: '',
                     $isp->contact_email ?: '',
                     $isp->contact_phone ?: '',
