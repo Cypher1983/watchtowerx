@@ -7,12 +7,14 @@ use Illuminate\Support\Facades\Gate;
 use App\Models\MonitoredSystem;
 use App\Models\Alert;
 use App\Models\Error;
+use App\Models\Isp;
 use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Models\Role;
 use App\Policies\MonitoredSystemPolicy;
 use App\Policies\AlertPolicy;
 use App\Policies\ErrorPolicy;
+use App\Policies\IspPolicy;
 use App\Policies\ScheduledTaskPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\RolePolicy;
@@ -28,6 +30,7 @@ class AuthServiceProvider extends ServiceProvider
         MonitoredSystem::class => MonitoredSystemPolicy::class,
         Alert::class => AlertPolicy::class,
         Error::class => ErrorPolicy::class,
+        Isp::class => IspPolicy::class,
         ScheduledTask::class => ScheduledTaskPolicy::class,
         User::class => UserPolicy::class,
         Role::class => RolePolicy::class,
@@ -41,7 +44,7 @@ class AuthServiceProvider extends ServiceProvider
         $this->registerPolicies();
 
         // Additional Gates can be defined here if needed
-        
+
         // Example: Define a gate for viewing system settings
         Gate::define('view-system-settings', function ($user) {
             return $user->hasPermissionTo('manage system settings');

@@ -49,6 +49,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/monitored-sites/{monitoredSiteId}/force-delete', [App\Http\Controllers\MonitoredSitesController::class, 'forceDelete'])->name('monitored-sites.force-delete');
     Route::get('/monitored-sites/export/csv', [App\Http\Controllers\MonitoredSitesController::class, 'export'])->name('monitored-sites.export');
 
+    // ISP routes
+    Route::resource('isps', App\Http\Controllers\IspController::class)->parameters([
+        'isps' => 'isp'
+    ]);
+    Route::patch('/isps/{isp}/toggle-active', [App\Http\Controllers\IspController::class, 'toggleActive'])->name('isps.toggle-active');
+    Route::patch('/isps/{ispId}/restore', [App\Http\Controllers\IspController::class, 'restore'])->name('isps.restore');
+    Route::delete('/isps/{ispId}/force-delete', [App\Http\Controllers\IspController::class, 'forceDelete'])->name('isps.force-delete');
+    Route::get('/isps/export/csv', [App\Http\Controllers\IspController::class, 'export'])->name('isps.export');
+
     // Scheduled Tasks routes
     Route::resource('scheduled-tasks', ScheduledTasksController::class)->parameters([
         'scheduled-tasks' => 'scheduledTask'

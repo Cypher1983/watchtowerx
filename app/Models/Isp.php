@@ -62,7 +62,7 @@ class Isp extends Model
      */
     public function getCountryNameAttribute(): ?string
     {
-        return $this->country?->name ?? $this->country_name;
+        return $this->country?->name ?? $this->attributes['country_name'] ?? null;
     }
 
     /**

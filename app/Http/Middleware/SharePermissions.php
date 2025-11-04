@@ -20,7 +20,7 @@ class SharePermissions
     {
         if (Auth::check()) {
             $user = Auth::user();
-            
+
             // Share user permissions and roles with frontend
             Inertia::share([
                 'auth.user.permissions' => $user->getAllPermissions()->pluck('name'),
@@ -35,6 +35,8 @@ class SharePermissions
                     'viewErrors' => Gate::forUser($user)->allows('viewAny', \App\Models\Error::class),
                     'manageErrors' => Gate::forUser($user)->allows('create', \App\Models\Error::class),
                     'viewTelegramActivities' => Gate::forUser($user)->allows('viewAny', \App\Models\MonitoredSystem::class),
+                    'viewIsps' => Gate::forUser($user)->allows('viewAny', \App\Models\Isp::class),
+                    'manageIsps' => Gate::forUser($user)->allows('create', \App\Models\Isp::class),
                     'manageRoles' => $user->hasPermissionTo('manage roles') || $user->hasRole('admin'),
                     'manageUsers' => $user->hasPermissionTo('manage users') || $user->hasRole('admin'),
                     'isAdmin' => $user->hasRole('admin'),
