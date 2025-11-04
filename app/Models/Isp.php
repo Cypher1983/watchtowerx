@@ -13,7 +13,8 @@ class Isp extends Model
     protected $fillable = [
         'name',
         'code',
-        'country',
+        'country_id',
+        'country_name',
         'website',
         'contact_email',
         'contact_phone',
@@ -39,7 +40,37 @@ class Isp extends Model
      */
     public function scopeByCountry($query, string $country)
     {
-        return $query->where('country', $country);
+        return $query->where(function ($q) use ($country) {
+            $q->where('country_name', $country)
+                ->orWhereHas('country', function ($countryQuery) use ($country) {
+                    $countryQuery->where('name', $country)
+                        ->orWhere('code', $country);
+                });
+        });
+    }
+
+    /**
+     * Get the country that this ISP belongs to
+     */
+    public function country()
+    {
+        return $this->belongsTo(Country::class);
+    }
+
+    /**
+     * Get the country name (from relationship or legacy field)
+     */
+    public function getCountryNameAttribute(): ?string
+    {
+        return $this->country?->name ?? $this->country_name;
+    }
+
+    /**
+     * Get the country code (from relationship)
+     */
+    public function getCountryCodeAttribute(): ?string
+    {
+        return $this->country?->code;
     }
 
     /**
