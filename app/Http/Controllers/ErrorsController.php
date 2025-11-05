@@ -34,7 +34,7 @@ class ErrorsController extends Controller
         $errors->getCollection()->transform(function ($t) {
             $t->system_name = $t->monitoredSystem ? $t->monitoredSystem->name : 'N/A';
             $t->system_url = $t->monitoredSystem ? $t->monitoredSystem->url : 'N/A';
-            $t->system_host = $t->monitoredSystem ? $t->monitoredSystem->host : 'N/A';
+            $t->system_isp = $t->monitoredSystem ? ($t->monitoredSystem->isp?->name ?? 'N/A') : 'N/A';
             $t->system_env_type = $t->monitoredSystem ? $t->monitoredSystem->env_type : 'N/A';
             $t->date_occurred = Carbon::parse($t->occurred_at)->format('d M Y H:i');
             return $t;

@@ -17,9 +17,9 @@
                 </dd>
             </div>
             <div class="ml-2 mt-3">
-                <dt class="text-sm font-medium text-muted">Host</dt>
+                <dt class="text-sm font-medium text-muted">ISP</dt>
                 <dd class="mt-1">
-                    {{ item.host }}
+                    {{ item.isp?.name ?? 'N/A' }}
                 </dd>
             </div>
             <div class="ml-2 mt-3">

@@ -76,7 +76,7 @@
                                         <div>
                                             <div class="text-sm font-medium text-light">{{ error.system_name }}</div>
                                             <div class="text-sm text-muted">{{ error.system_url }}</div>
-                                            <div v-if="error.system_host" class="text-xs text-muted mt-1">Hosted with <strong>{{ error.system_host }}</strong></div>
+                                            <div v-if="error.system_isp" class="text-xs text-muted mt-1">Hosted with <strong>{{ error.system_isp }}</strong></div>
                                         </div>
                                     </td>
                                     <td class="px-6 py-4">
