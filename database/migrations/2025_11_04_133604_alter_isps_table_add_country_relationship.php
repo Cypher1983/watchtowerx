@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -28,22 +29,15 @@ return new class extends Migration
             }
 
             // Create new indexes (only if they don't exist)
-            // Note: Laravel doesn't have a built-in way to check for existing indexes,
-            // so we'll wrap in try-catch to handle duplicates gracefully
-            try {
-                if (Schema::hasColumn('isps', 'country_id') && Schema::hasColumn('isps', 'is_active')) {
-                    $table->index(['country_id', 'is_active']);
-                }
-            } catch (\Exception $e) {
-                // Index might already exist, continue
+            // Check for existing indexes using raw SQL since Laravel doesn't have built-in support
+            $existingIndexes = collect(DB::select("SHOW INDEX FROM isps WHERE Key_name = 'isps_country_id_is_active_index'"));
+            if ($existingIndexes->isEmpty() && Schema::hasColumn('isps', 'country_id') && Schema::hasColumn('isps', 'is_active')) {
+                $table->index(['country_id', 'is_active']);
             }
 
-            try {
-                if (Schema::hasColumn('isps', 'is_active') && Schema::hasColumn('isps', 'country_name')) {
-                    $table->index(['is_active', 'country_name']);
-                }
-            } catch (\Exception $e) {
-                // Index might already exist, continue
+            $existingIndexes2 = collect(DB::select("SHOW INDEX FROM isps WHERE Key_name = 'isps_is_active_country_name_index'"));
+            if ($existingIndexes2->isEmpty() && Schema::hasColumn('isps', 'is_active') && Schema::hasColumn('isps', 'country_name')) {
+                $table->index(['is_active', 'country_name']);
             }
         });
     }
