@@ -99,7 +99,7 @@ class DashboardsController extends Controller
         $data = [];
 
         foreach ($ispErrors as $ispError) {
-            $labels[] = $ispError->isp_name . ' (' . $ispError->isp_code . ')';
+            $labels[] = $ispError->isp_code;
             $data[] = (int) $ispError->error_count;
         }
 
