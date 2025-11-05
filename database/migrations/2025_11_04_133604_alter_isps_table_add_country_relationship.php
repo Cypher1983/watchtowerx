@@ -11,16 +11,40 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Skip if columns already exist (table was pre-populated)
+        if (Schema::hasColumn('isps', 'country_id') && Schema::hasColumn('isps', 'country_name')) {
+            return;
+        }
+
         Schema::table('isps', function (Blueprint $table) {
             // Add new country_id foreign key column
-            $table->foreignId('country_id')->nullable()->after('code')->constrained('countries')->onDelete('set null');
+            if (!Schema::hasColumn('isps', 'country_id')) {
+                $table->foreignId('country_id')->nullable()->after('code')->constrained('countries')->onDelete('set null');
+            }
 
             // Add country_name string column
-            $table->string('country_name')->nullable()->after('country_id');
+            if (!Schema::hasColumn('isps', 'country_name')) {
+                $table->string('country_name')->nullable()->after('country_id');
+            }
 
-            // Create new indexes
-            $table->index(['country_id', 'is_active']);
-            $table->index(['is_active', 'country_name']);
+            // Create new indexes (only if they don't exist)
+            // Note: Laravel doesn't have a built-in way to check for existing indexes,
+            // so we'll wrap in try-catch to handle duplicates gracefully
+            try {
+                if (Schema::hasColumn('isps', 'country_id') && Schema::hasColumn('isps', 'is_active')) {
+                    $table->index(['country_id', 'is_active']);
+                }
+            } catch (\Exception $e) {
+                // Index might already exist, continue
+            }
+
+            try {
+                if (Schema::hasColumn('isps', 'is_active') && Schema::hasColumn('isps', 'country_name')) {
+                    $table->index(['is_active', 'country_name']);
+                }
+            } catch (\Exception $e) {
+                // Index might already exist, continue
+            }
         });
     }
 

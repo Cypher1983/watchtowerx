@@ -11,18 +11,39 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Skip if columns already exist (table was pre-populated)
+        if (Schema::hasColumn('isps', 'contact_email') && Schema::hasColumn('isps', 'info_email')) {
+            return;
+        }
+
         Schema::table('isps', function (Blueprint $table) {
             // Add general contact fields
-            $table->string('contact_email')->nullable()->after('notes');
-            $table->string('contact_phone')->nullable()->after('contact_email');
+            if (!Schema::hasColumn('isps', 'contact_email')) {
+                $table->string('contact_email')->nullable()->after('notes');
+            }
+            if (!Schema::hasColumn('isps', 'contact_phone')) {
+                $table->string('contact_phone')->nullable()->after('contact_email');
+            }
 
             // Add department-specific contact fields
-            $table->string('info_email')->nullable()->after('contact_phone');
-            $table->string('info_phone')->nullable()->after('info_email');
-            $table->string('sales_email')->nullable()->after('info_phone');
-            $table->string('sales_phone')->nullable()->after('sales_email');
-            $table->string('support_email')->nullable()->after('sales_phone');
-            $table->string('support_phone')->nullable()->after('support_email');
+            if (!Schema::hasColumn('isps', 'info_email')) {
+                $table->string('info_email')->nullable()->after('contact_phone');
+            }
+            if (!Schema::hasColumn('isps', 'info_phone')) {
+                $table->string('info_phone')->nullable()->after('info_email');
+            }
+            if (!Schema::hasColumn('isps', 'sales_email')) {
+                $table->string('sales_email')->nullable()->after('info_phone');
+            }
+            if (!Schema::hasColumn('isps', 'sales_phone')) {
+                $table->string('sales_phone')->nullable()->after('sales_email');
+            }
+            if (!Schema::hasColumn('isps', 'support_email')) {
+                $table->string('support_email')->nullable()->after('sales_phone');
+            }
+            if (!Schema::hasColumn('isps', 'support_phone')) {
+                $table->string('support_phone')->nullable()->after('support_email');
+            }
         });
     }
 

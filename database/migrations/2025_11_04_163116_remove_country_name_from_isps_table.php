@@ -12,11 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('isps', function (Blueprint $table) {
-            // Drop the index on country_name
-            $table->dropIndex(['is_active', 'country_name']);
+            // Note: The index isps_is_active_country_name_index doesn't exist,
+            // so we skip the index drop and only drop the column
 
-            // Drop the country_name column
-            $table->dropColumn('country_name');
+            // Drop the country_name column (only if it exists)
+            if (Schema::hasColumn('isps', 'country_name')) {
+                $table->dropColumn('country_name');
+            }
         });
     }
 

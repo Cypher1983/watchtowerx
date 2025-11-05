@@ -11,20 +11,22 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('isps', function (Blueprint $table) {
-            $table->id();
-            $table->string('name');
-            $table->string('code', 10)->unique(); // Short code/abbreviation
-            $table->string('website')->nullable();
-            $table->text('notes')->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
-            $table->softDeletes();
+        if (!Schema::hasTable('isps')) {
+            Schema::create('isps', function (Blueprint $table) {
+                $table->id();
+                $table->string('name');
+                $table->string('code', 10)->unique(); // Short code/abbreviation
+                $table->string('website')->nullable();
+                $table->text('notes')->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
+                $table->softDeletes();
 
-            // Indexes
-            $table->index(['is_active']);
-            $table->index('code');
-        });
+                // Indexes
+                $table->index(['is_active']);
+                $table->index('code');
+            });
+        }
     }
 
     /**
