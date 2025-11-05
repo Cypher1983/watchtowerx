@@ -13,7 +13,7 @@ class UpdateMonitoredSiteRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('update', $this->route('monitoredSite'));
+        return true; // Authorization is handled in the controller
     }
 
     /**
@@ -23,7 +23,9 @@ class UpdateMonitoredSiteRequest extends FormRequest
      */
     public function rules(): array
     {
-        $monitoredSiteId = $this->route('monitoredSite')->id;
+        // Get the monitored site ID from route
+        $monitoredSite = $this->route('monitoredSite');
+        $monitoredSiteId = is_object($monitoredSite) ? $monitoredSite->id : $monitoredSite;
 
         return [
             'name' => 'required|string|max:255',

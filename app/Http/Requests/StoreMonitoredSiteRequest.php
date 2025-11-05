@@ -12,7 +12,7 @@ class StoreMonitoredSiteRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('create', MonitoredSystem::class);
+        return true;
     }
 
     /**

@@ -12,7 +12,15 @@ class UpdateUserRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('update', $this->route('user'));
+        // Get the user ID from route and resolve the model
+        $userId = $this->route('user');
+        if (is_numeric($userId)) {
+            $userModel = \App\Models\User::find($userId);
+        } else {
+            $userModel = $userId; // Already resolved by route model binding
+        }
+
+        return $this->user()->can('update', $userModel);
     }
 
     /**
@@ -22,7 +30,9 @@ class UpdateUserRequest extends FormRequest
      */
     public function rules(): array
     {
-        $userId = $this->route('user')->id;
+        // Get the user ID from route
+        $user = $this->route('user');
+        $userId = is_object($user) ? $user->id : $user;
 
         return [
             'name' => 'required|string|max:255',
