@@ -74,14 +74,57 @@ class DashboardsController extends Controller
     }
 
     /**
+     * Get errors per ISP chart data for active monitored sites
+     */
+    private function getErrorsPerIspChartData(): array
+    {
+        // Get errors from the last 30 days for active monitored systems, grouped by ISP
+        $ispErrors = DB::table('errors')
+            ->join('monitored_systems', 'errors.system_id', '=', 'monitored_systems.id')
+            ->join('isps', 'monitored_systems.isp_id', '=', 'isps.id')
+            ->where('monitored_systems.is_active', true)
+            ->where('isps.is_active', true)
+            ->where('errors.occurred_at', '>=', now()->subDays(30))
+            ->select(
+                'isps.name as isp_name',
+                'isps.code as isp_code',
+                DB::raw('COUNT(errors.id) as error_count')
+            )
+            ->groupBy('isps.id', 'isps.name', 'isps.code')
+            ->orderBy('error_count', 'desc')
+            ->get();
+
+        // Prepare data for horizontal bar chart
+        $labels = [];
+        $data = [];
+
+        foreach ($ispErrors as $ispError) {
+            $labels[] = $ispError->isp_name . ' (' . $ispError->isp_code . ')';
+            $data[] = (int) $ispError->error_count;
+        }
+
+        return [
+            'labels' => $labels,
+            'datasets' => [
+                [
+                    'label' => 'Errors',
+                    'data' => $data,
+                    'backgroundColor' => 'rgba(255, 123, 123, 0.8)',
+                    'borderColor' => 'rgba(255, 123, 123, 1)',
+                    'borderWidth' => 1,
+                    'borderRadius' => 4,
+                ]
+            ]
+        ];
+    }
+
+    /**
      * Get uptime chart data for the last 30 days from status logs
      */
     private function getUptimeChartData(): array
     {
         $endDate = Carbon::now()->endOfDay();
         $startDate = Carbon::now()->subDays(30)->startOfDay();
-
-        // Calculate daily uptime from status logs
         $dailyUptime = DB::table('monitored_system_status_logs')
             ->select(DB::raw('DATE(checked_at) as date, 
                 COUNT(*) as total_checks,
@@ -169,6 +212,9 @@ class DashboardsController extends Controller
         // Get uptime data for the last 30 days for chart
         $uptimeChartData = $this->getUptimeChartData();
 
+        // Get errors per ISP data for chart
+        $errorsPerIspChartData = $this->getErrorsPerIspChartData();
+
         $emailData = EmailProcessing::orderBy('process_date')->get();
         $alerts = Alert::latest()->take(5)->get();
         $telegram = TelegramActivity::orderBy('sent_at', 'desc')->take(5)->get()->map(function ($t) {
@@ -225,6 +271,7 @@ class DashboardsController extends Controller
         return Inertia::render('Dashboard', [
             'systems' => $systems,
             'uptimeChartData' => $uptimeChartData,
+            'errorsPerIspChartData' => $errorsPerIspChartData,
             'emailData' => $emailData,
             'alerts' => $alerts,
             'telegram' => $telegram,

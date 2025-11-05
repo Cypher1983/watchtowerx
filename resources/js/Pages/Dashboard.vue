@@ -3,6 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router } from '@inertiajs/vue3';
 import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
+import HorizontalChart from '@/Components/Dashboard/HorizontalChart.vue';
 import AlertsFeed from '@/Components/Dashboard/AlertsFeed.vue';
 import TelegramPanel from '@/Components/Dashboard/TelegramPanel.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
@@ -11,6 +12,7 @@ import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 const props = defineProps({
     systems: Array,
     uptimeChartData: Object,
+    errorsPerIspChartData: Object,
     emailData: Array,
     alerts: Array,
     telegram: Array,
@@ -144,6 +146,43 @@ const safeUptimeChartData = computed(() => {
             backgroundColor: 'rgba(110, 231, 183, 0.1)',
             borderColor: 'rgba(110, 231, 183, 1)',
             pointBackgroundColor: 'rgba(110, 231, 183, 1)',
+        }]
+    };
+});
+
+// Computed property for safe errors per ISP chart data
+const errorsPerIspChartData = computed(() => {
+    if (!props.errorsPerIspChartData) {
+        return {
+            labels: [],
+            datasets: [{
+                label: 'Errors',
+                data: [],
+                backgroundColor: 'rgba(255, 123, 123, 0.8)',
+                borderColor: 'rgba(255, 123, 123, 1)',
+                borderWidth: 1,
+                borderRadius: 4,
+            }]
+        };
+    }
+
+    // Return a clean copy to avoid proxy issues
+    return {
+        labels: [...(props.errorsPerIspChartData.labels || [])],
+        datasets: props.errorsPerIspChartData.datasets?.map(dataset => ({
+            label: dataset.label || 'Errors',
+            data: [...(dataset.data || [])],
+            backgroundColor: dataset.backgroundColor || 'rgba(255, 123, 123, 0.8)',
+            borderColor: dataset.borderColor || 'rgba(255, 123, 123, 1)',
+            borderWidth: dataset.borderWidth !== undefined ? dataset.borderWidth : 1,
+            borderRadius: dataset.borderRadius !== undefined ? dataset.borderRadius : 4,
+        })) || [{
+            label: 'Errors',
+            data: [],
+            backgroundColor: 'rgba(255, 123, 123, 0.8)',
+            borderColor: 'rgba(255, 123, 123, 1)',
+            borderWidth: 1,
+            borderRadius: 4,
         }]
     };
 });
@@ -293,81 +332,84 @@ function updateTimestamp() {
 
                 <!-- Charts Section -->
                 <section class="charts-section">
-                    <Chart 
-                        :key="chartKey"
-                        chart-id="uptimeChart"
-                        title="Monitored Sites Uptime % (last 30 days)"
-                        type="line"
-                        :data="safeUptimeChartData"
-                        :height="chartDimensions.uptimeHeight"
-                        :options="{ 
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: {
-                                legend: {
-                                    display: false
+                    <div class="chart-row">
+                        <Chart 
+                            :key="chartKey"
+                            chart-id="uptimeChart"
+                            title="Monitored Sites Uptime % (last 30 days)"
+                            type="line"
+                            :data="safeUptimeChartData"
+                            :height="chartDimensions.uptimeHeight"
+                            :options="{ 
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: {
+                                        display: false
+                                    },
+                                    tooltip: {
+                                        callbacks: {
+                                            label: function(context) {
+                                                return 'Uptime: ' + context.parsed.y.toFixed(2) + '%';
+                                            }
+                                        }
+                                    }
                                 },
-                                tooltip: {
-                                    callbacks: {
-                                        label: function(context) {
-                                            return 'Uptime: ' + context.parsed.y.toFixed(2) + '%';
+                                scales: { 
+                                    y: { 
+                                        beginAtZero: false,
+                                        min: props.uptimeChartData?.minUptime || 0,
+                                        max: props.uptimeChartData?.maxUptime || 100,
+                                        ticks: {
+                                            callback: function(value) {
+                                                return value.toFixed(1) + '%';
+                                            },
+                                            color: '#9aa4b2'
+                                        },
+                                        grid: {
+                                            color: 'rgba(255, 255, 255, 0.1)'
+                                        }
+                                    },
+                                    x: {
+                                        ticks: {
+                                            color: '#9aa4b2',
+                                            maxTicksLimit: 8
+                                        },
+                                        grid: {
+                                            color: 'rgba(255, 255, 255, 0.1)'
+                                        }
+                                    }
+                                } 
+                            }"
+                        />
+
+                        <HorizontalChart
+                            chart-id="errorsPerIspChart"
+                            title="Errors per ISP (last 30 days)"
+                            :data="errorsPerIspChartData"
+                            :height="chartDimensions.uptimeHeight"
+                            :options="{
+                                plugins: {
+                                    tooltip: {
+                                        callbacks: {
+                                            label: function(context) {
+                                                return context.dataset.label + ': ' + context.parsed.x + ' errors';
+                                            }
+                                        }
+                                    }
+                                },
+                                scales: {
+                                    x: {
+                                        ticks: {
+                                            callback: function(value) {
+                                                return value + ' errors';
+                                            }
                                         }
                                     }
                                 }
-                            },
-                            scales: { 
-                                y: { 
-                                    beginAtZero: false,
-                                    min: props.uptimeChartData?.minUptime || 0,
-                                    max: props.uptimeChartData?.maxUptime || 100,
-                                    ticks: {
-                                        callback: function(value) {
-                                            return value.toFixed(1) + '%';
-                                        },
-                                        color: '#9aa4b2'
-                                    },
-                                    grid: {
-                                        color: 'rgba(255, 255, 255, 0.1)'
-                                    }
-                                },
-                                x: {
-                                    ticks: {
-                                        color: '#9aa4b2',
-                                        maxTicksLimit: 8
-                                    },
-                                    grid: {
-                                        color: 'rgba(255, 255, 255, 0.1)'
-                                    }
-                                }
-                            } 
-                        }"
-                        class="large-chart"
-                    />
-
-                    <!-- <div class="chart-row">
-                        <Chart 
-                            chart-id="errorsChart"
-                            title="Error Counts (Last 14 days)"
-                            type="bar"
-                            :data="errorsChartData"
-                            :height="chartDimensions.chartHeight"
-                            :options="{ 
-                                responsive: true,
-                                maintainAspectRatio: false
                             }"
                         />
-                        <Chart 
-                            chart-id="emailsChart"
-                            title="Email Processing (hourly)"
-                            type="line"
-                            :data="emailsChartData"
-                            :height="chartDimensions.chartHeight"
-                            :options="{ 
-                                responsive: true,
-                                maintainAspectRatio: false
-                            }"
-                        />
-                    </div> -->
+                    </div>
                 </section>
 
                 <!-- System Health Table -->
@@ -441,13 +483,8 @@ function updateTimestamp() {
 
 .chart-row {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 3fr 1fr;
     gap: 12px;
-}
-
-.large-chart {
-    grid-column: span 2;
-    width: 100%;
 }
 
 .feeds-section {
