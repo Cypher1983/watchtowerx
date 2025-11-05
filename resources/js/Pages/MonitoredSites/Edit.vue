@@ -118,7 +118,7 @@ const types = [
                             >
                                 <option value="">Select an ISP...</option>
                                 <option v-for="isp in isps" :key="isp.id" :value="isp.id">
-                                    {{ isp.name }} ({{ isp.code }})
+                                    {{ isp.name }}
                                 </option>
                             </select>
                             <InputError class="mt-2" :message="form.errors.isp_id" />

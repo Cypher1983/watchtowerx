@@ -268,7 +268,7 @@ const getErrorMessage = (errorCount) => {
                                                 </span>
                                             </div>
                                             <div class="text-sm text-muted">{{ site.url }}</div>
-                                            <div v-if="site.isp" class="text-xs text-muted mt-1">Hosted with <strong>{{ site.isp.name }} ({{ site.isp.code }})</strong></div>
+                                            <div v-if="site.isp" class="text-xs text-muted mt-1">Hosted with <strong>{{ site.isp.name }}</strong></div>
                                         </div>
                                     </td>
                                     <td class="px-6 py-4">

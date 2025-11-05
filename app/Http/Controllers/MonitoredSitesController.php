@@ -25,7 +25,7 @@ class MonitoredSitesController extends Controller
         $systems = MonitoredSystem::where('id', $system_id)
             ->with(['errors' => function ($query) {
                 $query->where('occurred_at', '>=', now()->subDay());
-            }])
+            }, 'isp'])
             ->get()
             ->map(function ($t) {
                 $t->last_checked = Carbon::parse($t->last_checked_at)->format('d M Y H:i');

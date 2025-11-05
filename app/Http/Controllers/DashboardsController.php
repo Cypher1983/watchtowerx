@@ -156,7 +156,7 @@ class DashboardsController extends Controller
         $systems = MonitoredSystem::where('is_active', 1)
             ->with(['errors' => function ($query) {
                 $query->where('occurred_at', '>=', now()->subDay());
-            }])
+            }, 'isp'])
             ->orderBy('uptime_30d', 'asc')
             ->get()
             ->map(function ($t) {
