@@ -390,6 +390,9 @@ function updateTimestamp() {
                             :height="chartDimensions.uptimeHeight"
                             :options="{
                                 plugins: {
+                                    legend: {
+                                        display: false
+                                    },
                                     tooltip: {
                                         callbacks: {
                                             label: function(context) {
