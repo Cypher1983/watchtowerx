@@ -37,6 +37,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/settings', [App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
     Route::patch('/settings/toggle-email', [App\Http\Controllers\SettingsController::class, 'toggleEmail'])->name('settings.toggle-email');
     Route::patch('/settings/toggle-notifications', [App\Http\Controllers\SettingsController::class, 'toggleNotifications'])->name('settings.toggle-notifications');
+    Route::patch('/settings/theme', [App\Http\Controllers\SettingsController::class, 'updateTheme'])->name('settings.update-theme');
     // Generic route for future settings
     Route::patch('/settings/toggle/{field}', [App\Http\Controllers\SettingsController::class, 'toggleGeneric'])->name('settings.toggle-generic');
 

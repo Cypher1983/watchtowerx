@@ -32,6 +32,7 @@ class User extends Authenticatable
         'email',
         'password',
         'is_active',
+        'theme_preference',
     ];
 
     /**
@@ -95,8 +96,8 @@ class User extends Authenticatable
      */
     public function canView(string $resource): bool
     {
-        return $this->isAdmin() || 
-               $this->hasAnyPermission(["view {$resource}", "manage {$resource}"]);
+        return $this->isAdmin() ||
+            $this->hasAnyPermission(["view {$resource}", "manage {$resource}"]);
     }
 
     /**

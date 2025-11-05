@@ -1,3 +1,92 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    /* Theme CSS Variables - Dark Theme (Default) */
+    :root,
+    .theme-dark,
+    .dark {
+        /* Background colors */
+        --bg-primary: linear-gradient(180deg, #071021 0%, #071829 100%);
+        --bg-secondary: rgba(11, 18, 32, 0.95);
+        --bg-card: rgba(11, 18, 32, 0.8);
+        --bg-hover: rgba(255, 255, 255, 0.05);
+        
+        /* Text colors */
+        --text-primary: #e6eef6;
+        --text-secondary: #9aa4b2;
+        --text-accent: #6ee7b7;
+        --text-muted: #64748b;
+        
+        /* Border colors */
+        --border-primary: rgba(255, 255, 255, 0.1);
+        --border-secondary: rgba(255, 255, 255, 0.05);
+        
+        /* Status colors */
+        --status-success: #10b981;
+        --status-error: #ef4444;
+        --status-warning: #f59e0b;
+        --status-info: #3b82f6;
+    }
+    
+    /* Light Theme */
+    .theme-light {
+        /* Background colors */
+        --bg-primary: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+        --bg-secondary: rgba(255, 255, 255, 0.95);
+        --bg-card: rgba(255, 255, 255, 0.9);
+        --bg-hover: rgba(0, 0, 0, 0.05);
+        
+        /* Text colors */
+        --text-primary: #1e293b;
+        --text-secondary: #64748b;
+        --text-accent: #059669;
+        --text-muted: #94a3b8;
+        
+        /* Border colors */
+        --border-primary: rgba(0, 0, 0, 0.1);
+        --border-secondary: rgba(0, 0, 0, 0.05);
+        
+        /* Status colors */
+        --status-success: #059669;
+        --status-error: #dc2626;
+        --status-warning: #d97706;
+        --status-info: #2563eb;
+    }
+}
+
+@layer utilities {
+    /* Utility classes for theme variables */
+    .bg-theme-primary {
+        background: var(--bg-primary);
+    }
+    
+    .bg-theme-secondary {
+        background: var(--bg-secondary);
+    }
+    
+    .bg-theme-card {
+        background: var(--bg-card);
+    }
+    
+    .text-theme-primary {
+        color: var(--text-primary);
+    }
+    
+    .text-theme-secondary {
+        color: var(--text-secondary);
+    }
+    
+    .text-theme-accent {
+        color: var(--text-accent);
+    }
+    
+    .border-theme-primary {
+        border-color: var(--border-primary);
+    }
+    
+    .border-theme-secondary {
+        border-color: var(--border-secondary);
+    }
+}

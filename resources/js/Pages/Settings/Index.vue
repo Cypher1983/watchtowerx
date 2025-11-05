@@ -27,6 +27,86 @@
                         
                         <!-- Placeholder for future settings sections -->
                         <div class="mt-8 space-y-6">
+                            <!-- Theme Settings -->
+                            <div class="border border-white/10 rounded-lg p-4">
+                                <h4 class="font-medium text-light mb-2">Appearance</h4>
+                                <p class="text-muted text-sm mb-6">Customize the application's visual theme</p>
+                                
+                                <div class="space-y-4">
+                                    <div class="flex items-center justify-between py-3">
+                                        <div class="flex-1">
+                                            <h5 class="text-sm font-medium text-light">Theme Preference</h5>
+                                            <p class="text-xs text-muted mt-1">
+                                                Current: {{ currentThemeOption?.label || 'Unknown' }}
+                                                <span v-if="currentTheme === 'auto'">
+                                                    (Using {{ resolvedTheme }})
+                                                </span>
+                                            </p>
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <button
+                                                v-for="option in themeOptions"
+                                                :key="option.value"
+                                                @click="updateTheme(option.value)"
+                                                class="theme-btn"
+                                                :class="{ 
+                                                    'theme-btn-active': currentTheme === option.value,
+                                                    'theme-btn-disabled': isThemeUpdating
+                                                }"
+                                                :disabled="isThemeUpdating"
+                                                :title="option.description"
+                                            >
+                                                <!-- Moon icon -->
+                                                <svg
+                                                    v-if="option.icon === 'moon'"
+                                                    class="w-4 h-4"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                        stroke-width="2"
+                                                        d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+                                                    />
+                                                </svg>
+                                                <!-- Sun icon -->
+                                                <svg
+                                                    v-else-if="option.icon === 'sun'"
+                                                    class="w-4 h-4"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                        stroke-width="2"
+                                                        d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+                                                    />
+                                                </svg>
+                                                <!-- Computer icon -->
+                                                <svg
+                                                    v-else-if="option.icon === 'computer'"
+                                                    class="w-4 h-4"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                        stroke-width="2"
+                                                        d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                                                    />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
                             <div class="border border-white/10 rounded-lg p-4">
                                 <h4 class="font-medium text-light mb-2">General</h4>
                                 <p class="text-muted text-sm">General application settings</p>
@@ -75,6 +155,7 @@ import { Head, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ToggleButton from '@/Components/ToggleButton.vue';
 import { useAppConfig } from '@/composables/useAppConfig.js';
+import { useTheme } from '@/composables/useTheme.js';
 
 const props = defineProps({
     status: {
@@ -92,6 +173,16 @@ const {
     getConfigsByCategory,
     notificationConfigs 
 } = useAppConfig();
+
+// Use theme composable
+const {
+    currentTheme,
+    themeOptions,
+    resolvedTheme,
+    isUpdating: isThemeUpdating,
+    currentThemeOption,
+    updateTheme,
+} = useTheme();
 
 // Define route mapping for settings (since routes don't change based on config)
 const settingsRoutes = {
@@ -179,5 +270,36 @@ const notificationSettings = computed(() => {
 
 .text-muted {
     color: #9aa4b2;
+}
+
+.theme-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    color: #9aa4b2;
+    transition: all 150ms ease-in-out;
+    cursor: pointer;
+}
+
+.theme-btn:hover:not(:disabled) {
+    background: rgba(110, 231, 183, 0.1);
+    border-color: rgba(110, 231, 183, 0.2);
+    color: #6ee7b7;
+}
+
+.theme-btn-active {
+    background: rgba(110, 231, 183, 0.15) !important;
+    border-color: rgba(110, 231, 183, 0.3) !important;
+    color: #6ee7b7 !important;
+}
+
+.theme-btn-disabled,
+.theme-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 </style>

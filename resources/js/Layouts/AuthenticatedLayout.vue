@@ -6,6 +6,7 @@ import DropdownLink from '@/Components/DropdownLink.vue';
 import DropdownSeparator from '@/Components/DropdownSeparator.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
+import ThemeSelector from '@/Components/ThemeSelector.vue';
 import { Link } from '@inertiajs/vue3';
 
 const showingNavigationDropdown = ref(false);
@@ -82,6 +83,11 @@ const showingNavigationDropdown = ref(false);
                         </div>
 
                         <div class="hidden sm:ms-6 sm:flex sm:items-center">
+                            <!-- Theme Selector -->
+                            <div class="relative me-3">
+                                <ThemeSelector />
+                            </div>
+                            
                             <!-- Settings Dropdown -->
                             <div class="relative ms-3">
                                 <Dropdown align="right" width="48">
@@ -288,22 +294,22 @@ const showingNavigationDropdown = ref(false);
 <style scoped>
 .dashboard-container {
     min-height: 100vh;
-    background: linear-gradient(180deg, #071021 0%, #071829 100%);
-    color: #e6eef6;
+    background: var(--bg-primary);
+    color: var(--text-primary);
     font-family: 'Inter', system-ui, Arial, sans-serif;
     position: relative;
 }
 
 .dashboard-nav {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(11, 18, 32, 0.95);
+    border-bottom: 1px solid var(--border-primary);
+    background: var(--bg-secondary);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
 }
 
 .logo-brand-text {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 1.25rem;
     font-weight: 600;
     margin: 0;
@@ -312,26 +318,26 @@ const showingNavigationDropdown = ref(false);
 }
 
 .logo-brand-text:hover {
-    color: #6ee7b7;
+    color: var(--text-accent);
 }
 
 .dashboard-user-button {
     display: inline-flex;
     align-items: center;
     border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-primary);
+    background: var(--bg-hover);
     padding: 0.5rem 0.75rem;
     font-size: 0.875rem;
     font-weight: 500;
     line-height: 1.25rem;
-    color: #e6eef6;
+    color: var(--text-primary);
     transition: all 150ms ease-in-out;
 }
 
 .dashboard-user-button:hover {
     background: rgba(110, 231, 183, 0.1);
-    color: #6ee7b7;
+    color: var(--text-accent);
 }
 
 .dashboard-mobile-button {
@@ -340,56 +346,56 @@ const showingNavigationDropdown = ref(false);
     justify-content: center;
     border-radius: 6px;
     padding: 0.5rem;
-    color: #9aa4b2;
+    color: var(--text-secondary);
     transition: all 150ms ease-in-out;
 }
 
 .dashboard-mobile-button:hover {
-    background: rgba(255, 255, 255, 0.05);
-    color: #e6eef6;
+    background: var(--bg-hover);
+    color: var(--text-primary);
 }
 
 /* Override deep styles for dropdowns and nav links */
 :deep(.dropdown-content) {
-    background: rgba(11, 18, 32, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
     backdrop-filter: blur(10px);
 }
 
 :deep(.dropdown-link) {
-    color: #e6eef6;
+    color: var(--text-primary);
 }
 
 :deep(.dropdown-link:hover) {
     background: rgba(110, 231, 183, 0.1);
-    color: #6ee7b7;
+    color: var(--text-accent);
 }
 
 /* Page header styling */
 .dashboard-header-section {
-    background: rgba(11, 18, 32, 0.95);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-primary);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.1);
 }
 
 :deep(.bg-white.shadow) {
-    background: rgba(11, 18, 32, 0.8) !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--bg-card) !important;
+    border-bottom: 1px solid var(--border-primary);
     box-shadow: none;
 }
 
 :deep(.text-gray-800) {
-    color: #e6eef6 !important;
+    color: var(--text-primary) !important;
 }
 
 .text-light {
-    color: #e6eef6;
+    color: var(--text-primary);
 }
 
 .text-muted {
-    color: #9aa4b2;
+    color: var(--text-secondary);
 }
 
 /* Mobile responsive adjustments for sticky header */

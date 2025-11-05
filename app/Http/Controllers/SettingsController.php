@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Services\SystemServices\ConfigService;
+use App\Services\SystemServices\ThemeService;
 
 class SettingsController extends Controller
 {
@@ -113,5 +114,24 @@ class SettingsController extends Controller
         }
 
         return redirect()->back()->with('status', "Settings reset to defaults ({$successCount} updated).");
+    }
+
+    /**
+     * Update user's theme preference
+     */
+    public function updateTheme(Request $request)
+    {
+        $validated = $request->validate([
+            'theme' => 'required|string|in:' . implode(',', ThemeService::getAllowedThemes()),
+        ]);
+
+        $user = $request->user();
+        $success = ThemeService::setUserTheme($user, $validated['theme']);
+
+        if (!$success) {
+            return redirect()->back()->withErrors(['theme' => 'Invalid theme selected.']);
+        }
+
+        return redirect()->back()->with('status', 'Theme updated successfully.');
     }
 }
