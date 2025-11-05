@@ -6,8 +6,8 @@ use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemActiveLog;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Validator;
+use App\Http\Requests\StoreMonitoredSiteRequest;
+use App\Http\Requests\UpdateMonitoredSiteRequest;
 use App\Models\EmailProcessing;
 use App\Models\Alert;
 use App\Models\TelegramActivity;
@@ -215,33 +215,23 @@ class MonitoredSitesController extends Controller
     /**
      * Store a newly created monitored site in storage.
      */
-    public function store(Request $request)
+    public function store(StoreMonitoredSiteRequest $request)
     {
         $this->authorize('create', MonitoredSystem::class);
 
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'url' => 'required|url|unique:monitored_systems,url',
-            'isp_id' => 'required|exists:isps,id',
-            'notes' => 'nullable|string|max:255',
-            'is_active' => 'boolean',
-        ]);
-
-        if ($validator->fails()) {
-            return back()->withErrors($validator)->withInput();
-        }
+        $validated = $request->validated();
 
         MonitoredSystem::create([
-            'name' => $request->name,
-            'url' => $request->url,
+            'name' => $validated['name'],
+            'url' => $validated['url'],
             'type' => 'Website',
-            'notes' => $request->notes,
-            'is_active' => $request->boolean('is_active', true),
+            'notes' => $validated['notes'] ?? null,
+            'is_active' => $validated['is_active'] ?? true,
             'status' => 'Up',
             'is_online' => true,
             'consecutive_failures' => 0,
-            'isp_id' => $request->isp_id,
-            'env_type' => $request->type,
+            'isp_id' => $validated['isp_id'],
+            'env_type' => $validated['type'] ?? null,
         ]);
 
         return redirect()->route('monitored-sites.index')
@@ -299,7 +289,7 @@ class MonitoredSitesController extends Controller
     /**
      * Update the specified monitored site in storage.
      */
-    public function update(Request $request, $monitoredSite)
+    public function update(UpdateMonitoredSiteRequest $request, $monitoredSite)
     {
         // Handle route model binding manually if needed
         if (is_numeric($monitoredSite)) {
@@ -308,26 +298,16 @@ class MonitoredSitesController extends Controller
 
         $this->authorize('update', $monitoredSite);
 
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'url' => ['required', 'url', Rule::unique('monitored_systems', 'url')->ignore($monitoredSite->id)],
-            'isp_id' => 'required|exists:isps,id',
-            'notes' => 'nullable|string|max:255',
-            'is_active' => 'boolean',
-        ]);
-
-        if ($validator->fails()) {
-            return back()->withErrors($validator)->withInput();
-        }
+        $validated = $request->validated();
 
         $monitoredSite->update([
-            'name' => $request->name,
-            'url' => $request->url,
+            'name' => $validated['name'],
+            'url' => $validated['url'],
             'type' => 'Website',
-            'notes' => $request->notes,
-            'is_active' => $request->boolean('is_active'),
-            'isp_id' => $request->isp_id,
-            'env_type' => $request->type,
+            'notes' => $validated['notes'] ?? null,
+            'is_active' => $validated['is_active'] ?? false,
+            'isp_id' => $validated['isp_id'],
+            'env_type' => $validated['type'] ?? null,
         ]);
 
         return redirect()->route('monitored-sites.index')
