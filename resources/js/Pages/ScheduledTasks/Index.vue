@@ -340,13 +340,13 @@ function closeExecuteModal() {
         <Modal :show="showExecuteModal" @close="closeExecuteModal">
             <div class="p-6 min-w-[320px] max-w-[90vw]">
                 <div class="flex items-center mb-4">
-                    <svg v-if="executeLoading" class="animate-spin h-6 w-6 text-primary mr-3" fill="none" viewBox="0 0 24 24">
+                    <!-- <svg v-if="executeLoading" class="animate-spin h-6 w-6 text-primary mr-3" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
                     </svg>
                     <h3 class="text-base font-semibold leading-6 text-light">
                         {{ executeLoading ? 'Executing' : 'Task Output' }}: <span class="font-normal">{{ executeTaskName }}</span>
-                    </h3>
+                    </h3> -->
                 </div>
                 <div v-if="executeLoading" class="text-muted text-center py-8">
                     Running task, please wait...

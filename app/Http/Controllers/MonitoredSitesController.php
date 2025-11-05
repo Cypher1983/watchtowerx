@@ -379,6 +379,7 @@ class MonitoredSitesController extends Controller
         $this->authorize('toggleActive', $monitoredSite);
 
         $monitoredSite->update([
+            'status' => 'Up',
             'is_active' => !$monitoredSite->is_active,
         ]);
 
