@@ -1,9 +1,16 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="dark" class="theme-dark dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
+    data-theme="{{ auth()->check() ? auth()->user()->theme_preference : 'dark' }}"
+    class="theme-{{ auth()->check() ? auth()->user()->theme_preference : 'dark' }} {{ (auth()->check() ? auth()->user()->theme_preference : 'dark') === 'dark' ? 'dark' : '' }}">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Force browser to reload assets (cache busting) -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
 
     <title inertia>{{ config('app.name', 'Laravel') }}</title>
 

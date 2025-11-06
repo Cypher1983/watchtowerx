@@ -54,6 +54,36 @@
         --status-warning: #d97706;
         --status-info: #2563eb;
     }
+    
+    /* Grey Theme */
+    .theme-grey {
+        /* Background colors - GitHub dimmed dark theme */
+        --bg-primary: linear-gradient(180deg, #22272e 0%, #1c2128 100%);
+        --bg-secondary: rgba(34, 39, 46, 0.95);
+        --bg-card: rgba(42, 48, 55, 0.9);
+        --bg-hover: rgba(65, 132, 228, 0.15);
+        --header-bg: #2d333b;
+        --card-bg: #22272e;
+        
+        /* Text colors - GitHub dimmed palette */
+        --text-primary: #adbac7;
+        --text-secondary: #768390;
+        --text-accent: #539bf5;
+        --text-muted: #636e7b;
+        --text-inverse: #22272e;
+        
+        /* Border colors - GitHub dimmed style */
+        --border-primary: #444c56;
+        --border-secondary: #373e47;
+        
+        /* Status colors - GitHub dimmed badges */
+        --status-success: #57ab5a;
+        --status-error: #e5534b;
+        --status-warning: #c69026;
+        --status-info: #539bf5;
+        --status-warning: #d29922;
+        --status-info: #58a6ff;
+    }
 }
 
 @layer utilities {

@@ -40,7 +40,7 @@ class ThemeService
      */
     public static function getAllowedThemes(): array
     {
-        return config('theme.allowed', ['dark', 'light', 'auto']);
+        return config('theme.allowed', ['dark', 'light', 'grey', 'auto']);
     }
 
     /**
@@ -128,6 +128,7 @@ class ThemeService
         return match ($theme) {
             'dark' => 'moon',
             'light' => 'sun',
+            'grey' => 'squares',
             'auto' => 'computer',
             default => 'palette',
         };

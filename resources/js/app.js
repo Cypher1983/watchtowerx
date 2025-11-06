@@ -21,7 +21,7 @@ function applyInitialTheme(props) {
         : theme;
     
     // Remove all theme classes
-    document.documentElement.classList.remove('theme-dark', 'theme-light', 'dark');
+    document.documentElement.classList.remove('theme-dark', 'theme-light', 'theme-grey', 'dark');
     
     // Add current theme classes
     document.documentElement.classList.add(`theme-${resolvedTheme}`);

@@ -58,6 +58,24 @@ return [
             ],
         ],
 
+        'grey' => [
+            'name' => 'Grey Theme',
+            'description' => 'GitHub dimmed dark theme - warmer grey tones',
+            'colors' => [
+                'background' => [
+                    'primary' => 'linear-gradient(180deg, #22272e 0%, #1c2128 100%)',
+                    'secondary' => 'rgba(34, 39, 46, 0.95)',
+                    'card' => 'rgba(42, 48, 55, 0.9)',
+                ],
+                'text' => [
+                    'primary' => '#adbac7',
+                    'secondary' => '#768390',
+                    'accent' => '#539bf5',
+                ],
+                'border' => '#444c56',
+            ],
+        ],
+
         'auto' => [
             'name' => 'Auto (System)',
             'description' => 'Automatically match your system theme preference',
@@ -73,5 +91,5 @@ return [
     | List of theme keys that users can select from.
     |
     */
-    'allowed' => ['dark', 'light', 'auto'],
+    'allowed' => ['dark', 'light', 'grey', 'auto'],
 ];

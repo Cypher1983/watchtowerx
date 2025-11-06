@@ -12,6 +12,12 @@ export default {
 
     darkMode: 'class', // Enable class-based dark mode
 
+    safelist: [
+        'theme-dark',
+        'theme-light',
+        'theme-grey',
+    ],
+
     theme: {
         extend: {
             fontFamily: {

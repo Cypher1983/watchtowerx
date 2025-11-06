@@ -81,6 +81,7 @@ export function useTheme() {
         const iconMap = {
             'dark': 'moon',
             'light': 'sun',
+            'grey': 'squares',
             'auto': 'computer',
         };
         return iconMap[theme] || 'palette';
@@ -98,7 +99,7 @@ export function useTheme() {
         if (typeof document === 'undefined') return;
         
         // Remove all theme classes
-        document.documentElement.classList.remove('theme-dark', 'theme-light');
+        document.documentElement.classList.remove('theme-dark', 'theme-light', 'theme-grey');
         
         // Add current theme class
         document.documentElement.classList.add(`theme-${theme}`);
