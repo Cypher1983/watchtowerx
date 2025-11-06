@@ -9,6 +9,7 @@
 
 <script setup>
 import { onMounted, ref, onUnmounted, computed } from 'vue';
+import { useChartTheme } from '@/composables/useChartTheme.js';
 
 const props = defineProps({
     chartId: {
@@ -42,6 +43,7 @@ const props = defineProps({
 });
 
 const chartRef = ref(null);
+const { getDefaultChartOptions, getDefaultDataset, primaryColors, textColors, gridColors } = useChartTheme();
 
 // Computed property to create a stable data structure
 const chartData = computed(() => {
@@ -54,9 +56,9 @@ const chartData = computed(() => {
                 fill: true,
                 tension: 0.3,
                 pointRadius: 2,
-                backgroundColor: 'rgba(110, 231, 183, 0.1)',
-                borderColor: 'rgba(110, 231, 183, 1)',
-                pointBackgroundColor: 'rgba(110, 231, 183, 1)',
+                backgroundColor: primaryColors.value.fill,
+                borderColor: primaryColors.value.border,
+                pointBackgroundColor: primaryColors.value.point,
             }]
         };
     }
@@ -65,11 +67,7 @@ const chartData = computed(() => {
         labels: props.data.labels || [],
         datasets: props.data.datasets.map(dataset => ({
             ...dataset,
-            borderColor: dataset.borderColor || '#6ee7b7',
-            backgroundColor: dataset.backgroundColor || (props.type === 'line' ? 'rgba(110, 231, 183, 0.1)' : '#6ee7b7'),
-            tension: dataset.tension !== undefined ? dataset.tension : 0.3,
-            pointRadius: dataset.pointRadius !== undefined ? dataset.pointRadius : 2,
-            barThickness: dataset.barThickness || 18,
+            ...getDefaultDataset(props.type),
             data: dataset.data || []
         }))
     };
@@ -82,58 +80,15 @@ onMounted(async () => {
     
     const ctx = document.getElementById(props.chartId);
     
-    const defaultOptions = {
-        responsive: true,
-        maintainAspectRatio: false,
+    const defaultOptions = getDefaultChartOptions({
         resizeDelay: 0,
         animation: {
             duration: 0
         },
-        plugins: {
-            legend: {
-                display: false
-            }
-        },
         layout: {
             padding: 0
-        },
-        scales: props.type === 'line' ? {
-            y: {
-                beginAtZero: false,
-                grid: {
-                    color: 'rgba(255, 255, 255, 0.1)'
-                },
-                ticks: {
-                    color: '#9aa4b2'
-                }
-            },
-            x: {
-                grid: {
-                    color: 'rgba(255, 255, 255, 0.05)'
-                },
-                ticks: {
-                    color: '#9aa4b2'
-                }
-            }
-        } : {
-            y: {
-                grid: {
-                    color: 'rgba(255, 255, 255, 0.1)'
-                },
-                ticks: {
-                    color: '#9aa4b2'
-                }
-            },
-            x: {
-                grid: {
-                    color: 'rgba(255, 255, 255, 0.05)'
-                },
-                ticks: {
-                    color: '#9aa4b2'
-                }
-            }
         }
-    };
+    });
 
     chartRef.value = new Chart(ctx, {
         type: props.type,
@@ -151,7 +106,7 @@ onUnmounted(() => {
 
 <style scoped>
 .chart-container {
-    background: #0b1220;
+    background: var(--bg-card);
     border-radius: 12px;
     padding: 14px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
@@ -165,7 +120,7 @@ onUnmounted(() => {
 .chart-title {
     margin: 0 0 8px 0;
     font-size: 14px;
-    color: #e6eef6;
+    color: var(--text-primary);
     font-weight: 500;
 }
 

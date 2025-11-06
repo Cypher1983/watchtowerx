@@ -3,7 +3,8 @@
 </template>
 
 <script setup>
-import { onMounted, nextTick } from 'vue'
+import { onMounted, nextTick, computed, watch } from 'vue'
+import { useChartTheme } from '@/composables/useChartTheme.js'
 
 const props = defineProps({
   type: {
@@ -32,9 +33,59 @@ const props = defineProps({
   }
 })
 
+const { getDefaultChartOptions, getDefaultDataset, getColorPalette } = useChartTheme()
+
+// Theme-aware chart options
+const themeOptions = computed(() => {
+  return getDefaultChartOptions(props.options)
+})
+
+// Theme-aware chart data
+const themeData = computed(() => {
+  if (!props.data || !props.data.datasets) {
+    return props.data
+  }
+
+  return {
+    ...props.data,
+    datasets: props.data.datasets.map((dataset, index) => {
+      // Get theme colors for this dataset
+      const palette = getColorPalette(props.data.datasets.length)
+      const colors = palette[index]
+
+      // Apply theme colors if not explicitly set
+      return {
+        ...dataset,
+        backgroundColor: dataset.backgroundColor || colors.fill,
+        borderColor: dataset.borderColor || colors.border,
+        pointBackgroundColor: dataset.pointBackgroundColor || colors.solid,
+        pointBorderColor: dataset.pointBorderColor || colors.border,
+      }
+    })
+  }
+})
+
+let chartInstance = null
+
+// Watch for theme changes and update chart
+watch(themeOptions, () => {
+  if (chartInstance) {
+    chartInstance.options = { ...chartInstance.options, ...themeOptions.value }
+    chartInstance.update('none') // Update without animation
+  }
+}, { deep: true })
+
+// Watch for data changes and update chart
+watch(() => props.data, () => {
+  if (chartInstance) {
+    chartInstance.data = themeData.value
+    chartInstance.update()
+  }
+}, { deep: true })
+
 onMounted(async () => {
   await nextTick()
-  
+
   // Load Chart.js dynamically if not already loaded
   if (typeof window !== 'undefined') {
     if (window.Chart) {
@@ -56,14 +107,10 @@ onMounted(async () => {
 function initChart() {
   const ctx = document.getElementById(props.canvasId)
   if (ctx && window.Chart) {
-    new window.Chart(ctx, {
+    chartInstance = new window.Chart(ctx, {
       type: props.type,
-      data: props.data,
-      options: {
-        responsive: false,
-        maintainAspectRatio: false,
-        ...props.options
-      }
+      data: themeData.value,
+      options: themeOptions.value
     })
   }
 }

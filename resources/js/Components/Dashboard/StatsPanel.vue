@@ -3,11 +3,11 @@
         <h3 class="feed-title">Statistics</h3>
         <div class="info-list" v-for="item in info" :key="item.id">
             <div class="ml-2">
-                <dt class="text-sm font-medium text-muted">Name</dt>
-                <dd class="mt-1">{{ item.name }}</dd>
+                <dt class="text-sm font-medium text-theme-secondary">Name</dt>
+                <dd class="mt-1 text-theme-primary">{{ item.name }}</dd>
             </div>
             <div class="ml-2 mt-3">
-                <dt class="text-sm font-medium text-muted">Env Type</dt>
+                <dt class="text-sm font-medium text-theme-secondary">Env Type</dt>
                 <dd class="mt-1">
                     <span 
                                 class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"
@@ -17,19 +17,19 @@
                 </dd>
             </div>
             <div class="ml-2 mt-3">
-                <dt class="text-sm font-medium text-muted">ISP</dt>
-                <dd class="mt-1">
+                <dt class="text-sm font-medium text-theme-secondary">ISP</dt>
+                <dd class="mt-1 text-theme-primary">
                     {{ item.isp?.name ?? 'N/A' }}
                 </dd>
             </div>
             <div class="ml-2 mt-3">
-                <dt class="text-sm font-medium text-muted">Url</dt>
-                <dd class="mt-1">
+                <dt class="text-sm font-medium text-theme-secondary">Url</dt>
+                <dd class="mt-1 text-theme-primary">
                     {{ item.url }}
                 </dd>
             </div>
             <div class="ml-2 mt-3">
-                <dt class="text-sm font-medium text-muted">Active</dt>
+                <dt class="text-sm font-medium text-theme-secondary">Active</dt>
                 <dd class="mt-1">
                     <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full border"
                             :class="item.is_active ? 'text-green-400 bg-green-400/10 border-green-400/20' : 'text-red-400 bg-red-400/10 border-red-400/20'">
@@ -67,17 +67,18 @@ const getEnvBadgeColor = (env) => {
 
 <style scoped>
 .info-feed {
-    background: #0b1220;
+    background: var(--bg-card);
     border-radius: 12px;
     padding: 14px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
     height: fit-content;
+    border: 1px solid var(--border-primary);
 }
 
 .feed-title {
     margin: 0 0 8px 0;
     font-size: 14px;
-    color: #e6eef6;
+    color: var(--text-primary);
     font-weight: 500;
 }
 
@@ -93,17 +94,17 @@ const getEnvBadgeColor = (env) => {
 }
 
 .info-list::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--border-secondary);
     border-radius: 2px;
 }
 
 .info-list::-webkit-scrollbar-thumb {
-    background: rgba(110, 231, 183, 0.3);
+    background: var(--text-accent, rgba(110, 231, 183, 0.3));
     border-radius: 2px;
 }
 
 .info-list::-webkit-scrollbar-thumb:hover {
-    background: rgba(110, 231, 183, 0.5);
+    background: var(--text-accent, rgba(110, 231, 183, 0.5));
 }
 
 @media (max-width: 768px) {

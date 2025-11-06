@@ -17,8 +17,8 @@
                 <tbody>
                     <tr v-for="system in systems" :key="system.id" :class="system.status === 'Down' ? 'bg-red-400/10 border border-red-400/20 text-red-400 hover:bg-red-400/20' : ''">
                         <td class="site-name">
-                            <div class="text-sm font-medium text-light">{{ system.name }}</div>
-                            <div v-if="system.isp" class="text-xs text-muted mt-1">Hosted with <strong>{{ system.isp.name }}</strong></div>
+                            <div class="text-sm font-medium text-theme-primary">{{ system.name }}</div>
+                            <div v-if="system.isp" class="text-xs text-theme-secondary mt-1">Hosted with <strong>{{ system.isp.name }}</strong></div>
                         </td>
                         <td><span 
                                 class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"
@@ -99,17 +99,18 @@ const getErrorMessage = (errorCount) => {
 
 <style scoped>
 .system-health {
-    background: #0b1220;
+    background: var(--bg-card);
     border-radius: 12px;
     padding: 14px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
     grid-column: 1 / -1;
+    border: 1px solid var(--border-primary);
 }
 
 .table-title {
     margin: 0 0 8px 0;
     font-size: 14px;
-    color: #e6eef6;
+    color: var(--text-primary);
     font-weight: 500;
 }
 
@@ -126,34 +127,34 @@ const getErrorMessage = (errorCount) => {
 .health-table thead th {
     text-align: left;
     padding: 10px 8px;
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-weight: 600;
     font-size: 12px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid var(--border-primary);
 }
 
 .health-table tbody td {
     padding: 10px 8px;
-    border-top: 1px solid rgba(255, 255, 255, 0.03);
-    color: #e6eef6;
+    border-top: 1px solid var(--border-secondary);
+    color: var(--text-primary);
 }
 
 .health-table tbody tr:hover {
-    background: rgba(255, 255, 255, 0.02);
+    background: var(--bg-hover);
 }
 
 .site-name {
     font-weight: 500;
-    color: #6ee7b7 !important;
+    color: var(--text-accent) !important;
 }
 
 .status-up {
-    color: #6ee7b7 !important;
+    color: var(--status-success) !important;
     font-weight: 700;
 }
 
 .status-down {
-    color: #ff7b7b !important;
+    color: var(--status-error) !important;
     font-weight: 700;
 }
 
@@ -163,17 +164,17 @@ const getErrorMessage = (errorCount) => {
 }
 
 .table-container::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--border-secondary);
     border-radius: 3px;
 }
 
 .table-container::-webkit-scrollbar-thumb {
-    background: rgba(110, 231, 183, 0.3);
+    background: var(--text-accent, rgba(110, 231, 183, 0.3));
     border-radius: 3px;
 }
 
 .table-container::-webkit-scrollbar-thumb:hover {
-    background: rgba(110, 231, 183, 0.5);
+    background: var(--text-accent, rgba(110, 231, 183, 0.5));
 }
 
 @media (max-width: 768px) {
@@ -202,14 +203,14 @@ const getErrorMessage = (errorCount) => {
     .health-table tbody td:first-child {
         position: sticky;
         left: 0;
-        background: #0b1220;
+        background: var(--bg-card);
         z-index: 1;
         min-width: 120px;
     }
     
     .health-table thead th:first-child {
-        background: #0b1220;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        background: var(--bg-card);
+        border-bottom: 1px solid var(--border-primary);
     }
     
     .table-container {

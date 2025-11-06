@@ -164,9 +164,6 @@ const safeUptimeChartData = computed(() => {
                 fill: true,
                 tension: 0.3,
                 pointRadius: 2,
-                backgroundColor: 'rgba(110, 231, 183, 0.1)',
-                borderColor: 'rgba(110, 231, 183, 1)',
-                pointBackgroundColor: 'rgba(110, 231, 183, 1)',
             }]
         };
     }
@@ -180,18 +177,12 @@ const safeUptimeChartData = computed(() => {
             fill: dataset.fill !== undefined ? dataset.fill : true,
             tension: dataset.tension !== undefined ? dataset.tension : 0.3,
             pointRadius: dataset.pointRadius !== undefined ? dataset.pointRadius : 2,
-            backgroundColor: dataset.backgroundColor || 'rgba(110, 231, 183, 0.1)',
-            borderColor: dataset.borderColor || 'rgba(110, 231, 183, 1)',
-            pointBackgroundColor: dataset.pointBackgroundColor || 'rgba(110, 231, 183, 1)',
         })) || [{
             label: 'Uptime %',
             data: [],
             fill: true,
             tension: 0.3,
             pointRadius: 2,
-            backgroundColor: 'rgba(110, 231, 183, 0.1)',
-            borderColor: 'rgba(110, 231, 183, 1)',
-            pointBackgroundColor: 'rgba(110, 231, 183, 1)',
         }]
     };
 });
@@ -372,20 +363,12 @@ function updateTimestamp() {
                                         ticks: {
                                             callback: function(value) {
                                                 return value.toFixed(1) + '%';
-                                            },
-                                            color: '#9aa4b2'
-                                        },
-                                        grid: {
-                                            color: 'rgba(255, 255, 255, 0.1)'
+                                            }
                                         }
                                     },
                                     x: {
                                         ticks: {
-                                            color: '#9aa4b2',
                                             maxTicksLimit: 8
-                                        },
-                                        grid: {
-                                            color: 'rgba(255, 255, 255, 0.1)'
                                         }
                                     }
                                 } 
@@ -476,7 +459,7 @@ function updateTimestamp() {
 
 .summary-section {
     grid-column: span 12;
-    background: #0b1220;
+    background: var(--bg-card);
     border-radius: 12px;
     padding: 14px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
@@ -512,12 +495,12 @@ function updateTimestamp() {
 
 /* Status styling for monitored sites */
 .status-up {
-    color: #6ee7b7 !important;
+    color: var(--status-success) !important;
     font-weight: 700;
 }
 
 .status-down {
-    color: #ff7b7b !important;
+    color: var(--status-error) !important;
     font-weight: 700;
 }
 
@@ -533,13 +516,13 @@ function updateTimestamp() {
 
 .status-badge.up {
     background: rgba(110, 231, 183, 0.15);
-    color: #6ee7b7;
+    color: var(--status-success);
     border: 1px solid rgba(110, 231, 183, 0.3);
 }
 
 .status-badge.down {
     background: rgba(255, 123, 123, 0.15);
-    color: #ff7b7b;
+    color: var(--status-error);
     border: 1px solid rgba(255, 123, 123, 0.3);
 }
 
@@ -553,12 +536,12 @@ function updateTimestamp() {
 }
 
 .status-dot.up {
-    background: #6ee7b7;
+    background: var(--status-success);
     box-shadow: 0 0 8px rgba(110, 231, 183, 0.4);
 }
 
 .status-dot.down {
-    background: #ff7b7b;
+    background: var(--status-error);
     box-shadow: 0 0 8px rgba(255, 123, 123, 0.4);
 }
 

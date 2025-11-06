@@ -66,42 +66,43 @@ function getEmailDeltaClass(deltaText) {
 .summary-card {
     flex: 1;
     padding: 12px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+    background: var(--bg-card);
     border-radius: 10px;
+    border: 1px solid var(--border-primary);
 }
 
 .sum-title {
     font-size: 12px;
-    color: #9aa4b2;
+    color: var(--text-secondary);
 }
 
 .sum-value {
     font-size: 20px;
     font-weight: 700;
     margin-top: 6px;
-    color: #e6eef6;
+    color: var(--text-primary);
 }
 
 .sum-delta {
     font-size: 12px;
-    color: #6ee7b7;
+    color: var(--text-accent);
     margin-top: 6px;
 }
 
 .sum-delta.critical {
-    color: #ffcc66;
+    color: var(--status-warning);
 }
 
 .sum-delta.positive {
-    color: #6ee7b7; /* Green for positive changes */
+    color: var(--status-success);
 }
 
 .sum-delta.negative {
-    color: #ff7b7b; /* Red for negative changes */
+    color: var(--status-error);
 }
 
 .sum-delta.neutral {
-    color: #9aa4b2; /* Gray for neutral/no data */
+    color: var(--text-secondary);
 }
 
 @media (max-width: 768px) {

@@ -9,6 +9,7 @@
 
 <script setup>
 import { onMounted, ref, onUnmounted, computed } from 'vue';
+import { useChartTheme } from '@/composables/useChartTheme.js';
 
 const props = defineProps({
     chartId: {
@@ -37,18 +38,21 @@ const props = defineProps({
     }
 });
 
+const { getColorPalette, textColors, backgroundColors, gridColors } = useChartTheme();
+
 const chartRef = ref(null);
 
 // Computed property to create a stable data structure for horizontal bar chart
 const chartData = computed(() => {
     if (!props.data || !props.data.datasets || !Array.isArray(props.data.datasets)) {
+        const palette = getColorPalette(1);
         return {
             labels: [],
             datasets: [{
                 label: 'Value',
                 data: [],
-                backgroundColor: 'rgba(110, 231, 183, 0.8)',
-                borderColor: 'rgba(110, 231, 183, 1)',
+                backgroundColor: palette[0].solid,
+                borderColor: palette[0].border,
                 borderWidth: 1,
                 borderRadius: 4,
                 borderSkipped: false,
@@ -56,17 +60,22 @@ const chartData = computed(() => {
         };
     }
 
+    const palette = getColorPalette(props.data.datasets.length);
+
     return {
         labels: props.data.labels || [],
-        datasets: props.data.datasets.map(dataset => ({
-            ...dataset,
-            backgroundColor: dataset.backgroundColor || 'rgba(110, 231, 183, 0.8)',
-            borderColor: dataset.borderColor || 'rgba(110, 231, 183, 1)',
-            borderWidth: dataset.borderWidth !== undefined ? dataset.borderWidth : 1,
-            borderRadius: dataset.borderRadius !== undefined ? dataset.borderRadius : 4,
-            borderSkipped: dataset.borderSkipped !== undefined ? dataset.borderSkipped : false,
-            data: dataset.data || []
-        }))
+        datasets: props.data.datasets.map((dataset, index) => {
+            const colors = palette[index];
+            return {
+                ...dataset,
+                backgroundColor: dataset.backgroundColor || colors.solid,
+                borderColor: dataset.borderColor || colors.border,
+                borderWidth: dataset.borderWidth !== undefined ? dataset.borderWidth : 1,
+                borderRadius: dataset.borderRadius !== undefined ? dataset.borderRadius : 4,
+                borderSkipped: dataset.borderSkipped !== undefined ? dataset.borderSkipped : false,
+                data: dataset.data || []
+            };
+        })
     };
 });
 
@@ -91,10 +100,10 @@ onMounted(async () => {
                 display: false
             },
             tooltip: {
-                backgroundColor: 'rgba(11, 18, 32, 0.95)',
-                titleColor: '#e6eef6',
-                bodyColor: '#9aa4b2',
-                borderColor: 'rgba(255, 255, 255, 0.1)',
+                backgroundColor: backgroundColors.value.tooltip,
+                titleColor: textColors.value.primary,
+                bodyColor: textColors.value.secondary,
+                borderColor: gridColors.value.border,
                 borderWidth: 1,
                 cornerRadius: 8,
                 displayColors: false,
@@ -113,11 +122,11 @@ onMounted(async () => {
             x: {
                 beginAtZero: true,
                 grid: {
-                    color: 'rgba(255, 255, 255, 0.05)',
+                    color: gridColors.value.grid,
                     drawBorder: false
                 },
                 ticks: {
-                    color: '#9aa4b2',
+                    color: textColors.value.secondary,
                     font: {
                         size: 11
                     },
@@ -139,7 +148,7 @@ onMounted(async () => {
                     drawBorder: false
                 },
                 ticks: {
-                    color: '#e6eef6',
+                    color: textColors.value.primary,
                     font: {
                         size: 12,
                         weight: '500'
@@ -173,7 +182,7 @@ onUnmounted(() => {
 
 <style scoped>
 .horizontal-chart-container {
-    background: #0b1220;
+    background: var(--bg-card);
     border-radius: 12px;
     padding: 16px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
@@ -182,12 +191,13 @@ onUnmounted(() => {
     overflow: hidden;
     position: relative;
     box-sizing: border-box;
+    border: 1px solid var(--border-primary);
 }
 
 .chart-title {
     margin: 0 0 16px 0;
     font-size: 16px;
-    color: #e6eef6;
+    color: var(--text-primary);
     font-weight: 600;
     text-align: left;
 }

@@ -99,42 +99,35 @@ const toggleActive = (site) => {
     router.patch(route('monitored-sites.toggle-active', site.id));
 };
 
-const getStatusColor = (status) => {
-    switch (status) {
-        case 'Up':
-            return 'text-green-400';
-        case 'Down':
-            return 'text-red-400';
-        case 'Warning':
-            return 'text-yellow-400';
-        default:
-            return 'text-gray-400';
-    }
-};
-
 const getStatusBadgeColor = (status) => {
     switch (status) {
         case 'Up':
-            return 'bg-green-400/10 text-green-400 border-green-400/20';
+            return 'bg-[var(--status-success)]/10 text-[var(--status-success)] border-[var(--status-success)]/20';
         case 'Down':
-            return 'bg-red-400/10 text-red-400 border-red-400/20';
+            return 'bg-[var(--status-error)]/10 text-[var(--status-error)] border-[var(--status-error)]/20';
         case 'Warning':
-            return 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20';
+            return 'bg-[var(--status-warning)]/10 text-[var(--status-warning)] border-[var(--status-warning)]/20';
         default:
-            return 'bg-gray-400/10 text-gray-400 border-gray-400/20';
+            return 'bg-[var(--text-secondary)]/10 text-[var(--text-secondary)] border-[var(--text-secondary)]/20';
     }
+};
+
+const getBadgeColor = (isActive) => {
+    return isActive
+        ? 'bg-[var(--status-success)]/10 text-[var(--status-success)] border-[var(--status-success)]/20'
+        : 'bg-[var(--status-error)]/10 text-[var(--status-error)] border-[var(--status-error)]/20';
 };
 
 const getEnvBadgeColor = (env) => {
     switch (env) {
         case 'Production':
-            return 'bg-green-400/10 text-green-400 border-green-400/20';
+            return 'bg-[var(--status-success)]/10 text-[var(--status-success)] border-[var(--status-success)]/20';
         case 'Staging':
-            return 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20';
+            return 'bg-[var(--status-warning)]/10 text-[var(--status-warning)] border-[var(--status-warning)]/20';
         case 'Development':
             return 'bg-blue-400/10 text-blue-400 border-blue-400/20';
         default:
-            return 'bg-gray-400/10 text-gray-400 border-gray-400/20';
+            return 'bg-[var(--text-secondary)]/10 text-[var(--text-secondary)] border-[var(--text-secondary)]/20';
     }
 };
 
@@ -150,11 +143,11 @@ const formatDate = (dateString) => {
 
 const getErrorBadgeColor = (errorCount) => {
     if (errorCount === 0) {
-        return 'bg-green-400/10 text-green-400 border-green-400/20';
+        return 'bg-[var(--status-success)]/10 text-[var(--status-success)] border-[var(--status-success)]/20';
     } else if (errorCount <= 5) {
-        return 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20';
+        return 'bg-[var(--status-warning)]/10 text-[var(--status-warning)] border-[var(--status-warning)]/20';
     } else {
-        return 'bg-red-400/10 text-red-400 border-red-400/20';
+        return 'bg-[var(--status-error)]/10 text-[var(--status-error)] border-[var(--status-error)]/20';
     }
 };
 
@@ -213,7 +206,7 @@ const getErrorMessage = (errorCount) => {
                                     <input
                                         type="checkbox"
                                         v-model="showDeleted"
-                                        class="rounded border-gray-300 text-primary shadow-sm focus:ring-primary"
+                                        class="rounded border-gray-300 text-[var(--primary)] shadow-sm focus:ring-[var(--primary)]"
                                     />
                                     <span class="ml-2 text-sm text-muted">Show deleted sites</span>
                                 </label>
@@ -263,7 +256,7 @@ const getErrorMessage = (errorCount) => {
                                         <div>
                                             <div class="text-sm font-medium text-light" :class="{ 'line-through': site.deleted_at }">
                                                 {{ site.name }}
-                                                <span v-if="site.deleted_at" class="ml-2 inline-flex px-2 py-1 text-xs font-medium rounded-full bg-red-400/10 text-red-400 border border-red-400/20">
+                                                <span v-if="site.deleted_at" class="ml-2 inline-flex px-2 py-1 text-xs font-medium rounded-full bg-[var(--status-error)]/10 text-[var(--status-error)] border border-[var(--status-error)]/20">
                                                     Deleted
                                                 </span>
                                             </div>
@@ -304,8 +297,8 @@ const getErrorMessage = (errorCount) => {
                                         <button
                                             v-if="!site.deleted_at"
                                             @click="toggleActive(site)"
-                                            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-dark"
-                                            :class="site.is_active ? 'bg-primary' : 'bg-gray-600'"
+                                            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:ring-offset-2 focus:ring-offset-dark"
+                                            :class="site.is_active ? 'bg-[var(--primary)]' : 'bg-[var(--bg-secondary)]'"
                                         >
                                             <span
                                                 class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
@@ -422,14 +415,14 @@ const getErrorMessage = (errorCount) => {
 
 <style scoped>
 .text-light {
-    color: #e6eef6;
+    color: var(--text-primary);
 }
 
 .text-muted {
-    color: #9aa4b2;
+    color: var(--text-secondary);
 }
 
 .bg-dark-card {
-    background: #0b1220;
+    background: var(--bg-card);
 }
 </style>

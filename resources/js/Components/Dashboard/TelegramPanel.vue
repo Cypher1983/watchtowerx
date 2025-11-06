@@ -35,17 +35,18 @@ defineProps({
 
 <style scoped>
 .telegram-panel {
-    background: #0b1220;
+    background: var(--bg-card);
     border-radius: 12px;
     padding: 14px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
     height: fit-content;
+    border: 1px solid var(--border-primary);
 }
 
 .panel-title {
     margin: 0 0 8px 0;
     font-size: 14px;
-    color: #e6eef6;
+    color: var(--text-primary);
     font-weight: 500;
 }
 
@@ -61,12 +62,13 @@ defineProps({
     padding: 8px;
     border-radius: 8px;
     margin-bottom: 6px;
-    background: rgba(255, 255, 255, 0.02);
+    background: var(--bg-hover);
     transition: background-color 0.2s ease;
 }
 
 .telegram-row:hover {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--bg-hover);
+    opacity: 0.8;
 }
 
 .telegram-row:last-child {
@@ -75,7 +77,7 @@ defineProps({
 
 .telegram-text {
     font-size: 13px;
-    color: #e6eef6;
+    color: var(--text-primary);
     line-height: 1.4;
     flex: 1;
     margin-right: 12px;
@@ -83,7 +85,7 @@ defineProps({
 
 .telegram-time {
     font-size: 12px;
-    color: #9aa4b2;
+    color: var(--text-secondary);
     flex-shrink: 0;
     align-self: flex-start;
 }
@@ -92,12 +94,12 @@ defineProps({
     font-family: 'Inter', system-ui, sans-serif;
     font-size: 13px;
     font-weight: 500;
-    background-color: #0f1724;
-    color: white;
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
     padding: 0.5rem 1rem;
     border-radius: 0.5rem;
     text-decoration: none;
-    border: none;
+    border: 1px solid var(--border-primary);
     cursor: pointer;
     transition: background-color 0.3s ease;
     display: inline-block;
@@ -106,7 +108,8 @@ defineProps({
 }
 
 .btn-telegram:hover {
-    background-color: #3b82f6;
+    background-color: var(--text-accent);
+    color: var(--bg-primary);
 }
 
 /* Custom scrollbar */
@@ -115,17 +118,17 @@ defineProps({
 }
 
 .telegram-list::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--border-secondary);
     border-radius: 2px;
 }
 
 .telegram-list::-webkit-scrollbar-thumb {
-    background: rgba(110, 231, 183, 0.3);
+    background: var(--text-accent, rgba(110, 231, 183, 0.3));
     border-radius: 2px;
 }
 
 .telegram-list::-webkit-scrollbar-thumb:hover {
-    background: rgba(110, 231, 183, 0.5);
+    background: var(--text-accent, rgba(110, 231, 183, 0.5));
 }
 
 @media (max-width: 768px) {

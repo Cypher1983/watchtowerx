@@ -8,6 +8,7 @@ import AlertsFeed from '@/Components/Dashboard/AlertsFeed.vue';
 import TelegramPanel from '@/Components/Dashboard/TelegramPanel.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
+import { useChartTheme } from '@/composables/useChartTheme.js';
 
 const props = defineProps({
     systems: Array,
@@ -19,6 +20,8 @@ const props = defineProps({
     summary: Object,
     errorData: Array
 });
+
+const { primaryColors, statusColors, textColors, gridColors } = useChartTheme();
 // Summary data for dashboard cards
 const summaryData = computed(() => {
     const trend = props.summary?.email_trend || 'same';
@@ -109,6 +112,10 @@ const refreshData = () => {
 
 // Computed property for safe chart data
 const safeUptimeChartData = computed(() => {
+    const primaryFill = primaryColors.value?.fill || 'rgba(110, 231, 183, 0.1)';
+    const primaryBorder = primaryColors.value?.border || 'rgba(110, 231, 183, 1)';
+    const primaryPoint = primaryColors.value?.point || 'rgba(110, 231, 183, 1)';
+    
     if (!props.uptimeChartData) {
         return {
             labels: [],
@@ -118,9 +125,9 @@ const safeUptimeChartData = computed(() => {
                 fill: true,
                 tension: 0.3,
                 pointRadius: 2,
-                backgroundColor: 'rgba(110, 231, 183, 0.1)',
-                borderColor: 'rgba(110, 231, 183, 1)',
-                pointBackgroundColor: 'rgba(110, 231, 183, 1)',
+                backgroundColor: primaryFill,
+                borderColor: primaryBorder,
+                pointBackgroundColor: primaryPoint,
             }]
         };
     }
@@ -134,32 +141,35 @@ const safeUptimeChartData = computed(() => {
             fill: dataset.fill !== undefined ? dataset.fill : true,
             tension: dataset.tension !== undefined ? dataset.tension : 0.3,
             pointRadius: dataset.pointRadius !== undefined ? dataset.pointRadius : 2,
-            backgroundColor: dataset.backgroundColor || 'rgba(110, 231, 183, 0.1)',
-            borderColor: dataset.borderColor || 'rgba(110, 231, 183, 1)',
-            pointBackgroundColor: dataset.pointBackgroundColor || 'rgba(110, 231, 183, 1)',
+            backgroundColor: dataset.backgroundColor || primaryFill,
+            borderColor: dataset.borderColor || primaryBorder,
+            pointBackgroundColor: dataset.pointBackgroundColor || primaryPoint,
         })) || [{
             label: 'Uptime %',
             data: [],
             fill: true,
             tension: 0.3,
             pointRadius: 2,
-            backgroundColor: 'rgba(110, 231, 183, 0.1)',
-            borderColor: 'rgba(110, 231, 183, 1)',
-            pointBackgroundColor: 'rgba(110, 231, 183, 1)',
+            backgroundColor: primaryFill,
+            borderColor: primaryBorder,
+            pointBackgroundColor: primaryPoint,
         }]
     };
 });
 
 // Computed property for safe errors per ISP chart data
 const errorsPerIspChartData = computed(() => {
+    const errorFill = statusColors.value?.error?.fill || 'rgba(255, 123, 123, 0.8)';
+    const errorBorder = statusColors.value?.error?.border || 'rgba(255, 123, 123, 1)';
+    
     if (!props.errorsPerIspChartData) {
         return {
             labels: [],
             datasets: [{
                 label: 'Errors',
                 data: [],
-                backgroundColor: 'rgba(255, 123, 123, 0.8)',
-                borderColor: 'rgba(255, 123, 123, 1)',
+                backgroundColor: errorFill,
+                borderColor: errorBorder,
                 borderWidth: 1,
                 borderRadius: 4,
             }]
@@ -172,15 +182,15 @@ const errorsPerIspChartData = computed(() => {
         datasets: props.errorsPerIspChartData.datasets?.map(dataset => ({
             label: dataset.label || 'Errors',
             data: [...(dataset.data || [])],
-            backgroundColor: dataset.backgroundColor || 'rgba(255, 123, 123, 0.8)',
-            borderColor: dataset.borderColor || 'rgba(255, 123, 123, 1)',
+            backgroundColor: dataset.backgroundColor || errorFill,
+            borderColor: dataset.borderColor || errorBorder,
             borderWidth: dataset.borderWidth !== undefined ? dataset.borderWidth : 1,
             borderRadius: dataset.borderRadius !== undefined ? dataset.borderRadius : 4,
         })) || [{
             label: 'Errors',
             data: [],
-            backgroundColor: 'rgba(255, 123, 123, 0.8)',
-            borderColor: 'rgba(255, 123, 123, 1)',
+            backgroundColor: errorFill,
+            borderColor: errorBorder,
             borderWidth: 1,
             borderRadius: 4,
         }]
@@ -364,19 +374,19 @@ function updateTimestamp() {
                                             callback: function(value) {
                                                 return value.toFixed(1) + '%';
                                             },
-                                            color: '#9aa4b2'
+                                            color: textColors.value?.secondary || '#9aa4b2'
                                         },
                                         grid: {
-                                            color: 'rgba(255, 255, 255, 0.1)'
+                                            color: gridColors.value?.grid || 'rgba(255, 255, 255, 0.1)'
                                         }
                                     },
                                     x: {
                                         ticks: {
-                                            color: '#9aa4b2',
+                                            color: textColors.value?.secondary || '#9aa4b2',
                                             maxTicksLimit: 8
                                         },
                                         grid: {
-                                            color: 'rgba(255, 255, 255, 0.1)'
+                                            color: gridColors.value?.grid || 'rgba(255, 255, 255, 0.1)'
                                         }
                                     }
                                 } 
@@ -435,20 +445,20 @@ function updateTimestamp() {
 }
 
 .dashboard-title {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 1.25rem;
     font-weight: 600;
     margin: 0;
 }
 
 .dashboard-subtitle {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.875rem;
     margin-top: 0.25rem;
 }
 
 .dashboard-meta {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.8125rem;
 }
 
@@ -469,7 +479,7 @@ function updateTimestamp() {
 
 .summary-section {
     grid-column: span 12;
-    background: #0b1220;
+    background: var(--bg-card);
     border-radius: 12px;
     padding: 14px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
@@ -499,12 +509,12 @@ function updateTimestamp() {
 
 /* Status styling for monitored sites */
 .status-up {
-    color: #6ee7b7 !important;
+    color: var(--status-success) !important;
     font-weight: 700;
 }
 
 .status-down {
-    color: #ff7b7b !important;
+    color: var(--status-error) !important;
     font-weight: 700;
 }
 
@@ -520,13 +530,13 @@ function updateTimestamp() {
 
 .status-badge.up {
     background: rgba(110, 231, 183, 0.15);
-    color: #6ee7b7;
+    color: var(--status-success);
     border: 1px solid rgba(110, 231, 183, 0.3);
 }
 
 .status-badge.down {
     background: rgba(255, 123, 123, 0.15);
-    color: #ff7b7b;
+    color: var(--status-error);
     border: 1px solid rgba(255, 123, 123, 0.3);
 }
 
@@ -540,12 +550,12 @@ function updateTimestamp() {
 }
 
 .status-dot.up {
-    background: #6ee7b7;
+    background: var(--status-success);
     box-shadow: 0 0 8px rgba(110, 231, 183, 0.4);
 }
 
 .status-dot.down {
-    background: #ff7b7b;
+    background: var(--status-error);
     box-shadow: 0 0 8px rgba(255, 123, 123, 0.4);
 }
 

@@ -56,7 +56,7 @@ defineProps({
 
 <style scoped>
 .alerts-feed {
-    background: #0b1220;
+    background: var(--bg-card);
     border-radius: 12px;
     padding: 14px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
@@ -66,7 +66,7 @@ defineProps({
 .feed-title {
     margin: 0 0 8px 0;
     font-size: 14px;
-    color: #e6eef6;
+    color: var(--text-primary);
     font-weight: 500;
 }
 
@@ -92,29 +92,29 @@ defineProps({
 
 .alert-time {
     font-size: 12px;
-    color: #9aa4b2;
+    color: var(--text-secondary);
     min-width: 86px;
     flex-shrink: 0;
 }
 
 .alert-message {
     font-size: 13px;
-    color: #e6eef6;
+    color: var(--text-primary);
     line-height: 1.4;
 }
 
 .alert-item.critical .alert-message {
-    border-left: 3px solid #ff7b7b;
+    border-left: 3px solid var(--status-error);
     padding-left: 8px;
 }
 
 .alert-item.warning .alert-message {
-    border-left: 3px solid #ffcc66;
+    border-left: 3px solid var(--status-warning);
     padding-left: 8px;
 }
 
 .alert-item.info .alert-message {
-    border-left: 3px solid #6ee7b7;
+    border-left: 3px solid var(--status-info);
     padding-left: 8px;
 }
 
@@ -122,8 +122,8 @@ defineProps({
     font-family: 'Inter', system-ui, sans-serif;
     font-size: 13px;
     font-weight: 500;
-    background-color: #0f1724;
-    color: white;
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
     padding: 0.5rem 1rem;
     border-radius: 0.5rem;
     text-decoration: none;
@@ -136,7 +136,7 @@ defineProps({
 }
 
 .btn-alerts:hover {
-    background-color: #3b82f6;
+    background-color: var(--status-info);
 }
 
 /* Custom scrollbar */
@@ -145,7 +145,7 @@ defineProps({
 }
 
 .alerts-list::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--border-secondary);
     border-radius: 2px;
 }
 

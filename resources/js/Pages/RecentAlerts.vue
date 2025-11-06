@@ -101,13 +101,13 @@ function getAlertClass(alert) {
 }
 
 .dashboard-subtitle {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.875rem;
     margin-top: 0.25rem;
 }
 
 .dashboard-meta {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.8125rem;
 }
 
@@ -129,7 +129,7 @@ function getAlertClass(alert) {
 }
 
 .alerts-card {
-    background: #0b1220;
+    background: var(--bg-card);
     border-radius: 12px;
     padding: 20px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
@@ -138,7 +138,7 @@ function getAlertClass(alert) {
 .alerts-card-title {
     margin: 0 0 16px 0;
     font-size: 1.125rem;
-    color: #e6eef6;
+    color: var(--text-primary);
     font-weight: 600;
 }
 
@@ -149,7 +149,7 @@ function getAlertClass(alert) {
 .alert-item {
     position: relative;
     margin-bottom: 1rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid var(--border-primary);
     padding-bottom: 1rem;
     padding-left: 16px;
 }
@@ -160,14 +160,14 @@ function getAlertClass(alert) {
 }
 
 .alert-time {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.875rem;
     margin-bottom: 0.5rem;
     font-weight: 500;
 }
 
 .alert-message {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 0.875rem;
     line-height: 1.5;
 }
@@ -182,46 +182,46 @@ function getAlertClass(alert) {
 }
 
 .alert-indicator.alert-critical {
-    background-color: #ff7b7b;
+    background-color: var(--status-error);
 }
 
 .alert-indicator.alert-warning {
-    background-color: #ffcc66;
+    background-color: var(--status-warning);
 }
 
 .alert-indicator.alert-info {
-    background-color: #6ee7b7;
+    background-color: var(--status-info);
 }
 
 .alert-item.alert-critical .alert-message {
-    border-left: 3px solid #ff7b7b;
+    border-left: 3px solid var(--status-error);
     padding-left: 12px;
     margin-left: 8px;
 }
 
 .alert-item.alert-warning .alert-message {
-    border-left: 3px solid #ffcc66;
+    border-left: 3px solid var(--status-warning);
     padding-left: 12px;
     margin-left: 8px;
 }
 
 .alert-item.alert-info .alert-message {
-    border-left: 3px solid #6ee7b7;
+    border-left: 3px solid var(--status-info);
     padding-left: 12px;
     margin-left: 8px;
 }
 
 .alerts-actions {
     padding-top: 16px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 1px solid var(--border-primary);
 }
 
 .btn-back {
     font-family: 'Inter', system-ui, sans-serif;
     font-size: 13px;
     font-weight: 500;
-    background-color: #0f1724;
-    color: white;
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
     padding: 0.6rem 1.2rem;
     border-radius: 0.5rem;
     text-decoration: none;
@@ -232,7 +232,7 @@ function getAlertClass(alert) {
 }
 
 .btn-back:hover {
-    background-color: #3b82f6;
+    background-color: var(--status-info);
 }
 
 /* Responsive design */
