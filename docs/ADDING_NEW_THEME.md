@@ -5,10 +5,11 @@ This guide walks through the complete process of adding a new theme to the Watch
 ## Overview
 
 The theme system uses:
-- **CSS Variables** for dynamic color switching
-- **Tailwind CSS** with safelist to prevent purging
-- **Database Storage** for user preferences
-- **Vue Composables** for reactive state management
+
+-   **CSS Variables** for dynamic color switching
+-   **Tailwind CSS** with safelist to prevent purging
+-   **Database Storage** for user preferences
+-   **Vue Composables** for reactive state management
 
 ## Step-by-Step Guide
 
@@ -21,7 +22,7 @@ Add your new theme to the `themes` array:
 ```php
 'themes' => [
     // ... existing themes ...
-    
+
     'your-theme-name' => [
         'name' => 'Your Theme Display Name',
         'description' => 'Brief description of your theme',
@@ -59,7 +60,7 @@ Add a new theme class inside the `@layer base` directive:
 ```css
 @layer base {
     /* ... existing themes ... */
-    
+
     .theme-your-theme-name {
         /* Background colors */
         --bg-primary: linear-gradient(180deg, #color1 0%, #color2 100%);
@@ -68,18 +69,18 @@ Add a new theme class inside the `@layer base` directive:
         --bg-hover: rgba(r, g, b, opacity);
         --header-bg: #hexcolor;
         --card-bg: #hexcolor;
-        
+
         /* Text colors */
         --text-primary: #hexcolor;
         --text-secondary: #hexcolor;
         --text-accent: #hexcolor;
         --text-muted: #hexcolor;
         --text-inverse: #hexcolor;
-        
+
         /* Border colors */
         --border-primary: #hexcolor;
         --border-secondary: #hexcolor;
-        
+
         /* Status colors */
         --status-success: #hexcolor;
         --status-error: #hexcolor;
@@ -91,22 +92,22 @@ Add a new theme class inside the `@layer base` directive:
 
 **Available CSS Variables:**
 
-| Variable | Usage | Example |
-|----------|-------|---------|
-| `--bg-primary` | Main page background | Gradient or solid color |
-| `--bg-secondary` | Panel/section background | Semi-transparent rgba |
-| `--bg-card` | Card component background | Semi-transparent rgba |
-| `--bg-hover` | Hover state background | Low opacity overlay |
-| `--text-primary` | Main text color | High contrast color |
-| `--text-secondary` | Secondary text | Medium contrast |
-| `--text-accent` | Links and highlights | Brand color |
-| `--text-muted` | Disabled/muted text | Low contrast |
-| `--border-primary` | Main borders | Subtle border color |
-| `--border-secondary` | Divider lines | Very subtle |
-| `--status-success` | Success states | Green variant |
-| `--status-error` | Error states | Red variant |
-| `--status-warning` | Warning states | Yellow/orange variant |
-| `--status-info` | Info states | Blue variant |
+| Variable             | Usage                     | Example                 |
+| -------------------- | ------------------------- | ----------------------- |
+| `--bg-primary`       | Main page background      | Gradient or solid color |
+| `--bg-secondary`     | Panel/section background  | Semi-transparent rgba   |
+| `--bg-card`          | Card component background | Semi-transparent rgba   |
+| `--bg-hover`         | Hover state background    | Low opacity overlay     |
+| `--text-primary`     | Main text color           | High contrast color     |
+| `--text-secondary`   | Secondary text            | Medium contrast         |
+| `--text-accent`      | Links and highlights      | Brand color             |
+| `--text-muted`       | Disabled/muted text       | Low contrast            |
+| `--border-primary`   | Main borders              | Subtle border color     |
+| `--border-secondary` | Divider lines             | Very subtle             |
+| `--status-success`   | Success states            | Green variant           |
+| `--status-error`     | Error states              | Red variant             |
+| `--status-warning`   | Warning states            | Yellow/orange variant   |
+| `--status-info`      | Info states               | Blue variant            |
 
 ---
 
@@ -150,12 +151,13 @@ private static function getThemeIcon(string $theme): string
 ```
 
 **Available Icon Names:**
-- `moon` - Dark theme
-- `sun` - Light theme
-- `squares` - Grid/neutral themes
-- `computer` - Auto/system theme
-- `palette` - Generic theme icon
-- Or define your own (see Step 5)
+
+-   `moon` - Dark theme
+-   `sun` - Light theme
+-   `squares` - Grid/neutral themes
+-   `computer` - Auto/system theme
+-   `palette` - Generic theme icon
+-   Or define your own (see Step 5)
 
 ---
 
@@ -168,13 +170,14 @@ private static function getThemeIcon(string $theme): string
 Update the icon mapping function:
 
 ```javascript
-const A = l => ({
-    dark: "moon",
-    light: "sun",
-    grey: "squares",
-    "your-theme-name": "your-icon-name",  // Add this line
-    auto: "computer"
-})[l] || "palette";
+const A = (l) =>
+    ({
+        dark: "moon",
+        light: "sun",
+        grey: "squares",
+        "your-theme-name": "your-icon-name", // Add this line
+        auto: "computer",
+    }[l] || "palette");
 ```
 
 #### B. Add Icon to ThemeSelector Component
@@ -248,9 +251,10 @@ Add the icon button in the theme selection section (around line 90):
 ```
 
 **Icon Resources:**
-- [Heroicons](https://heroicons.com/) - Free SVG icons by Tailwind creators
-- [Feather Icons](https://feathericons.com/) - Simple, clean icons
-- [Lucide](https://lucide.dev/) - Extended Heroicons set
+
+-   [Heroicons](https://heroicons.com/) - Free SVG icons by Tailwind creators
+-   [Feather Icons](https://feathericons.com/) - Simple, clean icons
+-   [Lucide](https://lucide.dev/) - Extended Heroicons set
 
 ---
 
@@ -262,16 +266,16 @@ Update the `applyTheme()` function to remove your new theme class:
 
 ```javascript
 const applyTheme = (theme) => {
-    if (typeof document === 'undefined') return;
-    
+    if (typeof document === "undefined") return;
+
     // Remove all theme classes
     document.documentElement.classList.remove(
-        'theme-dark', 
-        'theme-light', 
-        'theme-grey',
-        'theme-your-theme-name'  // Add this line
+        "theme-dark",
+        "theme-light",
+        "theme-grey",
+        "theme-your-theme-name" // Add this line
     );
-    
+
     // Add current theme class
     document.documentElement.classList.add(`theme-${theme}`);
     // ... rest of function
@@ -284,14 +288,14 @@ Also update the `applyInitialTheme()` function:
 
 ```javascript
 function applyInitialTheme(themePref) {
-    if (!themePref || typeof document === 'undefined') return;
-    
+    if (!themePref || typeof document === "undefined") return;
+
     // Remove all existing theme classes
     document.documentElement.classList.remove(
-        'theme-dark', 
-        'theme-light', 
-        'theme-grey',
-        'theme-your-theme-name'  // Add this line
+        "theme-dark",
+        "theme-light",
+        "theme-grey",
+        "theme-your-theme-name" // Add this line
     );
     // ... rest of function
 }
@@ -348,13 +352,14 @@ php artisan view:clear
 
 ### Color Contrast Tools
 
-- [WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/)
-- [Coolors](https://coolors.co/) - Color palette generator
-- [Adobe Color](https://color.adobe.com/) - Color wheel tool
+-   [WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/)
+-   [Coolors](https://coolors.co/) - Color palette generator
+-   [Adobe Color](https://color.adobe.com/) - Color wheel tool
 
 ### Example Color Palettes
 
 **Dark Blue Theme:**
+
 ```css
 --bg-primary: linear-gradient(180deg, #1a1f36 0%, #141824 100%);
 --text-primary: #e4e7ec;
@@ -363,6 +368,7 @@ php artisan view:clear
 ```
 
 **Warm Theme:**
+
 ```css
 --bg-primary: linear-gradient(180deg, #2d2416 0%, #1f1810 100%);
 --text-primary: #f4e8d8;
@@ -371,6 +377,7 @@ php artisan view:clear
 ```
 
 **Purple Theme:**
+
 ```css
 --bg-primary: linear-gradient(180deg, #1e1b2e 0%, #161422 100%);
 --text-primary: #e0dded;
@@ -387,6 +394,7 @@ php artisan view:clear
 **Issue**: New theme doesn't show up in the UI
 
 **Solutions**:
+
 1. ✅ Check `config/theme.php` - theme added to both `themes` and `allowed` arrays
 2. ✅ Verify `tailwind.config.js` - theme class in safelist
 3. ✅ Run `npm run build` to compile assets
@@ -400,6 +408,7 @@ php artisan view:clear
 **Issue**: Theme selector works but colors don't change
 
 **Solutions**:
+
 1. ✅ Check `resources/css/app.css` - CSS variables defined in `@layer base`
 2. ✅ Verify class name matches: `theme-your-theme-name` everywhere
 3. ✅ Clear browser cache completely
@@ -413,6 +422,7 @@ php artisan view:clear
 **Issue**: Theme works but icon is missing or wrong
 
 **Solutions**:
+
 1. ✅ Check `ThemeService.php` - icon name returned in `getThemeIcon()`
 2. ✅ Verify icon name matches in all Vue components
 3. ✅ Check SVG path data is valid
@@ -442,14 +452,14 @@ safelist: [
 
 When adding a new theme, you should modify these files:
 
-- [ ] `config/theme.php` - Theme definition and allowed array
-- [ ] `resources/css/app.css` - CSS variables
-- [ ] `tailwind.config.js` - Safelist entry
-- [ ] `app/Services/SystemServices/ThemeService.php` - Icon mapping
-- [ ] `resources/js/composables/useTheme.js` - Icon map and class removal
-- [ ] `resources/js/Components/ThemeSelector.vue` - Icon SVG (2 places)
-- [ ] `resources/js/Pages/Settings/Index.vue` - Icon SVG
-- [ ] `resources/js/app.js` - Class removal in applyInitialTheme
+-   [ ] `config/theme.php` - Theme definition and allowed array
+-   [ ] `resources/css/app.css` - CSS variables
+-   [ ] `tailwind.config.js` - Safelist entry
+-   [ ] `app/Services/SystemServices/ThemeService.php` - Icon mapping
+-   [ ] `resources/js/composables/useTheme.js` - Icon map and class removal
+-   [ ] `resources/js/Components/ThemeSelector.vue` - Icon SVG (2 places)
+-   [ ] `resources/js/Pages/Settings/Index.vue` - Icon SVG
+-   [ ] `resources/js/app.js` - Class removal in applyInitialTheme
 
 ---
 
@@ -538,10 +548,10 @@ php artisan config:clear
 
 ## Related Documentation
 
-- [Theme Implementation Guide](./THEME_IMPLEMENTATION.md)
-- [Theme Debugging Guide](./THEME_DEBUGGING.md)
-- [Grey Theme Implementation](./GREY_THEME_IMPLEMENTATION.md)
-- [Global Config System](./GLOBAL_CONFIG_IMPLEMENTATION.md)
+-   [Theme Implementation Guide](./THEME_IMPLEMENTATION.md)
+-   [Theme Debugging Guide](./THEME_DEBUGGING.md)
+-   [Grey Theme Implementation](./GREY_THEME_IMPLEMENTATION.md)
+-   [Global Config System](./GLOBAL_CONFIG_IMPLEMENTATION.md)
 
 ---
 
@@ -568,6 +578,7 @@ php artisan config:clear
 ## Questions?
 
 If you encounter issues not covered in this guide, check:
+
 1. Browser console for JavaScript errors
 2. Network tab for 404s on CSS files
 3. `storage/logs/laravel.log` for server errors
