@@ -102,32 +102,32 @@ const toggleActive = (site) => {
 const getStatusBadgeColor = (status) => {
     switch (status) {
         case 'Up':
-            return 'bg-[var(--status-success)]/10 text-[var(--status-success)] border-[var(--status-success)]/20';
+            return 'bg-[rgba(110,231,183,0.15)] text-[var(--status-success)] border border-[rgba(110,231,183,0.3)]';
         case 'Down':
-            return 'bg-[var(--status-error)]/10 text-[var(--status-error)] border-[var(--status-error)]/20';
+            return 'bg-[rgba(255,123,123,0.15)] text-[var(--status-error)] border border-[rgba(255,123,123,0.3)]';
         case 'Warning':
-            return 'bg-[var(--status-warning)]/10 text-[var(--status-warning)] border-[var(--status-warning)]/20';
+            return 'bg-[rgba(255,193,7,0.15)] text-[var(--status-warning)] border border-[rgba(255,193,7,0.3)]';
         default:
-            return 'bg-[var(--text-secondary)]/10 text-[var(--text-secondary)] border-[var(--text-secondary)]/20';
+            return 'bg-[var(--text-secondary)]/10 text-[var(--text-secondary)] border border-[var(--text-secondary)] border-opacity-20';
     }
 };
 
 const getBadgeColor = (isActive) => {
     return isActive
-        ? 'bg-[var(--status-success)]/10 text-[var(--status-success)] border-[var(--status-success)]/20'
-        : 'bg-[var(--status-error)]/10 text-[var(--status-error)] border-[var(--status-error)]/20';
+        ? 'bg-[rgba(110,231,183,0.15)] text-[var(--status-success)] border border-[rgba(110,231,183,0.3)]'
+        : 'bg-[rgba(255,123,123,0.15)] text-[var(--status-error)] border border-[rgba(255,123,123,0.3)]';
 };
 
 const getEnvBadgeColor = (env) => {
     switch (env) {
         case 'Production':
-            return 'bg-[var(--status-success)]/10 text-[var(--status-success)] border-[var(--status-success)]/20';
+            return 'bg-[rgba(110,231,183,0.15)] text-[var(--status-success)] border border-[rgba(110,231,183,0.3)]';
         case 'Staging':
-            return 'bg-[var(--status-warning)]/10 text-[var(--status-warning)] border-[var(--status-warning)]/20';
+            return 'bg-[rgba(255,193,7,0.15)] text-[var(--status-warning)] border border-[rgba(255,193,7,0.3)]';
         case 'Development':
-            return 'bg-blue-400/10 text-blue-400 border-blue-400/20';
+            return 'bg-[rgba(96,165,250,0.15)] text-blue-400 border border-[rgba(96,165,250,0.3)]';
         default:
-            return 'bg-[var(--text-secondary)]/10 text-[var(--text-secondary)] border-[var(--text-secondary)]/20';
+            return 'bg-[var(--text-secondary)]/10 text-[var(--text-secondary)] border border-[var(--text-secondary)] border-opacity-20';
     }
 };
 
@@ -143,11 +143,11 @@ const formatDate = (dateString) => {
 
 const getErrorBadgeColor = (errorCount) => {
     if (errorCount === 0) {
-        return 'bg-[var(--status-success)]/10 text-[var(--status-success)] border-[var(--status-success)]/20';
+        return 'bg-[rgba(110,231,183,0.15)] text-[var(--status-success)] border border-[rgba(110,231,183,0.3)]';
     } else if (errorCount <= 5) {
-        return 'bg-[var(--status-warning)]/10 text-[var(--status-warning)] border-[var(--status-warning)]/20';
+        return 'bg-[rgba(255,193,7,0.15)] text-[var(--status-warning)] border border-[rgba(255,193,7,0.3)]';
     } else {
-        return 'bg-[var(--status-error)]/10 text-[var(--status-error)] border-[var(--status-error)]/20';
+        return 'bg-[rgba(255,123,123,0.15)] text-[var(--status-error)] border border-[rgba(255,123,123,0.3)]';
     }
 };
 
@@ -256,7 +256,7 @@ const getErrorMessage = (errorCount) => {
                                         <div>
                                             <div class="text-sm font-medium text-light" :class="{ 'line-through': site.deleted_at }">
                                                 {{ site.name }}
-                                                <span v-if="site.deleted_at" class="ml-2 inline-flex px-2 py-1 text-xs font-medium rounded-full bg-[var(--status-error)]/10 text-[var(--status-error)] border border-[var(--status-error)]/20">
+                                                <span v-if="site.deleted_at" class="ml-2 inline-flex px-2 py-1 text-xs font-medium rounded-full bg-[rgba(255,123,123,0.15)] text-[var(--status-error)] border border-[rgba(255,123,123,0.3)]">
                                                     Deleted
                                                 </span>
                                             </div>
