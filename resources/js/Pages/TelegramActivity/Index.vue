@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import TextInput from '@/Components/TextInput.vue';
-import IconButton from '@/Components/IconButton.vue';
+import Pagination from '@/Components/Pagination.vue';
 
 // Simple debounce function
 const debounce = (func, wait) => {
@@ -158,34 +158,12 @@ const formatDate = (dateString) => {
                     </div>
 
                     <!-- Pagination -->
-                    <div v-if="telegram.links && telegram.links.length > 3" class="px-6 py-4 border-t border-white/10">
-                        <div class="flex items-center justify-between">
-                            <div class="text-sm text-muted">
-                                Showing {{ telegram.from }} to {{ telegram.to }} of {{ telegram.total }} results
-                            </div>
-                            <div class="flex space-x-1">
-                                <template v-for="link in telegram.links" :key="link.label">
-                                    <Link
-                                        v-if="link.url"
-                                        :href="link.url"
-                                        class="px-3 py-2 text-sm rounded-md transition-colors"
-                                        :class="[
-                                            link.active
-                                                ? 'bg-primary text-white'
-                                                : 'text-muted hover:text-light hover:bg-white/5'
-                                        ]"
-                                    >
-                                        <span v-html="link.label"></span>
-                                    </Link>
-                                    <span
-                                        v-else
-                                        class="px-3 py-2 text-sm rounded-md transition-colors text-gray-500 cursor-not-allowed"
-                                        v-html="link.label"
-                                    />
-                                </template>
-                            </div>
-                        </div>
-                    </div>
+                    <Pagination
+                        :links="telegram.links"
+                        :from="telegram.from"
+                        :to="telegram.to"
+                        :total="telegram.total"
+                    />
                 </div>
             </div>
         </div>

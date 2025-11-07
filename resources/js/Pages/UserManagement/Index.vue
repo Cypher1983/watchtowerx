@@ -223,37 +223,12 @@
                     </div>
 
                     <!-- Pagination -->
-                    <div v-if="users.links && users.links.length > 3" class="px-6 py-4 border-t border-white/10">
-                        <div class="flex items-center justify-between">
-                            <div class="text-sm text-muted">
-                                Showing {{ users.from }} to {{ users.to }} of {{ users.total }} results
-                            </div>
-                            <div class="flex space-x-1">
-                                <template v-for="(link, index) in users.links" :key="`link-${index}`">
-                                    <Link
-                                        v-if="link.url"
-                                        :href="link.url"
-                                        :class="[
-                                            'px-3 py-2 text-sm border rounded transition-colors',
-                                            link.active 
-                                                ? 'bg-primary border-primary text-white' 
-                                                : 'border-white/20 text-muted hover:bg-white/5'
-                                        ]"
-                                    >
-                                        <span v-html="link.label"></span>
-                                    </Link>
-                                    <span
-                                        v-else
-                                        :class="[
-                                            'px-3 py-2 text-sm border rounded transition-colors cursor-not-allowed opacity-50',
-                                            'border-white/20 text-muted'
-                                        ]"
-                                        v-html="link.label"
-                                    />
-                                </template>
-                            </div>
-                        </div>
-                    </div>
+                    <Pagination
+                        :links="users.links"
+                        :from="users.from"
+                        :to="users.to"
+                        :total="users.total"
+                    />
                 </div>
             </div>
         </div>
@@ -269,7 +244,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import Checkbox from '@/Components/Checkbox.vue';
+import Pagination from '@/Components/Pagination.vue';
 // Simple debounce function
 const debounce = (func, wait) => {
     let timeout;
