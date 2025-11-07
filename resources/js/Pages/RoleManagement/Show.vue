@@ -216,22 +216,22 @@ const deleteRole = () => {
 
 <style scoped>
 .text-light {
-    color: #e6eef6;
+    color: var(--text-primary);
 }
 
 .text-muted {
-    color: #9aa4b2;
+    color: var(--text-secondary);
 }
 
 .bg-dark-card {
-    background: #0b1220;
+    background: var(--bg-card);
 }
 
 .bg-primary {
-    background-color: #60a5fa;
+    background-color: var(--text-accent);
 }
 
 .text-primary {
-    color: #60a5fa;
+    color: var(--text-accent);
 }
 </style>
