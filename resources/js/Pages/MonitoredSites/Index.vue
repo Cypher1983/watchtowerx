@@ -8,6 +8,7 @@ import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import TextInput from '@/Components/TextInput.vue';
+import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 
 // Simple debounce function
 const debounce = (func, wait) => {
@@ -294,18 +295,12 @@ const getErrorMessage = (errorCount) => {
                                         </span>
                                     </td>
                                     <td class="px-6 py-4">
-                                        <button
+                                        <ToggleSwitch
                                             v-if="!site.deleted_at"
-                                            @click="toggleActive(site)"
-                                            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2"
-                                            :class="site.is_active ? 'bg-[var(--status-success)] focus:ring-[var(--status-success)]' : 'bg-gray-600 focus:ring-gray-500'"
-                                            :style="{'--tw-ring-offset-color': 'var(--bg-card)'}"
-                                        >
-                                            <span
-                                                class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
-                                                :class="site.is_active ? 'translate-x-6' : 'translate-x-1'"
-                                            />
-                                        </button>
+                                            :is-active="site.is_active"
+                                            :disabled="false"
+                                            @toggle="toggleActive(site)"
+                                        />
                                         <span v-else class="text-sm text-muted">-</span>
                                     </td>
                                     <td class="px-6 py-4 text-right">
