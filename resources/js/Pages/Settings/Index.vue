@@ -142,10 +142,9 @@
                                             <h5 class="text-sm font-medium text-light">{{ setting.title }}</h5>
                                             <p class="text-xs text-muted mt-1">{{ setting.description }}</p>
                                         </div>
-                                        <ToggleButton
-                                            :model-value="setting.enabled"
-                                            :loading="setting.loading"
-                                            :show-status="true"
+                                        <ToggleSwitch
+                                            :is-active="setting.enabled"
+                                            :disabled="setting.loading"
                                             @toggle="toggleSetting(setting.key)"
                                         />
                                     </div>
@@ -168,7 +167,7 @@
 import { ref, computed, reactive } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import ToggleButton from '@/Components/ToggleButton.vue';
+import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import { useAppConfig } from '@/composables/useAppConfig.js';
 import { useTheme } from '@/composables/useTheme.js';
 
