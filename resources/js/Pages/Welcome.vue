@@ -154,12 +154,12 @@ function handleImageError() {
 .welcome-container {
     min-height: 100vh;
     background: linear-gradient(180deg, #071021 0%, #071829 100%);
-    color: #e6eef6;
+    color: var(--text-primary);
     font-family: 'Inter', system-ui, Arial, sans-serif;
 }
 
 .welcome-title {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 2.5rem;
     font-weight: 600;
     margin: 0;
@@ -167,7 +167,7 @@ function handleImageError() {
 }
 
 .welcome-subtitle {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 1.1rem;
     margin: 0.5rem 0 0 0;
     font-weight: 400;
@@ -178,7 +178,7 @@ function handleImageError() {
     display: inline-block;
     padding: 0.75rem 1.5rem;
     margin: 0 0.25rem;
-    color: #e6eef6;
+    color: var(--text-primary);
     text-decoration: none;
     border-radius: 8px;
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -188,9 +188,9 @@ function handleImageError() {
 }
 
 .nav-link:hover {
-    background: #6ee7b7;
-    color: #0f1724;
-    border-color: #6ee7b7;
+    background: var(--primary);
+    color: var(--bg-card);
+    border-color: var(--primary);
     transform: translateY(-1px);
 }
 
@@ -239,14 +239,14 @@ function handleImageError() {
 }
 
 .feature-title {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 1.25rem;
     font-weight: 600;
     margin: 0 0 0.75rem 0;
 }
 
 .feature-description {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.95rem;
     line-height: 1.6;
     margin: 0;
@@ -256,7 +256,7 @@ function handleImageError() {
     padding: 3rem 0;
     text-align: center;
     font-size: 0.875rem;
-    color: #9aa4b2;
+    color: var(--text-secondary);
     border-top: 1px solid rgba(255, 255, 255, 0.1);
     margin-top: 4rem;
 }

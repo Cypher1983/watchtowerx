@@ -93,8 +93,8 @@ const submit = () => {
                 </PrimaryButton>
                 
                 <div class="text-center">
-                    <span class="text-sm text-gray-600">Already have an account? </span>
-                    <Link :href="route('login')" class="text-sm underline">
+                    <span class="text-sm text-muted">Already have an account? </span>
+                    <Link :href="route('login')" class="text-sm underline text-light hover:text-primary transition-colors">
                         Sign in here
                     </Link>
                 </div>
@@ -102,3 +102,17 @@ const submit = () => {
         </form>
     </GuestLayout>
 </template>
+
+<style scoped>
+.text-light {
+    color: var(--text-primary);
+}
+
+.text-muted {
+    color: var(--text-secondary);
+}
+
+.text-primary {
+    color: var(--primary);
+}
+</style>

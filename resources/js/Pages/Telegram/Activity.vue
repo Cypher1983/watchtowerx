@@ -138,14 +138,14 @@ const activities = [
 }
 
 .activity-title {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 1.5rem;
     font-weight: 600;
     margin: 0;
 }
 
 .activity-subtitle {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.875rem;
     margin-top: 0.25rem;
 }
@@ -169,7 +169,7 @@ const activities = [
 }
 
 .stat-card {
-    background: #0b1220;
+    background: var(--bg-card);
     border-radius: 12px;
     padding: 20px;
     text-align: center;
@@ -181,18 +181,18 @@ const activities = [
 .stat-number {
     font-size: 2rem;
     font-weight: 700;
-    color: #e6eef6;
+    color: var(--text-primary);
     margin-bottom: 4px;
 }
 
 .stat-label {
     font-size: 0.875rem;
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-weight: 500;
 }
 
 .activity-feed-container {
-    background: #0b1220;
+    background: var(--bg-card);
     border-radius: 12px;
     padding: 20px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
@@ -201,7 +201,7 @@ const activities = [
 .feed-title {
     margin: 0 0 16px 0;
     font-size: 1.125rem;
-    color: #e6eef6;
+    color: var(--text-primary);
     font-weight: 600;
 }
 
@@ -285,13 +285,13 @@ const activities = [
 
 .activity-time {
     font-size: 0.875rem;
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-weight: 500;
 }
 
 .activity-channel {
     font-size: 0.8125rem;
-    color: #6ee7b7;
+    color: var(--primary);
     background: rgba(110, 231, 183, 0.1);
     padding: 2px 6px;
     border-radius: 10px;
@@ -333,14 +333,14 @@ const activities = [
 
 .activity-message {
     font-size: 1rem;
-    color: #e6eef6;
+    color: var(--text-primary);
     line-height: 1.5;
     margin-bottom: 6px;
 }
 
 .activity-timestamp {
     font-size: 0.8125rem;
-    color: #9aa4b2;
+    color: var(--text-secondary);
 }
 
 .back-section {
@@ -349,8 +349,8 @@ const activities = [
 
 .back-button {
     display: inline-block;
-    background: #0f1724;
-    color: #e6eef6;
+    background: var(--bg-card);
+    color: var(--text-primary);
     padding: 12px 24px;
     border-radius: 8px;
     text-decoration: none;

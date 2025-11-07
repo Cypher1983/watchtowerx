@@ -117,14 +117,14 @@ const alerts = [
 }
 
 .alerts-title {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 1.5rem;
     font-weight: 600;
     margin: 0;
 }
 
 .alerts-subtitle {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.875rem;
     margin-top: 0.25rem;
 }
@@ -148,7 +148,7 @@ const alerts = [
 }
 
 .stat-card {
-    background: #0b1220;
+    background: var(--bg-card);
     border-radius: 12px;
     padding: 20px;
     text-align: center;
@@ -172,18 +172,18 @@ const alerts = [
 .stat-number {
     font-size: 2rem;
     font-weight: 700;
-    color: #e6eef6;
+    color: var(--text-primary);
     margin-bottom: 4px;
 }
 
 .stat-label {
     font-size: 0.875rem;
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-weight: 500;
 }
 
 .alerts-list-container {
-    background: #0b1220;
+    background: var(--bg-card);
     border-radius: 12px;
     padding: 20px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
@@ -241,7 +241,7 @@ const alerts = [
 
 .alert-time {
     font-size: 0.875rem;
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-weight: 500;
 }
 
@@ -270,14 +270,14 @@ const alerts = [
 
 .alert-message {
     font-size: 1rem;
-    color: #e6eef6;
+    color: var(--text-primary);
     line-height: 1.5;
     margin-bottom: 6px;
 }
 
 .alert-timestamp {
     font-size: 0.8125rem;
-    color: #9aa4b2;
+    color: var(--text-secondary);
 }
 
 .back-section {
@@ -286,8 +286,8 @@ const alerts = [
 
 .back-button {
     display: inline-block;
-    background: #0f1724;
-    color: #e6eef6;
+    background: var(--bg-card);
+    color: var(--text-primary);
     padding: 12px 24px;
     border-radius: 8px;
     text-decoration: none;

@@ -9,6 +9,7 @@ import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import Textarea from '@/Components/Textarea.vue';
 import Checkbox from '@/Components/Checkbox.vue';
+import SelectInput from '@/Components/SelectInput.vue';
 
 const props = defineProps({
     isp: {
@@ -118,20 +119,13 @@ const submit = () => {
                             <!-- Country Selection -->
                             <div>
                                 <InputLabel for="country_id" value="Country" />
-                                <select
+                                <SelectInput
                                     id="country_id"
                                     v-model="form.country_id"
-                                    class="mt-1 block w-full rounded-md border-gray-600 bg-gray-700 text-white placeholder-gray-400 shadow-sm focus:border-primary focus:ring-primary focus:ring-1"
-                                >
-                                    <option value="">Select a country...</option>
-                                    <option
-                                        v-for="country in countries"
-                                        :key="country.id"
-                                        :value="country.id"
-                                    >
-                                        {{ country.name }} ({{ country.code }})
-                                    </option>
-                                </select>
+                                    :options="countries.map(country => ({ value: country.id, label: `${country.name} (${country.code})` }))"
+                                    placeholder="Select a country..."
+                                    class="mt-1 block w-full"
+                                />
                                 <InputError class="mt-2" :message="form.errors.country_id" />
                                 <p class="mt-1 text-xs text-muted">Select the country where this ISP operates</p>
                             </div>
@@ -337,14 +331,14 @@ const submit = () => {
 
 <style scoped>
 .text-light {
-    color: #e6eef6;
+    color: var(--text-primary);
 }
 
 .text-muted {
-    color: #9aa4b2;
+    color: var(--text-secondary);
 }
 
 .bg-dark-card {
-    background: #0b1220;
+    background: var(--bg-card);
 }
 </style>

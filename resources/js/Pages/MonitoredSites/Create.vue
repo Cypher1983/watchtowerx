@@ -9,6 +9,7 @@ import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import Textarea from '@/Components/Textarea.vue';
 import Checkbox from '@/Components/Checkbox.vue';
+import SelectInput from '@/Components/SelectInput.vue';
 
 const props = defineProps({
     isps: Array,
@@ -99,17 +100,14 @@ const types = [
                         <!-- ISP -->
                         <div>
                             <InputLabel for="isp_id" value="ISP" />
-                            <select
+                            <SelectInput
                                 id="isp_id"
                                 v-model="form.isp_id"
-                                class="mt-1 block w-full rounded-md border-gray-600 bg-gray-700 text-white placeholder-gray-400 shadow-sm focus:border-primary focus:ring-primary focus:ring-1"
+                                :options="isps.map(isp => ({ value: isp.id, label: isp.name }))"
+                                placeholder="Select an ISP..."
+                                class="mt-1 block w-full"
                                 required
-                            >
-                                <option value="">Select an ISP...</option>
-                                <option v-for="isp in isps" :key="isp.id" :value="isp.id">
-                                    {{ isp.name }}
-                                </option>
-                            </select>
+                            />
                             <InputError class="mt-2" :message="form.errors.isp_id" />
                             <p class="mt-1 text-xs text-muted">The ISP that hosts this monitored site</p>
                         </div>
@@ -117,15 +115,13 @@ const types = [
                         <!-- Type -->
                         <div>
                             <InputLabel for="type" value="Type" />
-                            <select
+                            <SelectInput
                                 id="type"
                                 v-model="form.type"
-                                class="mt-1 block w-full rounded-md border-gray-600 bg-gray-700 text-white placeholder-gray-400 shadow-sm focus:border-primary focus:ring-primary focus:ring-1"
-                            >
-                                <option v-for="type in types" :key="type.value" :value="type.value">
-                                    {{ type.label }}
-                                </option>
-                            </select>
+                                :options="types"
+                                placeholder="Select a type..."
+                                class="mt-1 block w-full"
+                            />
                             <InputError class="mt-2" :message="form.errors.type" />
                             <p class="mt-1 text-xs text-muted">Select the type of service being monitored</p>
                         </div>
@@ -204,14 +200,14 @@ const types = [
 
 <style scoped>
 .text-light {
-    color: #e6eef6;
+    color: var(--text-primary);
 }
 
 .text-muted {
-    color: #9aa4b2;
+    color: var(--text-secondary);
 }
 
 .bg-dark-card {
-    background: #0b1220;
+    background: var(--bg-card);
 }
 </style>

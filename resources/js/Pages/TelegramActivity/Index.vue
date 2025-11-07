@@ -194,27 +194,27 @@ const formatDate = (dateString) => {
 
 <style scoped>
 .text-light {
-    color: #e6eef6;
+    color: var(--text-primary);
 }
 
 .text-muted {
-    color: #9aa4b2;
+    color: var(--text-secondary);
 }
 
 .bg-dark-card {
-    background: #0b1220;
+    background: var(--bg-card);
 }
 
 .bg-primary {
-    background: #3b82f6;
+    background: var(--primary);
 }
 
 .select-style {
-    background: #1a2332;
+    background: var(--bg-card);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 6px;
     padding: 6px 10px;
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 0.875rem;
     cursor: pointer;
     transition: border-color 0.2s ease;
@@ -227,7 +227,7 @@ const formatDate = (dateString) => {
 
 .select-style:focus {
     outline: none;
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.1);
 }
 </style>

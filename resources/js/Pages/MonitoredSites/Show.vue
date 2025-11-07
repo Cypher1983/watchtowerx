@@ -17,7 +17,7 @@ const getStatusColor = (status) => {
         case 'Warning':
             return 'text-yellow-400 bg-yellow-400/10 border-yellow-400/20';
         default:
-            return 'text-gray-400 bg-gray-400/10 border-gray-400/20';
+            return 'text-muted bg-muted/10 border-muted/20';
     }
 };
 
@@ -57,7 +57,7 @@ const getAlertTypeColor = (type) => {
         case 'info':
             return 'text-blue-400 bg-blue-400/10 border-blue-400/20';
         default:
-            return 'text-gray-400 bg-gray-400/10 border-gray-400/20';
+            return 'text-muted bg-muted/10 border-muted/20';
     }
 };
 </script>
@@ -280,22 +280,26 @@ const getAlertTypeColor = (type) => {
 
 <style scoped>
 .text-light {
-    color: #e6eef6;
+    color: var(--text-primary);
 }
 
 .text-muted {
-    color: #9aa4b2;
+    color: var(--text-secondary);
 }
 
 .bg-dark-card {
-    background: #0b1220;
+    background: var(--bg-card);
 }
 
 .text-primary {
-    color: #6ee7b7;
+    color: var(--primary);
 }
 
 .text-primary-light {
     color: #a7f3d0;
+}
+
+.bg-muted {
+    background: var(--bg-card);
 }
 </style>

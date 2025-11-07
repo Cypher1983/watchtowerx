@@ -204,23 +204,23 @@ const getEnvBadgeColor = (env) => {
 
 <style scoped>
 .text-light {
-    color: #e6eef6;
+    color: var(--text-primary);
 }
 
 .text-muted {
-    color: #9aa4b2;
+    color: var(--text-secondary);
 }
 
 .bg-dark-card {
-    background: #0b1220;
+    background: var(--bg-card);
 }
 
 .role-select {
-    background: #1a2332;
+    background: var(--bg-card);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 6px;
     padding: 6px 10px;
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 0.875rem;
     cursor: pointer;
     transition: border-color 0.2s ease;
@@ -233,19 +233,19 @@ const getEnvBadgeColor = (env) => {
 
 .role-select:focus {
     outline: none;
-    border-color: #60a5fa;
-    box-shadow: 0 0 0 1px #60a5fa;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 1px var(--primary);
 }
 
 .bg-primary {
-    background-color: #60a5fa;
+    background-color: var(--primary);
 }
 
 .border-primary {
-    border-color: #60a5fa;
+    border-color: var(--primary);
 }
 
 .text-primary {
-    color: #60a5fa;
+    color: var(--primary);
 }
 </style>

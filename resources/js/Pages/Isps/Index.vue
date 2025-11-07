@@ -164,7 +164,7 @@ const formatDate = (dateString) => {
                                     <input
                                         type="checkbox"
                                         v-model="showDeleted"
-                                        class="rounded border-gray-300 text-primary shadow-sm focus:ring-primary"
+                                        class="rounded border border-white/10 bg-dark-card text-primary shadow-sm focus:ring-primary focus:ring-1 transition-colors"
                                     />
                                     <span class="ml-2 text-sm text-muted">Show deleted ISPs</span>
                                 </label>
@@ -372,14 +372,14 @@ const formatDate = (dateString) => {
 
 <style scoped>
 .text-light {
-    color: #e6eef6;
+    color: var(--text-primary);
 }
 
 .text-muted {
-    color: #9aa4b2;
+    color: var(--text-secondary);
 }
 
 .bg-dark-card {
-    background: #0b1220;
+    background: var(--bg-card);
 }
 </style>

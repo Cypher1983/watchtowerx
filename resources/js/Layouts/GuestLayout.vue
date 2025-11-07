@@ -59,7 +59,7 @@ import MonitoringLogo from '@/Components/MonitoringLogo.vue';
 }
 
 .welcome-title {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 1.75rem;
     font-weight: 600;
     margin: 1rem 0 0.5rem 0;
@@ -67,7 +67,7 @@ import MonitoringLogo from '@/Components/MonitoringLogo.vue';
 }
 
 .auth-subtitle {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.95rem;
     margin: 0;
     font-weight: 400;
@@ -75,7 +75,7 @@ import MonitoringLogo from '@/Components/MonitoringLogo.vue';
 }
 
 .auth-content {
-    color: #e6eef6;
+    color: var(--text-primary);
 }
 
 /* Form styling to match dark theme */
@@ -83,25 +83,25 @@ import MonitoringLogo from '@/Components/MonitoringLogo.vue';
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 6px;
-    color: #e6eef6;
+    color: var(--text-primary);
     padding: 0.75rem;
 }
 
 :deep(.auth-content) input:focus {
-    border-color: #6ee7b7;
+    border-color: var(--primary);
     box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.1);
     outline: none;
 }
 
 :deep(.auth-content) label {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.875rem;
     font-weight: 500;
 }
 
 :deep(.auth-content) button {
-    background: #6ee7b7;
-    color: #0f1724;
+    background: var(--primary);
+    color: var(--bg-card);
     border: none;
     border-radius: 6px;
     padding: 0.75rem 1.5rem;
@@ -115,7 +115,7 @@ import MonitoringLogo from '@/Components/MonitoringLogo.vue';
 }
 
 :deep(.auth-content) a {
-    color: #6ee7b7;
+    color: var(--primary);
     text-decoration: none;
 }
 
@@ -124,11 +124,11 @@ import MonitoringLogo from '@/Components/MonitoringLogo.vue';
 }
 
 :deep(.auth-content) .text-gray-600 {
-    color: #9aa4b2 !important;
+    color: var(--text-secondary) !important;
 }
 
 :deep(.auth-content) .text-green-600 {
-    color: #6ee7b7 !important;
+    color: var(--primary) !important;
 }
 
 /* Responsive adjustments */

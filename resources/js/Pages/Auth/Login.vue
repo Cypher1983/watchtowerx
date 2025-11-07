@@ -70,13 +70,13 @@ const submit = () => {
             <div class="flex items-center justify-between">
                 <label class="flex items-center">
                     <Checkbox name="remember" v-model:checked="form.remember" />
-                    <span class="ms-2 text-sm text-gray-600">Remember me</span>
+                    <span class="ms-2 text-sm text-muted">Remember me</span>
                 </label>
                 
                 <Link
                     v-if="canResetPassword"
                     :href="route('password.request')"
-                    class="text-sm text-gray-600 hover:text-gray-900 underline"
+                    class="text-sm text-muted hover:text-light underline transition-colors"
                 >
                     Forgot password?
                 </Link>
@@ -99,3 +99,13 @@ const submit = () => {
         </form>
     </GuestLayout>
 </template>
+
+<style scoped>
+.text-light {
+    color: var(--text-primary);
+}
+
+.text-muted {
+    color: var(--text-secondary);
+}
+</style>

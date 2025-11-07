@@ -206,7 +206,7 @@ const getErrorMessage = (errorCount) => {
                                     <input
                                         type="checkbox"
                                         v-model="showDeleted"
-                                        class="rounded border-gray-300 text-[var(--primary)] shadow-sm focus:ring-[var(--primary)]"
+                                        class="rounded border border-white/10 bg-dark-card text-primary shadow-sm focus:ring-primary focus:ring-1 transition-colors"
                                     />
                                     <span class="ml-2 text-sm text-muted">Show deleted sites</span>
                                 </label>
@@ -297,8 +297,9 @@ const getErrorMessage = (errorCount) => {
                                         <button
                                             v-if="!site.deleted_at"
                                             @click="toggleActive(site)"
-                                            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:ring-offset-2 focus:ring-offset-dark"
-                                            :class="site.is_active ? 'bg-[var(--primary)]' : 'bg-[var(--bg-secondary)]'"
+                                            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2"
+                                            :class="site.is_active ? 'bg-[var(--status-success)] focus:ring-[var(--status-success)]' : 'bg-gray-600 focus:ring-gray-500'"
+                                            :style="{'--tw-ring-offset-color': 'var(--bg-card)'}"
                                         >
                                             <span
                                                 class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"

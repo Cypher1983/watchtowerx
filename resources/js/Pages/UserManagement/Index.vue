@@ -381,29 +381,33 @@ const getRoleBadgeColor = (role) => {
         'user': 'bg-green-400/10 text-green-400 border-green-400/20',
         'viewer': 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20'
     };
-    return colors[role.toLowerCase()] || 'bg-gray-400/10 text-gray-400 border-gray-400/20';
+    return colors[role.toLowerCase()] || 'bg-muted/10 text-muted border-muted/20';
 };
 </script>
 
 <style scoped>
 .text-light {
-    color: #e6eef6;
+    color: var(--text-primary);
 }
 
 .text-muted {
-    color: #9aa4b2;
+    color: var(--text-secondary);
 }
 
 .bg-dark-card {
-    background: #0b1220;
+    background: var(--bg-card);
+}
+
+.bg-muted {
+    background: var(--bg-card);
 }
 
 .role-select {
-    background: #1a2332;
+    background: var(--bg-card);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 6px;
     padding: 6px 10px;
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 0.875rem;
     cursor: pointer;
     transition: border-color 0.2s ease;
@@ -416,19 +420,19 @@ const getRoleBadgeColor = (role) => {
 
 .role-select:focus {
     outline: none;
-    border-color: #60a5fa;
-    box-shadow: 0 0 0 1px #60a5fa;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 1px var(--primary);
 }
 
 .bg-primary {
-    background-color: #60a5fa;
+    background-color: var(--primary);
 }
 
 .border-primary {
-    border-color: #60a5fa;
+    border-color: var(--primary);
 }
 
 .text-primary {
-    color: #60a5fa;
+    color: var(--primary);
 }
 </style>
