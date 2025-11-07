@@ -9,6 +9,7 @@ import DangerButton from '@/Components/DangerButton.vue';
 import Modal from '@/Components/Modal.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import TextInput from '@/Components/TextInput.vue';
+import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 
 const props = defineProps({
     tasks: {
@@ -234,17 +235,12 @@ function closeExecuteModal() {
                                         <span class="text-sm text-muted">{{ task.updated_at ? new Date(task.updated_at).toLocaleString() : 'Never' }}</span>
                                     </td>
                                     <td class="px-6 py-4">
-                                        <button
+                                        <ToggleSwitch
                                             v-if="!task.deleted_at"
-                                            @click="toggleEnabled(task)"
-                                            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-dark"
-                                            :class="task.is_enabled ? 'bg-primary' : 'bg-gray-600'"
-                                        >
-                                            <span
-                                                class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
-                                                :class="task.is_enabled ? 'translate-x-6' : 'translate-x-1'"
-                                            />
-                                        </button>
+                                            :is-active="task.is_enabled"
+                                            :disabled="false"
+                                            @toggle="toggleEnabled(task)"
+                                        />
                                         <span v-else class="text-sm text-muted">-</span>
                                     </td>
                                     <td class="px-6 py-4 text-right">
