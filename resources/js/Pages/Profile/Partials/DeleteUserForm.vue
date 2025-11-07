@@ -91,9 +91,9 @@ const closeModal = () => {
 
 <style scoped>
 .text-muted {
-    color: rgb(154, 164, 178);
+    color: var(--text-secondary);
 }
 .bg-dark-card {
-    background: rgb(11, 18, 32);
+    background: var(--bg-card);
 }
 </style>

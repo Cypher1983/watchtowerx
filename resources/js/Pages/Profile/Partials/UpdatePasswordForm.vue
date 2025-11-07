@@ -96,16 +96,16 @@ const updatePassword = () => {
 
 <style scoped>
 .text-muted {
-    color: rgb(154, 164, 178);
+    color: var(--text-secondary);
 }
 .bg-dark-card {
-    background: rgb(11, 18, 32);
+    background: var(--bg-card);
 }
 .form-input {
-    background: rgb(26, 35, 50);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
     border-radius: 6px;
-    color: rgb(230, 238, 246);
+    color: var(--text-primary);
     font-size: 1rem;
 }
 </style>

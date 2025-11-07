@@ -46,9 +46,9 @@ defineProps({
 
 <style scoped>
 .text-light {
-    color: rgb(230, 238, 246);
+    color: var(--text-primary);
 }
 .text-muted {
-    color: rgb(154, 164, 178);
+    color: var(--text-secondary);
 }
 </style>
