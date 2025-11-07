@@ -378,8 +378,8 @@ const getRoleBadgeColor = (role) => {
 }
 
 .role-select {
-    background: var(--bg-card);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
     border-radius: 6px;
     padding: 6px 10px;
     color: var(--text-primary);
@@ -390,24 +390,24 @@ const getRoleBadgeColor = (role) => {
 }
 
 .role-select:hover {
-    border-color: rgba(255, 255, 255, 0.2);
+    border-color: var(--border-secondary);
 }
 
 .role-select:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 1px var(--primary);
+    border-color: var(--text-accent);
+    box-shadow: 0 0 0 1px var(--text-accent);
 }
 
 .bg-primary {
-    background-color: var(--primary);
+    background-color: var(--text-accent);
 }
 
 .border-primary {
-    border-color: var(--primary);
+    border-color: var(--text-accent);
 }
 
 .text-primary {
-    color: var(--primary);
+    color: var(--text-accent);
 }
 </style>
