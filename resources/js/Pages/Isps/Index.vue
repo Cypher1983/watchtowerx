@@ -7,6 +7,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import TextInput from '@/Components/TextInput.vue';
+import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 
 // Simple debounce function
 const debounce = (func, wait) => {
@@ -251,17 +252,12 @@ const formatDate = (dateString) => {
                                         <span v-else class="text-muted text-sm">-</span>
                                     </td>
                                     <td class="px-6 py-4">
-                                        <button
+                                        <ToggleSwitch
                                             v-if="!isp.deleted_at"
-                                            @click="toggleActive(isp)"
-                                            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-dark"
-                                            :class="isp.is_active ? 'bg-primary' : 'bg-gray-600'"
-                                        >
-                                            <span
-                                                class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
-                                                :class="isp.is_active ? 'translate-x-6' : 'translate-x-1'"
-                                            />
-                                        </button>
+                                            :is-active="isp.is_active"
+                                            :disabled="false"
+                                            @toggle="toggleActive(isp)"
+                                        />
                                         <span v-else class="text-sm text-muted">-</span>
                                     </td>
                                     <td class="px-6 py-4 text-right">
