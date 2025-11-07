@@ -275,15 +275,15 @@ const notificationSettings = computed(() => {
 
 <style scoped>
 .bg-dark-card {
-    background: rgba(11, 18, 32, 0.8);
+    background: var(--bg-card);
 }
 
 .text-light {
-    color: #e6eef6;
+    color: var(--text-primary);
 }
 
 .text-muted {
-    color: #9aa4b2;
+    color: var(--text-secondary);
 }
 
 .theme-btn {
@@ -292,9 +292,9 @@ const notificationSettings = computed(() => {
     justify-content: center;
     padding: 0.5rem;
     border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.05);
-    color: #9aa4b2;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-hover);
+    color: var(--text-secondary);
     transition: all 150ms ease-in-out;
     cursor: pointer;
 }
@@ -302,13 +302,13 @@ const notificationSettings = computed(() => {
 .theme-btn:hover:not(:disabled) {
     background: rgba(110, 231, 183, 0.1);
     border-color: rgba(110, 231, 183, 0.2);
-    color: #6ee7b7;
+    color: var(--text-accent);
 }
 
 .theme-btn-active {
     background: rgba(110, 231, 183, 0.15) !important;
     border-color: rgba(110, 231, 183, 0.3) !important;
-    color: #6ee7b7 !important;
+    color: var(--text-accent) !important;
 }
 
 .theme-btn-disabled,
