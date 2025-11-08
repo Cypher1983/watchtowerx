@@ -12,7 +12,7 @@ defineProps({
 <template>
     <Link
         :href="href"
-        class="dropdown-link block w-full px-4 py-2 text-start text-sm leading-5 text-gray-300 transition duration-150 ease-in-out hover:bg-white/5 hover:text-accent focus:bg-white/5 focus:outline-none"
+        class="dropdown-link block w-full px-4 py-2 text-start text-sm leading-5 text-theme-secondary transition duration-150 ease-in-out hover:bg-theme-primary hover:text-theme-accent focus:bg-theme-primary focus:outline-none"
     >
         <slot />
     </Link>
@@ -20,15 +20,15 @@ defineProps({
 
 <style>
 .dropdown-link {
-    color: #e6eef6;
+    color: var(--text-secondary);
 }
 
 .dropdown-link:hover {
-    background: rgba(110, 231, 183, 0.1);
-    color: #6ee7b7;
+    background: var(--bg-primary);
+    color: var(--text-accent);
 }
 
-.text-accent {
-    color: #6ee7b7;
+.text-theme-accent {
+    color: var(--text-accent);
 }
 </style>

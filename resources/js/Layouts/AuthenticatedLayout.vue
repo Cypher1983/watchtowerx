@@ -6,7 +6,7 @@ import DropdownLink from '@/Components/DropdownLink.vue';
 import DropdownSeparator from '@/Components/DropdownSeparator.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
-import ThemeSelector from '@/Components/ThemeSelector.vue';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
 import { Link } from '@inertiajs/vue3';
 
 const showingNavigationDropdown = ref(false);
@@ -93,10 +93,7 @@ const showingNavigationDropdown = ref(false);
                                 <Dropdown align="right" width="48">
                                     <template #trigger>
                                         <span class="inline-flex rounded-md">
-                                            <button
-                                                type="button"
-                                                class="dashboard-user-button"
-                                            >
+                                            <PrimaryButton>
                                                 {{ $page.props.auth.user.name }}
 
                                                 <svg
@@ -111,7 +108,7 @@ const showingNavigationDropdown = ref(false);
                                                         clip-rule="evenodd"
                                                     />
                                                 </svg>
-                                            </button>
+                                            </PrimaryButton>
                                         </span>
                                     </template>
 
@@ -208,7 +205,7 @@ const showingNavigationDropdown = ref(false);
                         block: showingNavigationDropdown,
                         hidden: !showingNavigationDropdown,
                     }"
-                    class="sm:hidden bg-slate-900/95 backdrop-blur-md border-t border-white/10"
+                    class="sm:hidden bg-theme-secondary backdrop-blur-md border-t border-theme-primary"
                 >
                     <div class="space-y-1 pb-3 pt-2">
                         <ResponsiveNavLink
@@ -241,7 +238,7 @@ const showingNavigationDropdown = ref(false);
                     </div>
 
                     <!-- Responsive Settings Options -->
-                    <div class="border-t border-white/10 pb-1 pt-4">
+                    <div class="bg-theme-secondary border-t border-theme-primary pb-1 pt-4">
                         <div class="px-4">
                             <div class="text-base font-medium text-light">
                                 {{ $page.props.auth.user.name }}
@@ -367,7 +364,7 @@ const showingNavigationDropdown = ref(false);
 }
 
 :deep(.dropdown-link:hover) {
-    background: rgba(110, 231, 183, 0.1);
+    background: var(--bg-hover);
     color: var(--text-accent);
 }
 

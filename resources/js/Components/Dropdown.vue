@@ -12,7 +12,7 @@ const props = defineProps({
     },
     contentClasses: {
         type: String,
-        default: 'py-1 bg-dark-card border border-white/10',
+        default: 'py-1 bg-theme-secondary border border-theme-primary',
     },
 });
 
@@ -91,9 +91,8 @@ const dropdownPosition = computed(() => {
                     @click="open = false"
                 >
                     <div
-                        class="rounded-md ring-1 ring-white/10 shadow-2xl"
+                        class="rounded-md shadow-2xl backdrop-blur-md"
                         :class="contentClasses"
-                        style="background: rgba(11, 18, 32, 0.98); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.15);"
                     >
                         <slot name="content" />
                     </div>

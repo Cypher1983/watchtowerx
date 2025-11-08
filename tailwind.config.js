@@ -16,6 +16,15 @@ export default {
         'theme-dark',
         'theme-light',
         'theme-grey',
+        // Theme utility classes
+        'bg-theme-primary',
+        'bg-theme-secondary',
+        'bg-theme-card',
+        'text-theme-primary',
+        'text-theme-secondary',
+        'text-theme-accent',
+        'border-theme-primary',
+        'border-theme-secondary',
     ],
 
     theme: {
