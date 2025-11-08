@@ -1,10 +1,17 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import MonitoringLogo from '@/Components/MonitoringLogo.vue';
+
+defineProps({
+    theme: {
+        type: Object,
+        default: () => ({ current: 'grey' })
+    }
+});
 </script>
 
 <template>
-    <div class="auth-container">
+    <div class="auth-container" :class="`theme-${theme.current}`">
         <div class="auth-card">
             <div class="auth-header">
                 <Link href="/" class="logo-link">
@@ -27,15 +34,15 @@ import MonitoringLogo from '@/Components/MonitoringLogo.vue';
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(180deg, #071021 0%, #071829 100%);
+    background: var(--bg-primary);
     padding: 2rem;
 }
 
 .auth-card {
     width: 100%;
     max-width: 28rem;
-    background: rgba(11, 18, 32, 0.8);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--bg-card);
+    border: 1px solid var(--border-primary);
     border-radius: 12px;
     padding: 2rem;
     box-shadow: 0 8px 32px rgba(4, 8, 15, 0.6);
@@ -78,17 +85,17 @@ import MonitoringLogo from '@/Components/MonitoringLogo.vue';
     color: var(--text-primary);
 }
 
-/* Form styling to match dark theme */
+/* Form styling to match theme */
 :deep(.auth-content) input {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
     border-radius: 6px;
     color: var(--text-primary);
     padding: 0.75rem;
 }
 
 :deep(.auth-content) input:focus {
-    border-color: var(--primary);
+    border-color: var(--text-accent);
     box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.1);
     outline: none;
 }
@@ -100,8 +107,8 @@ import MonitoringLogo from '@/Components/MonitoringLogo.vue';
 }
 
 :deep(.auth-content) button {
-    background: var(--primary);
-    color: var(--bg-card);
+    background: var(--text-accent);
+    color: var(--text-inverse);
     border: none;
     border-radius: 6px;
     padding: 0.75rem 1.5rem;
@@ -111,16 +118,16 @@ import MonitoringLogo from '@/Components/MonitoringLogo.vue';
 }
 
 :deep(.auth-content) button:hover {
-    background: #5dd7a5;
+    background: var(--status-success);
 }
 
 :deep(.auth-content) a {
-    color: var(--primary);
+    color: var(--text-accent);
     text-decoration: none;
 }
 
 :deep(.auth-content) a:hover {
-    color: #5dd7a5;
+    color: var(--status-success);
 }
 
 :deep(.auth-content) .text-gray-600 {
@@ -128,7 +135,7 @@ import MonitoringLogo from '@/Components/MonitoringLogo.vue';
 }
 
 :deep(.auth-content) .text-green-600 {
-    color: var(--primary) !important;
+    color: var(--text-accent) !important;
 }
 
 /* Responsive adjustments */

@@ -19,6 +19,11 @@ class PasswordResetLinkController extends Controller
     {
         return Inertia::render('Auth/ForgotPassword', [
             'status' => session('status'),
+            'theme' => [
+                'current' => \App\Services\SystemServices\ThemeService::getDefaultTheme(),
+                'options' => \App\Services\SystemServices\ThemeService::getThemeOptions(),
+                'default' => \App\Services\SystemServices\ThemeService::getDefaultTheme(),
+            ],
         ]);
     }
 

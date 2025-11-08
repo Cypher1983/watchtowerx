@@ -7,10 +7,10 @@ return [
     |--------------------------------------------------------------------------
     |
     | This option controls the default theme that will be used for users
-    | who haven't set a preference. Available options: 'dark', 'light', 'auto'
+    | who haven't set a preference. Available options: 'dark', 'light', 'grey', 'auto'
     |
     */
-    'default' => env('APP_THEME', 'dark'),
+    'default' => env('APP_THEME', 'grey'),
 
     /*
     |--------------------------------------------------------------------------

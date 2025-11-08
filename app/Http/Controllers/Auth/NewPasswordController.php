@@ -24,6 +24,11 @@ class NewPasswordController extends Controller
         return Inertia::render('Auth/ResetPassword', [
             'email' => $request->email,
             'token' => $request->route('token'),
+            'theme' => [
+                'current' => \App\Services\SystemServices\ThemeService::getDefaultTheme(),
+                'options' => \App\Services\SystemServices\ThemeService::getThemeOptions(),
+                'default' => \App\Services\SystemServices\ThemeService::getDefaultTheme(),
+            ],
         ]);
     }
 

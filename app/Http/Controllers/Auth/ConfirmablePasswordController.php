@@ -17,7 +17,13 @@ class ConfirmablePasswordController extends Controller
      */
     public function show(): Response
     {
-        return Inertia::render('Auth/ConfirmPassword');
+        return Inertia::render('Auth/ConfirmPassword', [
+            'theme' => [
+                'current' => \App\Services\SystemServices\ThemeService::getUserTheme(auth()->user()),
+                'options' => \App\Services\SystemServices\ThemeService::getThemeOptions(),
+                'default' => \App\Services\SystemServices\ThemeService::getDefaultTheme(),
+            ],
+        ]);
     }
 
     /**
