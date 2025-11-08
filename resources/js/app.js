@@ -8,11 +8,24 @@ import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
-// Apply initial theme from page props before app mounts
+// Apply initial theme from localStorage or page props before app mounts
 function applyInitialTheme(props) {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     
-    const theme = props?.initialPage?.props?.theme?.current || 'dark';
+    // Check localStorage first for persisted theme preference
+    let theme = null;
+    try {
+        const stored = localStorage.getItem('watchtowerx_theme_preference');
+        theme = stored ? JSON.parse(stored) : null;
+    } catch (error) {
+        console.warn('Failed to load theme from localStorage:', error);
+    }
+    
+    // Fall back to page props if no localStorage preference
+    if (!theme) {
+        theme = props?.initialPage?.props?.theme?.current || 'dark';
+    }
+    
     const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     
     // Resolve auto theme

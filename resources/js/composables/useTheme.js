@@ -12,9 +12,9 @@ export function useTheme() {
     const page = usePage();
     const themeData = computed(() => page.props.theme || {});
     
-    // Current active theme (reactive) - synced with page props
+    // Current active theme (reactive) - uses effective theme logic
     const currentTheme = computed({
-        get: () => themeData.value.current || 'dark',
+        get: () => getEffectiveTheme(),
         set: (value) => {
             // This is handled by the server response
         }
@@ -27,6 +27,9 @@ export function useTheme() {
     
     // System preference detection for 'auto' theme
     const systemPrefersDark = ref(false);
+    
+    // Local storage key for theme persistence
+    const THEME_STORAGE_KEY = 'watchtowerx_theme_preference';
     
     /**
      * Detect system color scheme preference
@@ -42,6 +45,50 @@ export function useTheme() {
             systemPrefersDark.value = e.matches;
             applyTheme(resolvedTheme.value);
         });
+    };
+    
+    /**
+     * Load theme preference from localStorage
+     */
+    const loadThemeFromStorage = () => {
+        if (typeof window === 'undefined') return null;
+        
+        try {
+            const stored = localStorage.getItem(THEME_STORAGE_KEY);
+            return stored ? JSON.parse(stored) : null;
+        } catch (error) {
+            console.warn('Failed to load theme from localStorage:', error);
+            return null;
+        }
+    };
+    
+    /**
+     * Save theme preference to localStorage
+     */
+    const saveThemeToStorage = (theme) => {
+        if (typeof window === 'undefined') return;
+        
+        try {
+            localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(theme));
+        } catch (error) {
+            console.warn('Failed to save theme to localStorage:', error);
+        }
+    };
+    
+    /**
+     * Get the effective theme preference (prioritizing localStorage for guests, server for authenticated users)
+     */
+    const getEffectiveTheme = () => {
+        const user = page.props.auth?.user;
+        const storedTheme = loadThemeFromStorage();
+        
+        // For authenticated users, use server preference if available, otherwise stored preference
+        if (user) {
+            return themeData.value.current || storedTheme || defaultTheme.value;
+        }
+        
+        // For guest users, use stored preference or default
+        return storedTheme || defaultTheme.value;
     };
     
     /**
@@ -127,34 +174,42 @@ export function useTheme() {
         
         isUpdating.value = true;
         
+        // Save to localStorage immediately for instant persistence
+        saveThemeToStorage(newTheme);
+        
         // Apply theme immediately for instant feedback
         applyTheme(newTheme === 'auto' 
             ? (systemPrefersDark.value ? 'dark' : 'light')
             : newTheme
         );
         
-        try {
-            await router.patch(route('settings.update-theme'), 
-                { theme: newTheme },
-                {
-                    preserveScroll: true,
-                    preserveState: false, // Changed to false to get updated props
-                    onSuccess: () => {
-                        isUpdating.value = false;
-                    },
-                    onError: (errors) => {
-                        // Revert on error
-                        applyTheme(resolvedTheme.value);
-                        isUpdating.value = false;
-                        console.error('Failed to update theme:', errors);
-                    },
-                }
-            );
-        } catch (error) {
-            // Revert on exception
-            applyTheme(resolvedTheme.value);
+        // Try to update server-side preference for authenticated users
+        const user = page.props.auth?.user;
+        if (user) {
+            try {
+                await router.patch(route('settings.update-theme'), 
+                    { theme: newTheme },
+                    {
+                        preserveScroll: true,
+                        preserveState: false, // Changed to false to get updated props
+                        onSuccess: () => {
+                            isUpdating.value = false;
+                        },
+                        onError: (errors) => {
+                            // Keep localStorage value on server error
+                            isUpdating.value = false;
+                            console.error('Failed to update theme on server:', errors);
+                        },
+                    }
+                );
+            } catch (error) {
+                // Keep localStorage value on exception
+                isUpdating.value = false;
+                console.error('Theme update exception:', error);
+            }
+        } else {
+            // For guest users, just update localStorage
             isUpdating.value = false;
-            console.error('Theme update exception:', error);
         }
     };
     
@@ -213,7 +268,18 @@ export function useTheme() {
     // Initialize on mount
     onMounted(() => {
         detectSystemPreference();
-        applyTheme(resolvedTheme.value);
+        
+        // Load theme from localStorage and apply it
+        const storedTheme = loadThemeFromStorage();
+        if (storedTheme) {
+            applyTheme(storedTheme === 'auto' 
+                ? (systemPrefersDark.value ? 'dark' : 'light')
+                : storedTheme
+            );
+        } else {
+            // Apply default theme if no stored preference
+            applyTheme(resolvedTheme.value);
+        }
     });
     
     return {

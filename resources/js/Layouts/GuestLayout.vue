@@ -1,6 +1,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import MonitoringLogo from '@/Components/MonitoringLogo.vue';
+import { useTheme } from '@/composables/useTheme.js';
 
 defineProps({
     theme: {
@@ -8,10 +9,13 @@ defineProps({
         default: () => ({ current: 'grey' })
     }
 });
+
+// Use theme composable for localStorage persistence
+const { resolvedTheme } = useTheme();
 </script>
 
 <template>
-    <div class="auth-container" :class="`theme-${theme.current}`">
+    <div class="auth-container" :class="`theme-${resolvedTheme}`">
         <div class="auth-card">
             <div class="auth-header">
                 <Link href="/" class="logo-link">
