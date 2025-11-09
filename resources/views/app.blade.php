@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="{{ config('theme.default', 'grey') }}">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="copyright" content="Jaco Ferreira">
 
     <!-- Force browser to reload assets (cache busting) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -32,6 +33,14 @@
 
 <body class="font-sans antialiased">
     @inertia
+
+    <footer class="bg-theme-card border-t border-theme-primary mt-12">
+        <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8">
+            <p class="text-center text-sm text-theme-secondary">
+                © {{ date('Y') }} Jaco Ferreira. All rights reserved.
+            </p>
+        </div>
+    </footer>
 </body>
 
 </html>
