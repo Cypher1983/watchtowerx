@@ -18,6 +18,9 @@
                     <tr v-for="system in systems" :key="system.id" :class="system.status === 'Down' ? 'bg-red-400/10 border border-red-400/20 text-red-400 hover:bg-red-400/20' : ''">
                         <td class="site-name">
                             <div class="text-sm font-medium text-theme-primary">{{ system.name }}</div>
+                            <a :href="system.url" target="_blank" rel="noopener noreferrer" class="text-sm text-muted hover:text-light transition-colors">
+                                {{ system.url }}
+                            </a>
                             <div v-if="system.isp" class="text-xs text-theme-secondary mt-1">Hosted with <strong>{{ system.isp.name }}</strong></div>
                         </td>
                         <td><span 
