@@ -261,7 +261,9 @@ const getErrorMessage = (errorCount) => {
                                                     Deleted
                                                 </span>
                                             </div>
-                                            <div class="text-sm text-muted">{{ site.url }}</div>
+                                            <a :href="site.url" target="_blank" rel="noopener noreferrer" class="text-sm text-muted hover:text-light transition-colors">
+                                                {{ site.url }}
+                                            </a>
                                             <div v-if="site.isp" class="text-xs text-muted mt-1">Hosted with <strong>{{ site.isp.name }}</strong></div>
                                         </div>
                                     </td>
