@@ -30,6 +30,26 @@
                             </div>
                             <div class="flex flex-col sm:flex-row gap-4">
                                 <select
+                                    v-model="filters.site_id"
+                                    @change="updateFilters"
+                                    class="role-select"
+                                >
+                                    <option value="">All Sites</option>
+                                    <option v-for="site in sites" :key="site.id" :value="site.id">
+                                        {{ site.name }} ({{ site.url }})
+                                    </option>
+                                </select>
+                                <select
+                                    v-model="filters.error_type"
+                                    @change="updateFilters"
+                                    class="role-select"
+                                >
+                                    <option value="">All Error Types</option>
+                                    <option v-for="type in errorTypes" :key="type" :value="type">
+                                        {{ type }}
+                                    </option>
+                                </select>
+                                <select
                                     v-model="filters.per_page"
                                     @change="updateFilters"
                                     class="role-select"
@@ -99,7 +119,7 @@
                                     </td>
                                 </tr>
                                 <tr v-if="!errors.data || errors.data.length === 0">
-                                    <td colspan="5" class="px-6 py-4 text-center text-muted">
+                                    <td colspan="6" class="px-6 py-4 text-center text-muted">
                                         No errors found.
                                     </td>
                                 </tr>
@@ -148,12 +168,22 @@ const props = defineProps({
     filters: {
         type: Object,
         default: () => ({})
+    },
+    sites: {
+        type: Array,
+        default: () => []
+    },
+    errorTypes: {
+        type: Array,
+        default: () => []
     }
 });
 
 const filters = ref({
     search: props.filters.search || '',
-    per_page: props.filters.per_page || 15
+    per_page: props.filters.per_page || 15,
+    site_id: props.filters.site_id || '',
+    error_type: props.filters.error_type || ''
 });
 
 const updateFilters = debounce(() => {

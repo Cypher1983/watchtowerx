@@ -18,16 +18,25 @@ class ErrorsController extends Controller
     {
         $this->authorize('viewAny', Error::class);
 
-        $perPage = request()->input('perPage', 15);
+        $perPage = request()->input('per_page', 15);
         $search = request()->input('search', '');
+        $siteId = request()->input('site_id', '');
+        $errorType = request()->input('error_type', '');
 
-        $errors = Error::orderBy('occurred_at', 'desc')
+        $errors = Error::with('monitoredSystem.isp')
+            ->orderBy('occurred_at', 'desc')
             ->when(!empty($search), function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('error_message', 'like', "%{$search}%")
                         ->orWhere('error_code', 'like', "%{$search}%")
                         ->orWhere('error_type', 'like', "%{$search}%");
                 });
+            })
+            ->when(!empty($siteId), function ($query) use ($siteId) {
+                $query->where('system_id', $siteId);
+            })
+            ->when(!empty($errorType), function ($query) use ($errorType) {
+                $query->where('error_type', $errorType);
             })
             ->paginate($perPage);
 
@@ -40,8 +49,28 @@ class ErrorsController extends Controller
             return $t;
         });
 
+        // Get available sites and error types for filters
+        $sites = \App\Models\MonitoredSystem::select('id', 'name', 'url')
+            ->orderBy('name')
+            ->get();
+
+        $errorTypes = \App\Models\Error::select('error_type')
+            ->whereNotNull('error_type')
+            ->distinct()
+            ->pluck('error_type')
+            ->sort()
+            ->values();
+
         return Inertia::render('Errors/Index', [
-            'errors' => $errors
+            'errors' => $errors,
+            'sites' => $sites,
+            'errorTypes' => $errorTypes,
+            'filters' => [
+                'search' => $search,
+                'per_page' => $perPage,
+                'site_id' => $siteId,
+                'error_type' => $errorType,
+            ]
         ]);
     }
 }
