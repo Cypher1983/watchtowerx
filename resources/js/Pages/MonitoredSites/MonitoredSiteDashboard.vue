@@ -4,7 +4,6 @@ import { Head, router } from '@inertiajs/vue3';
 import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
 import AlertsFeed from '@/Components/Dashboard/AlertsFeed.vue';
-import TelegramPanel from '@/Components/Dashboard/TelegramPanel.vue';
 import InfoPanel from '@/Components/Dashboard/InfoPanel.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
 import Dropdown from '@/Components/Dropdown.vue';
@@ -17,7 +16,6 @@ const props = defineProps({
     uptimeChartData: Object,
     emailData: Array,
     alerts: Array,
-    telegram: Array,
     summary: Object,
     errorData: Array
 });
@@ -39,9 +37,12 @@ const summaryData = computed(() => {
 
 const alerts = ref(props.alerts || []);
 
-const telegramActivities = ref(props.telegram || []);
-
 const systemsHealth = ref(props.allSystems || []);
+
+// Current system information for panels
+const currentSystem = computed(() => {
+    return props.systems && props.systems.length > 0 ? [props.systems[0]] : [];
+});
 
 // Fallback sample data generator
 function generateSampleErrorsData() {
@@ -130,7 +131,7 @@ const getUptimeStatus = (uptime) => {
 // Auto-refresh function
 const refreshData = () => {
     router.reload({
-        only: ['systems', 'uptimeChartData', 'emailData', 'alerts', 'telegram', 'summary', 'errorData'],
+        only: ['systems', 'uptimeChartData', 'emailData', 'alerts', 'summary', 'errorData'],
         preserveState: true,
         preserveScroll: true,
         onSuccess: () => {
@@ -223,12 +224,6 @@ watch(() => props.systems, (newSystems) => {
 watch(() => props.alerts, (newAlerts) => {
     if (newAlerts) {
         alerts.value = newAlerts;
-    }
-});
-
-watch(() => props.telegram, (newTelegram) => {
-    if (newTelegram) {
-        telegramActivities.value = newTelegram;
     }
 });
 
@@ -466,11 +461,10 @@ const selectMonitoredSite = (systemId) => {
                             />
                         </div>
                     </section>
-                    <TelegramPanel :activities="telegramActivities" />
                 </div>
                 <div class="col-span-4 md:col-span-4 flex flex-col gap-4">
-                    <InfoPanel :info="systemsHealth" />
-                    <StatsPanel :info="systemsHealth" />
+                    <InfoPanel :info="currentSystem" />
+                    <StatsPanel :info="currentSystem" />
                 </div>
                 <!-- <div class="col-span-10 md:col-span-10 flex flex-col gap-4">
                     <SystemHealth :systems="systemsHealth" />

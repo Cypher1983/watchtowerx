@@ -10,7 +10,6 @@ use App\Http\Requests\StoreMonitoredSiteRequest;
 use App\Http\Requests\UpdateMonitoredSiteRequest;
 use App\Models\EmailProcessing;
 use App\Models\Alert;
-use App\Models\TelegramActivity;
 use App\Models\Error;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -53,15 +52,6 @@ class MonitoredSitesController extends Controller
 
         // Get site-specific alerts and telegram activities
         $alerts = $system->alerts;
-        $telegramActivities = TelegramActivity::where('message_text', 'like', '%' . $system->name . '%')
-            ->orWhere('message_text', 'like', '%' . $system->url . '%')
-            ->orderBy('sent_at', 'desc')
-            ->take(5)
-            ->get()
-            ->map(function ($t) {
-                $t->time = $t->sent_at->diffForHumans();
-                return $t;
-            });
 
         // Get site-specific error data for the last 30 days
         $errorData = $system->statusLogs->where('status', '!=', 'Up')
@@ -104,7 +94,6 @@ class MonitoredSitesController extends Controller
             'uptimeChartData' => $uptimeChartData,
             'emailData' => [], // Not site-specific
             'alerts' => $alerts,
-            'telegramActivities' => $telegramActivities,
             'errorData' => $errorData,
             'summary' => $summary,
         ]);
