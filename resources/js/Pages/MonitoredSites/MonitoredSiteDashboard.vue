@@ -21,34 +21,19 @@ const props = defineProps({
     summary: Object,
     errorData: Array
 });
-// Summary data for dashboard cards
+// Summary data for dashboard cards - site-specific
 const summaryData = computed(() => {
-    const trend = props.summary?.email_trend || 'same';
-    const difference = props.summary?.email_difference || 0;
-    const yesterdayEmails = props.summary?.yesterday_emails || 0;
-    const todayEmails = props.summary?.total_emails || 0;
-    
-    let emailsDelta = 'Same as yesterday';
-    
-    if (yesterdayEmails === 0 && todayEmails > 0) {
-        emailsDelta = 'New activity today';
-    } else if (yesterdayEmails === 0) {
-        emailsDelta = 'No data yesterday';
-    } else if (trend === 'up') {
-        emailsDelta = `${difference.toLocaleString()} more than yesterday`;
-    } else if (trend === 'down') {
-        emailsDelta = `${difference.toLocaleString()} less than yesterday`;
-    }
-    
     return {
-        sitesCount: props.summary?.total_systems || 0,
-        sitesCountDelta: `${props.summary?.online_systems || 0}/${props.summary?.total_active_systems || 0} online`,
-        emailsToday: todayEmails.toLocaleString(),
-        emailsDelta: emailsDelta,
-        uptimeAvg: props.summary?.average_uptime ? `${props.summary.average_uptime.toFixed(2)}%` : '0%',
-        uptimeDelta: getUptimeStatus(props.summary?.average_uptime),
+        siteName: props.summary?.site_name || 'Unknown Site',
+        siteUrl: props.summary?.site_url || '',
+        siteStatus: props.summary?.site_status || 'Unknown',
+        siteUptime: props.summary?.site_uptime_30d ? `${props.summary.site_uptime_30d.toFixed(2)}%` : '0%',
+        lastChecked: props.summary?.last_checked || 'Never',
         errors24h: props.summary?.errors_last_24h || 0,
-        criticalAlerts: 0
+        totalAlerts: props.summary?.total_alerts || 0,
+        ispName: props.summary?.isp_name || 'Unknown',
+        responseTimeAvg: props.summary?.response_time_avg ? `${props.summary.response_time_avg}ms` : 'N/A',
+        consecutiveFailures: props.summary?.consecutive_failures || 0
     };
 });
 
@@ -359,16 +344,65 @@ const selectMonitoredSite = (systemId) => {
             <div class="grid grid-cols-12 gap-4 md:gap-6">
                 <!-- Main Content (Left) -->
                 <div class="col-span-8 md:col-span-8 flex flex-col gap-4">
-                    <!-- Summary Cards -->
-                    <!-- <div class="summary-section">
-                        <SummaryCards :data="summaryData" />
-                    </div> -->
+                    <!-- Site-Specific Summary Cards -->
+                    <div class="summary-section">
+                        <div class="site-summary-grid">
+                            <div class="summary-card">
+                                <div class="card-header">
+                                    <h3 class="card-title">Site Status</h3>
+                                </div>
+                                <div class="card-content">
+                                    <div class="status-indicator">
+                                        <span :class="summaryData.siteStatus === 'Online' ? 'status-up' : 'status-down'">
+                                            {{ summaryData.siteStatus }}
+                                        </span>
+                                    </div>
+                                    <div class="site-details">
+                                        <p class="site-url">{{ summaryData.siteUrl }}</p>
+                                        <p class="last-checked">Last checked: {{ summaryData.lastChecked }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="summary-card">
+                                <div class="card-header">
+                                    <h3 class="card-title">Uptime (30 days)</h3>
+                                </div>
+                                <div class="card-content">
+                                    <div class="uptime-value">{{ summaryData.siteUptime }}</div>
+                                    <div class="uptime-status">{{ getUptimeStatus(parseFloat(summaryData.siteUptime)) }}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="summary-card">
+                                <div class="card-header">
+                                    <h3 class="card-title">Errors (24h)</h3>
+                                </div>
+                                <div class="card-content">
+                                    <div class="error-count">{{ summaryData.errors24h }}</div>
+                                    <div class="error-details">
+                                        Consecutive: {{ summaryData.consecutiveFailures }}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="summary-card">
+                                <div class="card-header">
+                                    <h3 class="card-title">Performance</h3>
+                                </div>
+                                <div class="card-content">
+                                    <div class="response-time">{{ summaryData.responseTimeAvg }}</div>
+                                    <div class="isp-info">ISP: {{ summaryData.ispName }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                     <!-- Charts Section -->
                     <section class="charts-section">
                         <Chart 
                             :key="chartKey"
                             chart-id="uptimeChart"
-                            title="Monitored Sites Uptime % (last 30 days)"
+                            :title="`${summaryData.siteName} Uptime % (last 30 days)`"
                             type="line"
                             :data="safeUptimeChartData"
                             :height="chartDimensions.uptimeHeight"
@@ -618,172 +652,219 @@ const selectMonitoredSite = (systemId) => {
     box-shadow: 0 0 8px rgba(255, 123, 123, 0.4);
 }
 
-/* Responsive design */
-@media (max-width: 1200px) {
-    .charts-section {
-        grid-column: span 12;
-        grid-template-rows: auto auto;
-        align-content: start;
+.site-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+}
+
+.summary-card {
+    background: var(--bg-card);
+    border-radius: 8px;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.card-header {
+    margin-bottom: 12px;
+}
+
+.card-title {
+    color: #e6eef6;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 0;
+}
+
+.card-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.status-indicator {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.site-details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.site-url {
+    color: #9aa4b2;
+    font-size: 0.875rem;
+    word-break: break-all;
+    margin: 0;
+}
+
+.last-checked {
+    color: #9aa4b2;
+    font-size: 0.75rem;
+    margin: 0;
+}
+
+.uptime-value {
+    color: #e6eef6;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.uptime-status {
+    color: #9aa4b2;
+    font-size: 0.875rem;
+}
+
+.error-count {
+    color: #e6eef6;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.error-details {
+    color: #9aa4b2;
+    font-size: 0.875rem;
+}
+
+.response-time {
+    color: #e6eef6;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.isp-info {
+    color: #9aa4b2;
+    font-size: 0.875rem;
+}
+
+/* Responsive adjustments for summary cards */
+@media (max-width: 768px) {
+    .site-summary-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
     }
     
-    .feeds-section {
-        grid-column: span 12;
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: 12px;
+    .summary-card {
+        padding: 12px;
+    }
+    
+    .uptime-value,
+    .error-count,
+    .response-time {
+        font-size: 1.25rem;
     }
 }
 
-@media (max-width: 1000px) {
-    .chart-row {
-        flex-direction: column;
-        gap: 16px;
-        width: 100%;
-    }
-    .large-chart {
-        width: 100%;
-    }
-    .feeds-section {
-        grid-template-columns: 1fr;
-    }
+/* Site-specific summary card styles */
+.site-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+}
+
+.summary-card {
+    background: var(--bg-card);
+    border-radius: 8px;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.card-header {
+    margin-bottom: 12px;
+}
+
+.card-title {
+    color: #e6eef6;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 0;
+}
+
+.card-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.status-indicator {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.site-details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.site-url {
+    color: #9aa4b2;
+    font-size: 0.875rem;
+    word-break: break-all;
+    margin: 0;
+}
+
+.last-checked {
+    color: #9aa4b2;
+    font-size: 0.75rem;
+    margin: 0;
+}
+
+.uptime-value {
+    color: #e6eef6;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.uptime-status {
+    color: #9aa4b2;
+    font-size: 0.875rem;
+}
+
+.error-count {
+    color: #e6eef6;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.error-details {
+    color: #9aa4b2;
+    font-size: 0.875rem;
+}
+
+.response-time {
+    color: #e6eef6;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.isp-info {
+    color: #9aa4b2;
+    font-size: 0.875rem;
 }
 
 @media (max-width: 768px) {
-    .dashboard-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.5rem;
-        padding: 0 8px;
-    }
-    
-    .dashboard-actions {
-        width: 100%;
-        align-items: flex-end;
-        order: 2;
-    }
-    
-    .dropdown-trigger {
-        padding: 6px 10px;
-        font-size: 0.8125rem;
-    }
-    
-    .dashboard-title {
-        font-size: 1.125rem;
-    }
-    
-    .dashboard-subtitle {
-        font-size: 0.8125rem;
-        line-height: 1.4;
-    }
-    
-    .dashboard-meta {
-        font-size: 0.75rem;
-        margin-top: 0.25rem;
-    }
-    
-    .dashboard-content {
-        padding: 8px;
-        margin: 8px auto;
-        max-width: 100%;
-        overflow-x: hidden;
-    }
-    
-    .dashboard-grid {
-        gap: 12px;
+    .site-summary-grid {
         grid-template-columns: 1fr;
-        max-width: 100%;
+        gap: 12px;
     }
     
-    .summary-section {
+    .summary-card {
         padding: 12px;
-        border-radius: 8px;
-        max-width: 100%;
-        box-sizing: border-box;
     }
     
-    .charts-section {
-        grid-template-rows: auto auto;
-        gap: 16px;
-        max-width: 100%;
-        overflow: hidden;
-    }
-    
-    .chart-row {
-        gap: 16px;
-        max-width: 100%;
-        overflow: hidden;
-    }
-}
-
-@media (max-width: 480px) {
-    .dashboard-content {
-        padding: 4px;
-        margin: 4px auto;
-        width: 100%;
-        max-width: 100vw;
-        overflow-x: hidden;
-    }
-    
-    .dashboard-grid {
-        gap: 8px;
-        width: 100%;
-        max-width: 100%;
-    }
-    
-    .summary-section {
-        padding: 8px;
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-    }
-    
-    .charts-section {
-        width: 100%;
-        max-width: 100%;
-        overflow: hidden;
-    }
-    
-    .chart-row {
-        width: 100%;
-        max-width: 100%;
-        overflow: hidden;
-    }
-    
-    .dashboard-header {
-        padding: 0 4px;
-    }
-    
-    .dashboard-actions {
-        gap: 0.25rem;
-    }
-    
-    .dropdown-trigger {
-        padding: 6px 8px;
-        font-size: 0.75rem;
-    }
-    
-    .dropdown-trigger svg:first-child {
-        width: 16px;
-        height: 16px;
-        margin-right: 4px;
-    }
-    
-    .dropdown-trigger svg:last-child {
-        width: 12px;
-        height: 12px;
-        margin-left: 4px;
-    }
-    
-    .dashboard-title {
-        font-size: 1rem;
-    }
-    
-    .dashboard-subtitle {
-        font-size: 0.75rem;
-    }
-    
-    .dashboard-meta {
-        font-size: 0.6875rem;
+    .uptime-value,
+    .error-count,
+    .response-time {
+        font-size: 1.25rem;
     }
 }
 </style>

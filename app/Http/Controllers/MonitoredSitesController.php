@@ -21,18 +21,20 @@ class MonitoredSitesController extends Controller
     {
         $this->authorize('viewAny', MonitoredSystem::class);
 
-        // Eager load systemLogs from the last 24 hours for each monitored site
-        $systems = MonitoredSystem::where('id', $system_id)
-            ->with(['errors' => function ($query) {
-                $query->where('occurred_at', '>=', now()->subDay());
-            }, 'isp'])
-            ->get()
-            ->map(function ($t) {
-                $t->last_checked = Carbon::parse($t->last_checked_at)->format('d M Y H:i');
-                // Add count of statusLogs from the last 24 hours
-                $t->status_logs_count_24h = $t->errors->count();
-                return $t;
-            });
+        // Get the specific monitored system
+        $system = MonitoredSystem::with(['errors' => function ($query) {
+            $query->where('occurred_at', '>=', now()->subDay());
+        }, 'isp', 'alerts' => function ($query) {
+            $query->latest()->take(10);
+        }, 'statusLogs' => function ($query) {
+            $query->where('created_at', '>=', now()->subDays(30))
+                ->orderBy('created_at', 'desc');
+        }])
+            ->findOrFail($system_id);
+
+        // Format the system data
+        $system->last_checked = Carbon::parse($system->last_checked_at)->format('d M Y H:i');
+        $system->errors_24h = $system->errors->count();
 
         // Get all monitored systems for the dropdown
         $allSystems = MonitoredSystem::with(['errors' => function ($query) {
@@ -42,74 +44,67 @@ class MonitoredSitesController extends Controller
             ->get()
             ->map(function ($t) {
                 $t->last_checked = Carbon::parse($t->last_checked_at)->format('d M Y H:i');
-                // Add count of statusLogs from the last 24 hours
                 $t->status_logs_count_24h = $t->errors->count();
                 return $t;
             });
 
-        // Get uptime data for the last 30 days for chart
-        $uptimeChartData = $this->getUptimeChartData();
+        // Get site-specific uptime data for the last 30 days
+        $uptimeChartData = $this->getSiteUptimeChartData($system_id);
 
-        $emailData = EmailProcessing::orderBy('process_date')->get();
-        $alerts = Alert::latest()->take(5)->get();
-        $telegram = TelegramActivity::orderBy('sent_at', 'desc')->take(5)->get()->map(function ($t) {
-            $t->time = $t->sent_at->diffForHumans();
-            return $t;
-        });
-        $errorData = Error::orderby('occurred_at')->get();
+        // Get site-specific alerts and telegram activities
+        $alerts = $system->alerts;
+        $telegramActivities = TelegramActivity::where('message_text', 'like', '%' . $system->name . '%')
+            ->orWhere('message_text', 'like', '%' . $system->url . '%')
+            ->orderBy('sent_at', 'desc')
+            ->take(5)
+            ->get()
+            ->map(function ($t) {
+                $t->time = $t->sent_at->diffForHumans();
+                return $t;
+            });
 
-        // Calculate email totals for today and yesterday
-        $today = Carbon::today();
-        $yesterday = Carbon::yesterday();
+        // Get site-specific error data for the last 30 days
+        $errorData = $system->statusLogs->where('status', '!=', 'Up')
+            ->where('created_at', '>=', now()->subDays(30))
+            ->map(function ($error) {
+                return [
+                    'label' => $error->created_at->format('M j'),
+                    'value' => 1,
+                    'error_message' => $error->error_message,
+                    'response_time' => $error->response_time,
+                ];
+            })
+            ->groupBy('label')
+            ->map(function ($errors, $date) {
+                return [
+                    'label' => $date,
+                    'value' => $errors->count(),
+                ];
+            })
+            ->values()
+            ->toArray();
 
-        $todayEmailTotal = EmailProcessing::whereDate('process_date', $today)
-            ->sum('emails_processed');
-
-        $yesterdayEmailTotal = EmailProcessing::whereDate('process_date', $yesterday)
-            ->sum('emails_processed');
-
-        // Calculate if today was more or less than yesterday
-        $emailTrend = 'same';
-        $emailDifference = 0;
-        if ($todayEmailTotal > $yesterdayEmailTotal) {
-            $emailTrend = 'up';
-            $emailDifference = $todayEmailTotal - $yesterdayEmailTotal;
-        } elseif ($todayEmailTotal < $yesterdayEmailTotal) {
-            $emailTrend = 'down';
-            $emailDifference = $yesterdayEmailTotal - $todayEmailTotal;
-        }
-
-        // Calculate average uptime from active systems
-        $avgUptime = MonitoredSystem::where('is_active', 1)
-            ->whereNotNull('uptime_30d')
-            ->avg('uptime_30d') ?? 0;
-
-        // Count systems by status
-        $onlineSystems = MonitoredSystem::where('is_active', 1)->where('is_online', 1)->count();
-        $totalActiveSystems = MonitoredSystem::where('is_active', 1)->count();
-
-        // Count errors from the last 24 hours
-        $errorsLast24h = Error::where('occurred_at', '>=', now()->subDay())->count();
-
+        // Site-specific summary data
         $summary = [
-            'total_systems' => $systems->count(),
-            'online_systems' => $onlineSystems,
-            'total_active_systems' => $totalActiveSystems,
-            'errors_last_24h' => $errorsLast24h,
-            'total_emails' => $todayEmailTotal,
-            'yesterday_emails' => $yesterdayEmailTotal,
-            'email_trend' => $emailTrend,
-            'email_difference' => $emailDifference,
-            'average_uptime' => round($avgUptime, 2),
+            'site_name' => $system->name,
+            'site_url' => $system->url,
+            'site_status' => $system->is_online ? 'Online' : 'Offline',
+            'site_uptime_30d' => $system->uptime_30d ? round($system->uptime_30d, 2) : 0,
+            'last_checked' => $system->last_checked_at ? $system->last_checked_at->diffForHumans() : 'Never',
+            'errors_last_24h' => $system->errors_24h,
+            'total_alerts' => $system->alerts->count(),
+            'isp_name' => $system->isp ? $system->isp->name : 'Unknown',
+            'response_time_avg' => $system->response_times ? round($system->averageResponseTime(), 2) : null,
+            'consecutive_failures' => $system->consecutive_failures,
         ];
 
         return Inertia::render('MonitoredSites/MonitoredSiteDashboard', [
-            'systems' => $systems,
+            'systems' => [$system], // Keep as array for compatibility
             'allSystems' => $allSystems,
             'uptimeChartData' => $uptimeChartData,
-            'emailData' => $emailData,
+            'emailData' => [], // Not site-specific
             'alerts' => $alerts,
-            'telegramActivities' => $telegram,
+            'telegramActivities' => $telegramActivities,
             'errorData' => $errorData,
             'summary' => $summary,
         ]);
@@ -150,24 +145,87 @@ class MonitoredSitesController extends Controller
                 $uptimePercent = ($upChecks / $totalChecks) * 100;
                 $data[] = round($uptimePercent, 2);
             } else {
-                // No data for this day - show null to create gaps in the line
                 // No data for this day - show 0 baseline
                 $data[] = 0;
-                $validData[] = 0; // Ensure 0 is included for min/max calculation
             }
         }
 
-        // Calculate min and max for chart scaling (filter out null values)
+        // Calculate min and max for chart scaling
         $validData = array_filter($data, function ($value) {
-            return $value !== null;
-        });
-        $nonZeroData = array_filter($validData, function ($value) {
-            return $value > -1;
+            return $value > 0;
         });
 
-        $minUptime = !empty($nonZeroData) ? min($nonZeroData) : 0;
+        $minUptime = !empty($validData) ? min($validData) : 0;
         $maxUptime = 100;
-        // $maxUptime = !empty($validData) ? max($validData) : 100;
+
+        // Adjust min for better visualization (add some padding)
+        $minUptime = max(0, $minUptime - 2);
+
+        return [
+            'labels' => $labels,
+            'datasets' => [
+                [
+                    'data' => $data,
+                    'fill' => false,
+                    'tension' => 0.3,
+                    'pointRadius' => 4,
+                    'borderColor' => 'rgba(21, 68, 210, 1)',
+                    'pointBackgroundColor' => 'rgba(84, 182, 218, 1)',
+                ]
+            ],
+            'minUptime' => $minUptime,
+            'maxUptime' => $maxUptime
+        ];
+    }
+
+    /**
+     * Get site-specific uptime chart data for the last 30 days
+     */
+    private function getSiteUptimeChartData($systemId): array
+    {
+        $endDate = Carbon::now()->endOfDay();
+        $startDate = Carbon::now()->subDays(30)->startOfDay();
+
+        // Calculate daily uptime from status logs for specific system
+        $dailyUptime = DB::table('monitored_system_status_logs')
+            ->select(DB::raw('DATE(checked_at) as date,
+                COUNT(*) as total_checks,
+                SUM(CASE WHEN status = "Up" THEN 1 ELSE 0 END) as up_checks'))
+            ->where('monitored_system_id', $systemId)
+            ->whereBetween('checked_at', [$startDate, $endDate])
+            ->groupBy(DB::raw('DATE(checked_at)'))
+            ->orderBy('date')
+            ->get();
+
+        // Create arrays for chart
+        $labels = [];
+        $data = [];
+
+        // Fill in daily data - only use real data, no sample/fallback data
+        for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
+            $dateStr = $date->format('Y-m-d');
+            $labels[] = $date->format('M j'); // Format: "Oct 18"
+
+            $dayData = $dailyUptime->firstWhere('date', $dateStr);
+            if ($dayData && $dayData->total_checks > 0) {
+                // Convert up_checks to integer in case it's a string
+                $upChecks = (int) $dayData->up_checks;
+                $totalChecks = (int) $dayData->total_checks;
+                $uptimePercent = ($upChecks / $totalChecks) * 100;
+                $data[] = round($uptimePercent, 2);
+            } else {
+                // No data for this day - show 0
+                $data[] = 0;
+            }
+        }
+
+        // Calculate min and max for chart scaling
+        $validData = array_filter($data, function ($value) {
+            return $value > 0;
+        });
+
+        $minUptime = !empty($validData) ? min($validData) : 0;
+        $maxUptime = 100;
 
         // Adjust min for better visualization (add some padding)
         $minUptime = max(0, $minUptime - 2);
