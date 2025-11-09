@@ -7,11 +7,13 @@ import AlertsFeed from '@/Components/Dashboard/AlertsFeed.vue';
 import TelegramPanel from '@/Components/Dashboard/TelegramPanel.vue';
 import InfoPanel from '@/Components/Dashboard/InfoPanel.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
+import Dropdown from '@/Components/Dropdown.vue';
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import StatsPanel from '@/Components/Dashboard/StatsPanel.vue';
 
 const props = defineProps({
     systems: Array,
+    allSystems: Array,
     uptimeChartData: Object,
     emailData: Array,
     alerts: Array,
@@ -54,7 +56,7 @@ const alerts = ref(props.alerts || []);
 
 const telegramActivities = ref(props.telegram || []);
 
-const systemsHealth = ref(props.systems || []);
+const systemsHealth = ref(props.allSystems || []);
 
 // Fallback sample data generator
 function generateSampleErrorsData() {
@@ -307,6 +309,13 @@ onUnmounted(() => {
 function updateTimestamp() {
     lastUpdated.value = new Date().toLocaleString();
 }
+
+// Handle monitored site selection from dropdown
+const selectMonitoredSite = (systemId) => {
+    if (systemId) {
+        router.visit(route('monitored-sites.dashboard', systemId));
+    }
+};
 </script>
 
 <template>
@@ -319,7 +328,30 @@ function updateTimestamp() {
                     <h2 class="dashboard-title">Dashboard ({{ props.systems[0].name }})</h2>
                     <div class="dashboard-subtitle">Overview {{ props.systems[0].name }}</div>
                 </div>
-                <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
+                <div class="dashboard-actions">
+                    <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
+                    <Dropdown align="right" width="64">
+                        <template #trigger>
+                            <button class="dropdown-trigger">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                </svg>
+                                View Site Dashboard
+                                <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </button>
+                        </template>
+                        <template #content>
+                            <div v-for="system in systemsHealth" :key="system.id" class="dropdown-item" @click="selectMonitoredSite(system.id)">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-muted">{{ system.name }}</span>
+                                    <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
+                                </div>
+                            </div>
+                        </template>
+                    </Dropdown>
+                </div>
             </div>
         </template>
 
@@ -435,6 +467,47 @@ function updateTimestamp() {
     color: #9aa4b2;
     font-size: 0.875rem;
     margin-top: 0.25rem;
+}
+
+.dashboard-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+}
+
+.dropdown-trigger {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.dropdown-trigger:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.dropdown-item {
+    padding: 12px 16px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    transition: background-color 0.2s ease;
+}
+
+.dropdown-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.dropdown-item:last-child {
+    border-bottom: none;
 }
 
 .dashboard-meta {
@@ -583,6 +656,17 @@ function updateTimestamp() {
         padding: 0 8px;
     }
     
+    .dashboard-actions {
+        width: 100%;
+        align-items: flex-end;
+        order: 2;
+    }
+    
+    .dropdown-trigger {
+        padding: 6px 10px;
+        font-size: 0.8125rem;
+    }
+    
     .dashboard-title {
         font-size: 1.125rem;
     }
@@ -667,6 +751,27 @@ function updateTimestamp() {
     
     .dashboard-header {
         padding: 0 4px;
+    }
+    
+    .dashboard-actions {
+        gap: 0.25rem;
+    }
+    
+    .dropdown-trigger {
+        padding: 6px 8px;
+        font-size: 0.75rem;
+    }
+    
+    .dropdown-trigger svg:first-child {
+        width: 16px;
+        height: 16px;
+        margin-right: 4px;
+    }
+    
+    .dropdown-trigger svg:last-child {
+        width: 12px;
+        height: 12px;
+        margin-left: 4px;
     }
     
     .dashboard-title {

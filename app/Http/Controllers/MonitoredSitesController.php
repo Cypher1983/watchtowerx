@@ -34,6 +34,19 @@ class MonitoredSitesController extends Controller
                 return $t;
             });
 
+        // Get all monitored systems for the dropdown
+        $allSystems = MonitoredSystem::with(['errors' => function ($query) {
+            $query->where('occurred_at', '>=', now()->subDay());
+        }, 'isp'])
+            ->orderBy('name')
+            ->get()
+            ->map(function ($t) {
+                $t->last_checked = Carbon::parse($t->last_checked_at)->format('d M Y H:i');
+                // Add count of statusLogs from the last 24 hours
+                $t->status_logs_count_24h = $t->errors->count();
+                return $t;
+            });
+
         // Get uptime data for the last 30 days for chart
         $uptimeChartData = $this->getUptimeChartData();
 
@@ -92,6 +105,7 @@ class MonitoredSitesController extends Controller
 
         return Inertia::render('MonitoredSites/MonitoredSiteDashboard', [
             'systems' => $systems,
+            'allSystems' => $allSystems,
             'uptimeChartData' => $uptimeChartData,
             'emailData' => $emailData,
             'alerts' => $alerts,
