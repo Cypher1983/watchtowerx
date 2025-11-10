@@ -37,8 +37,6 @@ const summaryData = computed(() => {
 
 const alerts = ref(props.alerts || []);
 
-const systemsHealth = ref(props.allSystems || []);
-
 // Current system information for panels
 const currentSystem = computed(() => {
     return props.systems && props.systems.length > 0 ? [props.systems[0]] : [];
@@ -215,12 +213,6 @@ onMounted(() => {
 });
 
 // Watch for changes in props and update reactive data
-watch(() => props.systems, (newSystems) => {
-    if (newSystems) {
-        systemsHealth.value = newSystems;
-    }
-});
-
 watch(() => props.alerts, (newAlerts) => {
     if (newAlerts) {
         alerts.value = newAlerts;
@@ -323,7 +315,7 @@ const selectMonitoredSite = (systemId) => {
                             </button>
                         </template>
                         <template #content>
-                            <div v-for="system in systemsHealth" :key="system.id" class="dropdown-item" @click="selectMonitoredSite(system.id)">
+                            <div v-for="system in props.allSystems" :key="system.id" class="dropdown-item" @click="selectMonitoredSite(system.id)">
                                 <div class="flex items-center justify-between">
                                     <span class="text-sm text-muted">{{ system.name }}</span>
                                     <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
