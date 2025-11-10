@@ -13,7 +13,7 @@ class ScheduledTaskPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyPermission(['view scheduled tasks', 'manage scheduled tasks']);
+        return $user->hasPermissionTo('view scheduled tasks');
     }
 
     /**
@@ -21,7 +21,7 @@ class ScheduledTaskPolicy extends BasePolicy
      */
     public function view(User $user, ScheduledTask $scheduledTask): bool
     {
-        return $user->hasAnyPermission(['view scheduled tasks', 'manage scheduled tasks']);
+        return $user->hasPermissionTo('view scheduled tasks');
     }
 
     /**
@@ -29,7 +29,7 @@ class ScheduledTaskPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('manage scheduled tasks');
+        return $user->hasPermissionTo('create scheduled tasks');
     }
 
     /**
@@ -37,7 +37,7 @@ class ScheduledTaskPolicy extends BasePolicy
      */
     public function update(User $user, ScheduledTask $scheduledTask): bool
     {
-        return $user->hasPermissionTo('manage scheduled tasks');
+        return $user->hasPermissionTo('update scheduled tasks');
     }
 
     /**
@@ -45,7 +45,7 @@ class ScheduledTaskPolicy extends BasePolicy
      */
     public function delete(User $user, ScheduledTask $scheduledTask): bool
     {
-        return $user->hasPermissionTo('manage scheduled tasks');
+        return $user->hasPermissionTo('delete scheduled tasks');
     }
 
     /**
@@ -53,7 +53,7 @@ class ScheduledTaskPolicy extends BasePolicy
      */
     public function restore(User $user, ScheduledTask $scheduledTask): bool
     {
-        return $user->hasPermissionTo('manage scheduled tasks');
+        return $user->hasPermissionTo('delete scheduled tasks');
     }
 
     /**
@@ -61,7 +61,7 @@ class ScheduledTaskPolicy extends BasePolicy
      */
     public function forceDelete(User $user, ScheduledTask $scheduledTask): bool
     {
-        return $user->hasPermissionTo('manage scheduled tasks');
+        return $user->hasPermissionTo('delete scheduled tasks');
     }
 
     /**
@@ -69,7 +69,7 @@ class ScheduledTaskPolicy extends BasePolicy
      */
     public function toggleEnabled(User $user, ScheduledTask $scheduledTask): bool
     {
-        return $user->hasPermissionTo('manage scheduled tasks');
+        return $user->hasPermissionTo('toggle scheduled tasks');
     }
 
     /**
@@ -77,6 +77,6 @@ class ScheduledTaskPolicy extends BasePolicy
      */
     public function execute(User $user, ScheduledTask $scheduledTask): bool
     {
-        return $user->hasPermissionTo('manage scheduled tasks');
+        return $user->hasPermissionTo('execute scheduled tasks');
     }
 }

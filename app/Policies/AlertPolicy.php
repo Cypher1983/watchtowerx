@@ -13,7 +13,7 @@ class AlertPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyPermission(['view alerts', 'manage alerts']);
+        return $user->hasPermissionTo('view alerts');
     }
 
     /**
@@ -21,7 +21,7 @@ class AlertPolicy extends BasePolicy
      */
     public function view(User $user, Alert $alert): bool
     {
-        return $user->hasAnyPermission(['view alerts', 'manage alerts']);
+        return $user->hasPermissionTo('view alerts');
     }
 
     /**
@@ -29,7 +29,7 @@ class AlertPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('manage alerts');
+        return $user->hasPermissionTo('create alerts');
     }
 
     /**
@@ -37,7 +37,7 @@ class AlertPolicy extends BasePolicy
      */
     public function update(User $user, Alert $alert): bool
     {
-        return $user->hasPermissionTo('manage alerts');
+        return $user->hasPermissionTo('update alerts');
     }
 
     /**
@@ -45,7 +45,7 @@ class AlertPolicy extends BasePolicy
      */
     public function delete(User $user, Alert $alert): bool
     {
-        return $user->hasPermissionTo('manage alerts');
+        return $user->hasPermissionTo('delete alerts');
     }
 
     /**
@@ -53,7 +53,7 @@ class AlertPolicy extends BasePolicy
      */
     public function restore(User $user, Alert $alert): bool
     {
-        return $user->hasPermissionTo('manage alerts');
+        return $user->hasPermissionTo('delete alerts');
     }
 
     /**
@@ -61,7 +61,7 @@ class AlertPolicy extends BasePolicy
      */
     public function forceDelete(User $user, Alert $alert): bool
     {
-        return $user->hasPermissionTo('manage alerts');
+        return $user->hasPermissionTo('delete alerts');
     }
 
     /**
@@ -69,6 +69,6 @@ class AlertPolicy extends BasePolicy
      */
     public function acknowledge(User $user, Alert $alert): bool
     {
-        return $user->hasAnyPermission(['view alerts', 'manage alerts']);
+        return $user->hasPermissionTo('update alerts');
     }
 }

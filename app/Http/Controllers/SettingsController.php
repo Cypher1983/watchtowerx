@@ -14,6 +14,11 @@ class SettingsController extends Controller
      */
     public function index()
     {
+        // Check if user can view system settings
+        if (!auth()->user()->hasPermissionTo('view system settings')) {
+            abort(403);
+        }
+
         // Config is now globally available through HandleInertiaRequests middleware
         // No need to pass it explicitly unless we need additional data
         return Inertia::render('Settings/Index', [
@@ -40,6 +45,10 @@ class SettingsController extends Controller
      */
     public function toggleEmail()
     {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
         return $this->toggleSetting('send_monitored_site_email', 'Email notification');
     }
 
@@ -48,6 +57,10 @@ class SettingsController extends Controller
      */
     public function toggleNotifications()
     {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
         return $this->toggleSetting('send_monitored_site_notifications', 'Telegram notification');
     }
 
@@ -57,6 +70,10 @@ class SettingsController extends Controller
      */
     public function toggleGeneric(Request $request, string $field)
     {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
         // Get metadata to find the setting title
         $metadata = ConfigService::getMetadata();
 
@@ -72,6 +89,10 @@ class SettingsController extends Controller
      */
     public function bulkUpdate(Request $request)
     {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
         $updates = $request->validate([
             'settings' => 'required|array',
             'settings.*' => 'boolean',
@@ -100,6 +121,10 @@ class SettingsController extends Controller
      */
     public function resetToDefaults()
     {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
         // Define default values (these should match your Config model defaults)
         $defaults = [
             'send_monitored_site_email' => true,
@@ -121,6 +146,7 @@ class SettingsController extends Controller
      */
     public function updateTheme(Request $request)
     {
+        // Theme updates are allowed for all authenticated users (self-service)
         $validated = $request->validate([
             'theme' => 'required|string|in:' . implode(',', ThemeService::getAllowedThemes()),
         ]);

@@ -13,7 +13,7 @@ class IspPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyPermission(['view monitored systems', 'manage monitored systems']);
+        return $user->hasPermissionTo('view isps');
     }
 
     /**
@@ -21,7 +21,7 @@ class IspPolicy extends BasePolicy
      */
     public function view(User $user, Isp $isp): bool
     {
-        return $user->hasAnyPermission(['view monitored systems', 'manage monitored systems']);
+        return $user->hasPermissionTo('view isps');
     }
 
     /**
@@ -29,7 +29,7 @@ class IspPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('manage monitored systems');
+        return $user->hasPermissionTo('create isps');
     }
 
     /**
@@ -37,7 +37,7 @@ class IspPolicy extends BasePolicy
      */
     public function update(User $user, Isp $isp): bool
     {
-        return $user->hasPermissionTo('manage monitored systems');
+        return $user->hasPermissionTo('update isps');
     }
 
     /**
@@ -45,7 +45,7 @@ class IspPolicy extends BasePolicy
      */
     public function delete(User $user, Isp $isp): bool
     {
-        return $user->hasPermissionTo('manage monitored systems');
+        return $user->hasPermissionTo('delete isps');
     }
 
     /**
@@ -53,7 +53,7 @@ class IspPolicy extends BasePolicy
      */
     public function restore(User $user, Isp $isp): bool
     {
-        return $user->hasPermissionTo('manage monitored systems');
+        return $user->hasPermissionTo('delete isps');
     }
 
     /**
@@ -61,6 +61,14 @@ class IspPolicy extends BasePolicy
      */
     public function forceDelete(User $user, Isp $isp): bool
     {
-        return $user->hasPermissionTo('manage monitored systems');
+        return $user->hasPermissionTo('delete isps');
+    }
+
+    /**
+     * Determine whether the user can toggle the active status.
+     */
+    public function toggleActive(User $user, Isp $isp): bool
+    {
+        return $user->hasPermissionTo('toggle isps');
     }
 }

@@ -193,7 +193,9 @@ class DashboardsController extends Controller
     public function index(): Response
     {
         // Check if user can view dashboard
-        $this->authorize('viewAny', MonitoredSystem::class);
+        if (!auth()->user()->hasPermissionTo('view dashboard')) {
+            abort(403);
+        }
 
         // Eager load systemLogs from the last 24 hours for each monitored site
         $systems = MonitoredSystem::where('is_active', 1)

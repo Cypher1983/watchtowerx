@@ -13,7 +13,7 @@ class RolePolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('manage roles');
+        return $user->hasPermissionTo('view roles');
     }
 
     /**
@@ -21,7 +21,7 @@ class RolePolicy extends BasePolicy
      */
     public function view(User $user, Role $role): bool
     {
-        return $user->hasPermissionTo('manage roles');
+        return $user->hasPermissionTo('view roles');
     }
 
     /**
@@ -29,7 +29,7 @@ class RolePolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('manage roles');
+        return $user->hasPermissionTo('create roles');
     }
 
     /**
@@ -37,7 +37,7 @@ class RolePolicy extends BasePolicy
      */
     public function update(User $user, Role $role): bool
     {
-        return $user->hasPermissionTo('manage roles');
+        return $user->hasPermissionTo('update roles');
     }
 
     /**
@@ -55,7 +55,7 @@ class RolePolicy extends BasePolicy
             return false;
         }
 
-        return $user->hasPermissionTo('manage roles');
+        return $user->hasPermissionTo('delete roles');
     }
 
     /**
@@ -63,7 +63,7 @@ class RolePolicy extends BasePolicy
      */
     public function restore(User $user, Role $role): bool
     {
-        return $user->hasPermissionTo('manage roles');
+        return $user->hasPermissionTo('delete roles');
     }
 
     /**
@@ -80,6 +80,6 @@ class RolePolicy extends BasePolicy
      */
     public function managePermissions(User $user, Role $role): bool
     {
-        return $user->hasPermissionTo('manage roles');
+        return $user->hasPermissionTo('manage role permissions');
     }
 }

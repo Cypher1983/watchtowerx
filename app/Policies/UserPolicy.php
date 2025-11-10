@@ -12,7 +12,7 @@ class UserPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('manage users');
+        return $user->hasPermissionTo('view users');
     }
 
     /**
@@ -20,9 +20,9 @@ class UserPolicy extends BasePolicy
      */
     public function view(User $user, User $model): bool
     {
-        // Users can view their own profile or those with manage users permission
+        // Users can view their own profile or those with view users permission
         return $user->id === $model->id ||
-               $user->hasPermissionTo('manage users');
+            $user->hasPermissionTo('view users');
     }
 
     /**
@@ -30,7 +30,7 @@ class UserPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('manage users');
+        return $user->hasPermissionTo('create users');
     }
 
     /**
@@ -38,9 +38,9 @@ class UserPolicy extends BasePolicy
      */
     public function update(User $user, User $model): bool
     {
-        // Users can update their own profile or those with manage users permission
+        // Users can update their own profile or those with update users permission
         return $user->id === $model->id ||
-               $user->hasPermissionTo('manage users');
+            $user->hasPermissionTo('update users');
     }
 
     /**
@@ -48,9 +48,9 @@ class UserPolicy extends BasePolicy
      */
     public function delete(User $user, User $model): bool
     {
-        // Users cannot delete themselves, only those with manage users permission
+        // Users cannot delete themselves, only those with delete users permission
         return $user->id !== $model->id &&
-               $user->hasPermissionTo('manage users');
+            $user->hasPermissionTo('delete users');
     }
 
     /**
@@ -58,7 +58,7 @@ class UserPolicy extends BasePolicy
      */
     public function restore(User $user, User $model): bool
     {
-        return $user->hasPermissionTo('manage users');
+        return $user->hasPermissionTo('delete users');
     }
 
     /**
@@ -66,7 +66,7 @@ class UserPolicy extends BasePolicy
      */
     public function forceDelete(User $user, User $model): bool
     {
-        return $user->hasPermissionTo('manage users');
+        return $user->hasPermissionTo('delete users');
     }
 
     /**
@@ -75,6 +75,6 @@ class UserPolicy extends BasePolicy
     public function manageRoles(User $user, User $model): bool
     {
         // Users cannot manage their own roles, but admins (handled by BasePolicy) can manage any roles
-        return $user->id !== $model->id && $user->hasPermissionTo('manage users');
+        return $user->id !== $model->id && $user->hasPermissionTo('manage user roles');
     }
 }

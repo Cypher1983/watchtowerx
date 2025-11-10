@@ -12,7 +12,7 @@ class ErrorPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyPermission(['view errors', 'manage errors']);
+        return $user->hasPermissionTo('view errors');
     }
 
     /**
@@ -20,7 +20,7 @@ class ErrorPolicy extends BasePolicy
      */
     public function view(User $user, Error $error): bool
     {
-        return $user->hasAnyPermission(['view errors', 'manage errors']);
+        return $user->hasPermissionTo('view errors');
     }
 
     /**
@@ -28,7 +28,7 @@ class ErrorPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('manage errors');
+        return $user->hasPermissionTo('create errors');
     }
 
     /**
@@ -36,7 +36,7 @@ class ErrorPolicy extends BasePolicy
      */
     public function update(User $user, Error $error): bool
     {
-        return $user->hasPermissionTo('manage errors');
+        return $user->hasPermissionTo('update errors');
     }
 
     /**
@@ -44,7 +44,7 @@ class ErrorPolicy extends BasePolicy
      */
     public function delete(User $user, Error $error): bool
     {
-        return $user->hasPermissionTo('manage errors');
+        return $user->hasPermissionTo('delete errors');
     }
 
     /**
@@ -52,7 +52,7 @@ class ErrorPolicy extends BasePolicy
      */
     public function restore(User $user, Error $error): bool
     {
-        return $user->hasPermissionTo('manage errors');
+        return $user->hasPermissionTo('delete errors');
     }
 
     /**
@@ -60,6 +60,6 @@ class ErrorPolicy extends BasePolicy
      */
     public function forceDelete(User $user, Error $error): bool
     {
-        return $user->hasPermissionTo('manage errors');
+        return $user->hasPermissionTo('delete errors');
     }
 }

@@ -474,7 +474,9 @@ class MonitoredSitesController extends Controller
      */
     public function export(Request $request)
     {
-        $this->authorize('viewAny', MonitoredSystem::class);
+        if (!auth()->user()->hasPermissionTo('export monitored systems')) {
+            abort(403);
+        }
 
         $search = $request->get('search');
 

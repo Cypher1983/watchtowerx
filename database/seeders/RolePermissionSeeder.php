@@ -19,39 +19,89 @@ class RolePermissionSeeder extends Seeder
         // Reset cached roles and permissions
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
-        // Create permissions
+        // Create permissions - Comprehensive permission structure
         $permissions = [
-            // Monitored Systems
-            'view monitored systems',
-            'manage monitored systems',
-            
-            // Alerts
-            'view alerts',
-            'manage alerts',
-            
-            // Scheduled Tasks
-            'view scheduled tasks',
-            'manage scheduled tasks',
-            
-            // Users
-            'manage users',
-            
-            // Roles
-            'manage roles',
-
-            //errors
-            'view errors',
-            'manage errors',
-
-            // System Settings
-            'manage system settings',
-            
-            // Dashboard
+            // Dashboard & Overview
             'view dashboard',
             
-            // Reports
+            // Monitored Systems - Full CRUD with specific actions
+            'view monitored systems',
+            'create monitored systems',
+            'update monitored systems', 
+            'delete monitored systems',
+            'toggle monitored systems',
+            'export monitored systems',
+            
+            // ISPs - Full CRUD with specific actions
+            'view isps',
+            'create isps',
+            'update isps',
+            'delete isps',
+            'toggle isps',
+            'export isps',
+            
+            // Errors - Full CRUD with specific actions
+            'view errors',
+            'create errors',
+            'update errors',
+            'delete errors',
+            'export errors',
+            
+            // Alerts - Full CRUD with specific actions
+            'view alerts',
+            'create alerts',
+            'update alerts',
+            'delete alerts',
+            'export alerts',
+            
+            // Scheduled Tasks - Full CRUD with specific actions
+            'view scheduled tasks',
+            'create scheduled tasks',
+            'update scheduled tasks',
+            'delete scheduled tasks',
+            'toggle scheduled tasks',
+            'execute scheduled tasks',
+            'export scheduled tasks',
+            
+            // User Management - Full CRUD with role management
+            'view users',
+            'create users',
+            'update users',
+            'delete users',
+            'manage user roles',
+            'export users',
+            
+            // Role Management - Full CRUD with permission management
+            'view roles',
+            'create roles',
+            'update roles',
+            'delete roles',
+            'manage role permissions',
+            'export roles',
+            
+            // Communication & Activity Logs
+            'view telegram activity',
+            'export telegram activity',
+            'view email processing',
+            'export email processing',
+            
+            // System Settings & Configuration
+            'view system settings',
+            'update system settings',
+            
+            // Profile Management (self-service)
+            'view profile',
+            'update profile',
+            'delete profile',
+            
+            // Reports & Analytics
             'view reports',
             'export reports',
+            
+            // System Administration
+            'manage system administration',
+            'view system logs',
+            'manage backups',
         ];
 
         foreach ($permissions as $permission) {
@@ -67,33 +117,118 @@ class RolePermissionSeeder extends Seeder
         }
         $adminRole->syncPermissions(Permission::all());
 
-        // Manager role - can manage most things but not users/system settings
+        // Manager role - can manage most things but not users/roles/system admin
         $managerRole = Role::where('name', 'manager')->first();
         if (!$managerRole) {
             $managerRole = Role::create(['name' => 'manager']);
         }
         $managerRole->syncPermissions([
-            'view monitored systems',
-            'manage monitored systems',
-            'view alerts',
-            'manage alerts',
-            'view scheduled tasks',
-            'view errors', // Add view errors permission for managers
+            // Dashboard & Overview
             'view dashboard',
+            
+            // Monitored Systems - Full access
+            'view monitored systems',
+            'create monitored systems',
+            'update monitored systems',
+            'delete monitored systems',
+            'toggle monitored systems',
+            'export monitored systems',
+            
+            // ISPs - Full access
+            'view isps',
+            'create isps',
+            'update isps',
+            'delete isps',
+            'toggle isps',
+            'export isps',
+            
+            // Errors - Full access
+            'view errors',
+            'create errors',
+            'update errors',
+            'delete errors',
+            'export errors',
+            
+            // Alerts - Full access
+            'view alerts',
+            'create alerts',
+            'update alerts',
+            'delete alerts',
+            'export alerts',
+            
+            // Scheduled Tasks - Full access
+            'view scheduled tasks',
+            'create scheduled tasks',
+            'update scheduled tasks',
+            'delete scheduled tasks',
+            'toggle scheduled tasks',
+            'execute scheduled tasks',
+            'export scheduled tasks',
+            
+            // Communication & Activity Logs
+            'view telegram activity',
+            'export telegram activity',
+            'view email processing',
+            'export email processing',
+            
+            // System Settings - View only
+            'view system settings',
+            
+            // Profile Management
+            'view profile',
+            'update profile',
+            'delete profile',
+            
+            // Reports & Analytics
             'view reports',
             'export reports',
         ]);
 
-        // Viewer role - read-only access
+        // Viewer role - read-only access to monitoring data
         $viewerRole = Role::where('name', 'viewer')->first();
         if (!$viewerRole) {
             $viewerRole = Role::create(['name' => 'viewer']);
         }
         $viewerRole->syncPermissions([
-            'view monitored systems',
-            'view alerts',
+            // Dashboard & Overview
             'view dashboard',
+            
+            // Monitored Systems - View only
+            'view monitored systems',
+            'export monitored systems',
+            
+            // ISPs - View only
+            'view isps',
+            'export isps',
+            
+            // Errors - View only
+            'view errors',
+            'export errors',
+            
+            // Alerts - View only
+            'view alerts',
+            'export alerts',
+            
+            // Scheduled Tasks - View only
+            'view scheduled tasks',
+            'export scheduled tasks',
+            
+            // Communication & Activity Logs - View only
+            'view telegram activity',
+            'export telegram activity',
+            'view email processing',
+            'export email processing',
+            
+            // System Settings - View only
+            'view system settings',
+            
+            // Profile Management
+            'view profile',
+            'update profile',
+            
+            // Reports & Analytics - View only
             'view reports',
+            'export reports',
         ]);
 
         // Create a default admin user if it doesn't exist
