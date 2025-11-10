@@ -73,14 +73,7 @@ const errorsChartData = computed(() => {
         };
     }
     // fallback if no valid data
-    return {
-        labels: generateSampleErrorsLabels(),
-        datasets: [{
-            label: 'Errors',
-            data: generateSampleErrorsData(),
-            barThickness: 18
-        }]
-    };
+    
 });
 
 const emailsChartData = computed(() => {

@@ -53,26 +53,33 @@ class MonitoredSitesController extends Controller
         // Get site-specific alerts and telegram activities
         $alerts = $system->alerts;
 
-        // Get site-specific error data for the last 30 days
-        $errorData = $system->statusLogs->where('status', '!=', 'Up')
-            ->where('created_at', '>=', now()->subDays(30))
-            ->map(function ($error) {
-                return [
-                    'label' => $error->created_at->format('M j'),
-                    'value' => 1,
-                    'error_message' => $error->error_message,
-                    'response_time' => $error->response_time,
-                ];
+        // Get site-specific error data for the last 7 days
+        $endDate = Carbon::now()->endOfDay();
+        $startDate = Carbon::now()->subDays(7)->startOfDay();
+
+        // Get error data grouped by date
+        $errorLogs = $system->statusLogs->where('status', '!=', 'Up')
+            ->where('created_at', '>=', $startDate)
+            ->where('created_at', '<=', $endDate)
+            ->groupBy(function ($error) {
+                return $error->created_at->format('M j');
             })
-            ->groupBy('label')
             ->map(function ($errors, $date) {
                 return [
                     'label' => $date,
                     'value' => $errors->count(),
                 ];
-            })
-            ->values()
-            ->toArray();
+            });
+
+        // Fill in all 30 days with data (0 for days with no errors)
+        $errorData = [];
+        for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
+            $dateLabel = $date->format('M j');
+            $errorData[] = [
+                'label' => $dateLabel,
+                'value' => $errorLogs->get($dateLabel, ['value' => 0])['value'],
+            ];
+        }
 
         // Site-specific summary data
         $summary = [
