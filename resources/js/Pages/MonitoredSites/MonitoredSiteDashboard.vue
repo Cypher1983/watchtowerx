@@ -226,58 +226,6 @@ onUnmounted(() => {
     }
 });
 
-// function generateSampleData() {
-//     // Generate uptime data (last 30 days)
-//     const uptimeData = Array.from({length: 30}, () => 99 + Math.round(Math.random() * 80) / 100);
-//     const uptimeDays = Array.from({length: 30}, (_, i) => {
-//         const d = new Date();
-//         d.setDate(d.getDate() - (29 - i));
-//         return d.toLocaleDateString();
-//     });
-    
-//     uptimeChartData.value = {
-//         labels: uptimeDays,
-//         datasets: [{
-//             label: 'Uptime %',
-//             data: uptimeData,
-//             fill: true,
-//             tension: 0.3,
-//             pointRadius: 2
-//         }]
-//     };
-
-//     // Generate errors data (last 14 days)
-//     const errorsData = Array.from({length: 14}, () => Math.floor(Math.random() * 50));
-//     const errorsDays = Array.from({length: 14}, (_, i) => {
-//         const d = new Date();
-//         d.setDate(d.getDate() - (13 - i));
-//         return d.toLocaleDateString();
-//     });
-    
-//     errorsChartData.value = {
-//         labels: errorsDays,
-//         datasets: [{
-//             label: 'Errors',
-//             data: errorsData,
-//             barThickness: 18
-//         }]
-//     };
-
-//     // Generate email processing data (last 24 hours)
-//     const emailsData = Array.from({length: 24}, () => Math.floor(200 + Math.random() * 800));
-//     const hours = Array.from({length: 24}, (_, i) => (i < 10 ? '0' + i : '' + i) + ':00');
-    
-//     emailsChartData.value = {
-//         labels: hours,
-//         datasets: [{
-//             label: 'Emails/hr',
-//             data: emailsData,
-//             tension: 0.3,
-//             pointRadius: 1
-//         }]
-//     };
-// }
-
 function updateTimestamp() {
     lastUpdated.value = new Date().toLocaleString();
 }
@@ -286,6 +234,19 @@ function updateTimestamp() {
 const selectMonitoredSite = (systemId) => {
     if (systemId) {
         router.visit(route('monitored-sites.dashboard', systemId));
+    }
+};
+
+const getEnvBadgeColor = (env) => {
+    switch (env) {
+        case 'Production':
+            return 'bg-green-400/10 text-green-400 border-green-400/20';
+        case 'Staging':
+            return 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20';
+        case 'Development':
+            return 'bg-blue-400/10 text-blue-400 border-blue-400/20';
+        default:
+            return 'bg-gray-400/10 text-gray-400 border-gray-400/20';
     }
 };
 </script>
@@ -298,7 +259,11 @@ const selectMonitoredSite = (systemId) => {
             <div class="dashboard-header">
                 <div>
                     <h2 class="dashboard-title">Dashboard ({{ props.systems[0].name }})</h2>
-                    <div class="dashboard-subtitle">Overview {{ props.systems[0].name }}</div>
+                    <div class="dashboard-subtitle">Overview {{ props.systems[0].name }} <span 
+                                class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"
+                                :class="getEnvBadgeColor(props.systems[0].env_type)"
+                                :title="props.systems[0].env_type"
+                            >{{ props.systems[0].env_type }}</span></div>
                 </div>
                 <div class="dashboard-actions">
                     <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
@@ -329,10 +294,10 @@ const selectMonitoredSite = (systemId) => {
 
         <div class="dashboard-content">
             <div class="grid grid-cols-12 gap-4 md:gap-6">
-                <!-- Main Content (Left) -->
-                <div class="col-span-8 md:col-span-8 flex flex-col gap-4">
+                <!-- Summary Section -->
                     <!-- Site-Specific Summary Cards -->
-                    <div class="summary-section">
+                <div class="col-span-12 md:col-span-12 flex flex-col gap-4">
+                 <div class="summary-section">
                         <div class="site-summary-grid">
                             <div class="summary-card">
                                 <div class="card-header">
@@ -384,80 +349,97 @@ const selectMonitoredSite = (systemId) => {
                             </div>
                         </div>
                     </div>
+                    </div>
+                <!-- Main Content (Left) -->
+                                <!-- Main Content (Charts) -->
+                <div class="col-span-12 md:col-span-12 flex flex-col gap-6">
                     <!-- Charts Section -->
                     <section class="charts-section">
-                        <Chart 
-                            :key="chartKey"
-                            chart-id="uptimeChart"
-                            :title="`${summaryData.siteName} Uptime % (last 30 days)`"
-                            type="line"
-                            :data="safeUptimeChartData"
-                            :height="chartDimensions.uptimeHeight"
-                            :options="{ 
-                                responsive: true,
-                                maintainAspectRatio: false,
-                                plugins: {
-                                    legend: {
-                                        display: false
-                                    },
-                                    tooltip: {
-                                        callbacks: {
-                                            label: function(context) {
-                                                return 'Uptime: ' + context.parsed.y.toFixed(2) + '%';
+                        <!-- Charts in 8-4 Grid Layout -->
+                        <div class="grid grid-cols-12 gap-6">
+                            <div class="col-span-8">
+                                <div class="chart-container">
+                                    <Chart
+                                        :key="chartKey"
+                                        chart-id="uptimeChart"
+                                        :title="`${summaryData.siteName} Uptime % (last 30 days)`"
+                                        type="line"
+                                        :data="safeUptimeChartData"
+                                        :height="chartDimensions.chartHeight"
+                                        :options="{
+                                            responsive: true,
+                                            maintainAspectRatio: false,
+                                            plugins: {
+                                                legend: {
+                                                    display: false
+                                                },
+                                                tooltip: {
+                                                    callbacks: {
+                                                        label: function(context) {
+                                                            return 'Uptime: ' + context.parsed.y.toFixed(2) + '%';
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            scales: {
+                                                y: {
+                                                    beginAtZero: false,
+                                                    min: props.uptimeChartData?.minUptime || 0,
+                                                    max: props.uptimeChartData?.maxUptime || 100,
+                                                    ticks: {
+                                                        callback: function(value) {
+                                                            return value.toFixed(1) + '%';
+                                                        }
+                                                    }
+                                                },
+                                                x: {
+                                                    ticks: {
+                                                        maxTicksLimit: 8
+                                                    }
+                                                }
                                             }
-                                        }
-                                    }
-                                },
-                                scales: { 
-                                    y: { 
-                                        beginAtZero: false,
-                                        min: props.uptimeChartData?.minUptime || 0,
-                                        max: props.uptimeChartData?.maxUptime || 100,
-                                        ticks: {
-                                            callback: function(value) {
-                                                return value.toFixed(1) + '%';
+                                        }"
+                                        class="uptime-chart"
+                                    />
+                                </div>
+                            </div>
+
+                            <div class="col-span-4">
+                                <div class="chart-container">
+                                    <Chart
+                                        chart-id="errorsChart"
+                                        title="Error Counts (Last 14 days)"
+                                        type="bar"
+                                        :data="errorsChartData"
+                                        :height="chartDimensions.chartHeight"
+                                        :options="{
+                                            responsive: true,
+                                            maintainAspectRatio: false,
+                                            plugins: {
+                                                legend: {
+                                                    display: false
+                                                }
+                                            },
+                                            scales: {
+                                                y: {
+                                                    beginAtZero: true,
+                                                    ticks: {
+                                                        stepSize: 1
+                                                    }
+                                                }
                                             }
-                                        }
-                                    },
-                                    x: {
-                                        ticks: {
-                                            maxTicksLimit: 8
-                                        }
-                                    }
-                                } 
-                            }"
-                            class="large-chart"
-                        />
-                        <div class="chart-row">
-                            <Chart 
-                                chart-id="emailsChart"
-                                title="Email Processing (hourly)"
-                                type="line"
-                                :data="emailsChartData"
-                                :height="chartDimensions.chartHeight"
-                                :options="{ 
-                                    responsive: true,
-                                    maintainAspectRatio: false
-                                }"
-                            />
-                            <Chart 
-                                chart-id="errorsChart"
-                                title="Error Counts (Last 14 days)"
-                                type="bar"
-                                :data="errorsChartData"
-                                :height="chartDimensions.chartHeight"
-                                :options="{ 
-                                    responsive: true,
-                                    maintainAspectRatio: false
-                                }"
-                            />
+                                        }"
+                                        class="secondary-chart"
+                                    />
+                                </div>
+                            </div>
                         </div>
                     </section>
                 </div>
-                <div class="col-span-4 md:col-span-4 flex flex-col gap-4">
+                <!-- <div class="col-span-4 md:col-span-4 flex flex-col gap-4">
                     <InfoPanel :info="currentSystem" />
                     <StatsPanel :info="currentSystem" />
-                </div>
+                </div> -->
                 <!-- <div class="col-span-10 md:col-span-10 flex flex-col gap-4">
                     <SystemHealth :systems="systemsHealth" />
                 </div> -->
@@ -564,19 +546,51 @@ const selectMonitoredSite = (systemId) => {
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 20px;
     align-content: start;
 }
 
-.chart-row {
-    display: flex;
-    gap: 12px;
+.chart-container {
     width: 100%;
+    background: var(--bg-card);
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
-.large-chart {
+.uptime-chart {
     width: 100%;
-    margin-bottom: 0;
+    height: auto;
+}
+
+.secondary-chart {
+    width: 100%;
+    height: auto;
+}
+
+/* Responsive chart layout */
+@media (max-width: 1024px) {
+    .charts-section .grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .charts-section .col-span-8,
+    .charts-section .col-span-4 {
+        grid-column: span 1;
+    }
+}
+
+@media (max-width: 768px) {
+    .charts-section {
+        gap: 16px;
+    }
+
+    .chart-container {
+        padding: 16px;
+        border-radius: 8px;
+    }
 }
 
 .feeds-section {
