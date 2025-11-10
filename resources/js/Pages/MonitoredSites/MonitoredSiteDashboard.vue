@@ -444,9 +444,7 @@ const getEnvBadgeColor = (env) => {
                                     }"
                                     class="uptime-chart"
                                 />
-                            </div>
-
-                            <div class="col-span-4">
+                            </div>                            <div class="col-span-4">
                                 <Chart
                                     chart-id="errorsChart"
                                     title="Error Counts (Last 14 days)"
@@ -649,6 +647,7 @@ const getEnvBadgeColor = (env) => {
     padding: 14px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
     overflow-x: auto;
+    border: 1px solid var(--border-primary);
 }
 
 
@@ -665,18 +664,20 @@ const getEnvBadgeColor = (env) => {
     background: var(--bg-card);
     border-radius: 12px;
     padding: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--border-primary);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
 .uptime-chart {
     width: 100%;
     height: auto;
+    border: 1px solid var(--border-primary);
 }
 
 .secondary-chart {
     width: 100%;
     height: auto;
+    border: 1px solid var(--border-primary);
 }
 
 /* Responsive chart layout */
