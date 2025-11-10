@@ -402,80 +402,76 @@ const getEnvBadgeColor = (env) => {
                         <!-- Charts in 8-4 Grid Layout -->
                         <div class="grid grid-cols-12 gap-6">
                             <div class="col-span-8">
-                                <div class="chart-container">
-                                    <Chart
-                                        :key="chartKey"
-                                        chart-id="uptimeChart"
-                                        :title="`${summaryData.siteName} Uptime % (last 30 days)`"
-                                        type="line"
-                                        :data="safeUptimeChartData"
-                                        :height="chartDimensions.chartHeight"
-                                        :options="{
-                                            responsive: true,
-                                            maintainAspectRatio: false,
-                                            plugins: {
-                                                legend: {
-                                                    display: false
-                                                },
-                                                tooltip: {
-                                                    callbacks: {
-                                                        label: function(context) {
-                                                            return 'Uptime: ' + context.parsed.y.toFixed(2) + '%';
-                                                        }
-                                                    }
-                                                }
+                                <Chart
+                                    :key="chartKey"
+                                    chart-id="uptimeChart"
+                                    :title="`${summaryData.siteName} Uptime % (last 30 days)`"
+                                    type="line"
+                                    :data="safeUptimeChartData"
+                                    :height="chartDimensions.chartHeight"
+                                    :options="{
+                                        responsive: true,
+                                        maintainAspectRatio: false,
+                                        plugins: {
+                                            legend: {
+                                                display: false
                                             },
-                                            scales: {
-                                                y: {
-                                                    beginAtZero: false,
-                                                    min: props.uptimeChartData?.minUptime || 0,
-                                                    max: props.uptimeChartData?.maxUptime || 100,
-                                                    ticks: {
-                                                        callback: function(value) {
-                                                            return value.toFixed(1) + '%';
-                                                        }
-                                                    }
-                                                },
-                                                x: {
-                                                    ticks: {
-                                                        maxTicksLimit: 8
+                                            tooltip: {
+                                                callbacks: {
+                                                    label: function(context) {
+                                                        return 'Uptime: ' + context.parsed.y.toFixed(2) + '%';
                                                     }
                                                 }
                                             }
-                                        }"
-                                        class="uptime-chart"
-                                    />
-                                </div>
+                                        },
+                                        scales: {
+                                            y: {
+                                                beginAtZero: false,
+                                                min: props.uptimeChartData?.minUptime || 0,
+                                                max: props.uptimeChartData?.maxUptime || 100,
+                                                ticks: {
+                                                    callback: function(value) {
+                                                        return value.toFixed(1) + '%';
+                                                    }
+                                                }
+                                            },
+                                            x: {
+                                                ticks: {
+                                                    maxTicksLimit: 8
+                                                }
+                                            }
+                                        }
+                                    }"
+                                    class="uptime-chart"
+                                />
                             </div>
 
                             <div class="col-span-4">
-                                <div class="chart-container">
-                                    <Chart
-                                        chart-id="errorsChart"
-                                        title="Error Counts (Last 14 days)"
-                                        type="bar"
-                                        :data="errorsChartData"
-                                        :height="chartDimensions.chartHeight"
-                                        :options="{
-                                            responsive: true,
-                                            maintainAspectRatio: false,
-                                            plugins: {
-                                                legend: {
-                                                    display: false
-                                                }
-                                            },
-                                            scales: {
-                                                y: {
-                                                    beginAtZero: true,
-                                                    ticks: {
-                                                        stepSize: 1
-                                                    }
+                                <Chart
+                                    chart-id="errorsChart"
+                                    title="Error Counts (Last 14 days)"
+                                    type="bar"
+                                    :data="errorsChartData"
+                                    :height="chartDimensions.chartHeight"
+                                    :options="{
+                                        responsive: true,
+                                        maintainAspectRatio: false,
+                                        plugins: {
+                                            legend: {
+                                                display: false
+                                            }
+                                        },
+                                        scales: {
+                                            y: {
+                                                beginAtZero: true,
+                                                ticks: {
+                                                    stepSize: 1
                                                 }
                                             }
-                                        }"
-                                        class="secondary-chart"
-                                    />
-                                </div>
+                                        }
+                                    }"
+                                    class="secondary-chart"
+                                />
                             </div>
                         </div>
                     </section>
