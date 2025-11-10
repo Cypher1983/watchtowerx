@@ -268,7 +268,9 @@ function updateTimestamp() {
 
 // Handle monitored site selection from dropdown
 const selectMonitoredSite = (systemId) => {
-    if (systemId) {
+    if (systemId === 'all') {
+        router.visit(route('dashboard'));
+    } else if (systemId) {
         router.visit(route('monitored-sites.dashboard', systemId));
     }
 };
@@ -316,6 +318,12 @@ const getEnvBadgeColor = (env) => {
                             </button>
                         </template>
                         <template #content>
+                            <div class="dropdown-item" @click="selectMonitoredSite('all')">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-muted font-semibold">All Sites</span>
+                                    <span class="status-dot all"></span>
+                                </div>
+                            </div>
                             <div v-for="system in props.allSystems || []" :key="system.id" class="dropdown-item" @click="selectMonitoredSite(system.id)">
                                 <div class="flex items-center justify-between">
                                     <span class="text-sm text-muted">{{ system.name }}</span>
@@ -756,6 +764,11 @@ const getEnvBadgeColor = (env) => {
 .status-dot.down {
     background: var(--status-error);
     box-shadow: 0 0 8px rgba(255, 123, 123, 0.4);
+}
+
+.status-dot.all {
+    background: var(--primary);
+    box-shadow: 0 0 8px rgba(110, 231, 183, 0.4);
 }
 
 .site-summary-grid {
