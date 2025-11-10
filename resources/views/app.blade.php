@@ -34,7 +34,7 @@
 <body class="font-sans antialiased">
     @inertia
 
-    <footer class="bg-theme-card border-t border-theme-primary mt-12">
+    <footer class="bg-theme-card border-t border-theme-primary pt-8">
         <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8">
             <p class="text-center text-sm text-theme-secondary">
                 © {{ date('Y') }} Jaco Ferreira. All rights reserved.
