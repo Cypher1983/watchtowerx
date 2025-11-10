@@ -21,17 +21,53 @@ const props = defineProps({
 });
 // Summary data for dashboard cards - site-specific
 const summaryData = computed(() => {
+    if (!props.summary) {
+        return {
+            siteName: 'Unknown Site',
+            siteUrl: '',
+            siteStatus: 'Unknown',
+            siteUptime: '0%',
+            lastChecked: 'Never',
+            errors24h: 0,
+            totalAlerts: 0,
+            ispName: 'Unknown',
+            ispSupportPhone: null,
+            ispSupportEmail: null,
+            ispWebsite: null,
+            ispInfoPhone: null,
+            ispInfoEmail: null,
+            ispSalesPhone: null,
+            ispSalesEmail: null,
+            responseTimeAvg: 'N/A',
+            consecutiveFailures: 0
+        };
+    }
+
+    const uptimeValue = props.summary.site_uptime_30d;
+    const uptimePercent = (typeof uptimeValue === 'number' && !isNaN(uptimeValue)) 
+        ? `${uptimeValue.toFixed(2)}%` 
+        : '0%';
+
     return {
-        siteName: props.summary?.site_name || 'Unknown Site',
-        siteUrl: props.summary?.site_url || '',
-        siteStatus: props.summary?.site_status || 'Unknown',
-        siteUptime: props.summary?.site_uptime_30d ? `${props.summary.site_uptime_30d.toFixed(2)}%` : '0%',
-        lastChecked: props.summary?.last_checked || 'Never',
-        errors24h: props.summary?.errors_last_24h || 0,
-        totalAlerts: props.summary?.total_alerts || 0,
-        ispName: props.summary?.isp_name || 'Unknown',
-        responseTimeAvg: props.summary?.response_time_avg ? `${props.summary.response_time_avg}ms` : 'N/A',
-        consecutiveFailures: props.summary?.consecutive_failures || 0
+        siteName: props.summary.site_name || 'Unknown Site',
+        siteUrl: props.summary.site_url || '',
+        siteStatus: props.summary.site_status || 'Unknown',
+        siteUptime: uptimePercent,
+        lastChecked: props.summary.last_checked || 'Never',
+        errors24h: props.summary.errors_last_24h || 0,
+        totalAlerts: props.summary.total_alerts || 0,
+        ispName: props.summary.isp_name || 'Unknown',
+        ispSupportPhone: props.summary.isp_support_phone || null,
+        ispSupportEmail: props.summary.isp_support_email || null,
+        ispWebsite: props.summary.isp_website || null,
+        ispInfoPhone: props.summary.isp_info_phone || null,
+        ispInfoEmail: props.summary.isp_info_email || null,
+        ispSalesPhone: props.summary.isp_sales_phone || null,
+        ispSalesEmail: props.summary.isp_sales_email || null,
+        responseTimeAvg: (typeof props.summary.response_time_avg === 'number' && !isNaN(props.summary.response_time_avg)) 
+            ? `${props.summary.response_time_avg}ms` 
+            : 'N/A',
+        consecutiveFailures: props.summary.consecutive_failures || 0
     };
 });
 
@@ -73,7 +109,14 @@ const errorsChartData = computed(() => {
         };
     }
     // fallback if no valid data
-    
+    return {
+        labels: generateSampleErrorsLabels(),
+        datasets: [{
+            label: 'Errors',
+            data: generateSampleErrorsData(),
+            barThickness: 18
+        }]
+    };
 });
 
 const emailsChartData = computed(() => {
@@ -251,12 +294,12 @@ const getEnvBadgeColor = (env) => {
         <template #header>
             <div class="dashboard-header">
                 <div>
-                    <h2 class="dashboard-title">Dashboard ({{ props.systems[0].name }})</h2>
-                    <div class="dashboard-subtitle">Overview {{ props.systems[0].name }} <span 
+                    <h2 class="dashboard-title">Dashboard ({{ props.systems && props.systems[0] ? props.systems[0].name : 'Unknown Site' }})</h2>
+                    <div class="dashboard-subtitle">Overview {{ props.systems && props.systems[0] ? props.systems[0].name : 'Unknown Site' }} <span 
                                 class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"
-                                :class="getEnvBadgeColor(props.systems[0].env_type)"
-                                :title="props.systems[0].env_type"
-                            >{{ props.systems[0].env_type }}</span></div>
+                                :class="getEnvBadgeColor(props.systems && props.systems[0] ? props.systems[0].env_type : 'Unknown')"
+                                :title="props.systems && props.systems[0] ? props.systems[0].env_type : 'Unknown'"
+                            >{{ props.systems && props.systems[0] ? props.systems[0].env_type : 'Unknown' }}</span></div>
                 </div>
                 <div class="dashboard-actions">
                     <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
@@ -273,7 +316,7 @@ const getEnvBadgeColor = (env) => {
                             </button>
                         </template>
                         <template #content>
-                            <div v-for="system in props.allSystems" :key="system.id" class="dropdown-item" @click="selectMonitoredSite(system.id)">
+                            <div v-for="system in props.allSystems || []" :key="system.id" class="dropdown-item" @click="selectMonitoredSite(system.id)">
                                 <div class="flex items-center justify-between">
                                     <span class="text-sm text-muted">{{ system.name }}</span>
                                     <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
@@ -424,6 +467,76 @@ const getEnvBadgeColor = (env) => {
                                         }"
                                         class="secondary-chart"
                                     />
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                <div class="col-span-12 md:col-span-12 flex flex-col gap-6">
+                    <!-- ISP Information Section -->
+                    <section class="isp-section">
+                        <div class="isp-card">
+                            <div class="isp-header">
+                                <h3 class="isp-title">Internet Service Provider (ISP) Information</h3>
+                                <div class="isp-status">
+                                    <!-- <span class="status-indicator">
+                                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                                        </svg>
+                                        Connected via {{ summaryData.ispName }}
+                                    </span> -->
+                                </div>
+                            </div>
+                            <div class="isp-details">
+                                <div class="isp-metric">
+                                    <div class="metric-label">Provider</div>
+                                    <div class="metric-value">{{ summaryData.ispName }}</div>
+                                </div>
+                                <div class="isp-metric">
+                                    <div class="metric-label">Average Response Time</div>
+                                    <div class="metric-value">{{ summaryData.responseTimeAvg }}</div>
+                                </div>
+                                <div class="isp-metric">
+                                    <div class="metric-label">Connection Status</div>
+                                    <div class="metric-value">
+                                        <span :class="summaryData.siteStatus === 'Online' ? 'status-online' : 'status-offline'">
+                                            {{ summaryData.siteStatus === 'Online' ? 'Active' : 'Inactive' }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="isp-metric">
+                                    <div class="metric-label">Last Checked</div>
+                                    <div class="metric-value">{{ summaryData.lastChecked }}</div>
+                                </div>
+                                <div class="isp-metric">
+                                    <div class="metric-label">Support Phone</div>
+                                    <div class="metric-value">
+                                        <a v-if="summaryData.ispSupportPhone" :href="'tel:' + summaryData.ispSupportPhone" class="contact-link">{{ summaryData.ispSupportPhone }}</a>
+                                        <span v-else class="no-data">Not available</span>
+                                    </div>
+                                </div>
+                                <div class="isp-metric">
+                                    <div class="metric-label">Support Email</div>
+                                    <div class="metric-value">
+                                        <a v-if="summaryData.ispSupportEmail" :href="'mailto:' + summaryData.ispSupportEmail" class="contact-link">{{ summaryData.ispSupportEmail }}</a>
+                                        <span v-else class="no-data">Not available</span>
+                                    </div>
+                                </div>
+                                <div class="isp-metric">
+                                    <div class="metric-label">Support Website</div>
+                                    <div class="metric-value">
+                                        <a v-if="summaryData.ispWebsite" :href="summaryData.ispWebsite" target="_blank" class="contact-link">
+                                            {{ summaryData.ispWebsite.replace(/^https?:\/\//, '') }}
+                                            <svg class="w-3 h-3 ml-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                                            </svg>
+                                        </a>
+                                        <span v-else class="no-data">Not available</span>
+                                    </div>
+                                </div>
+                                <div class="isp-metric">
+                                    <div class="metric-label">Support Hours</div>
+                                    <div class="metric-value">24/7</div>
                                 </div>
                             </div>
                         </div>
@@ -859,5 +972,139 @@ const getEnvBadgeColor = (env) => {
     .response-time {
         font-size: 1.25rem;
     }
+}
+
+/* ISP Information Section Styles */
+.isp-section {
+    width: 100%;
+    margin-top: 20px;
+}
+
+.isp-card {
+    background: var(--bg-card);
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.isp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.isp-title {
+    color: #e6eef6;
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.isp-status {
+    display: flex;
+    align-items: center;
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    color: #9aa4b2;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.isp-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+}
+
+.isp-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.metric-label {
+    color: #9aa4b2;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.metric-value {
+    color: #e6eef6;
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.status-online {
+    color: var(--status-success);
+    font-weight: 600;
+}
+
+.status-offline {
+    color: var(--status-error);
+    font-weight: 600;
+}
+
+/* Responsive ISP section */
+@media (max-width: 768px) {
+    .isp-card {
+        padding: 16px;
+        border-radius: 8px;
+    }
+    
+    .isp-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    
+    .isp-title {
+        font-size: 1rem;
+    }
+    
+    .status-indicator {
+        font-size: 0.8125rem;
+    }
+    
+    .isp-details {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+    
+    .metric-value {
+        font-size: 0.9375rem;
+    }
+}
+
+/* Contact link styles */
+.contact-link {
+    color: #6ee7b7;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.contact-link:hover {
+    color: #34d399;
+    text-decoration: underline;
+}
+
+.contact-link:focus {
+    outline: 2px solid #6ee7b7;
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+/* No data styling */
+.no-data {
+    color: #9aa4b2;
+    font-style: italic;
 }
 </style>
