@@ -15,30 +15,37 @@ class RoleManagementTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Seed permissions and roles
         $this->seedPermissions();
-        
+
         // Create additional test permissions if needed
         $additionalPermissions = [
-            'view-roles', 'create-roles', 'edit-roles', 'delete-roles',
-            'view-users', 'create-users', 'edit-users', 'delete-users',
-            'view-monitored-systems', 'create-monitored-systems'
+            'view-roles',
+            'create-roles',
+            'edit-roles',
+            'delete-roles',
+            'view-users',
+            'create-users',
+            'edit-users',
+            'delete-users',
+            'view-monitored-systems',
+            'create-monitored-systems'
         ];
-        
+
         foreach ($additionalPermissions as $permission) {
             Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
         }
-        
+
         // Use existing roles from seeder
         $adminRole = Role::where('name', 'admin')->first();
         $userRole = Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
-        
+
         // Give admin all permissions
         if ($adminRole) {
             $adminRole->givePermissionTo($additionalPermissions);
         }
-        
+
         // Give user basic permissions
         if ($userRole) {
             $userRole->givePermissionTo(['view-monitored-systems']);
@@ -128,7 +135,7 @@ class RoleManagementTest extends TestCase
         $response = $this->actingAs($admin)->delete("/roles/{$role->id}");
 
         $response->assertRedirect('/roles');
-        $this->assertDatabaseMissing('roles', ['id' => $role->id]);
+        $this->assertSoftDeleted('roles', ['id' => $role->id]);
     }
 
     public function test_cannot_delete_admin_role()
@@ -194,8 +201,8 @@ class RoleManagementTest extends TestCase
         ]);
 
         $response->assertRedirect();
-        $this->assertDatabaseMissing('roles', ['id' => $role1->id]);
-        $this->assertDatabaseMissing('roles', ['id' => $role2->id]);
+        $this->assertSoftDeleted('roles', ['id' => $role1->id]);
+        $this->assertSoftDeleted('roles', ['id' => $role2->id]);
     }
 
     public function test_role_statistics_endpoint()
@@ -262,6 +269,6 @@ class RoleManagementTest extends TestCase
     public function test_guest_cannot_access_roles()
     {
         $response = $this->get('/roles');
-        $response->assertStatus(403);
+        $response->assertRedirect('/login');
     }
 }

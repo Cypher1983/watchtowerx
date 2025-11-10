@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\MonitoredSystem;
 use App\Models\User;
+use App\Models\Isp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -16,25 +17,37 @@ class MonitoredSitesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
-        // Create permissions
+
+        // Create permissions matching the actual policy expectations
         $permissions = [
-            'view monitored systems', 'manage monitored systems'
+            'view monitored systems',
+            'create monitored systems',
+            'update monitored systems',
+            'delete monitored systems',
+            'toggle monitored systems',
+            'export monitored systems',
         ];
-        
+
         foreach ($permissions as $permission) {
             Permission::create(['name' => $permission, 'guard_name' => 'web']);
         }
-        
+
         // Create roles
         $adminRole = Role::create(['name' => 'admin', 'guard_name' => 'web']);
         $userRole = Role::create(['name' => 'user', 'guard_name' => 'web']);
-        
+
         // Give admin all permissions
         $adminRole->givePermissionTo($permissions);
-        
+
         // Give user only view permission
         $userRole->givePermissionTo(['view monitored systems']);
+
+        // Create a test ISP
+        $this->testIsp = Isp::factory()->create([
+            'name' => 'Test ISP',
+            'code' => 'TEST',
+            'is_active' => true,
+        ]);
     }
 
     public function test_admin_can_view_monitored_sites_index()
@@ -57,11 +70,12 @@ class MonitoredSitesTest extends TestCase
             'url' => 'https://example.com',
             'notes' => 'Test site for monitoring',
             'is_active' => true,
+            'isp_id' => $this->testIsp->id,
         ];
 
         $response = $this->actingAs($admin)->post('/monitored-sites', $siteData);
 
-        $response->assertRedirect('/monitored-sites');
+        $response->assertRedirectToRoute('monitored-sites.index');
         $this->assertDatabaseHas('monitored_systems', [
             'name' => 'Test Site',
             'url' => 'https://example.com',
@@ -108,12 +122,13 @@ class MonitoredSitesTest extends TestCase
             'url' => 'https://updated-unique.com', // Make sure URL is unique
             'notes' => 'Updated notes',
             'is_active' => '0', // Try string '0' for boolean false
+            'isp_id' => $this->testIsp->id,
         ];
-        
+
         $response = $this->actingAs($admin)->patch(route('monitored-sites.update', $site), $updateData);
 
-        $response->assertRedirect('/monitored-sites');
-        
+        $response->assertRedirectToRoute('monitored-sites.index');
+
         $this->assertDatabaseHas('monitored_systems', [
             'id' => $site->id,
             'name' => 'Updated Site',
@@ -138,8 +153,8 @@ class MonitoredSitesTest extends TestCase
 
         $response = $this->actingAs($admin)->delete("/monitored-sites/{$site->id}");
 
-        $response->assertRedirect('/monitored-sites');
-        $this->assertDatabaseMissing('monitored_systems', ['id' => $site->id]);
+        $response->assertRedirectToRoute('monitored-sites.index');
+        $this->assertSoftDeleted('monitored_systems', ['id' => $site->id]);
     }
 
     public function test_admin_can_toggle_site_active_status()
@@ -270,8 +285,8 @@ class MonitoredSitesTest extends TestCase
 
     public function test_guest_cannot_access_monitored_sites()
     {
-        // Guest should get 403 response
+        // Guest should get redirected to login
         $response = $this->get('/monitored-sites');
-        $response->assertStatus(403);
+        $response->assertRedirect('/login');
     }
 }

@@ -9,11 +9,11 @@ use Tests\TestCase;
 class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
-    
+
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Auth tests need to disable CSRF verification
         $this->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class]);
     }
@@ -29,9 +29,7 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        // Disable all middleware for auth test
-        $this->withoutMiddleware();
-
+        // Only disable CSRF middleware, keep session middleware for authentication
         $response = $this->post('/login', [
             'email' => $user->email,
             'password' => 'password',

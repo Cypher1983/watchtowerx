@@ -16,24 +16,26 @@ class ScheduledTasksTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Seed permissions and roles
         $this->seedPermissions();
-        
+
         // Create additional test permissions if needed
         $permissions = [
-            'view-scheduled-tasks', 'create-scheduled-tasks', 
-            'edit-scheduled-tasks', 'delete-scheduled-tasks'
+            'view-scheduled-tasks',
+            'create-scheduled-tasks',
+            'edit-scheduled-tasks',
+            'delete-scheduled-tasks'
         ];
-        
+
         foreach ($permissions as $permission) {
             Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
         }
-        
+
         // Use existing roles from seeder
         $adminRole = Role::where('name', 'admin')->first();
         $userRole = Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
-        
+
         // Give admin all permissions
         if ($adminRole) {
             $adminRole->givePermissionTo($permissions);
@@ -137,7 +139,7 @@ class ScheduledTasksTest extends TestCase
         $response = $this->actingAs($admin)->delete("/scheduled-tasks/{$task->id}");
 
         $response->assertRedirect('/scheduled-tasks');
-        $this->assertDatabaseMissing('scheduled_tasks', ['id' => $task->id]);
+        $this->assertSoftDeleted('scheduled_tasks', ['id' => $task->id]);
     }
 
     public function test_admin_can_toggle_task_enabled_status()
@@ -208,7 +210,7 @@ class ScheduledTasksTest extends TestCase
         $response = $this->actingAs($admin)->post('/scheduled-tasks', $taskData);
 
         $response->assertRedirect('/scheduled-tasks');
-        
+
         $task = ScheduledTask::where('task_name', 'Task with Options')->first();
         $this->assertNotNull($task);
         $this->assertEquals(600, $task->options['timeout']);
@@ -236,7 +238,7 @@ class ScheduledTasksTest extends TestCase
     public function test_guest_cannot_access_scheduled_tasks()
     {
         $response = $this->get('/scheduled-tasks');
-        $response->assertStatus(403);
+        $response->assertRedirect('/login');
     }
 
     public function test_edit_form_loads_task_data()
