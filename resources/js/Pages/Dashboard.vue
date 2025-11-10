@@ -511,6 +511,7 @@ const selectMonitoredSite = (systemId) => {
     padding: 14px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
     overflow-x: auto;
+    border: 1px solid var(--border-primary);
 }
 
 .charts-section {
@@ -519,6 +520,15 @@ const selectMonitoredSite = (systemId) => {
     grid-template-rows: auto auto;
     gap: 12px;
     align-content: start;
+}
+
+.chart-container {
+    width: 100%;
+    background: var(--bg-card);
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid var(--border-primary);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
 .chart-row {
