@@ -12,7 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('theme_preference', 20)->default('dark')->after('is_active');
+            if (!Schema::hasColumn('users', 'theme_preference')) {
+                $table->string('theme_preference', 20)->default('dark')->after('is_active');
+            }
         });
     }
 
@@ -22,7 +24,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn('theme_preference');
+            if (Schema::hasColumn('users', 'theme_preference')) {
+                $table->dropColumn('theme_preference');
+            }
         });
     }
 };
