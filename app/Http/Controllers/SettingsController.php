@@ -7,6 +7,7 @@ use Inertia\Inertia;
 use App\Services\SystemServices\ConfigService;
 use App\Services\SystemServices\ThemeService;
 use App\Services\SystemServices\TelegramConfigService;
+use App\Models\TelegramConfig;
 
 class SettingsController extends Controller
 {
@@ -286,5 +287,168 @@ class SettingsController extends Controller
         }
 
         return response()->json(['message' => 'Telegram configuration deleted successfully']);
+    }
+
+    /**
+     * Display a listing of telegram configurations.
+     */
+    public function telegramConfigsIndex()
+    {
+        if (!auth()->user()->hasPermissionTo('view system settings')) {
+            abort(403);
+        }
+
+        $configs = TelegramConfigService::getForFrontend();
+
+        return Inertia::render('Settings/Telegram/Index', [
+            'telegramConfigs' => $configs,
+            'status' => session('status'),
+        ]);
+    }
+
+    /**
+     * Show the form for creating a new telegram configuration.
+     */
+    public function telegramConfigsCreate()
+    {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
+        return Inertia::render('Settings/Telegram/Create', [
+            'status' => session('status'),
+        ]);
+    }
+
+    /**
+     * Store a newly created telegram configuration.
+     */
+    public function telegramConfigsStore(Request $request)
+    {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string|unique:telegram_configs,name',
+            'bot_token' => 'required|string',
+            'chat_id' => 'required|string',
+            'description' => 'nullable|string',
+            'is_active' => 'boolean',
+        ]);
+
+        TelegramConfigService::create($validated);
+
+        return redirect()->route('settings.telegram-configs.index')
+            ->with('status', 'Telegram configuration created successfully');
+    }
+
+    /**
+     * Display the specified telegram configuration.
+     */
+    public function telegramConfigsShow($telegramConfig)
+    {
+        if (!auth()->user()->hasPermissionTo('view system settings')) {
+            abort(403);
+        }
+
+        // Handle route model binding manually if needed
+        if (is_string($telegramConfig)) {
+            $telegramConfig = TelegramConfig::where('name', $telegramConfig)->firstOrFail();
+        }
+
+        return Inertia::render('Settings/Telegram/Show', [
+            'telegramConfig' => [
+                'name' => $telegramConfig->name,
+                'chat_id' => $telegramConfig->chat_id,
+                'description' => $telegramConfig->description,
+                'is_active' => $telegramConfig->is_active,
+                'bot_token_masked' => '••••••••••••••••',
+                'created_at' => $telegramConfig->created_at,
+                'updated_at' => $telegramConfig->updated_at,
+            ],
+            'status' => session('status'),
+        ]);
+    }
+
+    /**
+     * Show the form for editing the specified telegram configuration.
+     */
+    public function telegramConfigsEdit($telegramConfig)
+    {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
+        // Handle route model binding manually if needed
+        if (is_string($telegramConfig)) {
+            $telegramConfig = TelegramConfig::where('name', $telegramConfig)->firstOrFail();
+        }
+
+        return Inertia::render('Settings/Telegram/Edit', [
+            'telegramConfig' => [
+                'name' => $telegramConfig->name,
+                'chat_id' => $telegramConfig->chat_id,
+                'description' => $telegramConfig->description,
+                'is_active' => $telegramConfig->is_active,
+                'bot_token_masked' => '••••••••••••••••',
+            ],
+            'status' => session('status'),
+        ]);
+    }
+
+    /**
+     * Update the specified telegram configuration.
+     */
+    public function telegramConfigsUpdate(Request $request, $telegramConfig)
+    {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
+        // Handle route model binding manually if needed
+        if (is_string($telegramConfig)) {
+            $telegramConfig = TelegramConfig::where('name', $telegramConfig)->firstOrFail();
+        }
+
+        $validated = $request->validate([
+            'bot_token' => 'required|string',
+            'chat_id' => 'required|string',
+            'description' => 'nullable|string',
+            'is_active' => 'boolean',
+        ]);
+
+        $success = TelegramConfigService::update($telegramConfig->name, $validated);
+
+        if (!$success) {
+            return redirect()->back()->withErrors(['error' => 'Failed to update Telegram configuration']);
+        }
+
+        return redirect()->route('settings.telegram-configs.index')
+            ->with('status', 'Telegram configuration updated successfully');
+    }
+
+    /**
+     * Remove the specified telegram configuration.
+     */
+    public function telegramConfigsDestroy($telegramConfig)
+    {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
+        // Handle route model binding manually if needed
+        if (is_string($telegramConfig)) {
+            $telegramConfig = TelegramConfig::where('name', $telegramConfig)->firstOrFail();
+        }
+
+        $success = TelegramConfigService::delete($telegramConfig->name);
+
+        if (!$success) {
+            return redirect()->back()->withErrors(['error' => 'Failed to delete Telegram configuration']);
+        }
+
+        return redirect()->route('settings.telegram-configs.index')
+            ->with('status', 'Telegram configuration deleted successfully');
     }
 }

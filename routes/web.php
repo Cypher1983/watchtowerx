@@ -36,19 +36,28 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Settings routes
     Route::get('/settings', [App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
-    Route::get('/settings/telegram', [App\Http\Controllers\SettingsController::class, 'telegram'])->name('settings.telegram');
+    Route::get('/settings/telegram', [App\Http\Controllers\SettingsController::class, 'telegramConfigsIndex'])->name('settings.telegram');
     Route::patch('/settings/toggle-email', [App\Http\Controllers\SettingsController::class, 'toggleEmail'])->name('settings.toggle-email');
     Route::patch('/settings/toggle-notifications', [App\Http\Controllers\SettingsController::class, 'toggleNotifications'])->name('settings.toggle-notifications');
     Route::patch('/settings/theme', [App\Http\Controllers\SettingsController::class, 'updateTheme'])->name('settings.update-theme');
     // Generic route for future settings
     Route::patch('/settings/toggle/{field}', [App\Http\Controllers\SettingsController::class, 'toggleGeneric'])->name('settings.toggle-generic');
 
-    // Telegram configuration routes
-    Route::get('/settings/telegram-configs', [App\Http\Controllers\SettingsController::class, 'getTelegramConfigs'])->name('settings.telegram-configs');
-    Route::post('/settings/telegram-configs', [App\Http\Controllers\SettingsController::class, 'createTelegramConfig'])->name('settings.telegram-configs.create');
-    Route::patch('/settings/telegram-configs', [App\Http\Controllers\SettingsController::class, 'updateTelegramConfig'])->name('settings.telegram-configs.update');
-    Route::patch('/settings/telegram-configs/toggle', [App\Http\Controllers\SettingsController::class, 'toggleTelegramConfig'])->name('settings.telegram-configs.toggle');
-    Route::delete('/settings/telegram-configs', [App\Http\Controllers\SettingsController::class, 'deleteTelegramConfig'])->name('settings.telegram-configs.delete');
+    // Telegram configuration API routes
+    Route::get('/api/settings/telegram-configs', [App\Http\Controllers\SettingsController::class, 'getTelegramConfigs'])->name('api.settings.telegram-configs');
+    Route::post('/api/settings/telegram-configs', [App\Http\Controllers\SettingsController::class, 'createTelegramConfig'])->name('api.settings.telegram-configs.create');
+    Route::patch('/api/settings/telegram-configs', [App\Http\Controllers\SettingsController::class, 'updateTelegramConfig'])->name('api.settings.telegram-configs.update');
+    Route::patch('/api/settings/telegram-configs/toggle', [App\Http\Controllers\SettingsController::class, 'toggleTelegramConfig'])->name('api.settings.telegram-configs.toggle');
+    Route::delete('/api/settings/telegram-configs', [App\Http\Controllers\SettingsController::class, 'deleteTelegramConfig'])->name('api.settings.telegram-configs.delete');
+
+    // Telegram configuration resource routes
+    Route::get('/settings/telegram-configs', [App\Http\Controllers\SettingsController::class, 'telegramConfigsIndex'])->name('settings.telegram-configs.index');
+    Route::get('/settings/telegram-configs/create', [App\Http\Controllers\SettingsController::class, 'telegramConfigsCreate'])->name('settings.telegram-configs.create');
+    Route::post('/settings/telegram-configs', [App\Http\Controllers\SettingsController::class, 'telegramConfigsStore'])->name('settings.telegram-configs.store');
+    Route::get('/settings/telegram-configs/{telegramConfig}', [App\Http\Controllers\SettingsController::class, 'telegramConfigsShow'])->name('settings.telegram-configs.show');
+    Route::get('/settings/telegram-configs/{telegramConfig}/edit', [App\Http\Controllers\SettingsController::class, 'telegramConfigsEdit'])->name('settings.telegram-configs.edit');
+    Route::put('/settings/telegram-configs/{telegramConfig}', [App\Http\Controllers\SettingsController::class, 'telegramConfigsUpdate'])->name('settings.telegram-configs.update');
+    Route::delete('/settings/telegram-configs/{telegramConfig}', [App\Http\Controllers\SettingsController::class, 'telegramConfigsDestroy'])->name('settings.telegram-configs.destroy');
 
     // Monitored Sites routes
     Route::resource('monitored-sites', App\Http\Controllers\MonitoredSitesController::class)->parameters([
