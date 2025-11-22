@@ -8,11 +8,13 @@
                     <h2 class="text-xl font-semibold text-light">Create Telegram Configuration</h2>
                     <p class="text-sm text-muted mt-1">Add a new Telegram bot configuration</p>
                 </div>
-                <Link
-                    :href="route('settings.telegram-configs.index')"
-                    class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 transition-colors"
-                >
-                    ← Back to Configurations
+                <Link :href="route('settings.telegram-configs.index')">
+                    <SecondaryButton>
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                            </svg>
+                            Back
+                    </SecondaryButton>
                 </Link>
             </div>
         </template>
@@ -126,6 +128,7 @@
 import { ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 
 const props = defineProps({

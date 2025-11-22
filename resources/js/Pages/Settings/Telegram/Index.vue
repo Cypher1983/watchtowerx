@@ -9,20 +9,13 @@
                     <p class="text-sm text-muted mt-1">Manage Telegram bot configurations and notifications</p>
                 </div>
                 <div class="flex space-x-2">
-                    <Link
-                        :href="route('settings.index')"
-                        class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 transition-colors"
-                    >
-                        ← Back to Settings
-                    </Link>
-                    <Link
-                        :href="route('settings.telegram-configs.create')"
-                        class="px-4 py-2 bg-primary text-white rounded hover:bg-primary/80 transition-colors"
-                    >
+                    <Link :href="route('settings.telegram-configs.create')">
+                        <SecondaryButton>
                         <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
                         </svg>
-                        Add Configuration
+                        Add
+                        </SecondaryButton>
                     </Link>
                 </div>
             </div>
@@ -159,6 +152,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import IconButton from '@/Components/IconButton.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import axios from 'axios';
 

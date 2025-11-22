@@ -9,20 +9,21 @@
                     <p class="text-sm text-muted mt-1">Configuration details for {{ telegramConfig.name }}</p>
                 </div>
                 <div class="flex space-x-2">
-                    <Link
-                        :href="route('settings.telegram-configs.index')"
-                        class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 transition-colors"
-                    >
-                        ← Back to Configurations
-                    </Link>
-                    <Link
-                        :href="route('settings.telegram-configs.edit', telegramConfig.name)"
-                        class="px-4 py-2 bg-primary text-white rounded hover:bg-primary/80 transition-colors"
-                    >
+                    <Link :href="route('settings.telegram-configs.edit', telegramConfig.name)">
+                        <SecondaryButton>
                         <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                         </svg>
-                        Edit Configuration
+                        Edit
+                        </SecondaryButton>
+                    </Link>
+                    <Link :href="route('settings.telegram-configs.index')">
+                        <SecondaryButton>
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                            </svg>
+                            Back
+                        </SecondaryButton>
                     </Link>
                 </div>
             </div>
@@ -102,6 +103,7 @@
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import axios from 'axios';
 
