@@ -144,6 +144,12 @@ const showingNavigationDropdown = ref(false);
                                         >
                                             Settings
                                         </DropdownLink>
+                                        <DropdownLink
+                                            v-if="$page.props.auth.user.can?.viewSystemSettings"
+                                            :href="route('settings.telegram')"
+                                        >
+                                            Telegram Settings
+                                        </DropdownLink>
                                         <DropdownSeparator />
                                         <DropdownLink
                                             :href="route('logout')"
@@ -264,6 +270,12 @@ const showingNavigationDropdown = ref(false);
                                 :href="route('settings.index')"
                             >
                                 Settings
+                            </ResponsiveNavLink>
+                            <ResponsiveNavLink 
+                                v-if="$page.props.auth.user.can?.viewSystemSettings"
+                                :href="route('settings.telegram')"
+                            >
+                                Telegram Settings
                             </ResponsiveNavLink>
                             <ResponsiveNavLink
                                 :href="route('logout')"

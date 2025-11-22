@@ -59,8 +59,8 @@ export function useAppConfig() {
 
     return {
         // Core config access
-        config: config.value,
-        configMeta: configMeta.value,
+        config,
+        configMeta,
         
         // Helper functions
         getConfig,

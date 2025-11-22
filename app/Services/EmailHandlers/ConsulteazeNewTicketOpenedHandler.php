@@ -57,9 +57,7 @@ class ConsulteazeNewTicketOpenedHandler
                 . "*Message:* {$escapedMessage}\n"
                 . "*Ticket URL:* {$escapedLink}\n";
             $message->setFlag('Seen');
-            $botToken = config('app.telegram_support_bot_token');
-            $chatId = config('app.telegram_support_chat_id');
-            $telegramService->sendMessage($botToken, $chatId, $messageText);
+            $telegramService->sendMessageByConfig('support', $messageText);
             return true;
         }
         return false;

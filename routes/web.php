@@ -36,11 +36,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Settings routes
     Route::get('/settings', [App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
+    Route::get('/settings/telegram', [App\Http\Controllers\SettingsController::class, 'telegram'])->name('settings.telegram');
     Route::patch('/settings/toggle-email', [App\Http\Controllers\SettingsController::class, 'toggleEmail'])->name('settings.toggle-email');
     Route::patch('/settings/toggle-notifications', [App\Http\Controllers\SettingsController::class, 'toggleNotifications'])->name('settings.toggle-notifications');
     Route::patch('/settings/theme', [App\Http\Controllers\SettingsController::class, 'updateTheme'])->name('settings.update-theme');
     // Generic route for future settings
     Route::patch('/settings/toggle/{field}', [App\Http\Controllers\SettingsController::class, 'toggleGeneric'])->name('settings.toggle-generic');
+
+    // Telegram configuration routes
+    Route::get('/settings/telegram-configs', [App\Http\Controllers\SettingsController::class, 'getTelegramConfigs'])->name('settings.telegram-configs');
+    Route::post('/settings/telegram-configs', [App\Http\Controllers\SettingsController::class, 'createTelegramConfig'])->name('settings.telegram-configs.create');
+    Route::patch('/settings/telegram-configs', [App\Http\Controllers\SettingsController::class, 'updateTelegramConfig'])->name('settings.telegram-configs.update');
+    Route::patch('/settings/telegram-configs/toggle', [App\Http\Controllers\SettingsController::class, 'toggleTelegramConfig'])->name('settings.telegram-configs.toggle');
+    Route::delete('/settings/telegram-configs', [App\Http\Controllers\SettingsController::class, 'deleteTelegramConfig'])->name('settings.telegram-configs.delete');
 
     // Monitored Sites routes
     Route::resource('monitored-sites', App\Http\Controllers\MonitoredSitesController::class)->parameters([
