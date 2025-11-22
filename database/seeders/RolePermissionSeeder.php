@@ -23,15 +23,15 @@ class RolePermissionSeeder extends Seeder
         $permissions = [
             // Dashboard & Overview
             'view dashboard',
-            
+
             // Monitored Systems - Full CRUD with specific actions
             'view monitored systems',
             'create monitored systems',
-            'update monitored systems', 
+            'update monitored systems',
             'delete monitored systems',
             'toggle monitored systems',
             'export monitored systems',
-            
+
             // ISPs - Full CRUD with specific actions
             'view isps',
             'create isps',
@@ -39,21 +39,21 @@ class RolePermissionSeeder extends Seeder
             'delete isps',
             'toggle isps',
             'export isps',
-            
+
             // Errors - Full CRUD with specific actions
             'view errors',
             'create errors',
             'update errors',
             'delete errors',
             'export errors',
-            
+
             // Alerts - Full CRUD with specific actions
             'view alerts',
             'create alerts',
             'update alerts',
             'delete alerts',
             'export alerts',
-            
+
             // Scheduled Tasks - Full CRUD with specific actions
             'view scheduled tasks',
             'create scheduled tasks',
@@ -62,7 +62,7 @@ class RolePermissionSeeder extends Seeder
             'toggle scheduled tasks',
             'execute scheduled tasks',
             'export scheduled tasks',
-            
+
             // User Management - Full CRUD with role management
             'view users',
             'create users',
@@ -70,7 +70,7 @@ class RolePermissionSeeder extends Seeder
             'delete users',
             'manage user roles',
             'export users',
-            
+
             // Role Management - Full CRUD with permission management
             'view roles',
             'create roles',
@@ -78,26 +78,34 @@ class RolePermissionSeeder extends Seeder
             'delete roles',
             'manage role permissions',
             'export roles',
-            
+
             // Communication & Activity Logs
             'view telegram activity',
             'export telegram activity',
             'view email processing',
             'export email processing',
-            
+
+            // Telegram Settings - Full CRUD with specific actions
+            'view telegram settings',
+            'create telegram settings',
+            'update telegram settings',
+            'delete telegram settings',
+            'toggle telegram settings',
+            'export telegram settings',
+
             // System Settings & Configuration
             'view system settings',
             'update system settings',
-            
+
             // Profile Management (self-service)
             'view profile',
             'update profile',
             'delete profile',
-            
+
             // Reports & Analytics
             'view reports',
             'export reports',
-            
+
             // System Administration
             'manage system administration',
             'view system logs',
@@ -109,7 +117,7 @@ class RolePermissionSeeder extends Seeder
         }
 
         // Create roles and assign permissions
-        
+
         // Admin role - can do everything
         $adminRole = Role::where('name', 'admin')->first();
         if (!$adminRole) {
@@ -125,7 +133,7 @@ class RolePermissionSeeder extends Seeder
         $managerRole->syncPermissions([
             // Dashboard & Overview
             'view dashboard',
-            
+
             // Monitored Systems - Full access
             'view monitored systems',
             'create monitored systems',
@@ -133,7 +141,7 @@ class RolePermissionSeeder extends Seeder
             'delete monitored systems',
             'toggle monitored systems',
             'export monitored systems',
-            
+
             // ISPs - Full access
             'view isps',
             'create isps',
@@ -141,21 +149,21 @@ class RolePermissionSeeder extends Seeder
             'delete isps',
             'toggle isps',
             'export isps',
-            
+
             // Errors - Full access
             'view errors',
             'create errors',
             'update errors',
             'delete errors',
             'export errors',
-            
+
             // Alerts - Full access
             'view alerts',
             'create alerts',
             'update alerts',
             'delete alerts',
             'export alerts',
-            
+
             // Scheduled Tasks - Full access
             'view scheduled tasks',
             'create scheduled tasks',
@@ -164,21 +172,29 @@ class RolePermissionSeeder extends Seeder
             'toggle scheduled tasks',
             'execute scheduled tasks',
             'export scheduled tasks',
-            
+
             // Communication & Activity Logs
             'view telegram activity',
             'export telegram activity',
             'view email processing',
             'export email processing',
-            
+
+            // Telegram Settings - Full access
+            'view telegram settings',
+            'create telegram settings',
+            'update telegram settings',
+            'delete telegram settings',
+            'toggle telegram settings',
+            'export telegram settings',
+
             // System Settings - View only
             'view system settings',
-            
+
             // Profile Management
             'view profile',
             'update profile',
             'delete profile',
-            
+
             // Reports & Analytics
             'view reports',
             'export reports',
@@ -192,40 +208,44 @@ class RolePermissionSeeder extends Seeder
         $viewerRole->syncPermissions([
             // Dashboard & Overview
             'view dashboard',
-            
+
             // Monitored Systems - View only
             'view monitored systems',
             'export monitored systems',
-            
+
             // ISPs - View only
             'view isps',
             'export isps',
-            
+
             // Errors - View only
             'view errors',
             'export errors',
-            
+
             // Alerts - View only
             'view alerts',
             'export alerts',
-            
+
             // Scheduled Tasks - View only
             'view scheduled tasks',
             'export scheduled tasks',
-            
+
             // Communication & Activity Logs - View only
             'view telegram activity',
             'export telegram activity',
             'view email processing',
             'export email processing',
-            
+
+            // Telegram Settings - View only
+            'view telegram settings',
+            'export telegram settings',
+
             // System Settings - View only
             'view system settings',
-            
+
             // Profile Management
             'view profile',
             'update profile',
-            
+
             // Reports & Analytics - View only
             'view reports',
             'export reports',

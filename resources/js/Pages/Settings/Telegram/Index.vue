@@ -9,7 +9,7 @@
                     <p class="text-sm text-muted mt-1">Manage Telegram bot configurations and notifications</p>
                 </div>
                 <div class="flex space-x-2">
-                    <Link :href="route('settings.telegram-configs.create')">
+                    <Link v-if="$page.props.auth.user.can?.manageTelegramSettings" :href="route('settings.telegram-configs.create')">
                         <SecondaryButton>
                         <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
@@ -72,14 +72,14 @@
                                         <td class="px-6 py-4">
                                             <ToggleSwitch
                                                 :is-active="config.is_active"
-                                                :disabled="config.updating"
+                                                :disabled="config.updating || !$page.props.auth.user.can?.manageTelegramSettings"
                                                 @toggle="toggleTelegramConfig(config.name, !config.is_active)"
                                             />
                                         </td>
                                         <td class="px-6 py-4 text-right">
                                             <div class="flex items-center justify-end space-x-2">
                                                 <!-- View button -->
-                                                <Link :href="route('settings.telegram-configs.show', config.name)">
+                                                <Link v-if="$page.props.auth.user.can?.viewTelegramSettings" :href="route('settings.telegram-configs.show', config.name)">
                                                     <IconButton :type="'primary'" :title="'View Configuration'">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
@@ -88,7 +88,7 @@
                                                     </IconButton>
                                                 </Link>
                                                 <!-- Edit button -->
-                                                <Link :href="route('settings.telegram-configs.edit', config.name)">
+                                                <Link v-if="$page.props.auth.user.can?.manageTelegramSettings" :href="route('settings.telegram-configs.edit', config.name)">
                                                     <IconButton :type="'warning'" :title="'Edit Configuration'">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
@@ -97,6 +97,7 @@
                                                 </Link>
                                                 <!-- Delete button -->
                                                 <IconButton
+                                                    v-if="$page.props.auth.user.can?.manageTelegramSettings"
                                                     :type="'danger'"
                                                     :title="'Delete Configuration'"
                                                     @click="openDeleteModal(config)"
@@ -116,7 +117,7 @@
                                                 </svg>
                                                 <h3 class="mt-2 text-sm font-medium text-light">No Telegram configurations</h3>
                                                 <p class="mt-1 text-sm text-muted">Get started by adding your first Telegram bot configuration.</p>
-                                                <Link :href="route('settings.telegram-configs.create')" class="mt-4 inline-block">
+                                                <Link v-if="$page.props.auth.user.can?.manageTelegramSettings" :href="route('settings.telegram-configs.create')" class="mt-4 inline-block">
                                                     <PrimaryButton>Add Your First Configuration</PrimaryButton>
                                                 </Link>
                                             </div>

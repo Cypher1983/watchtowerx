@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Services\SystemServices\TelegramConfigService;
 use App\Models\TelegramConfig;
+use Illuminate\Support\Facades\Gate;
 
 class TelegramSettingsController extends Controller
 {
@@ -14,10 +15,7 @@ class TelegramSettingsController extends Controller
      */
     public function index()
     {
-        // Check if user can view system settings
-        if (!auth()->user()->hasPermissionTo('view system settings')) {
-            abort(403);
-        }
+        Gate::authorize('viewAny', TelegramConfig::class);
 
         return Inertia::render('Settings/Telegram/Index', [
             'status' => session('status'),
@@ -29,9 +27,7 @@ class TelegramSettingsController extends Controller
      */
     public function configsIndex()
     {
-        if (!auth()->user()->hasPermissionTo('view system settings')) {
-            abort(403);
-        }
+        Gate::authorize('viewAny', TelegramConfig::class);
 
         $configs = TelegramConfigService::getForFrontend();
 
@@ -46,9 +42,7 @@ class TelegramSettingsController extends Controller
      */
     public function configsCreate()
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        Gate::authorize('create', TelegramConfig::class);
 
         return Inertia::render('Settings/Telegram/Create', [
             'status' => session('status'),
@@ -60,9 +54,7 @@ class TelegramSettingsController extends Controller
      */
     public function configsStore(Request $request)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        Gate::authorize('create', TelegramConfig::class);
 
         $validated = $request->validate([
             'name' => 'required|string|unique:telegram_configs,name',
@@ -83,14 +75,12 @@ class TelegramSettingsController extends Controller
      */
     public function configsShow($telegramConfig)
     {
-        if (!auth()->user()->hasPermissionTo('view system settings')) {
-            abort(403);
-        }
-
         // Handle route model binding manually if needed
         if (is_string($telegramConfig)) {
             $telegramConfig = TelegramConfig::where('name', $telegramConfig)->firstOrFail();
         }
+
+        Gate::authorize('view', $telegramConfig);
 
         return Inertia::render('Settings/Telegram/Show', [
             'telegramConfig' => [
@@ -111,14 +101,12 @@ class TelegramSettingsController extends Controller
      */
     public function configsEdit($telegramConfig)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
-
         // Handle route model binding manually if needed
         if (is_string($telegramConfig)) {
             $telegramConfig = TelegramConfig::where('name', $telegramConfig)->firstOrFail();
         }
+
+        Gate::authorize('update', $telegramConfig);
 
         return Inertia::render('Settings/Telegram/Edit', [
             'telegramConfig' => [
@@ -137,14 +125,12 @@ class TelegramSettingsController extends Controller
      */
     public function configsUpdate(Request $request, $telegramConfig)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
-
         // Handle route model binding manually if needed
         if (is_string($telegramConfig)) {
             $telegramConfig = TelegramConfig::where('name', $telegramConfig)->firstOrFail();
         }
+
+        Gate::authorize('update', $telegramConfig);
 
         $validated = $request->validate([
             'bot_token' => 'required|string',
@@ -168,14 +154,12 @@ class TelegramSettingsController extends Controller
      */
     public function configsDestroy($telegramConfig)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
-
         // Handle route model binding manually if needed
         if (is_string($telegramConfig)) {
             $telegramConfig = TelegramConfig::where('name', $telegramConfig)->firstOrFail();
         }
+
+        Gate::authorize('delete', $telegramConfig);
 
         $success = TelegramConfigService::delete($telegramConfig->name);
 
@@ -192,9 +176,7 @@ class TelegramSettingsController extends Controller
      */
     public function getConfigs()
     {
-        if (!auth()->user()->hasPermissionTo('view system settings')) {
-            abort(403);
-        }
+        Gate::authorize('viewAny', TelegramConfig::class);
 
         return response()->json([
             'telegramConfigs' => TelegramConfigService::getForFrontend()
@@ -206,9 +188,7 @@ class TelegramSettingsController extends Controller
      */
     public function updateConfig(Request $request)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        Gate::authorize('update', TelegramConfig::class);
 
         $validated = $request->validate([
             'name' => 'required|string',
@@ -232,14 +212,13 @@ class TelegramSettingsController extends Controller
      */
     public function toggleConfig(Request $request)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
-
         $validated = $request->validate([
             'name' => 'required|string',
             'is_active' => 'required|boolean',
         ]);
+
+        $telegramConfig = TelegramConfig::where('name', $validated['name'])->firstOrFail();
+        Gate::authorize('toggleActive', $telegramConfig);
 
         $success = TelegramConfigService::update($validated['name'], [
             'is_active' => $validated['is_active']
@@ -258,9 +237,7 @@ class TelegramSettingsController extends Controller
      */
     public function createConfig(Request $request)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        Gate::authorize('create', TelegramConfig::class);
 
         $validated = $request->validate([
             'name' => 'required|string|unique:telegram_configs,name',
@@ -283,13 +260,12 @@ class TelegramSettingsController extends Controller
      */
     public function deleteConfig(Request $request)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
-
         $validated = $request->validate([
             'name' => 'required|string',
         ]);
+
+        $telegramConfig = TelegramConfig::where('name', $validated['name'])->firstOrFail();
+        Gate::authorize('delete', $telegramConfig);
 
         $success = TelegramConfigService::delete($validated['name']);
 
