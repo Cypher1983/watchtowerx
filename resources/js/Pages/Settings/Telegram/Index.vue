@@ -58,9 +58,6 @@
                                             Chat ID
                                         </th>
                                         <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                            Status
-                                        </th>
-                                        <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
                                             Active
                                         </th>
                                         <th class="px-6 py-4 text-right text-xs font-medium text-muted uppercase tracking-wider">
@@ -78,9 +75,6 @@
                                         </td>
                                         <td class="px-6 py-4">
                                             <span class="text-sm text-muted">{{ config.chat_id }}</span>
-                                        </td>
-                                        <td class="px-6 py-4">
-                                            <span class="text-sm text-muted">{{ config.bot_token_masked }}</span>
                                         </td>
                                         <td class="px-6 py-4">
                                             <ToggleSwitch
