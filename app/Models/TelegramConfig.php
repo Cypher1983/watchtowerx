@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Crypt;
+
+class TelegramConfig extends Model
+{
+    protected $fillable = [
+        'name',
+        'bot_token',
+        'chat_id',
+        'description',
+        'is_active',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
+    /**
+     * Encrypt token when setting
+     */
+    public function setBotTokenAttribute($value)
+    {
+        $this->attributes['bot_token'] = Crypt::encryptString($value);
+    }
+
+    /**
+     * Decrypt token when getting
+     */
+    public function getBotTokenAttribute($value)
+    {
+        return Crypt::decryptString($value);
+    }
+
+    /**
+     * Scope for active configs
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    /**
+     * Get config by name
+     */
+    public static function getByName(string $name)
+    {
+        return self::where('name', $name)->active()->first();
+    }
+}

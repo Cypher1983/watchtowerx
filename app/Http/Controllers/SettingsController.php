@@ -6,11 +6,12 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Services\SystemServices\ConfigService;
 use App\Services\SystemServices\ThemeService;
+use App\Services\SystemServices\TelegramConfigService;
 
 class SettingsController extends Controller
 {
     /**
-     * Display the settings page.
+     * Display the main settings page.
      */
     public function index()
     {
@@ -19,9 +20,22 @@ class SettingsController extends Controller
             abort(403);
         }
 
-        // Config is now globally available through HandleInertiaRequests middleware
-        // No need to pass it explicitly unless we need additional data
         return Inertia::render('Settings/Index', [
+            'status' => session('status'),
+        ]);
+    }
+
+    /**
+     * Display the telegram settings page.
+     */
+    public function telegram()
+    {
+        // Check if user can view system settings
+        if (!auth()->user()->hasPermissionTo('view system settings')) {
+            abort(403);
+        }
+
+        return Inertia::render('Settings/Telegram', [
             'status' => session('status'),
         ]);
     }
@@ -159,5 +173,118 @@ class SettingsController extends Controller
         }
 
         return redirect()->back()->with('status', 'Theme updated successfully.');
+    }
+
+    /**
+     * Get all Telegram configurations for frontend
+     */
+    public function getTelegramConfigs()
+    {
+        if (!auth()->user()->hasPermissionTo('view system settings')) {
+            abort(403);
+        }
+
+        return response()->json([
+            'telegramConfigs' => TelegramConfigService::getForFrontend()
+        ]);
+    }
+
+    /**
+     * Update a Telegram configuration
+     */
+    public function updateTelegramConfig(Request $request)
+    {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string',
+            'bot_token' => 'nullable|string',
+            'chat_id' => 'nullable|string',
+            'description' => 'nullable|string',
+            'is_active' => 'boolean',
+        ]);
+
+        $success = TelegramConfigService::update($validated['name'], $validated);
+
+        if (!$success) {
+            return response()->json(['error' => 'Failed to update Telegram configuration'], 422);
+        }
+
+        return response()->json(['message' => 'Telegram configuration updated successfully']);
+    }
+
+    /**
+     * Toggle a Telegram configuration active status
+     */
+    public function toggleTelegramConfig(Request $request)
+    {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string',
+            'is_active' => 'required|boolean',
+        ]);
+
+        $success = TelegramConfigService::update($validated['name'], [
+            'is_active' => $validated['is_active']
+        ]);
+
+        if (!$success) {
+            return response()->json(['error' => 'Failed to toggle Telegram configuration'], 422);
+        }
+
+        $status = $validated['is_active'] ? 'enabled' : 'disabled';
+        return response()->json(['message' => "Telegram configuration '{$validated['name']}' {$status}"]);
+    }
+
+    /**
+     * Create a new Telegram configuration
+     */
+    public function createTelegramConfig(Request $request)
+    {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string|unique:telegram_configs,name',
+            'bot_token' => 'required|string',
+            'chat_id' => 'required|string',
+            'description' => 'nullable|string',
+            'is_active' => 'boolean',
+        ]);
+
+        $config = TelegramConfigService::create($validated);
+
+        return response()->json([
+            'message' => 'Telegram configuration created successfully',
+            'config' => $config
+        ]);
+    }
+
+    /**
+     * Delete a Telegram configuration
+     */
+    public function deleteTelegramConfig(Request $request)
+    {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string',
+        ]);
+
+        $success = TelegramConfigService::delete($validated['name']);
+
+        if (!$success) {
+            return response()->json(['error' => 'Failed to delete Telegram configuration'], 422);
+        }
+
+        return response()->json(['message' => 'Telegram configuration deleted successfully']);
     }
 }

@@ -88,9 +88,7 @@ class SasolTicketResolvedHandler
                 . "*Status:* {$escapedStatus}\n";
 
             $message->setFlag('Seen');
-            $botToken = config('app.telegram_sasol_bot_token');
-            $chatId = config('app.telegram_sasol_chat_id');
-            $telegramService->sendMessage($botToken, $chatId, $messageText);
+            $telegramService->sendMessageByConfig('sasol', $messageText);
 
             return true;
         }

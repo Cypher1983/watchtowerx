@@ -152,8 +152,20 @@
                             </div>
                             
                             <div class="border border-white/10 rounded-lg p-4">
-                                <h4 class="font-medium text-light mb-2">Monitoring</h4>
-                                <p class="text-muted text-sm">Default monitoring intervals and thresholds</p>
+                                <h4 class="font-medium text-light mb-4">Telegram Configurations</h4>
+                                <p class="text-muted text-sm mb-6">Manage Telegram bot tokens and chat IDs for different services</p>
+
+                                <div class="text-center py-4">
+                                    <Link
+                                        :href="route('settings.telegram')"
+                                        class="inline-flex items-center px-4 py-2 bg-primary text-white rounded hover:bg-primary/80 transition-colors"
+                                    >
+                                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                        </svg>
+                                        Manage Telegram Settings
+                                    </Link>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -165,7 +177,7 @@
 
 <script setup>
 import { ref, computed, reactive } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import { useAppConfig } from '@/composables/useAppConfig.js';
@@ -176,6 +188,9 @@ const props = defineProps({
         type: String,
     },
 });
+
+// Status for showing messages
+const status = ref(props.status || null);
 
 // Use the app config composable
 const { 
@@ -207,14 +222,14 @@ const settingsRoutes = {
 
 // Loading states for all toggles
 const loadingStates = reactive(
-    Object.keys(config).reduce((acc, key) => {
+    Object.keys(config.value || {}).reduce((acc, key) => {
         acc[key] = false;
         return acc;
     }, {})
 );
 
 // Local state for optimistic updates (reactive copy of global config)
-const localConfig = reactive({ ...config });
+const localConfig = reactive({ ...(config.value || {}) });
 
 // Generic toggle function that works for any setting
 const toggleSetting = (configKey) => {
@@ -260,13 +275,15 @@ const isSettingLoading = (configKey) => {
 
 // Computed property for notification settings (dynamically generated from config metadata)
 const notificationSettings = computed(() => {
-    return Object.keys(configMeta)
-        .filter(key => configMeta[key].category === 'notifications')
+    if (!configMeta.value || !config.value) return [];
+    
+    return Object.keys(configMeta.value)
+        .filter(key => configMeta.value[key]?.category === 'notifications')
         .map(key => ({
             key,
-            title: configMeta[key].title,
-            description: configMeta[key].description,
-            enabled: isSettingEnabled(key),
+            title: configMeta.value[key]?.title || key,
+            description: configMeta.value[key]?.description || '',
+            enabled: Boolean(config.value[key]),
             loading: isSettingLoading(key),
             route: settingsRoutes[key]
         }));

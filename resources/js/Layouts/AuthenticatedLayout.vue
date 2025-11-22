@@ -139,9 +139,16 @@ const showingNavigationDropdown = ref(false);
                                         </DropdownLink>
                                         <DropdownSeparator v-if="$page.props.auth.user.can?.viewScheduledTasks || $page.props.auth.user.can?.manageUsers" />
                                         <DropdownLink
+                                            v-if="$page.props.auth.user.can?.viewSystemSettings"
                                             :href="route('settings.index')"
                                         >
                                             Settings
+                                        </DropdownLink>
+                                        <DropdownLink
+                                            v-if="$page.props.auth.user.can?.viewSystemSettings"
+                                            :href="route('settings.telegram')"
+                                        >
+                                            Telegram Settings
                                         </DropdownLink>
                                         <DropdownSeparator />
                                         <DropdownLink
@@ -252,11 +259,23 @@ const showingNavigationDropdown = ref(false);
                             <ResponsiveNavLink :href="route('profile.edit')">
                                 Profile
                             </ResponsiveNavLink>
-                            <ResponsiveNavLink :href="route('scheduled-tasks.index')">
+                            <ResponsiveNavLink 
+                                v-if="$page.props.auth.user.can?.viewScheduledTasks"
+                                :href="route('scheduled-tasks.index')"
+                            >
                                 Scheduled Tasks
                             </ResponsiveNavLink>
-                            <ResponsiveNavLink :href="route('settings.index')">
+                            <ResponsiveNavLink 
+                                v-if="$page.props.auth.user.can?.viewSystemSettings"
+                                :href="route('settings.index')"
+                            >
                                 Settings
+                            </ResponsiveNavLink>
+                            <ResponsiveNavLink 
+                                v-if="$page.props.auth.user.can?.viewSystemSettings"
+                                :href="route('settings.telegram')"
+                            >
+                                Telegram Settings
                             </ResponsiveNavLink>
                             <ResponsiveNavLink
                                 :href="route('logout')"

@@ -39,6 +39,8 @@ class SharePermissions
                     'manageIsps' => Gate::forUser($user)->allows('create', \App\Models\Isp::class),
                     'manageRoles' => $user->hasPermissionTo('manage roles') || $user->hasRole('admin'),
                     'manageUsers' => $user->hasPermissionTo('manage users') || $user->hasRole('admin'),
+                    'viewSystemSettings' => $user->hasPermissionTo('view system settings'),
+                    'updateSystemSettings' => $user->hasPermissionTo('update system settings'),
                     'isAdmin' => $user->hasRole('admin'),
                     'isManager' => $user->hasRole('manager'),
                     'isViewer' => $user->hasRole('viewer'),

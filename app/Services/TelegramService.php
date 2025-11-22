@@ -19,7 +19,7 @@ class TelegramService
      */
     public function sendMessage(string $botToken, string $chatId, string $message, string $parseMode = 'MarkdownV2'): array
     {
-        if(config('app.telegram_disabled')) {
+        if (config('app.telegram_disabled')) {
             $this->logActivity($message);
             Log::info("Telegram messages are disabled in configuration.");
             return [
@@ -36,10 +36,10 @@ class TelegramService
 
                 if ($response->successful()) {
                     Log::info("Message sent to Telegram successfully");
-                    
+
                     // Log activity to database
                     $this->logActivity($message);
-                    
+
                     return [
                         'success' => true,
                         'response' => $response->json(),
@@ -47,7 +47,7 @@ class TelegramService
                     ];
                 } else {
                     Log::error("Telegram API error: " . $response->body());
-                    
+
                     return [
                         'success' => false,
                         'error' => $response->body(),
@@ -56,7 +56,7 @@ class TelegramService
                 }
             } catch (\Exception $e) {
                 Log::error("Exception sending Telegram message: " . $e->getMessage());
-                
+
                 return [
                     'success' => false,
                     'error' => $e->getMessage(),
@@ -75,15 +75,28 @@ class TelegramService
      */
     public function sendDefaultMessage(string $message, string $parseMode = 'MarkdownV2'): array
     {
-        $botToken = config('app.telegram_support_bot_token');
-        $chatId = config('app.telegram_support_chat_id');
+        return $this->sendMessageByConfig('support', $message, $parseMode);
+    }
+
+    /**
+     * Send a message using a specific configuration
+     *
+     * @param string $configName
+     * @param string $message
+     * @param string $parseMode
+     * @return array
+     */
+    public function sendMessageByConfig(string $configName, string $message, string $parseMode = 'MarkdownV2'): array
+    {
+        $botToken = \App\Services\SystemServices\TelegramConfigService::getToken($configName);
+        $chatId = \App\Services\SystemServices\TelegramConfigService::getChatId($configName);
 
         if (empty($botToken) || empty($chatId)) {
-            Log::error("Telegram configuration missing: bot_token or chat_id not set");
+            Log::error("Telegram configuration missing for '{$configName}': bot_token or chat_id not set");
             return [
                 'success' => false,
                 'error' => 'Telegram configuration missing',
-                'message' => 'Bot token or chat ID not configured'
+                'message' => "Bot token or chat ID not configured for '{$configName}'"
             ];
         }
 
@@ -101,7 +114,7 @@ class TelegramService
         if ($text === null) {
             return 'N/A';
         }
-        
+
         return preg_replace('/([_*\[\]()~`>#+\-=|{}\.!])/', '\\\\$1', $text);
     }
 
