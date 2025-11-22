@@ -37,6 +37,8 @@ class SharePermissions
                     'viewTelegramActivities' => Gate::forUser($user)->allows('viewAny', \App\Models\MonitoredSystem::class),
                     'viewIsps' => Gate::forUser($user)->allows('viewAny', \App\Models\Isp::class),
                     'manageIsps' => Gate::forUser($user)->allows('create', \App\Models\Isp::class),
+                    'viewTelegramSettings' => Gate::forUser($user)->allows('viewAny', \App\Models\TelegramConfig::class),
+                    'manageTelegramSettings' => Gate::forUser($user)->allows('create', \App\Models\TelegramConfig::class),
                     'manageRoles' => $user->hasPermissionTo('manage roles') || $user->hasRole('admin'),
                     'manageUsers' => $user->hasPermissionTo('manage users') || $user->hasRole('admin'),
                     'viewSystemSettings' => $user->hasPermissionTo('view system settings'),

@@ -23,7 +23,7 @@ class TelegramConfigService
     /**
      * Get a specific configuration by name
      */
-    public static function get(string $name): ?TelegramConfig
+    public static function get(string $name): ?array
     {
         $configs = self::all();
         return $configs[$name] ?? null;

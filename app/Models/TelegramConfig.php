@@ -50,4 +50,12 @@ class TelegramConfig extends Model
     {
         return self::where('name', $name)->active()->first();
     }
+
+    /**
+     * Get the route key for the model.
+     */
+    public function getRouteKeyName()
+    {
+        return 'name';
+    }
 }
