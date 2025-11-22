@@ -19,7 +19,7 @@ class TelegramService
      */
     public function sendMessage(string $botToken, string $chatId, string $message, string $parseMode = 'MarkdownV2'): array
     {
-        if (config('app.telegram_disabled')) {
+        if (\App\Services\SystemServices\ConfigService::get('telegram_disabled', false)) {
             $this->logActivity($message);
             Log::info("Telegram messages are disabled in configuration.");
             return [

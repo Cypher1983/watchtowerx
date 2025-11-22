@@ -150,6 +150,30 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <div class="border border-white/10 rounded-lg p-4">
+                                <h4 class="font-medium text-light mb-4">Telegram</h4>
+                                <p class="text-muted text-sm mb-6">Telegram messaging configuration</p>
+                                
+                                <div class="space-y-4">
+                                    <!-- Dynamic Telegram Settings Toggles -->
+                                    <div 
+                                        v-for="setting in telegramSettings" 
+                                        :key="setting.key"
+                                        class="flex items-center justify-between py-3 border-b border-white/5 last:border-b-0"
+                                    >
+                                        <div class="flex-1">
+                                            <h5 class="text-sm font-medium text-light">{{ setting.title }}</h5>
+                                            <p class="text-xs text-muted mt-1">{{ setting.description }}</p>
+                                        </div>
+                                        <ToggleSwitch
+                                            :is-active="setting.enabled"
+                                            :disabled="setting.loading"
+                                            @toggle="toggleSetting(setting.key)"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -200,6 +224,7 @@ const {
 const settingsRoutes = {
     'send_monitored_site_email': 'settings.toggle-email',
     'send_monitored_site_notifications': 'settings.toggle-notifications',
+    'telegram_disabled': 'settings.toggle-generic',
     // Future routes can be added here
 };
 
@@ -228,7 +253,10 @@ const toggleSetting = (configKey) => {
     const previousValue = localConfig[configKey];
     localConfig[configKey] = !previousValue;
 
-    router.patch(route(routeName), {}, {
+    // Handle generic route with field parameter
+    const routeParams = routeName === 'settings.toggle-generic' ? { field: configKey } : {};
+
+    router.patch(route(routeName, routeParams), {}, {
         onSuccess: () => {
             loadingStates[configKey] = false;
         },
@@ -262,6 +290,22 @@ const notificationSettings = computed(() => {
     
     return Object.keys(configMeta.value)
         .filter(key => configMeta.value[key]?.category === 'notifications')
+        .map(key => ({
+            key,
+            title: configMeta.value[key]?.title || key,
+            description: configMeta.value[key]?.description || '',
+            enabled: Boolean(config.value[key]),
+            loading: isSettingLoading(key),
+            route: settingsRoutes[key]
+        }));
+});
+
+// Computed property for telegram settings (dynamically generated from config metadata)
+const telegramSettings = computed(() => {
+    if (!configMeta.value || !config.value) return [];
+    
+    return Object.keys(configMeta.value)
+        .filter(key => configMeta.value[key]?.category === 'telegram')
         .map(key => ({
             key,
             title: configMeta.value[key]?.title || key,

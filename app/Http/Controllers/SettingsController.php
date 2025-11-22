@@ -63,6 +63,18 @@ class SettingsController extends Controller
     }
 
     /**
+     * Toggle telegram disabled setting
+     */
+    public function toggleTelegramDisabled()
+    {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
+        return $this->toggleSetting('telegram_disabled', 'Telegram disabled');
+    }
+
+    /**
      * Generic route handler for future settings
      * Usage: Route::patch('/settings/toggle/{field}', [SettingsController::class, 'toggleGeneric']);
      */
@@ -127,6 +139,7 @@ class SettingsController extends Controller
         $defaults = [
             'send_monitored_site_email' => true,
             'send_monitored_site_notifications' => true,
+            'telegram_disabled' => false,
         ];
 
         $successCount = 0;

@@ -12,11 +12,13 @@ class Config extends Model
     protected $fillable = [
         'send_monitored_site_email',
         'send_monitored_site_notifications',
+        'telegram_disabled',
     ];
 
     protected $casts = [
         'send_monitored_site_email' => 'boolean',
         'send_monitored_site_notifications' => 'boolean',
+        'telegram_disabled' => 'boolean',
     ];
 
     /**
@@ -25,14 +27,14 @@ class Config extends Model
     public static function getInstance()
     {
         $config = self::first();
-        
+
         if (!$config) {
             $config = self::create([
                 'send_monitored_site_email' => true,
                 'send_monitored_site_notifications' => true,
             ]);
         }
-        
+
         return $config;
     }
 
@@ -67,11 +69,11 @@ class Config extends Model
     public static function setValue(string $key, $value): bool
     {
         $config = self::getInstance();
-        
+
         if (!in_array($key, $config->getFillable())) {
             return false;
         }
-        
+
         return $config->update([$key => $value]);
     }
 }

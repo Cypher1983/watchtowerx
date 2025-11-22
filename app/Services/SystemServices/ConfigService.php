@@ -26,6 +26,7 @@ class ConfigService
             return [
                 'send_monitored_site_email' => $config->send_monitored_site_email,
                 'send_monitored_site_notifications' => $config->send_monitored_site_notifications,
+                'telegram_disabled' => $config->telegram_disabled,
                 // Future configs can be added here automatically
                 // Add any additional computed or derived config values
             ];
@@ -135,6 +136,12 @@ class ConfigService
                 'description' => 'Receive Telegram alerts for monitored site status changes',
                 'type' => 'boolean',
                 'category' => 'notifications'
+            ],
+            'telegram_disabled' => [
+                'title' => 'Disable All Telegram Messaging',
+                'description' => 'Globally disable all Telegram bot messaging (overrides individual settings)',
+                'type' => 'boolean',
+                'category' => 'telegram'
             ],
             // Future config metadata can be added here
         ];

@@ -18,6 +18,7 @@ class ConfigSeeder extends Seeder
             Config::create([
                 'send_monitored_site_email' => true,
                 'send_monitored_site_notifications' => true,
+                'telegram_disabled' => false,
             ]);
         }
     }

@@ -106,11 +106,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('errors', App\Http\Controllers\ErrorsController::class);
 
     Route::get('/telegram-test', function () {
+        $botToken = \App\Services\SystemServices\TelegramConfigService::getToken('support');
+        $chatId = \App\Services\SystemServices\TelegramConfigService::getChatId('support');
+
+        if (!$botToken || !$chatId) {
+            return response()->json(['error' => 'Telegram support configuration not found'], 404);
+        }
+
         $response = Http::post(
-            "https://api.telegram.org/bot" . config('app.telegram_bot_token') . "/sendMessage",
+            "https://api.telegram.org/bot{$botToken}/sendMessage",
             [
-                'chat_id' => config('app.telegram_chat_id'),
-                'text' => 'Test message',
+                'chat_id' => $chatId,
+                'text' => 'Test message from WatchTowerX',
             ]
         );
 
