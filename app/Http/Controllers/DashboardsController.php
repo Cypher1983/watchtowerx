@@ -74,17 +74,18 @@ class DashboardsController extends Controller
     }
 
     /**
-     * Get errors per ISP chart data for active monitored sites
+     * Get errors per ISP chart data for active monitored sites within the date range
      */
-    private function getErrorsPerIspChartData(): array
+    private function getErrorsPerIspChartData(Carbon $startDate, Carbon $endDate): array
     {
-        // Get errors from the last 30 days for active monitored systems, grouped by ISP
+        // Get errors from the specified date range for active monitored systems, grouped by ISP
         $ispErrors = DB::table('errors')
             ->join('monitored_systems', 'errors.system_id', '=', 'monitored_systems.id')
             ->join('isps', 'monitored_systems.isp_id', '=', 'isps.id')
             ->where('monitored_systems.is_active', true)
             ->where('isps.is_active', true)
-            ->where('errors.occurred_at', '>=', now()->subDays(30))
+            ->where('errors.occurred_at', '>=', $startDate)
+            ->where('errors.occurred_at', '<=', $endDate)
             ->select(
                 'isps.name as isp_name',
                 'isps.code as isp_code',
@@ -119,12 +120,10 @@ class DashboardsController extends Controller
     }
 
     /**
-     * Get uptime chart data for the last 30 days from status logs
+     * Get uptime chart data for the specified date range from status logs
      */
-    private function getUptimeChartData(): array
+    private function getUptimeChartData(Carbon $startDate, Carbon $endDate): array
     {
-        $endDate = Carbon::now()->endOfDay();
-        $startDate = Carbon::now()->subDays(30)->startOfDay();
         $dailyUptime = DB::table('monitored_system_status_logs')
             ->select(DB::raw('DATE(checked_at) as date, 
                 COUNT(*) as total_checks,
@@ -190,12 +189,16 @@ class DashboardsController extends Controller
         ];
     }
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
         // Check if user can view dashboard
         if (!auth()->user()->hasPermissionTo('view dashboard')) {
             abort(403);
         }
+
+        // Get date range from request, default to last 30 days
+        $startDate = $request->get('start_date') ? Carbon::parse($request->get('start_date')) : Carbon::now()->subDays(30)->startOfDay();
+        $endDate = $request->get('end_date') ? Carbon::parse($request->get('end_date')) : Carbon::now()->endOfDay();
 
         // Eager load systemLogs from the last 24 hours for each monitored site
         $systems = MonitoredSystem::where('is_active', 1)
@@ -211,11 +214,11 @@ class DashboardsController extends Controller
                 return $t;
             });
 
-        // Get uptime data for the last 30 days for chart
-        $uptimeChartData = $this->getUptimeChartData();
+        // Get uptime data for the specified date range
+        $uptimeChartData = $this->getUptimeChartData($startDate, $endDate);
 
-        // Get errors per ISP data for chart
-        $errorsPerIspChartData = $this->getErrorsPerIspChartData();
+        // Get errors per ISP data for the specified date range
+        $errorsPerIspChartData = $this->getErrorsPerIspChartData($startDate, $endDate);
 
         $emailData = EmailProcessing::orderBy('process_date')->get();
         $alerts = Alert::latest()->take(5)->get();
@@ -278,7 +281,11 @@ class DashboardsController extends Controller
             'alerts' => $alerts,
             'telegram' => $telegram,
             'summary' => $summary,
-            'errorData' => $errorData
+            'errorData' => $errorData,
+            'dateRange' => [
+                'start_date' => $startDate->format('Y-m-d'),
+                'end_date' => $endDate->format('Y-m-d'),
+            ],
         ]);
     }
 }

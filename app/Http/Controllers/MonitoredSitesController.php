@@ -20,6 +20,10 @@ class MonitoredSitesController extends Controller
     {
         $this->authorize('viewAny', MonitoredSystem::class);
 
+        // Get date range from request, default to last 30 days
+        $startDate = $request->get('start_date') ? Carbon::parse($request->get('start_date')) : Carbon::now()->subDays(30)->startOfDay();
+        $endDate = $request->get('end_date') ? Carbon::parse($request->get('end_date')) : Carbon::now()->endOfDay();
+
         // Get the specific monitored system
         $system = MonitoredSystem::with(['errors' => function ($query) {
             $query->where('occurred_at', '>=', now()->subDay());
@@ -47,15 +51,15 @@ class MonitoredSitesController extends Controller
                 return $t;
             });
 
-        // Get site-specific uptime data for the last 30 days
-        $uptimeChartData = $this->getSiteUptimeChartData($system_id);
+        // Get site-specific uptime data for the specified date range
+        $uptimeChartData = $this->getSiteUptimeChartData($system_id, $startDate, $endDate);
 
         // Get site-specific alerts and telegram activities
         $alerts = $system->alerts;
 
-        // Get site-specific error data for the last 7 days
-        $endDate = Carbon::now()->endOfDay();
-        $startDate = Carbon::now()->subDays(7)->startOfDay();
+        // Get site-specific error data for the specified date range
+        $endDate = $endDate;
+        $startDate = $startDate;
 
         // Get error data grouped by date
         $errorLogs = $system->statusLogs->where('status', '!=', 'Up')
@@ -110,6 +114,10 @@ class MonitoredSitesController extends Controller
             'alerts' => $alerts,
             'errorData' => $errorData,
             'summary' => $summary,
+            'dateRange' => [
+                'start_date' => $startDate->format('Y-m-d'),
+                'end_date' => $endDate->format('Y-m-d'),
+            ],
         ]);
     }
 
@@ -182,12 +190,10 @@ class MonitoredSitesController extends Controller
     }
 
     /**
-     * Get site-specific uptime chart data for the last 30 days
+     * Get site-specific uptime chart data for the specified date range
      */
-    private function getSiteUptimeChartData($systemId): array
+    private function getSiteUptimeChartData($systemId, Carbon $startDate, Carbon $endDate): array
     {
-        $endDate = Carbon::now()->endOfDay();
-        $startDate = Carbon::now()->subDays(30)->startOfDay();
 
         // Calculate daily uptime from status logs for specific system
         $dailyUptime = DB::table('monitored_system_status_logs')

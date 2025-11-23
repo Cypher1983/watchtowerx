@@ -22,6 +22,7 @@
         "vue-loader": "^17.4.2"
     },
     "dependencies": {
+        "@vuepic/vue-datepicker": "^12.0.5",
         "chart.js": "^4.5.1"
     }
 }

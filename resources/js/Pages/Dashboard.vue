@@ -7,6 +7,8 @@ import HorizontalChart from '@/Components/Dashboard/HorizontalChart.vue';
 import TelegramPanel from '@/Components/Dashboard/TelegramPanel.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
 import Dropdown from '@/Components/Dropdown.vue';
+import { VueDatePicker } from '@vuepic/vue-datepicker';
+import '@vuepic/vue-datepicker/dist/main.css';
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import { useChartTheme } from '@/composables/useChartTheme.js';
 
@@ -18,7 +20,8 @@ const props = defineProps({
     alerts: Array,
     telegram: Array,
     summary: Object,
-    errorData: Array
+    errorData: Array,
+    dateRange: Object
 });
 
 const { primaryColors, statusColors, textColors, gridColors } = useChartTheme();
@@ -82,6 +85,10 @@ const lastUpdated = ref('');
 const refreshInterval = ref(null);
 const chartKey = ref(0);
 
+// Date range for filtering - separate start and end dates
+const startDate = ref(props.dateRange?.start_date ? new Date(props.dateRange.start_date) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
+const endDate = ref(props.dateRange?.end_date ? new Date(props.dateRange.end_date) : new Date());
+
 // Force chart re-render when data changes
 watch(() => props.uptimeChartData, () => {
     chartKey.value++;
@@ -99,8 +106,15 @@ const getUptimeStatus = (uptime) => {
 
 // Auto-refresh function
 const refreshData = () => {
+    const startDateValue = startDate.value ? startDate.value.toISOString().split('T')[0] : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const endDateValue = endDate.value ? endDate.value.toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+    
     router.reload({
-        only: ['systems', 'uptimeChartData', 'emailData', 'alerts', 'telegram', 'summary', 'errorData'],
+        data: {
+            start_date: startDateValue,
+            end_date: endDateValue
+        },
+        only: ['systems', 'uptimeChartData', 'emailData', 'alerts', 'telegram', 'summary', 'errorData', 'dateRange'],
         preserveState: true,
         preserveScroll: true,
         onSuccess: () => {
@@ -266,6 +280,11 @@ function updateTimestamp() {
     lastUpdated.value = new Date().toLocaleString();
 }
 
+// Handle date change (for both start and end dates)
+const handleDateChange = () => {
+    refreshData();
+};
+
 // Handle monitored site selection from dropdown
 const selectMonitoredSite = (systemId) => {
     if (systemId === 'all') {
@@ -286,40 +305,73 @@ const selectMonitoredSite = (systemId) => {
                     <h2 class="dashboard-title">Dashboard</h2>
                     <div class="dashboard-subtitle">Overview of websites, email processing and notifications</div>
                 </div>
-                <div class="dashboard-actions">
-                    <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
-                    <Dropdown align="right" width="64">
-                        <template #trigger>
-                            <button class="dropdown-trigger">
-                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                                </svg>
-                                View Site Dashboard
-                                <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                                </svg>
-                            </button>
-                        </template>
-                        <template #content>
-                            <div class="dropdown-item" @click="selectMonitoredSite('all')">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-sm text-muted font-semibold">All Sites</span>
-                                    <span class="status-dot all"></span>
-                                </div>
-                            </div>
-                            <div v-for="system in systemsHealth" :key="system.id" class="dropdown-item" @click="selectMonitoredSite(system.id)">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-sm text-muted">{{ system.name }}</span>
-                                    <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
-                                </div>
-                            </div>
-                        </template>
-                    </Dropdown>
-                </div>
+                <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
             </div>
         </template>
 
         <div class="dashboard-content">
+            <!-- Filters Section -->
+            <div class="dashboard-filters">
+                <div class="date-pickers">
+                    <div class="date-picker-group">
+                        <label class="date-picker-label">From</label>
+                        <VueDatePicker
+                            v-model="startDate"
+                            :enable-time-picker="false"
+                            :format="'yyyy-MM-dd'"
+                            :placeholder="'Start date'"
+                            :show-cancel-button="false"
+                            :show-confirm-button="false"
+                            @update:model-value="handleDateChange"
+                            class="date-picker"
+                        />
+                    </div>
+                    <div class="date-picker-group">
+                        <label class="date-picker-label">To</label>
+                        <VueDatePicker
+                            v-model="endDate"
+                            :enable-time-picker="false"
+                            :format="'yyyy-MM-dd'"
+                            :placeholder="'End date'"
+                            :show-cancel-button="false"
+                            :show-confirm-button="false"
+                            @update:model-value="handleDateChange"
+                            class="date-picker"
+                        />
+                    </div>
+                </div>
+                <Dropdown align="right" width="64">
+                    <template #trigger>
+                        <button class="dropdown-trigger">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                            View Site Dashboard
+                            <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                    </template>
+                    <template #content>
+                        <div class="dropdown-item" @click="selectMonitoredSite('all')">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-muted font-semibold">All Sites</span>
+                                <span class="status-dot all"></span>
+                            </div>
+                        </div>
+                        <div v-for="system in systemsHealth" :key="system.id" class="dropdown-item" @click="selectMonitoredSite(system.id)">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-muted">{{ system.name }}</span>
+                                <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
+                            </div>
+                        </div>
+                    </template>
+                </Dropdown>
+            </div>
+
+            <!-- Separator -->
+            <hr class="dashboard-separator">
+
             <div class="dashboard-grid">
                 <!-- Summary Cards -->
                 <div class="summary-section">
@@ -443,13 +495,6 @@ const selectMonitoredSite = (systemId) => {
     margin-top: 0.25rem;
 }
 
-.dashboard-actions {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.5rem;
-}
-
 .dropdown-trigger {
     display: flex;
     align-items: center;
@@ -489,6 +534,43 @@ const selectMonitoredSite = (systemId) => {
     font-size: 0.8125rem;
 }
 
+.date-pickers {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-end;
+}
+
+.date-picker-group {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.date-picker-label {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.date-picker {
+    background: var(--bg-card);
+    border: none;
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    padding: 0;
+    width: 140px;
+    height: 36px;
+}
+
+.date-picker:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.5);
+}
+
 .dashboard-content {
     max-width: 1280px;
     margin: 0 auto;
@@ -496,6 +578,26 @@ const selectMonitoredSite = (systemId) => {
     background: transparent;
     width: 100%;
     overflow-x: hidden;
+}
+
+.dashboard-filters {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    background: var(--bg-card);
+    border-radius: 8px;
+    border: 1px solid var(--border-primary);
+    flex-wrap: wrap;
+}
+
+.dashboard-separator {
+    border: none;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.1);
+    margin: 1rem 0 2rem 0;
 }
 
 .dashboard-grid {
@@ -641,15 +743,36 @@ const selectMonitoredSite = (systemId) => {
         padding: 0 8px;
     }
     
-    .dashboard-actions {
+    .dashboard-filters {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1rem;
+        padding: 0.75rem;
+        margin-bottom: 1rem;
+    }
+    
+    .date-pickers {
+        flex-direction: column;
         width: 100%;
-        align-items: flex-end;
-        order: 2;
+        gap: 0.75rem;
+        align-items: stretch;
+    }
+    
+    .date-picker-label {
+        min-width: 40px;
+        margin-bottom: 0;
+    }
+    
+    .date-picker {
+        flex: 1;
+        width: auto;
     }
     
     .dropdown-trigger {
         padding: 6px 10px;
         font-size: 0.8125rem;
+        width: 100%;
+        justify-content: center;
     }
     
     .dashboard-title {
@@ -671,6 +794,10 @@ const selectMonitoredSite = (systemId) => {
         margin: 8px auto;
         max-width: 100%;
         overflow-x: hidden;
+    }
+    
+    .dashboard-separator {
+        margin: 0.5rem 0 1rem 0;
     }
     
     .dashboard-grid {
@@ -709,6 +836,16 @@ const selectMonitoredSite = (systemId) => {
         overflow-x: hidden;
     }
     
+    .dashboard-filters {
+        padding: 0.5rem;
+        margin-bottom: 0.75rem;
+        gap: 0.75rem;
+    }
+    
+    .dashboard-separator {
+        margin: 0.25rem 0 0.75rem 0;
+    }
+    
     .dashboard-grid {
         gap: 8px;
         width: 100%;
@@ -736,10 +873,6 @@ const selectMonitoredSite = (systemId) => {
     
     .dashboard-header {
         padding: 0 4px;
-    }
-    
-    .dashboard-actions {
-        gap: 0.25rem;
     }
     
     .dropdown-trigger {

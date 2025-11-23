@@ -7,6 +7,8 @@ import AlertsFeed from '@/Components/Dashboard/AlertsFeed.vue';
 import InfoPanel from '@/Components/Dashboard/InfoPanel.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
 import Dropdown from '@/Components/Dropdown.vue';
+import { VueDatePicker } from '@vuepic/vue-datepicker';
+import '@vuepic/vue-datepicker/dist/main.css';
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import StatsPanel from '@/Components/Dashboard/StatsPanel.vue';
 
@@ -17,7 +19,8 @@ const props = defineProps({
     emailData: Array,
     alerts: Array,
     summary: Object,
-    errorData: Array
+    errorData: Array,
+    dateRange: Object
 });
 // Summary data for dashboard cards - site-specific
 const summaryData = computed(() => {
@@ -147,6 +150,10 @@ const lastUpdated = ref('');
 const refreshInterval = ref(null);
 const chartKey = ref(0);
 
+// Date range for filtering - separate start and end dates
+const startDate = ref(props.dateRange?.start_date ? new Date(props.dateRange.start_date) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
+const endDate = ref(props.dateRange?.end_date ? new Date(props.dateRange.end_date) : new Date());
+
 // Force chart re-render when data changes
 watch(() => props.uptimeChartData, () => {
     chartKey.value++;
@@ -164,8 +171,15 @@ const getUptimeStatus = (uptime) => {
 
 // Auto-refresh function
 const refreshData = () => {
+    const startDateValue = startDate.value ? startDate.value.toISOString().split('T')[0] : null;
+    const endDateValue = endDate.value ? endDate.value.toISOString().split('T')[0] : null;
+    
     router.reload({
-        only: ['systems', 'uptimeChartData', 'emailData', 'alerts', 'summary', 'errorData'],
+        data: {
+            start_date: startDateValue,
+            end_date: endDateValue
+        },
+        only: ['systems', 'uptimeChartData', 'emailData', 'alerts', 'summary', 'errorData', 'dateRange'],
         preserveState: true,
         preserveScroll: true,
         onSuccess: () => {
@@ -266,12 +280,17 @@ function updateTimestamp() {
     lastUpdated.value = new Date().toLocaleString();
 }
 
-// Handle monitored site selection from dropdown
-const selectMonitoredSite = (systemId) => {
-    if (systemId === 'all') {
+// Handle date change (for both start and end dates)
+const handleDateChange = () => {
+    refreshData();
+};
+
+// Handle site selection from dropdown
+const selectMonitoredSite = (siteId) => {
+    if (siteId === 'all') {
         router.visit(route('dashboard'));
-    } else if (systemId) {
-        router.visit(route('monitored-sites.dashboard', systemId));
+    } else {
+        router.visit(route('monitored-sites.dashboard', siteId));
     }
 };
 
@@ -337,6 +356,68 @@ const getEnvBadgeColor = (env) => {
         </template>
 
         <div class="dashboard-content">
+            <!-- Filters Section -->
+            <div class="dashboard-filters">
+                <div class="date-pickers">
+                    <div class="date-picker-group">
+                        <label class="date-picker-label">From</label>
+                        <VueDatePicker
+                            v-model="startDate"
+                            :enable-time-picker="false"
+                            :format="'yyyy-MM-dd'"
+                            :placeholder="'Start date'"
+                            :show-cancel-button="false"
+                            :show-confirm-button="false"
+                            @update:model-value="handleDateChange"
+                            class="date-picker"
+                        />
+                    </div>
+                    <div class="date-picker-group">
+                        <label class="date-picker-label">To</label>
+                        <VueDatePicker
+                            v-model="endDate"
+                            :enable-time-picker="false"
+                            :format="'yyyy-MM-dd'"
+                            :placeholder="'End date'"
+                            :show-cancel-button="false"
+                            :show-confirm-button="false"
+                            @update:model-value="handleDateChange"
+                            class="date-picker"
+                        />
+                    </div>
+                </div>
+                <Dropdown align="right" width="64">
+                    <template #trigger>
+                        <button class="dropdown-trigger">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                            View Site Dashboard
+                            <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                    </template>
+                    <template #content>
+                        <div class="dropdown-item" @click="selectMonitoredSite('all')">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-muted font-semibold">All Sites</span>
+                                <span class="status-dot all"></span>
+                            </div>
+                        </div>
+                        <div v-for="system in props.allSystems || []" :key="system.id" class="dropdown-item" @click="selectMonitoredSite(system.id)">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-muted">{{ system.name }}</span>
+                                <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
+                            </div>
+                        </div>
+                    </template>
+                </Dropdown>
+            </div>
+
+            <!-- Separator -->
+            <hr class="dashboard-separator">
+
             <div class="grid grid-cols-12 gap-4 md:gap-6">
                 <!-- Summary Section -->
                     <!-- Site-Specific Summary Cards -->
@@ -581,9 +662,10 @@ const getEnvBadgeColor = (env) => {
 
 .dashboard-actions {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: flex-end;
-    gap: 0.5rem;
+    gap: 1rem;
+    flex-wrap: wrap;
 }
 
 .dropdown-trigger {
@@ -625,6 +707,43 @@ const getEnvBadgeColor = (env) => {
     font-size: 0.8125rem;
 }
 
+.date-pickers {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-end;
+}
+
+.date-picker-group {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.date-picker-label {
+    color: #9aa4b2;
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.date-picker {
+    background: var(--bg-card);
+    border: none;
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    padding: 0;
+    width: 140px;
+    height: 36px;
+}
+
+.date-picker:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.5);
+}
+
 .dashboard-content {
     max-width: 1280px;
     margin: 0 auto;
@@ -632,6 +751,22 @@ const getEnvBadgeColor = (env) => {
     background: transparent;
     width: 100%;
     overflow-x: hidden;
+}
+
+.dashboard-filters {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.dashboard-separator {
+    border: none;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.1);
+    margin-bottom: 2rem;
 }
 
 .dashboard-grid {
@@ -701,6 +836,44 @@ const getEnvBadgeColor = (env) => {
     .chart-container {
         padding: 16px;
         border-radius: 8px;
+    }
+    
+    .dashboard-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+        padding: 0 8px;
+    }
+    
+    .dashboard-actions {
+        width: 100%;
+        justify-content: space-between;
+        align-items: flex-end;
+        order: 2;
+        gap: 0.5rem;
+    }
+    
+    .dashboard-filters {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1rem;
+    }
+    
+    .date-pickers {
+        flex-direction: column;
+        width: auto;
+        gap: 0.75rem;
+        align-items: stretch;
+    }
+    
+    .date-picker-label {
+        min-width: 40px;
+        margin-bottom: 0;
+    }
+    
+    .date-picker {
+        flex: 1;
+        width: auto;
     }
 }
 
