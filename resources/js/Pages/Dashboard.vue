@@ -85,25 +85,27 @@ const lastUpdated = ref('');
 const refreshInterval = ref(null);
 const chartKey = ref(0);
 
-// Helper function to create local date from YYYY-MM-DD string
-const createLocalDate = (dateStr) => {
-    if (!dateStr) return null;
-    const [year, month, day] = dateStr.split('-').map(Number);
-    return new Date(year, month - 1, day); // month is 0-indexed in JS
+// Helper to get default start date as string
+const getDefaultStartDate = () => {
+    const date = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
 };
 
-// Date range for filtering - separate start and end dates
-// Use createLocalDate to avoid timezone issues
-const startDate = ref(
-    props.dateRange?.start_date 
-        ? createLocalDate(props.dateRange.start_date)
-        : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-);
-const endDate = ref(
-    props.dateRange?.end_date 
-        ? createLocalDate(props.dateRange.end_date)
-        : new Date()
-);
+// Helper to get default end date as string
+const getDefaultEndDate = () => {
+    const date = new Date();
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+// Date range for filtering - use strings in yyyy-MM-dd format
+const startDate = ref(props.dateRange?.start_date || getDefaultStartDate());
+const endDate = ref(props.dateRange?.end_date || getDefaultEndDate());
 
 // Log initial date state
 console.log('Dashboard: Initial date state', {
@@ -111,9 +113,29 @@ console.log('Dashboard: Initial date state', {
     propsEndDate: props.dateRange?.end_date,
     startDateRef: startDate.value,
     endDateRef: endDate.value,
-    startDateISO: startDate.value?.toISOString(),
-    endDateISO: endDate.value?.toISOString(),
 });
+
+// Format function for datepicker to display only date
+const formatDate = (date) => {
+    console.log('formatDate called with:', date, typeof date);
+    if (!date) return '';
+    // If it's already a string in yyyy-MM-dd format, return it
+    if (typeof date === 'string') {
+        console.log('Returning string:', date);
+        return date;
+    }
+    // If it's a Date object, format it
+    if (date instanceof Date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const formatted = `${year}-${month}-${day}`;
+        console.log('Formatted Date object to:', formatted);
+        return formatted;
+    }
+    console.log('Returning as string:', String(date));
+    return String(date);
+};
 
 // Force chart re-render when data changes
 watch(() => props.uptimeChartData, () => {
@@ -135,23 +157,11 @@ const getUptimeStatus = (uptime) => {
     return 'Needs attention';
 };
 
-// Helper to format date as YYYY-MM-DD in local timezone
-const formatDateLocal = (date) => {
-    if (!date) return null;
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-};
-
 // Auto-refresh function
 const refreshData = () => {
-    const startDateValue = startDate.value 
-        ? formatDateLocal(startDate.value)
-        : formatDateLocal(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
-    const endDateValue = endDate.value 
-        ? formatDateLocal(endDate.value)
-        : formatDateLocal(new Date());
+    // Use string values directly
+    const startDateValue = startDate.value || getDefaultStartDate();
+    const endDateValue = endDate.value || getDefaultEndDate();
     
     console.log('Dashboard: refreshData called', {
         startDate: startDate.value,
@@ -297,8 +307,9 @@ const chartDimensions = computed(() => {
 const uptimeChartTitle = computed(() => {
     if (!startDate.value || !endDate.value) return 'Monitored Sites Uptime %';
     
-    const start = new Date(startDate.value);
-    const end = new Date(endDate.value);
+    // Parse string dates to Date objects
+    const start = new Date(startDate.value + 'T00:00:00');
+    const end = new Date(endDate.value + 'T00:00:00');
     const diffTime = Math.abs(end - start);
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     
@@ -322,8 +333,9 @@ const uptimeChartTitle = computed(() => {
 const errorsChartTitle = computed(() => {
     if (!startDate.value || !endDate.value) return 'Errors per ISP';
     
-    const start = new Date(startDate.value);
-    const end = new Date(endDate.value);
+    // Parse string dates to Date objects
+    const start = new Date(startDate.value + 'T00:00:00');
+    const end = new Date(endDate.value + 'T00:00:00');
     const diffTime = Math.abs(end - start);
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     
@@ -388,12 +400,12 @@ function updateTimestamp() {
 
 // Handle date change (for both start and end dates)
 const handleDateChange = () => {
-    // If dates are cleared (null), reset to default values
-    if (startDate.value === null) {
-        startDate.value = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    // If dates are cleared (null), reset to default strings
+    if (!startDate.value) {
+        startDate.value = getDefaultStartDate();
     }
-    if (endDate.value === null) {
-        endDate.value = new Date();
+    if (!endDate.value) {
+        endDate.value = getDefaultEndDate();
     }
     refreshData();
 };
@@ -434,30 +446,34 @@ const selectMonitoredSite = (systemId) => {
                                 <VueDatePicker
                                     v-model="startDate"
                                     :enable-time-picker="false"
-                                    :format="'yyyy-MM-dd'"
-                                    :placeholder="'Start date'"
-                                    :show-cancel-button="false"
-                                    :show-confirm-button="false"
+                                    model-type="yyyy-MM-dd"
+                                    format="yyyy-MM-dd"
+                                    placeholder="yyyy-MM-dd"
                                     :teleport="true"
                                     :clearable="true"
+                                    auto-apply
                                     @update:model-value="handleDateChange"
                                     class="date-picker"
-                                />
+                                >
+                                    <template #action-row></template>
+                                </VueDatePicker>
                             </div>
                             <div class="date-picker-group">
                                 <label class="date-picker-label">To</label>
                                 <VueDatePicker
                                     v-model="endDate"
                                     :enable-time-picker="false"
-                                    :format="'yyyy-MM-dd'"
-                                    :placeholder="'End date'"
-                                    :show-cancel-button="false"
-                                    :show-confirm-button="false"
+                                    model-type="yyyy-MM-dd"
+                                    format="yyyy-MM-dd"
+                                    placeholder="yyyy-MM-dd"
                                     :teleport="true"
                                     :clearable="true"
+                                    auto-apply
                                     @update:model-value="handleDateChange"
                                     class="date-picker"
-                                />
+                                >
+                                    <template #action-row></template>
+                                </VueDatePicker>
                             </div>
                         </div>
                         <Dropdown align="right" width="64">
@@ -683,6 +699,26 @@ const selectMonitoredSite = (systemId) => {
 .date-picker:focus {
     outline: none;
     box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.5);
+}
+
+/* Hide time picker icon in VueDatePicker */
+.date-picker :deep(.dp__action_buttons),
+.date-picker :deep(.dp__time_input),
+.date-picker :deep(.dp__time_display),
+.date-picker :deep(.dp__action_button) {
+    display: none !important;
+}
+
+/* Custom input styling */
+.date-picker :deep(.dp-custom-input) {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    padding: 8px 12px;
+    outline: none;
+    cursor: pointer;
 }
 
 .dashboard-content {
