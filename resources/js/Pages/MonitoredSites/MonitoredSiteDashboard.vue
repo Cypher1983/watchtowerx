@@ -322,107 +322,73 @@ const getEnvBadgeColor = (env) => {
                                 :title="props.systems && props.systems[0] ? props.systems[0].env_type : 'Unknown'"
                             >{{ props.systems && props.systems[0] ? props.systems[0].env_type : 'Unknown' }}</span></div>
                 </div>
-                <div class="dashboard-actions">
-                    <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
-                    <Dropdown align="right" width="64">
-                        <template #trigger>
-                            <button class="dropdown-trigger">
-                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                                </svg>
-                                View Site Dashboard
-                                <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                                </svg>
-                            </button>
-                        </template>
-                        <template #content>
-                            <div class="dropdown-item" @click="selectMonitoredSite('all')">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-sm text-muted font-semibold">All Sites</span>
-                                    <span class="status-dot all"></span>
-                                </div>
-                            </div>
-                            <div v-for="system in props.allSystems || []" :key="system.id" class="dropdown-item" @click="selectMonitoredSite(system.id)">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-sm text-muted">{{ system.name }}</span>
-                                    <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
-                                </div>
-                            </div>
-                        </template>
-                    </Dropdown>
-                </div>
             </div>
         </template>
 
         <div class="dashboard-content">
-            <!-- Filters Section -->
-            <div class="dashboard-filters">
-                <div class="date-pickers">
-                    <div class="date-picker-group">
-                        <label class="date-picker-label">From</label>
-                        <VueDatePicker
-                            v-model="startDate"
-                            :enable-time-picker="false"
-                            :format="'yyyy-MM-dd'"
-                            :placeholder="'Start date'"
-                            :show-cancel-button="false"
-                            :show-confirm-button="false"
-                            @update:model-value="handleDateChange"
-                            class="date-picker"
-                        />
-                    </div>
-                    <div class="date-picker-group">
-                        <label class="date-picker-label">To</label>
-                        <VueDatePicker
-                            v-model="endDate"
-                            :enable-time-picker="false"
-                            :format="'yyyy-MM-dd'"
-                            :placeholder="'End date'"
-                            :show-cancel-button="false"
-                            :show-confirm-button="false"
-                            @update:model-value="handleDateChange"
-                            class="date-picker"
-                        />
-                    </div>
-                </div>
-                <Dropdown align="right" width="64">
-                    <template #trigger>
-                        <button class="dropdown-trigger">
-                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                            </svg>
-                            View Site Dashboard
-                            <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                            </svg>
-                        </button>
-                    </template>
-                    <template #content>
-                        <div class="dropdown-item" @click="selectMonitoredSite('all')">
-                            <div class="flex items-center justify-between">
-                                <span class="text-sm text-muted font-semibold">All Sites</span>
-                                <span class="status-dot all"></span>
-                            </div>
-                        </div>
-                        <div v-for="system in props.allSystems || []" :key="system.id" class="dropdown-item" @click="selectMonitoredSite(system.id)">
-                            <div class="flex items-center justify-between">
-                                <span class="text-sm text-muted">{{ system.name }}</span>
-                                <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
-                            </div>
-                        </div>
-                    </template>
-                </Dropdown>
-            </div>
-
-            <!-- Separator -->
-            <hr class="dashboard-separator">
-
             <div class="grid grid-cols-12 gap-4 md:gap-6">
                 <!-- Summary Section -->
                     <!-- Site-Specific Summary Cards -->
                 <div class="col-span-12 md:col-span-12 flex flex-col gap-4">
                  <div class="summary-section">
+                    <!-- Filters Section -->
+                    <div class="dashboard-filters">
+                        <div class="date-pickers">
+                            <div class="date-picker-group">
+                                <label class="date-picker-label">From</label>
+                                <VueDatePicker
+                                    v-model="startDate"
+                                    :enable-time-picker="false"
+                                    :format="'yyyy-MM-dd'"
+                                    :placeholder="'Start date'"
+                                    :show-cancel-button="false"
+                                    :show-confirm-button="false"
+                                    @update:model-value="handleDateChange"
+                                    class="date-picker"
+                                />
+                            </div>
+                            <div class="date-picker-group">
+                                <label class="date-picker-label">To</label>
+                                <VueDatePicker
+                                    v-model="endDate"
+                                    :enable-time-picker="false"
+                                    :format="'yyyy-MM-dd'"
+                                    :placeholder="'End date'"
+                                    :show-cancel-button="false"
+                                    :show-confirm-button="false"
+                                    @update:model-value="handleDateChange"
+                                    class="date-picker"
+                                />
+                            </div>
+                        </div>
+                        <Dropdown align="right" width="64">
+                            <template #trigger>
+                                <button class="dropdown-trigger">
+                                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                    </svg>
+                                    View Site Dashboard
+                                    <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                    </svg>
+                                </button>
+                            </template>
+                            <template #content>
+                                <div class="dropdown-item" @click="selectMonitoredSite('all')">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm text-muted font-semibold">All Sites</span>
+                                        <span class="status-dot all"></span>
+                                    </div>
+                                </div>
+                                <div v-for="system in props.allSystems || []" :key="system.id" class="dropdown-item" @click="selectMonitoredSite(system.id)">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm text-muted">{{ system.name }}</span>
+                                        <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
+                                    </div>
+                                </div>
+                            </template>
+                        </Dropdown>
+                    </div>
                         <div class="site-summary-grid">
                             <div class="summary-card">
                                 <div class="card-header">
