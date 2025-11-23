@@ -1,0 +1,182 @@
+<template>
+    <div class="summary-cards">
+        <!-- Status Card -->
+        <div class="summary-card">
+            <div class="sum-title">Status</div>
+            <div class="sum-value">
+                <span :class="data.siteStatus === 'Online' ? 'status-up' : 'status-down'">
+                    {{ data.siteStatus }}
+                </span>
+            </div>
+            <div class="sum-delta">
+                Last checked: {{ formatDate(props.data.lastChecked) }}
+            </div>
+        </div>
+
+        <!-- Uptime Card -->
+        <div class="summary-card">
+            <div class="sum-title">Uptime (30 days)</div>
+            <div class="sum-value">{{ data.siteUptime }}</div>
+            <div class="sum-delta">
+                {{ data.totalAlerts }} total alerts
+            </div>
+        </div>
+
+        <!-- Response Time Card -->
+        <div class="summary-card">
+            <div class="sum-title">Avg Response Time</div>
+            <div class="sum-value">{{ data.responseTimeAvg }}</div>
+            <div class="sum-delta">
+                ISP: {{ data.ispName }}
+            </div>
+        </div>
+
+        <!-- Errors Card -->
+        <div class="summary-card">
+            <div class="sum-title">Errors (24h)</div>
+            <div class="sum-value">{{ data.errors24h }}</div>
+            <div class="sum-delta critical">
+                {{ data.consecutiveFailures > 0 ? `${data.consecutiveFailures} consecutive` : 'No issues' }}
+            </div>
+        </div>
+    </div>
+</template>
+
+<script setup>
+const props = defineProps({
+    data: {
+        type: Object,
+        default: () => ({
+            siteName: 'Unknown Site',
+            siteUrl: '',
+            siteStatus: 'Unknown',
+            siteUptime: '0%',
+            lastChecked: 'Never',
+            errors24h: 0,
+            totalAlerts: 0,
+            ispName: 'Unknown',
+            responseTimeAvg: 'N/A',
+            consecutiveFailures: 0
+        })
+    }
+});
+
+// Format date helper
+const formatDate = (dateString) => {
+    if (!dateString || dateString === 'Never' || dateString === null || dateString === undefined) {
+        return 'Not checked yet';
+    }
+    
+    // Handle Laravel Carbon date objects
+    if (typeof dateString === 'object' && dateString.date) {
+        dateString = dateString.date;
+    }
+    
+    try {
+        const date = new Date(dateString);
+        if (isNaN(date.getTime())) {
+            return 'Not checked yet';
+        }
+        
+        // Format as YYYY-MM-DD HH:MM:SS
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        const seconds = String(date.getSeconds()).padStart(2, '0');
+        
+        return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+    } catch (error) {
+        return 'Not checked yet';
+    }
+};
+</script>
+
+<style scoped>
+.summary-cards {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+}
+
+.summary-card {
+    flex: 1;
+    padding: 12px;
+    background: var(--bg-card);
+    border-radius: 10px;
+    border: 1px solid var(--border-primary);
+}
+
+.sum-title {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.sum-value {
+    font-size: 20px;
+    font-weight: 700;
+    margin-top: 6px;
+    color: var(--text-primary);
+}
+
+.sum-delta {
+    font-size: 12px;
+    color: var(--text-accent);
+    margin-top: 6px;
+}
+
+.sum-delta.critical {
+    color: var(--status-warning);
+}
+
+/* Status styling for monitored sites */
+.status-up {
+    color: var(--status-success) !important;
+    font-weight: 700;
+}
+
+.status-down {
+    color: var(--status-error) !important;
+    font-weight: 700;
+}
+
+@media (max-width: 768px) {
+    .summary-cards {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .summary-card {
+        padding: 10px;
+    }
+
+    .sum-value {
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    .summary-cards {
+        gap: 6px;
+    }
+
+    .summary-card {
+        padding: 8px;
+    }
+
+    .sum-title {
+        font-size: 11px;
+    }
+
+    .sum-value {
+        font-size: 16px;
+        margin-top: 4px;
+    }
+
+    .sum-delta {
+        font-size: 11px;
+        margin-top: 4px;
+    }
+}
+</style>

@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router } from '@inertiajs/vue3';
 import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
+import SiteSummaryCards from '@/Components/Dashboard/SiteSummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
 import AlertsFeed from '@/Components/Dashboard/AlertsFeed.vue';
 import InfoPanel from '@/Components/Dashboard/InfoPanel.vue';
@@ -389,56 +390,7 @@ const getEnvBadgeColor = (env) => {
                             </template>
                         </Dropdown>
                     </div>
-                        <div class="site-summary-grid">
-                            <div class="summary-card">
-                                <div class="card-header">
-                                    <h3 class="card-title">Site Status</h3>
-                                </div>
-                                <div class="card-content">
-                                    <div class="status-indicator">
-                                        <span :class="summaryData.siteStatus === 'Online' ? 'status-up' : 'status-down'">
-                                            {{ summaryData.siteStatus }}
-                                        </span>
-                                    </div>
-                                    <div class="site-details">
-                                        <p class="site-url">{{ summaryData.siteUrl }}</p>
-                                        <p class="last-checked">Last checked: {{ summaryData.lastChecked }}</p>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="summary-card">
-                                <div class="card-header">
-                                    <h3 class="card-title">Uptime (30 days)</h3>
-                                </div>
-                                <div class="card-content">
-                                    <div class="uptime-value">{{ summaryData.siteUptime }}</div>
-                                    <div class="uptime-status">{{ getUptimeStatus(parseFloat(summaryData.siteUptime)) }}</div>
-                                </div>
-                            </div>
-                            
-                            <div class="summary-card">
-                                <div class="card-header">
-                                    <h3 class="card-title">Errors (24h)</h3>
-                                </div>
-                                <div class="card-content">
-                                    <div class="error-count">{{ summaryData.errors24h }}</div>
-                                    <div class="error-details">
-                                        Consecutive: {{ summaryData.consecutiveFailures }}
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="summary-card">
-                                <div class="card-header">
-                                    <h3 class="card-title">Performance</h3>
-                                </div>
-                                <div class="card-content">
-                                    <div class="response-time">{{ summaryData.responseTimeAvg }}</div>
-                                    <div class="isp-info">ISP: {{ summaryData.ispName }}</div>
-                                </div>
-                            </div>
-                        </div>
+                        <SiteSummaryCards :data="summaryData" />
                     </div>
                     </div>
                 <!-- Main Content (Left) -->
@@ -998,114 +950,6 @@ const getEnvBadgeColor = (env) => {
 }
 
 /* Responsive adjustments for summary cards */
-@media (max-width: 768px) {
-    .site-summary-grid {
-        grid-template-columns: 1fr;
-        gap: 12px;
-    }
-    
-    .summary-card {
-        padding: 12px;
-    }
-    
-    .uptime-value,
-    .error-count,
-    .response-time {
-        font-size: 1.25rem;
-    }
-}
-
-/* Site-specific summary card styles */
-.site-summary-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 16px;
-}
-
-.summary-card {
-    background: var(--bg-card);
-    border-radius: 8px;
-    padding: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-
-.card-header {
-    margin-bottom: 12px;
-}
-
-.card-title {
-    color: #e6eef6;
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin: 0;
-}
-
-.card-content {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.status-indicator {
-    font-size: 1.25rem;
-    font-weight: 700;
-}
-
-.site-details {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.site-url {
-    color: #9aa4b2;
-    font-size: 0.875rem;
-    word-break: break-all;
-    margin: 0;
-}
-
-.last-checked {
-    color: #9aa4b2;
-    font-size: 0.75rem;
-    margin: 0;
-}
-
-.uptime-value {
-    color: #e6eef6;
-    font-size: 1.5rem;
-    font-weight: 700;
-}
-
-.uptime-status {
-    color: #9aa4b2;
-    font-size: 0.875rem;
-}
-
-.error-count {
-    color: #e6eef6;
-    font-size: 1.5rem;
-    font-weight: 700;
-}
-
-.error-details {
-    color: #9aa4b2;
-    font-size: 0.875rem;
-}
-
-.response-time {
-    color: #e6eef6;
-    font-size: 1.25rem;
-    font-weight: 700;
-}
-
-.isp-info {
-    color: #9aa4b2;
-    font-size: 0.875rem;
-}
-
 @media (max-width: 768px) {
     .site-summary-grid {
         grid-template-columns: 1fr;

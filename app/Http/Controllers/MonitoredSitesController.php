@@ -91,7 +91,7 @@ class MonitoredSitesController extends Controller
             'site_url' => $system->url,
             'site_status' => $system->is_online ? 'Online' : 'Offline',
             'site_uptime_30d' => $system->uptime_30d,
-            'last_checked' => $system->last_checked_at ? $system->last_checked_at->diffForHumans() : 'Never',
+            'last_checked' => $system->last_checked_at,
             'errors_last_24h' => $system->errors_24h,
             'total_alerts' => $system->alerts->count(),
             'isp_name' => $system->isp ? $system->isp->name : 'Unknown',
