@@ -344,6 +344,7 @@ const getEnvBadgeColor = (env) => {
                                     :placeholder="'Start date'"
                                     :show-cancel-button="false"
                                     :show-confirm-button="false"
+                                    :teleport="true"
                                     @update:model-value="handleDateChange"
                                     class="date-picker"
                                 />
@@ -357,6 +358,7 @@ const getEnvBadgeColor = (env) => {
                                     :placeholder="'End date'"
                                     :show-cancel-button="false"
                                     :show-confirm-button="false"
+                                    :teleport="true"
                                     @update:model-value="handleDateChange"
                                     class="date-picker"
                                 />

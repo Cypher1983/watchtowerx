@@ -325,6 +325,7 @@ const selectMonitoredSite = (systemId) => {
                                     :placeholder="'Start date'"
                                     :show-cancel-button="false"
                                     :show-confirm-button="false"
+                                    :teleport="true"
                                     @update:model-value="handleDateChange"
                                     class="date-picker"
                                 />
@@ -338,6 +339,7 @@ const selectMonitoredSite = (systemId) => {
                                     :placeholder="'End date'"
                                     :show-cancel-button="false"
                                     :show-confirm-button="false"
+                                    :teleport="true"
                                     @update:model-value="handleDateChange"
                                     class="date-picker"
                                 />
