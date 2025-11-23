@@ -238,6 +238,41 @@ const chartDimensions = computed(() => {
     };
 });
 
+// Computed property for dynamic chart titles based on date range
+const uptimeChartTitle = computed(() => {
+    if (!startDate.value || !endDate.value) return 'Monitored Sites Uptime %';
+    
+    const start = new Date(startDate.value);
+    const end = new Date(endDate.value);
+    const diffTime = Math.abs(end - start);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 30) {
+        return 'Monitored Sites Uptime % (last 30 days)';
+    } else {
+        const startStr = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const endStr = end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        return `Monitored Sites Uptime % (${startStr} - ${endStr})`;
+    }
+});
+
+const errorsChartTitle = computed(() => {
+    if (!startDate.value || !endDate.value) return 'Errors per ISP';
+    
+    const start = new Date(startDate.value);
+    const end = new Date(endDate.value);
+    const diffTime = Math.abs(end - start);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 30) {
+        return 'Errors per ISP (last 30 days)';
+    } else {
+        const startStr = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const endStr = end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        return `Errors per ISP (${startStr} - ${endStr})`;
+    }
+});
+
 onMounted(() => {
     // Generate sample data
     // generateSampleData();
@@ -391,7 +426,7 @@ const selectMonitoredSite = (systemId) => {
                         <Chart 
                             :key="chartKey"
                             chart-id="uptimeChart"
-                            title="Monitored Sites Uptime % (last 30 days)"
+                            :title="uptimeChartTitle"
                             type="line"
                             :data="safeUptimeChartData"
                             :height="chartDimensions.uptimeHeight"
@@ -440,7 +475,7 @@ const selectMonitoredSite = (systemId) => {
 
                         <HorizontalChart
                             chart-id="errorsPerIspChart"
-                            title="Errors per ISP (last 30 days)"
+                            :title="errorsChartTitle"
                             :data="errorsPerIspChartData"
                             :height="chartDimensions.uptimeHeight"
                             :options="{

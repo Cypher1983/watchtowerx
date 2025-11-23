@@ -251,6 +251,26 @@ const chartDimensions = computed(() => {
     };
 });
 
+// Computed property for dynamic chart title based on date range
+const siteUptimeChartTitle = computed(() => {
+    const siteName = summaryData.value?.siteName || 'Unknown Site';
+    
+    if (!startDate.value || !endDate.value) return `${siteName} Uptime %`;
+    
+    const start = new Date(startDate.value);
+    const end = new Date(endDate.value);
+    const diffTime = Math.abs(end - start);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 30) {
+        return `${siteName} Uptime % (last 30 days)`;
+    } else {
+        const startStr = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const endStr = end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        return `${siteName} Uptime % (${startStr} - ${endStr})`;
+    }
+});
+
 onMounted(() => {
     // Generate sample data
     // generateSampleData();
@@ -415,7 +435,7 @@ const getEnvBadgeColor = (env) => {
                                 <Chart
                                     :key="chartKey"
                                     chart-id="uptimeChart"
-                                    :title="`${summaryData.siteName} Uptime % (last 30 days)`"
+                                    :title="siteUptimeChartTitle"
                                     type="line"
                                     :data="safeUptimeChartData"
                                     :height="chartDimensions.chartHeight"
