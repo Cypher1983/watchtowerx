@@ -152,9 +152,27 @@ const refreshInterval = ref(null);
 const chartKey = ref(0);
 const errorsChartKey = ref(0);
 
-// Date range for filtering - separate start and end dates
-const startDate = ref(props.dateRange?.start_date ? new Date(props.dateRange.start_date) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
-const endDate = ref(props.dateRange?.end_date ? new Date(props.dateRange.end_date) : new Date());
+// Helper to get default start date as string
+const getDefaultStartDate = () => {
+    const date = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+// Helper to get default end date as string
+const getDefaultEndDate = () => {
+    const date = new Date();
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+// Date range for filtering - use strings in yyyy-MM-dd format
+const startDate = ref(props.dateRange?.start_date || getDefaultStartDate());
+const endDate = ref(props.dateRange?.end_date || getDefaultEndDate());
 
 // Force chart re-render when data changes
 watch(() => props.uptimeChartData, () => {
@@ -178,8 +196,8 @@ const getUptimeStatus = (uptime) => {
 
 // Auto-refresh function
 const refreshData = () => {
-    const startDateValue = startDate.value ? startDate.value.toISOString().split('T')[0] : null;
-    const endDateValue = endDate.value ? endDate.value.toISOString().split('T')[0] : null;
+    const startDateValue = startDate.value || getDefaultStartDate();
+    const endDateValue = endDate.value || getDefaultEndDate();
     
     router.reload({
         data: {
@@ -329,12 +347,12 @@ function updateTimestamp() {
 
 // Handle date change (for both start and end dates)
 const handleDateChange = () => {
-    // If dates are cleared (null), reset to default values
-    if (startDate.value === null) {
-        startDate.value = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    // If dates are cleared (null), reset to default strings
+    if (!startDate.value) {
+        startDate.value = getDefaultStartDate();
     }
-    if (endDate.value === null) {
-        endDate.value = new Date();
+    if (!endDate.value) {
+        endDate.value = getDefaultEndDate();
     }
     refreshData();
 };
@@ -393,30 +411,34 @@ const getEnvBadgeColor = (env) => {
                                 <VueDatePicker
                                     v-model="startDate"
                                     :enable-time-picker="false"
-                                    :format="'yyyy-MM-dd'"
-                                    :placeholder="'Start date'"
-                                    :show-cancel-button="false"
-                                    :show-confirm-button="false"
+                                    model-type="yyyy-MM-dd"
+                                    format="yyyy-MM-dd"
+                                    placeholder="yyyy-MM-dd"
                                     :teleport="true"
                                     :clearable="true"
+                                    auto-apply
                                     @update:model-value="handleDateChange"
                                     class="date-picker"
-                                />
+                                >
+                                    <template #action-row></template>
+                                </VueDatePicker>
                             </div>
                             <div class="date-picker-group">
                                 <label class="date-picker-label">To</label>
                                 <VueDatePicker
                                     v-model="endDate"
                                     :enable-time-picker="false"
-                                    :format="'yyyy-MM-dd'"
-                                    :placeholder="'End date'"
-                                    :show-cancel-button="false"
-                                    :show-confirm-button="false"
+                                    model-type="yyyy-MM-dd"
+                                    format="yyyy-MM-dd"
+                                    placeholder="yyyy-MM-dd"
                                     :teleport="true"
                                     :clearable="true"
+                                    auto-apply
                                     @update:model-value="handleDateChange"
                                     class="date-picker"
-                                />
+                                >
+                                    <template #action-row></template>
+                                </VueDatePicker>
                             </div>
                         </div>
                         <Dropdown align="right" width="64">
