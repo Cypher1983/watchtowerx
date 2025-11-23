@@ -85,12 +85,43 @@ const lastUpdated = ref('');
 const refreshInterval = ref(null);
 const chartKey = ref(0);
 
+// Helper function to create local date from YYYY-MM-DD string
+const createLocalDate = (dateStr) => {
+    if (!dateStr) return null;
+    const [year, month, day] = dateStr.split('-').map(Number);
+    return new Date(year, month - 1, day); // month is 0-indexed in JS
+};
+
 // Date range for filtering - separate start and end dates
-const startDate = ref(props.dateRange?.start_date ? new Date(props.dateRange.start_date) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
-const endDate = ref(props.dateRange?.end_date ? new Date(props.dateRange.end_date) : new Date());
+// Use createLocalDate to avoid timezone issues
+const startDate = ref(
+    props.dateRange?.start_date 
+        ? createLocalDate(props.dateRange.start_date)
+        : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+);
+const endDate = ref(
+    props.dateRange?.end_date 
+        ? createLocalDate(props.dateRange.end_date)
+        : new Date()
+);
+
+// Log initial date state
+console.log('Dashboard: Initial date state', {
+    propsStartDate: props.dateRange?.start_date,
+    propsEndDate: props.dateRange?.end_date,
+    startDateRef: startDate.value,
+    endDateRef: endDate.value,
+    startDateISO: startDate.value?.toISOString(),
+    endDateISO: endDate.value?.toISOString(),
+});
 
 // Force chart re-render when data changes
 watch(() => props.uptimeChartData, () => {
+    chartKey.value++;
+}, { deep: true });
+
+// Force chart re-render when errors per ISP data changes
+watch(() => props.errorsPerIspChartData, () => {
     chartKey.value++;
 }, { deep: true });
 
@@ -104,17 +135,37 @@ const getUptimeStatus = (uptime) => {
     return 'Needs attention';
 };
 
+// Helper to format date as YYYY-MM-DD in local timezone
+const formatDateLocal = (date) => {
+    if (!date) return null;
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
 // Auto-refresh function
 const refreshData = () => {
-    const startDateValue = startDate.value ? startDate.value.toISOString().split('T')[0] : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-    const endDateValue = endDate.value ? endDate.value.toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+    const startDateValue = startDate.value 
+        ? formatDateLocal(startDate.value)
+        : formatDateLocal(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
+    const endDateValue = endDate.value 
+        ? formatDateLocal(endDate.value)
+        : formatDateLocal(new Date());
+    
+    console.log('Dashboard: refreshData called', {
+        startDate: startDate.value,
+        endDate: endDate.value,
+        startDateValue,
+        endDateValue,
+    });
     
     router.reload({
         data: {
             start_date: startDateValue,
             end_date: endDateValue
         },
-        only: ['systems', 'uptimeChartData', 'emailData', 'alerts', 'telegram', 'summary', 'errorData', 'dateRange'],
+        only: ['systems', 'uptimeChartData', 'errorsPerIspChartData', 'emailData', 'alerts', 'telegram', 'summary', 'errorData', 'dateRange'],
         preserveState: true,
         preserveScroll: true,
         onSuccess: () => {
@@ -173,10 +224,12 @@ const safeUptimeChartData = computed(() => {
 
 // Computed property for safe errors per ISP chart data
 const errorsPerIspChartData = computed(() => {
+    console.log('Dashboard: Computing errorsPerIspChartData from props', props.errorsPerIspChartData);
     const errorFill = statusColors.value?.error?.fill || 'rgba(255, 123, 123, 0.8)';
     const errorBorder = statusColors.value?.error?.border || 'rgba(255, 123, 123, 1)';
     
     if (!props.errorsPerIspChartData) {
+        console.log('Dashboard: No errorsPerIspChartData in props, returning empty');
         return {
             labels: [],
             datasets: [{
@@ -191,7 +244,7 @@ const errorsPerIspChartData = computed(() => {
     }
 
     // Return a clean copy to avoid proxy issues
-    return {
+    const result = {
         labels: [...(props.errorsPerIspChartData.labels || [])],
         datasets: props.errorsPerIspChartData.datasets?.map(dataset => ({
             label: dataset.label || 'Errors',
@@ -209,6 +262,8 @@ const errorsPerIspChartData = computed(() => {
             borderRadius: 4,
         }]
     };
+    console.log('Dashboard: Returning errorsPerIspChartData', result);
+    return result;
 });
 
 // Responsive chart dimensions
@@ -247,6 +302,14 @@ const uptimeChartTitle = computed(() => {
     const diffTime = Math.abs(end - start);
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     
+    console.log('uptimeChartTitle computed', {
+        startDateValue: startDate.value,
+        endDateValue: endDate.value,
+        startObj: start,
+        endObj: end,
+        diffDays,
+    });
+    
     if (diffDays === 30) {
         return 'Monitored Sites Uptime % (last 30 days)';
     } else {
@@ -263,6 +326,14 @@ const errorsChartTitle = computed(() => {
     const end = new Date(endDate.value);
     const diffTime = Math.abs(end - start);
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    console.log('errorsChartTitle computed', {
+        startDateValue: startDate.value,
+        endDateValue: endDate.value,
+        startObj: start,
+        endObj: end,
+        diffDays,
+    });
     
     if (diffDays === 30) {
         return 'Errors per ISP (last 30 days)';
@@ -474,6 +545,7 @@ const selectMonitoredSite = (systemId) => {
                         />
 
                         <HorizontalChart
+                            :key="chartKey"
                             chart-id="errorsPerIspChart"
                             :title="errorsChartTitle"
                             :data="errorsPerIspChartData"

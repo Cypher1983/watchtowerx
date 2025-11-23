@@ -8,7 +8,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref, onUnmounted, computed } from 'vue';
+import { onMounted, ref, onUnmounted, computed, watch } from 'vue';
 import { useChartTheme } from '@/composables/useChartTheme.js';
 
 const props = defineProps({
@@ -44,7 +44,10 @@ const chartRef = ref(null);
 
 // Computed property to create a stable data structure for horizontal bar chart
 const chartData = computed(() => {
+    console.log('HorizontalChart: Computing chartData', props.data);
+    
     if (!props.data || !props.data.datasets || !Array.isArray(props.data.datasets)) {
+        console.log('HorizontalChart: Returning default data');
         const palette = getColorPalette(1);
         return {
             labels: [],
@@ -61,6 +64,7 @@ const chartData = computed(() => {
     }
 
     const palette = getColorPalette(props.data.datasets.length);
+    console.log('HorizontalChart: Processing data', props.data);
 
     return {
         labels: props.data.labels || [],
@@ -173,6 +177,17 @@ onMounted(async () => {
     });
 });
 
+// Watch for data changes and update the chart
+watch(() => chartData, (newChartData) => {
+    console.log('HorizontalChart: Watcher triggered with new data', newChartData);
+    if (chartRef.value) {
+        console.log('HorizontalChart: Updating chart with data', newChartData);
+        chartRef.value.data.labels = newChartData.labels || [];
+        chartRef.value.data.datasets = newChartData.datasets || [];
+        chartRef.value.update('active');
+    }
+}, { deep: true, immediate: true });
+
 onUnmounted(() => {
     if (chartRef.value) {
         chartRef.value.destroy();
@@ -207,6 +222,7 @@ onUnmounted(() => {
     width: 100%;
     max-width: 100%;
     overflow: hidden;
+    min-height: 200px; /* Ensure minimum height */
 }
 
 /* Mobile responsiveness */

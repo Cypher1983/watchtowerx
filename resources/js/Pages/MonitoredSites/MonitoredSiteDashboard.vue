@@ -150,6 +150,7 @@ const emailsChartData = computed(() => {
 const lastUpdated = ref('');
 const refreshInterval = ref(null);
 const chartKey = ref(0);
+const errorsChartKey = ref(0);
 
 // Date range for filtering - separate start and end dates
 const startDate = ref(props.dateRange?.start_date ? new Date(props.dateRange.start_date) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
@@ -158,6 +159,11 @@ const endDate = ref(props.dateRange?.end_date ? new Date(props.dateRange.end_dat
 // Force chart re-render when data changes
 watch(() => props.uptimeChartData, () => {
     chartKey.value++;
+}, { deep: true });
+
+// Force chart re-render when error data changes
+watch(() => props.errorData, () => {
+    errorsChartKey.value++;
 }, { deep: true });
 
 // Helper function for uptime status
@@ -268,6 +274,26 @@ const siteUptimeChartTitle = computed(() => {
         const startStr = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
         const endStr = end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         return `${siteName} Uptime % (${startStr} - ${endStr})`;
+    }
+});
+
+// Computed property for dynamic errors chart title based on date range
+const siteErrorsChartTitle = computed(() => {
+    const siteName = summaryData.value?.siteName || 'Unknown Site';
+    
+    if (!startDate.value || !endDate.value) return `${siteName} Error Counts`;
+    
+    const start = new Date(startDate.value);
+    const end = new Date(endDate.value);
+    const diffTime = Math.abs(end - start);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 30) {
+        return `${siteName} Error Counts (last 30 days)`;
+    } else {
+        const startStr = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const endStr = end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        return `${siteName} Error Counts (${startStr} - ${endStr})`;
     }
 });
 
@@ -476,8 +502,9 @@ const getEnvBadgeColor = (env) => {
                                 />
                             </div>                            <div class="col-span-4">
                                 <Chart
+                                    :key="errorsChartKey"
                                     chart-id="errorsChart"
-                                    title="Error Counts (Last 14 days)"
+                                    :title="siteErrorsChartTitle"
                                     type="bar"
                                     :data="errorsChartData"
                                     :height="chartDimensions.chartHeight"

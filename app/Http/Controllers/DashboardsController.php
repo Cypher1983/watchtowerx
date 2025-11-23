@@ -78,6 +78,11 @@ class DashboardsController extends Controller
      */
     private function getErrorsPerIspChartData(Carbon $startDate, Carbon $endDate): array
     {
+        Log::info('getErrorsPerIspChartData called', [
+            'start' => $startDate->toDateTimeString(),
+            'end' => $endDate->toDateTimeString(),
+        ]);
+
         // Get errors from the specified date range for active monitored systems, grouped by ISP
         $ispErrors = DB::table('errors')
             ->join('monitored_systems', 'errors.system_id', '=', 'monitored_systems.id')
@@ -94,6 +99,11 @@ class DashboardsController extends Controller
             ->groupBy('isps.id', 'isps.name', 'isps.code')
             ->orderBy('error_count', 'desc')
             ->get();
+
+        Log::info('ISP errors query result', [
+            'count' => $ispErrors->count(),
+            'data' => $ispErrors->toArray(),
+        ]);
 
         // Prepare data for horizontal bar chart
         $labels = [];
@@ -138,7 +148,13 @@ class DashboardsController extends Controller
         $data = [];
 
         // Fill in daily data - only use real data, no sample/fallback data
-        for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
+        Log::info('Building uptime chart', [
+            'start' => $startDate->format('Y-m-d'),
+            'end' => $endDate->format('Y-m-d'),
+        ]);
+
+        // Use date-only comparison to avoid off-by-one errors with time components
+        for ($date = $startDate->copy()->startOfDay(); $date->format('Y-m-d') <= $endDate->format('Y-m-d'); $date->addDay()) {
             $dateStr = $date->format('Y-m-d');
             $labels[] = $date->format('M j'); // Format: "Oct 18"
 
@@ -197,8 +213,15 @@ class DashboardsController extends Controller
         }
 
         // Get date range from request, default to last 30 days
-        $startDate = $request->get('start_date') ? Carbon::parse($request->get('start_date')) : Carbon::now()->subDays(30)->startOfDay();
-        $endDate = $request->get('end_date') ? Carbon::parse($request->get('end_date')) : Carbon::now()->endOfDay();
+        $startDate = $request->get('start_date') ? Carbon::parse($request->get('start_date'))->startOfDay() : Carbon::now()->subDays(30)->startOfDay();
+        $endDate = $request->get('end_date') ? Carbon::parse($request->get('end_date'))->endOfDay() : Carbon::now()->endOfDay();
+
+        Log::info('Dashboard date range', [
+            'request_start' => $request->get('start_date'),
+            'request_end' => $request->get('end_date'),
+            'parsed_start' => $startDate->toDateTimeString(),
+            'parsed_end' => $endDate->toDateTimeString(),
+        ]);
 
         // Eager load systemLogs from the last 24 hours for each monitored site
         $systems = MonitoredSystem::where('is_active', 1)

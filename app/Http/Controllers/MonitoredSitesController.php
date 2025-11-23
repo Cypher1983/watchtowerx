@@ -29,8 +29,9 @@ class MonitoredSitesController extends Controller
             $query->where('occurred_at', '>=', now()->subDay());
         }, 'isp', 'alerts' => function ($query) {
             $query->latest()->take(10);
-        }, 'statusLogs' => function ($query) {
-            $query->where('created_at', '>=', now()->subDays(30))
+        }, 'statusLogs' => function ($query) use ($startDate, $endDate) {
+            $query->where('created_at', '>=', $startDate)
+                ->where('created_at', '<=', $endDate)
                 ->orderBy('created_at', 'desc');
         }])
             ->findOrFail($system_id);
@@ -58,13 +59,8 @@ class MonitoredSitesController extends Controller
         $alerts = $system->alerts;
 
         // Get site-specific error data for the specified date range
-        $endDate = $endDate;
-        $startDate = $startDate;
-
-        // Get error data grouped by date
+        // Status logs are already filtered by date range in the eager loading
         $errorLogs = $system->statusLogs->where('status', '!=', 'Up')
-            ->where('created_at', '>=', $startDate)
-            ->where('created_at', '<=', $endDate)
             ->groupBy(function ($error) {
                 return $error->created_at->format('M j');
             })
@@ -75,7 +71,7 @@ class MonitoredSitesController extends Controller
                 ];
             });
 
-        // Fill in all 30 days with data (0 for days with no errors)
+        // Fill in all days in the date range with data (0 for days with no errors)
         $errorData = [];
         for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
             $dateLabel = $date->format('M j');
