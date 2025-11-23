@@ -282,6 +282,13 @@ function updateTimestamp() {
 
 // Handle date change (for both start and end dates)
 const handleDateChange = () => {
+    // If dates are cleared (null), reset to default values
+    if (startDate.value === null) {
+        startDate.value = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    }
+    if (endDate.value === null) {
+        endDate.value = new Date();
+    }
     refreshData();
 };
 
@@ -326,6 +333,7 @@ const selectMonitoredSite = (systemId) => {
                                     :show-cancel-button="false"
                                     :show-confirm-button="false"
                                     :teleport="true"
+                                    :clearable="true"
                                     @update:model-value="handleDateChange"
                                     class="date-picker"
                                 />
@@ -340,6 +348,7 @@ const selectMonitoredSite = (systemId) => {
                                     :show-cancel-button="false"
                                     :show-confirm-button="false"
                                     :teleport="true"
+                                    :clearable="true"
                                     @update:model-value="handleDateChange"
                                     class="date-picker"
                                 />
@@ -560,7 +569,7 @@ const selectMonitoredSite = (systemId) => {
     color: var(--text-primary);
     font-size: 0.75rem;
     padding: 0;
-    width: 140px;
+    width: 205px;
     height: 36px;
 }
 
