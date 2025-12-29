@@ -398,14 +398,38 @@ class UrlMonitorService
     protected function calculateAndUpdateUptime(MonitoredSystem $site): void
     {
         $thirtyDaysAgo = now()->subDays(30);
-        $totalChecks = MonitoredSystemStatusLog::where('monitored_system_id', $site->id)
+        $logs = MonitoredSystemStatusLog::where('monitored_system_id', $site->id)
             ->where('checked_at', '>=', $thirtyDaysAgo)
-            ->count();
-        $upChecks = MonitoredSystemStatusLog::where('monitored_system_id', $site->id)
-            ->where('checked_at', '>=', $thirtyDaysAgo)
-            ->where('status', 'Up')
-            ->count();
-        $site->uptime_30d = $totalChecks > 0 ? round(($upChecks / $totalChecks) * 100, 2) : null;
+            ->orderBy('checked_at')
+            ->get(['status', 'checked_at']);
+
+        if ($logs->isEmpty()) {
+            $site->uptime_30d = null;
+            return;
+        }
+
+        $firstCheck = $logs->first()->checked_at;
+        $totalTime = now()->diffInSeconds($firstCheck); // Total seconds from first check to now
+        $upTime = 0;
+
+        // Calculate time spent in each status between consecutive checks
+        for ($i = 0; $i < $logs->count() - 1; $i++) {
+            $current = $logs[$i];
+            $next = $logs[$i + 1];
+            $interval = $next->checked_at->diffInSeconds($current->checked_at);
+            if ($current->status === 'Up') {
+                $upTime += $interval;
+            }
+        }
+
+        // Add time from last check to now
+        $lastCheck = $logs->last();
+        $lastInterval = now()->diffInSeconds($lastCheck->checked_at);
+        if ($lastCheck->status === 'Up') {
+            $upTime += $lastInterval;
+        }
+
+        $site->uptime_30d = $totalTime > 0 ? round(($upTime / $totalTime) * 100, 2) : null;
     }
 
     /**
