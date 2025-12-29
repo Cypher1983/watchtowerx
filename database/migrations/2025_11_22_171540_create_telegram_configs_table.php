@@ -11,15 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('telegram_configs', function (Blueprint $table) {
-            $table->id();
-            $table->string('name')->unique(); // 'support', 'sanral', 'sasol'
-            $table->text('bot_token'); // Encrypted
-            $table->string('chat_id');
-            $table->string('description')->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
-        });
+
+        if (!Schema::hasTable('telegram_configs')) {
+            Schema::create('telegram_configs', function (Blueprint $table) {
+                $table->id();
+                $table->string('name')->unique(); // 'support', 'sanral', 'sasol'
+                $table->text('bot_token'); // Encrypted
+                $table->string('chat_id');
+                $table->string('description')->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
+            });
+        }
     }
 
     /**

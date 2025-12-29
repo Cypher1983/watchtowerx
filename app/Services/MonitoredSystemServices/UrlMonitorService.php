@@ -276,7 +276,7 @@ class UrlMonitorService
             // Send Telegram notification only if Telegram notifications are enabled
             if (is_feature_enabled('send_monitored_site_notifications')) {
                 // Get the last error for this system
-                if ($site->consecutive_failures === 1) {
+                if ($site->consecutive_failures === 2) {
                     $lastError = $site->errors()->latest('occurred_at')->first();
 
                     // Compile message for telegram
