@@ -83,24 +83,52 @@ class DashboardsController extends Controller
             'end' => $endDate->toDateTimeString(),
         ]);
 
-        // Get errors from the specified date range for active monitored systems, grouped by ISP
-        $ispErrors = DB::table('errors')
-            ->join('monitored_systems', 'errors.system_id', '=', 'monitored_systems.id')
+        // Get downtime incidents from the specified date range for active monitored systems, grouped by ISP
+        $statusLogs = DB::table('monitored_system_status_logs')
+            ->join('monitored_systems', 'monitored_system_status_logs.monitored_system_id', '=', 'monitored_systems.id')
             ->join('isps', 'monitored_systems.isp_id', '=', 'isps.id')
             ->where('monitored_systems.is_active', true)
             ->where('isps.is_active', true)
-            ->where('errors.occurred_at', '>=', $startDate)
-            ->where('errors.occurred_at', '<=', $endDate)
+            ->where('monitored_system_status_logs.checked_at', '>=', $startDate)
+            ->where('monitored_system_status_logs.checked_at', '<=', $endDate)
+            ->orderBy('monitored_system_status_logs.monitored_system_id')
+            ->orderBy('monitored_system_status_logs.checked_at')
             ->select(
                 'isps.name as isp_name',
                 'isps.code as isp_code',
-                DB::raw('COUNT(errors.id) as error_count')
+                'monitored_system_status_logs.monitored_system_id',
+                'monitored_system_status_logs.status'
             )
-            ->groupBy('isps.id', 'isps.name', 'isps.code')
-            ->orderBy('error_count', 'desc')
             ->get();
 
-        Log::info('ISP errors query result', [
+        // Count downtime incidents per ISP
+        $ispIncidents = [];
+        $previousStatuses = [];
+
+        foreach ($statusLogs as $log) {
+            $systemId = $log->monitored_system_id;
+            $ispCode = $log->isp_code;
+            $currentStatus = $log->status;
+
+            if (!isset($ispIncidents[$ispCode])) {
+                $ispIncidents[$ispCode] = [
+                    'isp_name' => $log->isp_name,
+                    'isp_code' => $ispCode,
+                    'incident_count' => 0
+                ];
+            }
+
+            if (isset($previousStatuses[$systemId]) && $previousStatuses[$systemId] === 'Up' && $currentStatus === 'Down') {
+                $ispIncidents[$ispCode]['incident_count']++;
+            }
+
+            $previousStatuses[$systemId] = $currentStatus;
+        }
+
+        // Convert to collection for sorting
+        $ispErrors = collect(array_values($ispIncidents))->sortByDesc('incident_count');
+
+        Log::info('ISP incidents query result', [
             'count' => $ispErrors->count(),
             'data' => $ispErrors->toArray(),
         ]);
@@ -110,15 +138,15 @@ class DashboardsController extends Controller
         $data = [];
 
         foreach ($ispErrors as $ispError) {
-            $labels[] = $ispError->isp_code;
-            $data[] = (int) $ispError->error_count;
+            $labels[] = $ispError['isp_code'];
+            $data[] = (int) $ispError['incident_count'];
         }
 
         return [
             'labels' => $labels,
             'datasets' => [
                 [
-                    'label' => 'Errors',
+                    'label' => 'Incidents',
                     'data' => $data,
                     'backgroundColor' => 'rgba(255, 123, 123, 0.8)',
                     'borderColor' => 'rgba(255, 123, 123, 1)',
@@ -127,6 +155,30 @@ class DashboardsController extends Controller
                 ]
             ]
         ];
+    }
+
+    /**
+     * Count downtime incidents for a specific system within a date range
+     */
+    private function countIncidentsForSystem(int $systemId, Carbon $startDate, Carbon $endDate): int
+    {
+        $statusLogs = DB::table('monitored_system_status_logs')
+            ->where('monitored_system_id', $systemId)
+            ->whereBetween('checked_at', [$startDate, $endDate])
+            ->orderBy('checked_at')
+            ->pluck('status');
+
+        $incidentCount = 0;
+        $previousStatus = null;
+
+        foreach ($statusLogs as $status) {
+            if ($previousStatus === 'Up' && $status === 'Down') {
+                $incidentCount++;
+            }
+            $previousStatus = $status;
+        }
+
+        return $incidentCount;
     }
 
     /**
@@ -223,19 +275,25 @@ class DashboardsController extends Controller
             'parsed_end' => $endDate->toDateTimeString(),
         ]);
 
-        // Eager load systemLogs from the last 24 hours for each monitored site
+        // Load monitored systems
         $systems = MonitoredSystem::where('is_active', 1)
-            ->with(['errors' => function ($query) {
-                $query->where('occurred_at', '>=', now()->subDay());
-            }, 'isp'])
+            ->with('isp')
             ->orderBy('uptime_30d', 'asc')
             ->get()
             ->map(function ($t) {
                 $t->last_checked = Carbon::parse($t->last_checked_at)->format('d M Y H:i');
-                // Add count of statusLogs from the last 24 hours
-                $t->status_logs_count_24h = $t->errors->count();
                 return $t;
             });
+
+        // Count incidents for each system in the last 24 hours
+        $start24h = now()->subDay();
+        $end24h = now();
+        $totalIncidents = 0;
+        foreach ($systems as $system) {
+            $incidents = $this->countIncidentsForSystem($system->id, $start24h, $end24h);
+            $system->status_logs_count_24h = $incidents;
+            $totalIncidents += $incidents;
+        }
 
         // Get uptime data for the specified date range
         $uptimeChartData = $this->getUptimeChartData($startDate, $endDate);
@@ -281,14 +339,11 @@ class DashboardsController extends Controller
         $onlineSystems = MonitoredSystem::where('is_active', 1)->where('is_online', 1)->count();
         $totalActiveSystems = MonitoredSystem::where('is_active', 1)->count();
 
-        // Count errors from the last 24 hours
-        $errorsLast24h = Error::where('occurred_at', '>=', now()->subDay())->count();
-
         $summary = [
             'total_systems' => $systems->count(),
             'online_systems' => $onlineSystems,
             'total_active_systems' => $totalActiveSystems,
-            'errors_last_24h' => $errorsLast24h,
+            'errors_last_24h' => $totalIncidents,
             'total_emails' => $todayEmailTotal,
             'yesterday_emails' => $yesterdayEmailTotal,
             'email_trend' => $emailTrend,

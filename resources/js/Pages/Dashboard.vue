@@ -331,7 +331,7 @@ const uptimeChartTitle = computed(() => {
 });
 
 const errorsChartTitle = computed(() => {
-    if (!startDate.value || !endDate.value) return 'Errors per ISP';
+    if (!startDate.value || !endDate.value) return 'Incidents per ISP';
     
     // Parse string dates to Date objects
     const start = new Date(startDate.value + 'T00:00:00');
@@ -348,11 +348,11 @@ const errorsChartTitle = computed(() => {
     });
     
     if (diffDays === 30) {
-        return 'Errors per ISP (last 30 days)';
+        return 'Incidents per ISP (last 30 days)';
     } else {
         const startStr = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
         const endStr = end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-        return `Errors per ISP (${startStr} - ${endStr})`;
+        return `Incidents per ISP (${startStr} - ${endStr})`;
     }
 });
 
