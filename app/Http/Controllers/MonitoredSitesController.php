@@ -25,30 +25,22 @@ class MonitoredSitesController extends Controller
         $endDate = $request->get('end_date') ? Carbon::parse($request->get('end_date')) : Carbon::now()->endOfDay();
 
         // Get the specific monitored system
-        $system = MonitoredSystem::with(['errors' => function ($query) {
-            $query->where('occurred_at', '>=', now()->subDay());
-        }, 'isp', 'alerts' => function ($query) {
+        $system = MonitoredSystem::with(['isp', 'alerts' => function ($query) {
             $query->latest()->take(10);
-        }, 'statusLogs' => function ($query) use ($startDate, $endDate) {
-            $query->where('created_at', '>=', $startDate)
-                ->where('created_at', '<=', $endDate)
-                ->orderBy('created_at', 'desc');
         }])
             ->findOrFail($system_id);
 
         // Format the system data
         $system->last_checked = Carbon::parse($system->last_checked_at)->format('d M Y H:i');
-        $system->errors_24h = $system->errors->count();
+        $system->errors_24h = $this->countIncidentsForSystem($system_id, now()->subDay(), now());
 
         // Get all monitored systems for the dropdown
-        $allSystems = MonitoredSystem::with(['errors' => function ($query) {
-            $query->where('occurred_at', '>=', now()->subDay());
-        }, 'isp'])
+        $allSystems = MonitoredSystem::with('isp')
             ->orderBy('name')
             ->get()
             ->map(function ($t) {
                 $t->last_checked = Carbon::parse($t->last_checked_at)->format('d M Y H:i');
-                $t->status_logs_count_24h = $t->errors->count();
+                $t->status_logs_count_24h = $this->countIncidentsForSystem($t->id, now()->subDay(), now());
                 return $t;
             });
 
@@ -58,26 +50,16 @@ class MonitoredSitesController extends Controller
         // Get site-specific alerts and telegram activities
         $alerts = $system->alerts;
 
-        // Get site-specific error data for the specified date range
-        // Status logs are already filtered by date range in the eager loading
-        $errorLogs = $system->statusLogs->where('status', '!=', 'Up')
-            ->groupBy(function ($error) {
-                return $error->created_at->format('M j');
-            })
-            ->map(function ($errors, $date) {
-                return [
-                    'label' => $date,
-                    'value' => $errors->count(),
-                ];
-            });
+        // Get site-specific error data for the specified date range (incidents per day)
+        $incidentsPerDay = $this->countIncidentsPerDayForSystem($system_id, $startDate, $endDate);
 
-        // Fill in all days in the date range with data (0 for days with no errors)
+        // Fill in all days in the date range with data (0 for days with no incidents)
         $errorData = [];
         for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
             $dateLabel = $date->format('M j');
             $errorData[] = [
                 'label' => $dateLabel,
-                'value' => $errorLogs->get($dateLabel, ['value' => 0])['value'],
+                'value' => $incidentsPerDay[$dateLabel] ?? 0,
             ];
         }
 
@@ -118,8 +100,61 @@ class MonitoredSitesController extends Controller
     }
 
     /**
-     * Get uptime chart data for the last 30 days from status logs
+     * Count downtime incidents for a specific system within a date range
      */
+    private function countIncidentsForSystem(int $systemId, Carbon $startDate, Carbon $endDate): int
+    {
+        $statusLogs = DB::table('monitored_system_status_logs')
+            ->where('monitored_system_id', $systemId)
+            ->whereBetween('checked_at', [$startDate, $endDate])
+            ->orderBy('checked_at')
+            ->pluck('status');
+
+        $incidentCount = 0;
+        $previousStatus = null;
+
+        foreach ($statusLogs as $status) {
+            if ($previousStatus === 'Up' && $status === 'Down') {
+                $incidentCount++;
+            }
+            $previousStatus = $status;
+        }
+
+        return $incidentCount;
+    }
+
+    /**
+     * Count downtime incidents for a specific system within a date range, grouped by day
+     */
+    private function countIncidentsPerDayForSystem(int $systemId, Carbon $startDate, Carbon $endDate): array
+    {
+        $statusLogs = DB::table('monitored_system_status_logs')
+            ->where('monitored_system_id', $systemId)
+            ->whereBetween('checked_at', [$startDate, $endDate])
+            ->orderBy('checked_at')
+            ->get(['checked_at', 'status']);
+
+        $incidentsPerDay = [];
+        $previousStatus = null;
+        $previousDate = null;
+
+        foreach ($statusLogs as $log) {
+            $currentDate = Carbon::parse($log->checked_at)->format('M j');
+            $currentStatus = $log->status;
+
+            if (!isset($incidentsPerDay[$currentDate])) {
+                $incidentsPerDay[$currentDate] = 0;
+            }
+
+            if ($previousStatus === 'Up' && $currentStatus === 'Down') {
+                $incidentsPerDay[$currentDate]++;
+            }
+
+            $previousStatus = $currentStatus;
+        }
+
+        return $incidentsPerDay;
+    }
     private function getUptimeChartData(): array
     {
         $endDate = Carbon::now()->endOfDay();
@@ -260,13 +295,11 @@ class MonitoredSitesController extends Controller
         $this->authorize('viewAny', MonitoredSystem::class);
 
         $sites = MonitoredSystem::withTrashed()
-            ->with(['errors' => function ($query) {
-                $query->where('occurred_at', '>=', now()->subDay());
-            }, 'isp'])
+            ->with('isp')
             ->orderBy('name')
             ->get()
             ->transform(function ($site) {
-                $site->errors_24h = $site->errors->count();
+                $site->errors_24h = $this->countIncidentsForSystem($site->id, now()->subDay(), now());
                 return $site;
             });
 
@@ -336,8 +369,8 @@ class MonitoredSitesController extends Controller
                 ->orderBy('created_at', 'desc');
         }, 'isp']);
 
-        // Add errors count for last 24h (using status logs like dashboard)
-        $monitoredSite->errors_24h = $monitoredSite->statusLogs->count();
+        // Add errors count for last 24h (using incident counting)
+        $monitoredSite->errors_24h = $this->countIncidentsForSystem($monitoredSite->id, now()->subDay(), now());
 
         return Inertia::render('MonitoredSites/Show', [
             'site' => $monitoredSite,
@@ -483,10 +516,7 @@ class MonitoredSitesController extends Controller
         $search = $request->get('search');
 
         $query = MonitoredSystem::query()
-            ->with(['statusLogs' => function ($query) {
-                $query->where('status', '!=', 'Up')
-                    ->where('created_at', '>=', now()->subDay());
-            }])
+            ->with('isp')
             ->when($search, function ($query, $search) {
                 $query->where('name', 'like', "%{$search}%")
                     ->orWhere('url', 'like', "%{$search}%")
@@ -495,7 +525,7 @@ class MonitoredSitesController extends Controller
             ->orderBy('name');
 
         $sites = $query->get()->transform(function ($site) {
-            $site->errors_24h = $site->statusLogs->count();
+            $site->errors_24h = $this->countIncidentsForSystem($site->id, now()->subDay(), now());
             return $site;
         });
 
