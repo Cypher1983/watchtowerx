@@ -23,8 +23,10 @@ class ErrorsController extends Controller
         $siteId = request()->input('site_id', '');
         $errorType = request()->input('error_type', '');
 
-        $errors = Error::with('monitoredSystem.isp')
-            ->orderBy('occurred_at', 'desc')
+        $errors = Error::selectRaw('system_id, error_message, error_code, error_type, COUNT(*) as count, MAX(occurred_at) as last_occurred')
+            ->with('monitoredSystem.isp')
+            ->groupBy('system_id', 'error_message', 'error_code', 'error_type')
+            ->orderBy('last_occurred', 'desc')
             ->when(!empty($search), function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('error_message', 'like', "%{$search}%")
@@ -45,7 +47,7 @@ class ErrorsController extends Controller
             $t->system_url = $t->monitoredSystem ? $t->monitoredSystem->url : 'N/A';
             $t->system_isp = $t->monitoredSystem ? ($t->monitoredSystem->isp?->name ?? 'N/A') : 'N/A';
             $t->system_env_type = $t->monitoredSystem ? $t->monitoredSystem->env_type : 'N/A';
-            $t->date_occurred = Carbon::parse($t->occurred_at)->format('d M Y H:i');
+            $t->date_occurred = Carbon::parse($t->last_occurred)->format('d M Y H:i');
             return $t;
         });
 

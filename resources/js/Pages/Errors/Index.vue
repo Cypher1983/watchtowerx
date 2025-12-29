@@ -1,5 +1,5 @@
 <template>
-    <Head title="User Management" />
+    <Head title="Errors" />
 
     <AuthenticatedLayout>
         <template #header>
@@ -82,9 +82,12 @@
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
                                         Error Type
                                     </th>
-                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                        Error
+                                    <th class="px-6 py-4 text-center text-xs font-medium text-muted uppercase tracking-wider">
+                                        Count
                                     </th>
+                                    <!-- <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
+                                        Error
+                                    </th> -->
                                     <th class="px-6 py-4 text-right text-xs font-medium text-muted uppercase tracking-wider">
                                         Date Occurred
                                     </th>
@@ -111,15 +114,18 @@
                                     <td class="px-6 py-4 text-light whitespace-nowrap">
                                         {{ error.error_type }}
                                     </td>
-                                    <td class="px-6 py-4 text-light">
-                                        {{ error.error_message }}
+                                    <td class="px-6 py-4 text-light text-center whitespace-nowrap">
+                                        {{ error.count }}
                                     </td>
+                                    <!-- <td class="px-6 py-4 text-light">
+                                        {{ error.error_message }}
+                                    </td> -->
                                     <td class="px-6 py-4 text-light text-right whitespace-nowrap">
                                         {{ error.date_occurred }}
                                     </td>
                                 </tr>
                                 <tr v-if="!errors.data || errors.data.length === 0">
-                                    <td colspan="6" class="px-6 py-4 text-center text-muted">
+                                    <td colspan="7" class="px-6 py-4 text-center text-muted">
                                         No errors found.
                                     </td>
                                 </tr>
