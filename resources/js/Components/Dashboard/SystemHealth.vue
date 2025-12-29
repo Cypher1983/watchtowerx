@@ -9,7 +9,7 @@
                         <th>Env. Type</th>
                         <th>Last Check</th>
                         <th>Uptime (30d)</th>
-                        <th style="text-align: center !important;">Errors (24h)</th>
+                        <th style="text-align: center !important;">Incidents (24h)</th>
                         <th style="text-align: center !important;">Status</th>
                         <!-- <th>Notes</th> -->
                     </tr>

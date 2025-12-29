@@ -33,10 +33,10 @@
 
         <!-- Errors Card -->
         <div class="summary-card">
-            <div class="sum-title">Errors (24h)</div>
+            <div class="sum-title">Incidents (24h)</div>
             <div class="sum-value">{{ data.errors24h }}</div>
-            <div class="sum-delta critical">
-                {{ data.consecutiveFailures > 0 ? `${data.consecutiveFailures} consecutive` : 'No issues' }}
+            <div class="sum-delta" :class="{ 'critical': data.errors24h > 0 }">
+                {{ data.errors24h > 0 ? 'Incidents detected' : 'All clear' }}
             </div>
         </div>
     </div>
