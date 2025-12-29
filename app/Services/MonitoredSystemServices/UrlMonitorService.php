@@ -211,13 +211,15 @@ class UrlMonitorService
     {
         $wasOffline = !$site->is_online;
 
-        $site->markOnline($responseTime);
 
-        if ($wasOffline) {
+        if ($wasOffline && $site->consecutive_failures >= 2) {
             Log::info("Site back online: {$site->name} ({$site->url})");
             // Send "site back up" email
+
             $this->sendUpAlert($site, $responseTime, $statusCode);
         }
+
+        $site->markOnline($responseTime);
 
         Log::info("Site online: {$site->name} - {$responseTime}ms - HTTP {$statusCode}");
     }
