@@ -48,8 +48,8 @@ const summaryData = computed(() => {
     }
 
     const uptimeValue = props.summary.site_uptime_30d;
-    const uptimePercent = (typeof uptimeValue === 'number' && !isNaN(uptimeValue)) 
-        ? `${uptimeValue.toFixed(2)}%` 
+    const uptimePercent = (uptimeValue !== null && uptimeValue !== undefined && !isNaN(parseFloat(uptimeValue))) 
+        ? `${parseFloat(uptimeValue).toFixed(2)}%` 
         : '0%';
 
     return {

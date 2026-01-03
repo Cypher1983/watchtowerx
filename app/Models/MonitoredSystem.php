@@ -140,13 +140,52 @@ class MonitoredSystem extends Model
     }
 
     /**
-     * Update active status and log the change
+     * Update uptime cache for this system
      */
-    public function updateActiveStatus(bool $isActive): void
+    public function updateUptimeCache(): void
     {
-        if ($this->is_active !== $isActive) {
-            $this->update(['is_active' => $isActive]);
-            $this->logActiveStateChange($isActive);
+        $thirtyDaysAgo = now()->subDays(30);
+        $logs = $this->statusLogs()
+            ->where('checked_at', '>=', $thirtyDaysAgo)
+            ->orderBy('checked_at')
+            ->get(['status', 'checked_at']);
+
+        if ($logs->isEmpty()) {
+            $this->uptime_30d = null;
+            $this->save();
+            return;
         }
+
+        $totalTime = 30 * 24 * 60 * 60; // 30 days in seconds
+        $upTime = 0;
+
+        // If the first log is after 30 days ago, assume the site was in that state from 30 days ago
+        $firstLog = $logs->first();
+        if ($firstLog->checked_at->isAfter($thirtyDaysAgo)) {
+            $initialPeriod = $thirtyDaysAgo->diffInSeconds($firstLog->checked_at);
+            if ($firstLog->status === 'Up') {
+                $upTime += $initialPeriod;
+            }
+        }
+
+        // Calculate time spent in each status between consecutive checks
+        for ($i = 0; $i < $logs->count() - 1; $i++) {
+            $current = $logs[$i];
+            $next = $logs[$i + 1];
+            $interval = $current->checked_at->diffInSeconds($next->checked_at);
+            if ($current->status === 'Up') {
+                $upTime += $interval;
+            }
+        }
+
+        // Add time from last check to now
+        $lastCheck = $logs->last();
+        $lastInterval = $lastCheck->checked_at->diffInSeconds(now());
+        if ($lastCheck->status === 'Up') {
+            $upTime += $lastInterval;
+        }
+
+        $this->uptime_30d = round(($upTime / $totalTime) * 100, 2);
+        $this->save();
     }
 }

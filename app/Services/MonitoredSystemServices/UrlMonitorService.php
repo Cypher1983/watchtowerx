@@ -77,6 +77,15 @@ class UrlMonitorService
                             $errorType = 'HttpError';
                             $errorMessage = "Unexpected HTTP status code: {$statusCode}";
                         }
+
+                        // Log the HTTP error to the errors table
+                        Error::create([
+                            'system_id' => $site->id,
+                            'error_code' => $statusCode,
+                            'error_type' => $errorType,
+                            'error_message' => $errorMessage,
+                            'occurred_at' => now(),
+                        ]);
                     }
 
                     // Log this check in monitored_system_status_logs
@@ -189,6 +198,7 @@ class UrlMonitorService
             }
         } catch (\Exception $e) {
             $site->status = 'Down';
+            $this->calculateAndUpdateUptime($site);
             $site->save();
             $this->handleSiteOffline($site, $e->getMessage());
             return [
@@ -408,15 +418,23 @@ class UrlMonitorService
             return;
         }
 
-        $firstCheck = $logs->first()->checked_at;
-        $totalTime = now()->diffInSeconds($firstCheck); // Total seconds from first check to now
+        $totalTime = 30 * 24 * 60 * 60; // 30 days in seconds
         $upTime = 0;
+
+        // If the first log is after 30 days ago, assume the site was in that state from 30 days ago
+        $firstLog = $logs->first();
+        if ($firstLog->checked_at->isAfter($thirtyDaysAgo)) {
+            $initialPeriod = $thirtyDaysAgo->diffInSeconds($firstLog->checked_at);
+            if ($firstLog->status === 'Up') {
+                $upTime += $initialPeriod;
+            }
+        }
 
         // Calculate time spent in each status between consecutive checks
         for ($i = 0; $i < $logs->count() - 1; $i++) {
             $current = $logs[$i];
             $next = $logs[$i + 1];
-            $interval = $next->checked_at->diffInSeconds($current->checked_at);
+            $interval = $current->checked_at->diffInSeconds($next->checked_at);
             if ($current->status === 'Up') {
                 $upTime += $interval;
             }
@@ -424,12 +442,12 @@ class UrlMonitorService
 
         // Add time from last check to now
         $lastCheck = $logs->last();
-        $lastInterval = now()->diffInSeconds($lastCheck->checked_at);
+        $lastInterval = $lastCheck->checked_at->diffInSeconds(now());
         if ($lastCheck->status === 'Up') {
             $upTime += $lastInterval;
         }
 
-        $site->uptime_30d = $totalTime > 0 ? round(($upTime / $totalTime) * 100, 2) : null;
+        $site->uptime_30d = round(($upTime / $totalTime) * 100, 2);
     }
 
     /**
