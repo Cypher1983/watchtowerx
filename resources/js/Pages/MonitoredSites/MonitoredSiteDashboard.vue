@@ -378,6 +378,37 @@ const getEnvBadgeColor = (env) => {
             return 'bg-gray-400/10 text-gray-400 border-gray-400/20';
     }
 };
+
+// Format date helper
+const formatDate = (dateString) => {
+    if (!dateString || dateString === 'Never' || dateString === null || dateString === undefined) {
+        return 'Not checked yet';
+    }
+    
+    // Handle Laravel Carbon date objects
+    if (typeof dateString === 'object' && dateString.date) {
+        dateString = dateString.date;
+    }
+    
+    try {
+        const date = new Date(dateString);
+        if (isNaN(date.getTime())) {
+            return 'Not checked yet';
+        }
+        
+        // Format as YYYY-MM-DD HH:MM:SS
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        const seconds = String(date.getSeconds()).padStart(2, '0');
+        
+        return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+    } catch (error) {
+        return 'Not checked yet';
+    }
+};
 </script>
 
 <template>
@@ -587,7 +618,7 @@ const getEnvBadgeColor = (env) => {
                                 </div>
                                 <div class="isp-metric">
                                     <div class="metric-label">Last Checked</div>
-                                    <div class="metric-value">{{ summaryData.lastChecked }}</div>
+                                    <div class="metric-value">{{ formatDate(summaryData.lastChecked) }}</div>
                                 </div>
                                 <div class="isp-metric">
                                     <div class="metric-label">Support Phone</div>
