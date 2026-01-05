@@ -227,6 +227,10 @@ class UrlMonitorService
             // Send "site back up" email
 
             $this->sendUpAlert($site, $responseTime, $statusCode);
+
+            // Reset alert tracking since site is back up
+            $site->last_alert_sent_at = null;
+            $site->save();
         }
 
         $site->markOnline($responseTime);
@@ -287,21 +291,39 @@ class UrlMonitorService
 
             // Send Telegram notification only if Telegram notifications are enabled
             if (is_feature_enabled('send_monitored_site_notifications')) {
-                // Get the last error for this system
+                // Determine if we should send an alert (initial or reminder)
+                $shouldSendAlert = false;
+                $isReminder = false;
+
                 if ($site->consecutive_failures === 2) {
+                    $shouldSendAlert = true;
+                    $isReminder = false;
+                } elseif ($site->last_alert_sent_at && $site->last_alert_sent_at->addMinutes(30)->isPast()) {
+                    $shouldSendAlert = true;
+                    $isReminder = true;
+                }
+
+                if ($shouldSendAlert) {
                     $lastError = $site->errors()->latest('occurred_at')->first();
 
                     // Compile message for telegram
                     $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
 
-                    $message = "🚨 *Site Down Alert*\n\n" .
-                        "*Alert*: The monitored site \"" . $this->telegramService->escapeMarkdownV2($site->name) . "\" appears to be offline\\.\n\n" .
-                        "*Site Details:*\n" .
+                    if ($isReminder) {
+                        $message = "⏰ *Site Still Down Reminder*\n\n" .
+                            "*Reminder*: The monitored site \"" . $this->telegramService->escapeMarkdownV2($site->name) . "\" is still offline\\.\n\n";
+                    } else {
+                        $message = "🚨 *Site Down Alert*\n\n" .
+                            "*Alert*: The monitored site \"" . $this->telegramService->escapeMarkdownV2($site->name) . "\" appears to be offline\\.\n\n";
+                    }
+
+                    $message .= "*Site Details:*\n" .
                         "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
                         "*URL*: " . $this->telegramService->escapeMarkdownV2($site->url) . "\n" .
                         "*ISP*: " . $this->telegramService->escapeMarkdownV2($site->isp?->name ?? 'N/A') . "\n" .
                         "*Last Checked*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
-                        "*Last Downtime*: " . $this->telegramService->escapeMarkdownV2(optional($site->last_downtime_at)->diffForHumans());
+                        "*Last Downtime*: " . $this->telegramService->escapeMarkdownV2(optional($site->last_downtime_at)->diffForHumans()) . "\n" .
+                        "*Consecutive Failures*: " . $this->telegramService->escapeMarkdownV2((string)$site->consecutive_failures);
 
                     // Add last error information if available
                     if ($lastError) {
@@ -317,12 +339,16 @@ class UrlMonitorService
 
                     // Send to Telegram using TelegramService
                     $result = $this->telegramService->sendDefaultMessage($message);
-                }
 
-                if (!$result['success']) {
-                    Log::error("Failed to send Telegram message: " . ($result['error'] ?? 'Unknown error'));
-                } else {
-                    Log::info("Down Telegram alert sent for: {$site->name}");
+                    if (!$result['success']) {
+                        Log::error("Failed to send Telegram message: " . ($result['error'] ?? 'Unknown error'));
+                    } else {
+                        Log::info(($isReminder ? "Reminder" : "Down") . " Telegram alert sent for: {$site->name}");
+                    }
+
+                    // Update last alert sent time
+                    $site->last_alert_sent_at = now();
+                    $site->save();
                 }
             } else {
                 Log::info("Telegram notifications disabled - skipping Telegram alert for: {$site->name}");

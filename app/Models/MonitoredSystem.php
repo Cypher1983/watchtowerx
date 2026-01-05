@@ -24,7 +24,8 @@ class MonitoredSystem extends Model
         'consecutive_failures',
         'response_times',
         'isp_id',
-        'env_type'
+        'env_type',
+        'last_alert_sent_at'
     ];
 
     protected $casts = [
@@ -32,6 +33,7 @@ class MonitoredSystem extends Model
         'is_online' => 'boolean',
         'last_checked_at' => 'datetime',
         'last_downtime_at' => 'datetime',
+        'last_alert_sent_at' => 'datetime',
         'response_times' => 'array',
         'uptime_30d' => 'decimal:2',
         'deleted_at' => 'datetime',
