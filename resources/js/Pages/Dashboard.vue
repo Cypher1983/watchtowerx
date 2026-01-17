@@ -516,6 +516,7 @@ const selectMonitoredSite = (systemId) => {
                             :key="chartKey"
                             chart-id="uptimeChart"
                             :title="uptimeChartTitle"
+                            tooltip="This chart displays the daily uptime percentage for all monitored sites. Each data point represents the average uptime across all active sites for that day, calculated based on the time each site spent in 'Up' status divided by total monitoring time."
                             type="line"
                             :data="safeUptimeChartData"
                             :height="chartDimensions.uptimeHeight"

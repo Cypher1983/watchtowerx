@@ -1,6 +1,18 @@
 <template>
     <div class="chart-container">
-        <h3 class="chart-title">{{ title }}</h3>
+        <h3 class="chart-title">
+            <span>{{ title }}</span>
+            <button 
+                v-if="tooltip"
+                class="info-icon" 
+                type="button"
+                :title="tooltip"
+            >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </button>
+        </h3>
         <div class="chart-wrapper" :style="{ height: height + 'px' }">
             <canvas :id="chartId"></canvas>
         </div>
@@ -19,6 +31,10 @@ const props = defineProps({
     title: {
         type: String,
         required: true
+    },
+    tooltip: {
+        type: String,
+        default: ''
     },
     type: {
         type: String,
@@ -122,6 +138,27 @@ onUnmounted(() => {
     font-size: 14px;
     color: var(--text-primary);
     font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.info-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    opacity: 0.6;
+    transition: opacity 0.2s ease, color 0.2s ease;
+    cursor: help;
+    background: none;
+    border: none;
+    padding: 0;
+}
+
+.info-icon:hover {
+    opacity: 1;
+    color: var(--text-accent);
 }
 
 .chart-wrapper {
