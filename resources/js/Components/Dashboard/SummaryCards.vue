@@ -22,7 +22,18 @@
             <div class="sum-delta">{{ data.uptimeDelta }}</div>
         </div>
         <div class="summary-card">
-            <div class="sum-title">Current Uptime (Today)</div>
+            <div class="sum-title">
+                <span>Current Uptime (Today)</span>
+                <button 
+                    class="info-icon" 
+                    type="button"
+                    title="Current uptime is calculated from the start of today until now. It tracks the time each monitored site has been in 'Up' status today, divided by the total time elapsed since midnight. This gives you real-time insight into today's system performance across all active sites."
+                >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </button>
+            </div>
             <div class="sum-value">{{ data.currentUptime }}</div>
             <div class="sum-delta">{{ data.currentUptimeDelta }}</div>
         </div>
