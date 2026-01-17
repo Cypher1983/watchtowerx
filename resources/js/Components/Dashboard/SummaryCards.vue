@@ -6,7 +6,18 @@
             <div class="sum-delta">{{ data.sitesCountDelta }}</div>
         </div>
         <div class="summary-card">
-            <div class="sum-title">Uptime (30d avg)</div>
+            <div class="sum-title">
+                <span>Uptime (30d avg)</span>
+                <button 
+                    class="info-icon" 
+                    type="button"
+                    title="Uptime is calculated based on time spent in 'Up' status. For each monitored site, we track all status checks over the last 30 days. The uptime percentage represents the total time sites were 'Up' divided by the total monitoring time. All active sites are averaged together to show overall system health."
+                >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </button>
+            </div>
             <div class="sum-value">{{ data.uptimeAvg }}</div>
             <div class="sum-delta">{{ data.uptimeDelta }}</div>
         </div>
@@ -79,6 +90,27 @@ function getEmailDeltaClass(deltaText) {
 .sum-title {
     font-size: 12px;
     color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.info-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    opacity: 0.6;
+    transition: opacity 0.2s ease, color 0.2s ease;
+    cursor: help;
+    background: none;
+    border: none;
+    padding: 0;
+}
+
+.info-icon:hover {
+    opacity: 1;
+    color: var(--text-accent);
 }
 
 .sum-value {
