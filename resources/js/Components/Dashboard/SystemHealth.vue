@@ -17,7 +17,14 @@
                 <tbody>
                     <tr v-for="system in systems" :key="system.id" :class="system.status === 'Down' ? 'bg-red-400/10 border border-red-400/20 text-red-400 hover:bg-red-400/20' : ''">
                         <td class="site-name">
-                            <div class="text-sm font-medium text-theme-primary">{{ system.name }}</div>
+                            <div class="flex items-center gap-2">
+                                <div class="text-sm font-medium text-theme-primary">{{ system.name }}</div>
+                                <Link :href="route('monitored-sites.dashboard', system.id)" class="dashboard-link" title="View Dashboard">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                                    </svg>
+                                </Link>
+                            </div>
                             <a :href="system.url" target="_blank" rel="noopener noreferrer" class="text-sm text-muted hover:text-light transition-colors">
                                 {{ system.url }}
                             </a>
@@ -51,6 +58,8 @@
 </template>
 
 <script setup>
+import { Link } from '@inertiajs/vue3';
+
 defineProps({
     systems: {
         type: Array,
@@ -178,6 +187,17 @@ const getErrorMessage = (errorCount) => {
 
 .table-container::-webkit-scrollbar-thumb:hover {
     background: var(--text-accent, rgba(110, 231, 183, 0.5));
+}
+
+.dashboard-link {
+    display: inline-flex;
+    color: var(--text-accent, rgb(110, 231, 183));
+    opacity: 0.7;
+    transition: opacity 0.2s ease;
+}
+
+.dashboard-link:hover {
+    opacity: 1;
 }
 
 @media (max-width: 768px) {
