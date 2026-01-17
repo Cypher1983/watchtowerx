@@ -128,11 +128,6 @@ class DashboardsController extends Controller
         // Convert to collection for sorting
         $ispErrors = collect(array_values($ispIncidents))->sortByDesc('incident_count');
 
-        Log::info('ISP incidents query result', [
-            'count' => $ispErrors->count(),
-            'data' => $ispErrors->toArray(),
-        ]);
-
         // Prepare data for horizontal bar chart
         $labels = [];
         $data = [];
@@ -182,60 +177,290 @@ class DashboardsController extends Controller
     }
 
     /**
+     * Calculate current uptime for today across all active systems
+     * Uses time-based calculation for accuracy (not check-based)
+     */
+    private function calculateCurrentUptime(): float
+    {
+        $today = Carbon::today();
+        $now = Carbon::now();
+
+        $systems = MonitoredSystem::where('is_active', 1)->get();
+
+        if ($systems->isEmpty()) {
+            return 0;
+        }
+
+        $totalUptime = 0;
+        $systemCount = 0;
+        $totalSeconds = $today->diffInSeconds($now);
+
+        foreach ($systems as $system) {
+            // Get all logs for this system from start of today to now
+            $logs = DB::table('monitored_system_status_logs')
+                ->where('monitored_system_id', $system->id)
+                ->whereBetween('checked_at', [$today, $now])
+                ->orderBy('checked_at')
+                ->get(['status', 'checked_at']);
+
+            $upSeconds = 0;
+
+            if ($logs->isEmpty()) {
+                // No logs today - check if system had any previous status
+                $previousLog = DB::table('monitored_system_status_logs')
+                    ->where('monitored_system_id', $system->id)
+                    ->where('checked_at', '<', $today)
+                    ->orderBy('checked_at', 'desc')
+                    ->first(['status', 'checked_at']);
+
+                // If system was up before today and had no logs, assume it stayed up
+                if ($previousLog && $previousLog->status === 'Up') {
+                    $upSeconds = $totalSeconds; // Full uptime so far today
+                }
+                // Otherwise upSeconds stays 0 (down all day or no data yet)
+            } else {
+                // Get the status before today started
+                $previousLog = DB::table('monitored_system_status_logs')
+                    ->where('monitored_system_id', $system->id)
+                    ->where('checked_at', '<', $today)
+                    ->orderBy('checked_at', 'desc')
+                    ->first(['status', 'checked_at']);
+
+                // If first log is after today started, calculate initial period
+                $firstLog = $logs->first();
+                $firstCheckTime = Carbon::parse($firstLog->checked_at);
+
+                if ($firstCheckTime->isAfter($today)) {
+                    $initialSeconds = $today->diffInSeconds($firstCheckTime);
+                    if ($previousLog && $previousLog->status === 'Up') {
+                        $upSeconds += $initialSeconds;
+                    }
+                }
+
+                // Calculate time between consecutive checks
+                for ($i = 0; $i < $logs->count() - 1; $i++) {
+                    $current = $logs[$i];
+                    $next = $logs[$i + 1];
+                    $currentTime = Carbon::parse($current->checked_at);
+                    $nextTime = Carbon::parse($next->checked_at);
+                    $interval = $currentTime->diffInSeconds($nextTime);
+
+                    if ($current->status === 'Up') {
+                        $upSeconds += $interval;
+                    }
+                }
+
+                // Add time from last check to now
+                $lastLog = $logs->last();
+                $lastCheckTime = Carbon::parse($lastLog->checked_at);
+                $lastInterval = $lastCheckTime->diffInSeconds($now);
+
+                if ($lastLog->status === 'Up') {
+                    $upSeconds += $lastInterval;
+                }
+            }
+
+            // Calculate percentage for this system
+            $uptimePercent = ($upSeconds / $totalSeconds) * 100;
+            $totalUptime += $uptimePercent;
+            $systemCount++;
+        }
+
+        return $systemCount > 0 ? round($totalUptime / $systemCount, 2) : 0;
+    }
+
+    /**
+     * Calculate average uptime across all active systems for the date range
+     * Uses time-based calculation for accuracy (not check-based)
+     */
+    private function calculateAverageUptimeForDateRange(Carbon $startDate, Carbon $endDate): float
+    {
+        $systems = MonitoredSystem::where('is_active', 1)->get();
+
+        if ($systems->isEmpty()) {
+            return 0;
+        }
+
+        $totalUptime = 0;
+        $systemCount = 0;
+        $totalSeconds = $startDate->diffInSeconds($endDate);
+
+        foreach ($systems as $system) {
+            // Get all logs for this system within the date range
+            $logs = DB::table('monitored_system_status_logs')
+                ->where('monitored_system_id', $system->id)
+                ->whereBetween('checked_at', [$startDate, $endDate])
+                ->orderBy('checked_at')
+                ->get(['status', 'checked_at']);
+
+            if ($logs->isEmpty()) {
+                continue;
+            }
+
+            $upSeconds = 0;
+
+            // Get the status before the start date
+            $previousLog = DB::table('monitored_system_status_logs')
+                ->where('monitored_system_id', $system->id)
+                ->where('checked_at', '<', $startDate)
+                ->orderBy('checked_at', 'desc')
+                ->first(['status', 'checked_at']);
+
+            // If first log is after range start, calculate initial period
+            $firstLog = $logs->first();
+            $firstCheckTime = Carbon::parse($firstLog->checked_at);
+
+            if ($firstCheckTime->isAfter($startDate)) {
+                $initialSeconds = $startDate->diffInSeconds($firstCheckTime);
+                if ($previousLog && $previousLog->status === 'Up') {
+                    $upSeconds += $initialSeconds;
+                }
+            }
+
+            // Calculate time between consecutive checks
+            for ($i = 0; $i < $logs->count() - 1; $i++) {
+                $current = $logs[$i];
+                $next = $logs[$i + 1];
+                $currentTime = Carbon::parse($current->checked_at);
+                $nextTime = Carbon::parse($next->checked_at);
+                $interval = $currentTime->diffInSeconds($nextTime);
+
+                if ($current->status === 'Up') {
+                    $upSeconds += $interval;
+                }
+            }
+
+            // Add time from last check to end date
+            $lastLog = $logs->last();
+            $lastCheckTime = Carbon::parse($lastLog->checked_at);
+            $lastInterval = $lastCheckTime->diffInSeconds($endDate);
+
+            if ($lastLog->status === 'Up') {
+                $upSeconds += $lastInterval;
+            }
+
+            // Calculate percentage for this system
+            $uptimePercent = ($upSeconds / $totalSeconds) * 100;
+            $totalUptime += $uptimePercent;
+            $systemCount++;
+        }
+
+        return $systemCount > 0 ? round($totalUptime / $systemCount, 2) : 0;
+    }
+
+    /**
      * Get uptime chart data for the specified date range from status logs
+     * Uses time-based calculation for accuracy (not check-based)
+     * Calculates average uptime across all active systems per day
      */
     private function getUptimeChartData(Carbon $startDate, Carbon $endDate): array
     {
-        $dailyUptime = DB::table('monitored_system_status_logs')
-            ->select(DB::raw('DATE(checked_at) as date, 
-                COUNT(*) as total_checks,
-                SUM(CASE WHEN status = "Up" THEN 1 ELSE 0 END) as up_checks'))
-            ->whereBetween('checked_at', [$startDate, $endDate])
-            ->groupBy(DB::raw('DATE(checked_at)'))
-            ->orderBy('date')
-            ->get();
-
         // Create arrays for chart
         $labels = [];
         $data = [];
 
-        // Fill in daily data - only use real data, no sample/fallback data
-        Log::info('Building uptime chart', [
-            'start' => $startDate->format('Y-m-d'),
-            'end' => $endDate->format('Y-m-d'),
-        ]);
+        $systems = MonitoredSystem::where('is_active', 1)->pluck('id');
 
-        // Use date-only comparison to avoid off-by-one errors with time components
+        // Calculate average uptime across systems for each day
         for ($date = $startDate->copy()->startOfDay(); $date->format('Y-m-d') <= $endDate->format('Y-m-d'); $date->addDay()) {
             $dateStr = $date->format('Y-m-d');
             $labels[] = $date->format('M j'); // Format: "Oct 18"
 
-            $dayData = $dailyUptime->firstWhere('date', $dateStr);
-            if ($dayData && $dayData->total_checks > 0) {
-                // Convert up_checks to integer in case it's a string
-                $upChecks = (int) $dayData->up_checks;
-                $totalChecks = (int) $dayData->total_checks;
-                $uptimePercent = ($upChecks / $totalChecks) * 100;
-                $data[] = round($uptimePercent, 2);
+            $dayStart = $date->copy()->startOfDay();
+
+            // For today, only calculate up to now, not end of day
+            $isToday = $date->isToday();
+            $dayEnd = $isToday ? Carbon::now() : $date->copy()->endOfDay();
+            $totalSeconds = $dayStart->diffInSeconds($dayEnd);
+
+            $systemUptimes = [];
+
+            // Calculate uptime for each system on this day
+            foreach ($systems as $systemId) {
+                // Get all logs for this system on this day
+                $logs = DB::table('monitored_system_status_logs')
+                    ->where('monitored_system_id', $systemId)
+                    ->whereBetween('checked_at', [$dayStart, $dayEnd])
+                    ->orderBy('checked_at')
+                    ->get(['status', 'checked_at']);
+
+                $upSeconds = 0;
+
+                if ($logs->isEmpty()) {
+                    // No logs for this day - check if system had any previous status
+                    $previousLog = DB::table('monitored_system_status_logs')
+                        ->where('monitored_system_id', $systemId)
+                        ->where('checked_at', '<', $dayStart)
+                        ->orderBy('checked_at', 'desc')
+                        ->first(['status', 'checked_at']);
+
+                    // If system was up before this day and had no logs, assume it stayed up
+                    if ($previousLog && $previousLog->status === 'Up') {
+                        $upSeconds = $totalSeconds; // Full day uptime
+                    }
+                    // Otherwise upSeconds stays 0 (down all day or no data yet)
+                } else {
+                    // Get the status before this day starts
+                    $previousLog = DB::table('monitored_system_status_logs')
+                        ->where('monitored_system_id', $systemId)
+                        ->where('checked_at', '<', $dayStart)
+                        ->orderBy('checked_at', 'desc')
+                        ->first(['status', 'checked_at']);
+
+                    // If first log is after day start, calculate initial period
+                    $firstLog = $logs->first();
+                    $firstCheckTime = Carbon::parse($firstLog->checked_at);
+
+                    if ($firstCheckTime->isAfter($dayStart)) {
+                        $initialSeconds = $dayStart->diffInSeconds($firstCheckTime);
+                        if ($previousLog && $previousLog->status === 'Up') {
+                            $upSeconds += $initialSeconds;
+                        }
+                    }
+
+                    // Calculate time between consecutive checks within this day
+                    for ($i = 0; $i < $logs->count() - 1; $i++) {
+                        $current = $logs[$i];
+                        $next = $logs[$i + 1];
+                        $currentTime = Carbon::parse($current->checked_at);
+                        $nextTime = Carbon::parse($next->checked_at);
+                        $interval = $currentTime->diffInSeconds($nextTime);
+
+                        if ($current->status === 'Up') {
+                            $upSeconds += $interval;
+                        }
+                    }
+
+                    // Add time from last check to day end
+                    $lastLog = $logs->last();
+                    $lastCheckTime = Carbon::parse($lastLog->checked_at);
+                    $lastInterval = $lastCheckTime->diffInSeconds($dayEnd);
+
+                    if ($lastLog->status === 'Up') {
+                        $upSeconds += $lastInterval;
+                    }
+                }
+
+                // Calculate percentage for this system on this day
+                $systemUptimes[] = ($upSeconds / $totalSeconds) * 100;
+            }
+
+            // Average the uptime across all systems for this day
+            if (!empty($systemUptimes)) {
+                $avgUptimeForDay = array_sum($systemUptimes) / count($systemUptimes);
+                $data[] = round($avgUptimeForDay, 2);
             } else {
-                // No data for this day - show null to create gaps in the line
-                // No data for this day - show 0 baseline
                 $data[] = 0;
-                $validData[] = 0; // Ensure 0 is included for min/max calculation
             }
         }
 
-        // Calculate min and max for chart scaling (filter out null values)
+        // Calculate min and max for chart scaling
         $validData = array_filter($data, function ($value) {
-            return $value !== null;
-        });
-        $nonZeroData = array_filter($validData, function ($value) {
-            return $value > -1;
+            return $value !== null && $value > 0;
         });
 
-        $minUptime = !empty($nonZeroData) ? min($nonZeroData) : 0;
+        $minUptime = !empty($validData) ? min($validData) : 0;
         $maxUptime = 100;
-        // $maxUptime = !empty($validData) ? max($validData) : 100;
 
         // Adjust min for better visualization (add some padding)
         $minUptime = max(0, $minUptime - 2);
@@ -330,10 +555,11 @@ class DashboardsController extends Controller
             $emailDifference = $yesterdayEmailTotal - $todayEmailTotal;
         }
 
-        // Calculate average uptime from active systems
-        $avgUptime = MonitoredSystem::where('is_active', 1)
-            ->whereNotNull('uptime_30d')
-            ->avg('uptime_30d') ?? 0;
+        // Calculate average uptime from active systems using time-based calculation for the selected date range
+        $avgUptime = $this->calculateAverageUptimeForDateRange($startDate, $endDate);
+
+        // Calculate current uptime for today
+        $currentUptime = $this->calculateCurrentUptime();
 
         // Count systems by status
         $onlineSystems = MonitoredSystem::where('is_active', 1)->where('is_online', 1)->count();
@@ -349,6 +575,7 @@ class DashboardsController extends Controller
             'email_trend' => $emailTrend,
             'email_difference' => $emailDifference,
             'average_uptime' => round($avgUptime, 2),
+            'current_uptime' => $currentUptime,
         ];
 
         return Inertia::render('Dashboard', [

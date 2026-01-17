@@ -11,6 +11,11 @@
             <div class="sum-delta">{{ data.uptimeDelta }}</div>
         </div>
         <div class="summary-card">
+            <div class="sum-title">Current Uptime (Today)</div>
+            <div class="sum-value">{{ data.currentUptime }}</div>
+            <div class="sum-delta">{{ data.currentUptimeDelta }}</div>
+        </div>
+        <div class="summary-card">
             <div class="sum-title">Incidents (24h)</div>
             <div class="sum-value">{{ data.errors24h }}</div>
             <div class="sum-delta" :class="{ 'critical': data.errors24h > 0 }">

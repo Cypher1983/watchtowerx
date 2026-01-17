@@ -51,6 +51,8 @@ const summaryData = computed(() => {
         emailsDelta: emailsDelta,
         uptimeAvg: props.summary?.average_uptime ? `${props.summary.average_uptime.toFixed(2)}%` : '0%',
         uptimeDelta: getUptimeStatus(props.summary?.average_uptime),
+        currentUptime: props.summary?.current_uptime ? `${props.summary.current_uptime.toFixed(2)}%` : '0%',
+        currentUptimeDelta: getUptimeStatus(props.summary?.current_uptime),
         errors24h: props.summary?.errors_last_24h || 0,
         criticalAlerts: 0
     };
