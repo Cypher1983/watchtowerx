@@ -38,7 +38,18 @@
             <div class="sum-delta">{{ data.currentUptimeDelta }}</div>
         </div>
         <div class="summary-card">
-            <div class="sum-title">Incidents (24h)</div>
+            <div class="sum-title">
+                <span>Incidents (24h)</span>
+                <button 
+                    class="info-icon" 
+                    type="button"
+                    title="Incidents count the number of times a monitored site transitioned from 'Up' to 'Down' status in the last 24 hours. Each transition from healthy to unhealthy state is counted as one incident. This helps track service disruptions and stability across all monitored sites."
+                >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </button>
+            </div>
             <div class="sum-value">{{ data.errors24h }}</div>
             <div class="sum-delta" :class="{ 'critical': data.errors24h > 0 }">
                 {{ data.errors24h > 0 ? 'Incidents detected' : 'All clear' }}
