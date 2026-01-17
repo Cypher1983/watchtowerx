@@ -31,6 +31,7 @@ const summaryData = computed(() => {
             siteUrl: '',
             siteStatus: 'Unknown',
             siteUptime: '0%',
+            currentUptime: '0%',
             lastChecked: 'Never',
             errors24h: 0,
             totalAlerts: 0,
@@ -52,11 +53,17 @@ const summaryData = computed(() => {
         ? `${parseFloat(uptimeValue).toFixed(2)}%` 
         : '0%';
 
+    const currentUptimeValue = props.summary.current_uptime;
+    const currentUptimePercent = (currentUptimeValue !== null && currentUptimeValue !== undefined && !isNaN(parseFloat(currentUptimeValue))) 
+        ? `${parseFloat(currentUptimeValue).toFixed(2)}%` 
+        : '0%';
+
     return {
         siteName: props.summary.site_name || 'Unknown Site',
         siteUrl: props.summary.site_url || '',
         siteStatus: props.summary.site_status || 'Unknown',
         siteUptime: uptimePercent,
+        currentUptime: currentUptimePercent,
         lastChecked: props.summary.last_checked || 'Never',
         errors24h: props.summary.errors_last_24h || 0,
         totalAlerts: props.summary.total_alerts || 0,

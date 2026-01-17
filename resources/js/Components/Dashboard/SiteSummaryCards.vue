@@ -22,6 +22,15 @@
             </div>
         </div>
 
+        <!-- Current Uptime Card -->
+        <div class="summary-card">
+            <div class="sum-title">Current Uptime (Today)</div>
+            <div class="sum-value">{{ data.currentUptime }}</div>
+            <div class="sum-delta">
+                Real-time status
+            </div>
+        </div>
+
         <!-- Response Time Card -->
         <div class="summary-card">
             <div class="sum-title">Avg Response Time</div>
@@ -51,6 +60,7 @@ const props = defineProps({
             siteUrl: '',
             siteStatus: 'Unknown',
             siteUptime: '0%',
+            currentUptime: '0%',
             lastChecked: 'Never',
             errors24h: 0,
             totalAlerts: 0,
