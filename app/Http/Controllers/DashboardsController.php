@@ -633,6 +633,9 @@ class DashboardsController extends Controller
             $totalIncidents += $incidents;
         }
 
+        // Order systems by incidents descending
+        $systems = $systems->sortByDesc('status_logs_count_24h')->values();
+
         // Get uptime data for the specified date range
         Log::info('INDEX calling getUptimeChartData');
         $uptimeStart = microtime(true);
