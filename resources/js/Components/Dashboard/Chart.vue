@@ -94,7 +94,20 @@ onMounted(async () => {
     const { Chart, registerables } = await import('chart.js');
     Chart.register(...registerables);
     
-    const ctx = document.getElementById(props.chartId);
+    const canvas = document.getElementById(props.chartId);
+    
+    // Check if canvas exists and can get context
+    if (!canvas) {
+        console.error(`Canvas element with id "${props.chartId}" not found`);
+        return;
+    }
+    
+    const ctx = canvas.getContext('2d');
+    
+    if (!ctx) {
+        console.error(`Cannot get 2D context for canvas "${props.chartId}"`);
+        return;
+    }
     
     const defaultOptions = getDefaultChartOptions({
         resizeDelay: 0,

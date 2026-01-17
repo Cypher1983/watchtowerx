@@ -280,10 +280,10 @@ class DashboardsController extends Controller
             'end' => $endDate->toDateTimeString()
         ]);
 
-        // Cache for 5 minutes
+        // Cache for 15 minutes to prevent timeout during auto-refresh
         $cacheKey = 'dashboard_avg_uptime_' . $startDate->format('Y-m-d') . '_' . $endDate->format('Y-m-d');
 
-        return cache()->remember($cacheKey, 300, function () use ($startDate, $endDate, $methodStart) {
+        return cache()->remember($cacheKey, 900, function () use ($startDate, $endDate, $methodStart) {
             $systems = MonitoredSystem::where('is_active', 1)->pluck('id');
             Log::info('calculateAverageUptimeForDateRange systems fetched', ['count' => $systems->count()]);
 
@@ -407,14 +407,14 @@ class DashboardsController extends Controller
             'end' => $endDate->toDateTimeString()
         ]);
 
-        // Cache for 5 minutes
+        // Cache for 15 minutes to prevent timeout during auto-refresh
         $cacheKey = 'dashboard_uptime_chart_' . $startDate->format('Y-m-d') . '_' . $endDate->format('Y-m-d');
 
         if (cache()->has($cacheKey)) {
             Log::info('getUptimeChartData CACHED', ['duration' => microtime(true) - $methodStart]);
         }
 
-        return cache()->remember($cacheKey, 300, function () use ($startDate, $endDate, $methodStart) {
+        return cache()->remember($cacheKey, 900, function () use ($startDate, $endDate, $methodStart) {
             // Create arrays for chart
             $labels = [];
             $data = [];
