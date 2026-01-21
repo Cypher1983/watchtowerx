@@ -2,13 +2,13 @@
     <div class="horizontal-chart-container">
         <h3 class="chart-title">{{ title }}</h3>
         <div class="chart-wrapper" :style="{ height: height + 'px' }">
-            <canvas :id="chartId"></canvas>
+            <canvas ref="canvasRef"></canvas>
         </div>
     </div>
 </template>
 
 <script setup>
-import { onMounted, ref, onUnmounted, computed, watch } from 'vue';
+import { onMounted, ref, onUnmounted, computed, watch, toRaw } from 'vue';
 import { useChartTheme } from '@/composables/useChartTheme.js';
 
 const props = defineProps({
@@ -41,6 +41,11 @@ const props = defineProps({
 const { getColorPalette, textColors, backgroundColors, gridColors } = useChartTheme();
 
 const chartRef = ref(null);
+const canvasRef = ref(null);
+const resizeObserver = ref(null);
+const isUpdating = ref(false);
+const isMounted = ref(false);
+const chartConstructor = ref(null);
 
 // Computed property to create a stable data structure for horizontal bar chart
 const chartData = computed(() => {
@@ -83,13 +88,19 @@ const chartData = computed(() => {
     };
 });
 
-onMounted(async () => {
-    // Import Chart.js dynamically
-    const { Chart, registerables } = await import('chart.js');
-    Chart.register(...registerables);
-
-    const ctx = document.getElementById(props.chartId);
-
+const createChart = () => {
+    const canvas = canvasRef.value;
+    if (!canvas) return;
+    
+    if (chartRef.value) {
+        chartRef.value.destroy();
+        chartRef.value = null;
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+        console.error('Canvas context not available for chart:', props.title);
+        return;
+    }
     const defaultOptions = {
         indexAxis: 'y', // This makes it horizontal
         responsive: true,
@@ -170,27 +181,150 @@ onMounted(async () => {
         }
     };
 
-    chartRef.value = new Chart(ctx, {
-        type: 'bar',
-        data: chartData.value,
-        options: { ...defaultOptions, ...props.options }
+    try {
+        chartRef.value = new chartConstructor.value(canvas, {
+            type: 'bar',
+            data: chartData.value,
+            options: { 
+                ...defaultOptions, 
+                ...props.options,
+                // Disable animations during updates to prevent pending frame issues
+                animation: {
+                    ...defaultOptions.animation,
+                    onComplete: null,
+                    onProgress: null
+                }
+            }
+        });
+    } catch (error) {
+        console.error('Error creating chart:', error);
+    }
+};
+
+onMounted(async () => {
+    isMounted.value = true;
+    // Import Chart.js dynamically
+    const { Chart, registerables } = await import('chart.js');
+    Chart.register(...registerables);
+    chartConstructor.value = Chart;
+
+    const canvas = canvasRef.value;
+    if (!canvas) {
+        console.error('Canvas element not found for chart:', props.title);
+        return;
+    }
+
+    // Handle canvas context loss/restoration
+    canvas.addEventListener('contextlost', (event) => {
+        event.preventDefault();
+        console.log('Canvas context lost for chart:', props.title);
+        if (chartRef.value) {
+            chartRef.value.destroy();
+            chartRef.value = null;
+        }
     });
+
+    canvas.addEventListener('contextrestored', () => {
+        console.log('Canvas context restored for chart:', props.title);
+        if (canvas.offsetWidth > 0 && canvas.offsetHeight > 0 && chartConstructor.value) {
+            createChart();
+        }
+    });
+
+    // Create ResizeObserver to handle canvas size changes
+    resizeObserver.value = new ResizeObserver(() => {
+        if (canvas.offsetWidth > 0 && canvas.offsetHeight > 0) {
+            if (!chartRef.value && chartConstructor.value) {
+                createChart();
+            } else if (chartRef.value) {
+                // Update existing chart
+                try {
+                    chartRef.value.resize();
+                } catch (error) {
+                    console.error('Error resizing chart:', error);
+                    if (chartConstructor.value) {
+                        createChart();
+                    }
+                }
+            }
+        } else {
+            if (chartRef.value) {
+                chartRef.value.destroy();
+                chartRef.value = null;
+            }
+        }
+    });
+
+    resizeObserver.value.observe(canvas);
+
+    // Create chart if canvas has size
+    if (canvas.offsetWidth > 0 && canvas.offsetHeight > 0) {
+        createChart();
+    }
 });
 
 // Watch for data changes and update the chart
-watch(() => chartData, (newChartData) => {
-    console.log('HorizontalChart: Watcher triggered with new data', newChartData);
-    if (chartRef.value) {
-        console.log('HorizontalChart: Updating chart with data', newChartData);
-        chartRef.value.data.labels = newChartData.labels || [];
-        chartRef.value.data.datasets = newChartData.datasets || [];
-        chartRef.value.update('active');
+watch(() => props.data, async (newData) => {
+    // Prevent updates if component is unmounted
+    if (!isMounted.value) {
+        return;
     }
-}, { deep: true, immediate: true });
+    
+    // Prevent re-entrant updates
+    if (isUpdating.value) {
+        return;
+    }
+    
+    const hasValidData = newData?.labels?.length > 0 && 
+                         newData?.datasets?.length > 0 &&
+                         newData?.datasets[0]?.data?.length > 0;
+    
+    if (!hasValidData) {
+        return;
+    }
+    
+    if (chartRef.value && chartRef.value.ctx) {
+        isUpdating.value = true;
+        
+        try {
+            // Use toRaw and JSON serialization to completely break reactivity
+            const rawData = toRaw(chartData.value);
+            const plainData = JSON.parse(JSON.stringify(rawData));
+            
+            chartRef.value.data.labels = plainData.labels;
+            chartRef.value.data.datasets = plainData.datasets;
+            chartRef.value.update('none');
+        } catch (error) {
+            console.error(`[${props.title}] Error updating chart:`, error);
+            // If update fails, try recreating the chart
+            if (canvasRef.value && canvasRef.value.offsetWidth > 0 && canvasRef.value.offsetHeight > 0 && chartConstructor.value) {
+                createChart();
+            }
+        } finally {
+            // Use setTimeout to ensure we don't block the next update
+            setTimeout(() => {
+                isUpdating.value = false;
+            }, 0);
+        }
+    }
+});
 
 onUnmounted(() => {
+    isMounted.value = false;
+    if (resizeObserver.value) {
+        resizeObserver.value.disconnect();
+        resizeObserver.value = null;
+    }
     if (chartRef.value) {
-        chartRef.value.destroy();
+        try {
+            // Stop all animations immediately to prevent "reading 'save' of null" errors
+            chartRef.value.stop();
+            // Destroy the chart
+            chartRef.value.destroy();
+            chartRef.value = null;
+        } catch (error) {
+            console.error(`[${props.title}] Error during cleanup:`, error);
+        }
     }
 });
 </script>

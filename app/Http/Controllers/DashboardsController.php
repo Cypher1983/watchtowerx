@@ -94,28 +94,37 @@ class DashboardsController extends Controller
         return cache()->remember($cacheKey, 300, function () use ($startDate, $endDate, $methodStart) {
             Log::info('getErrorsPerIspChartData QUERY START', ['time_so_far' => microtime(true) - $methodStart]);
 
-            // Use a more efficient approach: only count Down status logs with ISP info
-            // This is much faster than fetching all logs and processing transitions
-            $queryStart = microtime(true);
-            $ispIncidents = DB::table('monitored_system_status_logs')
-                ->join('monitored_systems', 'monitored_system_status_logs.monitored_system_id', '=', 'monitored_systems.id')
-                ->join('isps', 'monitored_systems.isp_id', '=', 'isps.id')
-                ->where('monitored_systems.is_active', true)
-                ->where('isps.is_active', true)
-                ->where('monitored_system_status_logs.status', 'Down')
-                ->whereBetween('monitored_system_status_logs.checked_at', [$startDate, $endDate])
-                ->select(
-                    'isps.code as isp_code',
-                    'isps.name as isp_name',
-                    DB::raw('COUNT(*) as incident_count')
-                )
-                ->groupBy('isps.code', 'isps.name')
-                ->orderByDesc('incident_count')
+            // Fetch active systems with their ISPs
+            $systems = MonitoredSystem::where('is_active', true)
+                ->with('isp')
+                ->whereHas('isp', function ($query) {
+                    $query->where('is_active', true);
+                })
                 ->get();
 
+            // Group systems by ISP code
+            $systemsByIsp = $systems->groupBy('isp.code');
+
+            $ispIncidents = [];
+
+            foreach ($systemsByIsp as $ispCode => $ispSystems) {
+                $totalIncidents = 0;
+                foreach ($ispSystems as $system) {
+                    $totalIncidents += $this->countIncidentsForSystem($system->id, $startDate, $endDate);
+                }
+                $ispIncidents[] = [
+                    'isp_code' => $ispCode,
+                    'isp_name' => $ispSystems->first()->isp->name,
+                    'incident_count' => $totalIncidents
+                ];
+            }
+
+            // Sort by incident count descending
+            usort($ispIncidents, fn($a, $b) => $b['incident_count'] <=> $a['incident_count']);
+
             Log::info('getErrorsPerIspChartData QUERY COMPLETE', [
-                'query_duration' => microtime(true) - $queryStart,
-                'record_count' => $ispIncidents->count()
+                'systems_processed' => $systems->count(),
+                'isps_processed' => count($ispIncidents)
             ]);
 
             // Prepare data for horizontal bar chart
@@ -123,8 +132,8 @@ class DashboardsController extends Controller
             $data = [];
 
             foreach ($ispIncidents as $ispError) {
-                $labels[] = $ispError->isp_code;
-                $data[] = (int) $ispError->incident_count;
+                $labels[] = $ispError['isp_code'];
+                $data[] = (int) $ispError['incident_count'];
             }
 
             Log::info('getErrorsPerIspChartData COMPLETE', ['total_duration' => microtime(true) - $methodStart]);
@@ -160,7 +169,7 @@ class DashboardsController extends Controller
         $previousStatus = null;
 
         foreach ($statusLogs as $status) {
-            if ($previousStatus === 'Up' && $status === 'Down') {
+            if ($previousStatus === 'Down' && $status === 'Up') {
                 $incidentCount++;
             }
             $previousStatus = $status;
@@ -176,13 +185,13 @@ class DashboardsController extends Controller
     private function calculateCurrentUptime(): float
     {
         $methodStart = microtime(true);
-        Log::info('calculateCurrentUptime START');
+        // Log::info('calculateCurrentUptime START');
 
         $today = Carbon::today();
         $now = Carbon::now();
 
         $systems = MonitoredSystem::where('is_active', 1)->get();
-        Log::info('calculateCurrentUptime systems fetched', ['count' => $systems->count(), 'duration_ms' => round((microtime(true) - $methodStart) * 1000, 2)]);
+        // Log::info('calculateCurrentUptime systems fetched', ['count' => $systems->count(), 'duration_ms' => round((microtime(true) - $methodStart) * 1000, 2)]);
 
         if ($systems->isEmpty()) {
             return 0;
@@ -203,18 +212,8 @@ class DashboardsController extends Controller
             $upSeconds = 0;
 
             if ($logs->isEmpty()) {
-                // No logs today - check if system had any previous status
-                $previousLog = DB::table('monitored_system_status_logs')
-                    ->where('monitored_system_id', $system->id)
-                    ->where('checked_at', '<', $today)
-                    ->orderBy('checked_at', 'desc')
-                    ->first(['status', 'checked_at']);
-
-                // If system was up before today and had no logs, assume it stayed up
-                if ($previousLog && $previousLog->status === 'Up') {
-                    $upSeconds = $totalSeconds; // Full uptime so far today
-                }
-                // Otherwise upSeconds stays 0 (down all day or no data yet)
+                // No logs today - assume system is up (100% uptime)
+                $upSeconds = $totalSeconds;
             } else {
                 // Get the status before today started
                 $previousLog = DB::table('monitored_system_status_logs')
@@ -264,7 +263,7 @@ class DashboardsController extends Controller
         }
 
         $result = $systemCount > 0 ? round($totalUptime / $systemCount, 2) : 0;
-        Log::info('calculateCurrentUptime COMPLETE', ['duration' => microtime(true) - $methodStart, 'result' => $result]);
+        // Log::info('calculateCurrentUptime COMPLETE', ['duration' => microtime(true) - $methodStart, 'result' => $result]);
         return $result;
     }
 
@@ -275,10 +274,10 @@ class DashboardsController extends Controller
     private function calculateAverageUptimeForDateRange(Carbon $startDate, Carbon $endDate): float
     {
         $methodStart = microtime(true);
-        Log::info('calculateAverageUptimeForDateRange START', [
-            'start' => $startDate->toDateTimeString(),
-            'end' => $endDate->toDateTimeString()
-        ]);
+        // Log::info('calculateAverageUptimeForDateRange START', [
+        //     'start' => $startDate->toDateTimeString(),
+        //     'end' => $endDate->toDateTimeString()
+        // ]);
 
         // Cache for 15 minutes to prevent timeout during auto-refresh
         $cacheKey = 'dashboard_avg_uptime_' . $startDate->format('Y-m-d') . '_' . $endDate->format('Y-m-d');
@@ -300,10 +299,10 @@ class DashboardsController extends Controller
                 ->orderBy('checked_at')
                 ->get(['monitored_system_id', 'status', 'checked_at'])
                 ->groupBy('monitored_system_id');
-            Log::info('calculateAverageUptimeForDateRange logs fetched', [
-                'duration_ms' => round((microtime(true) - $logsQueryStart) * 1000, 2),
-                'total_logs' => $allLogs->flatten()->count()
-            ]);
+            // Log::info('calculateAverageUptimeForDateRange logs fetched', [
+            //     'duration_ms' => round((microtime(true) - $logsQueryStart) * 1000, 2),
+            //     'total_logs' => $allLogs->flatten()->count()
+            // ]);
 
             // Bulk fetch previous statuses in ONE query
             $prevQueryStart = microtime(true);
@@ -320,9 +319,9 @@ class DashboardsController extends Controller
                 })
                 ->get()
                 ->keyBy('monitored_system_id');
-            Log::info('calculateAverageUptimeForDateRange previous statuses fetched', [
-                'duration_ms' => round((microtime(true) - $prevQueryStart) * 1000, 2)
-            ]);
+            // Log::info('calculateAverageUptimeForDateRange previous statuses fetched', [
+            //     'duration_ms' => round((microtime(true) - $prevQueryStart) * 1000, 2)
+            // ]);
 
             $totalUptime = 0;
             $systemCount = 0;
@@ -381,15 +380,15 @@ class DashboardsController extends Controller
                 $systemCount++;
             }
 
-            Log::info('calculateAverageUptimeForDateRange processing complete', [
-                'processing_duration_ms' => round((microtime(true) - $processingStart) * 1000, 2)
-            ]);
+            // Log::info('calculateAverageUptimeForDateRange processing complete', [
+            //     'processing_duration_ms' => round((microtime(true) - $processingStart) * 1000, 2)
+            // ]);
 
             $result = $systemCount > 0 ? round($totalUptime / $systemCount, 2) : 0;
-            Log::info('calculateAverageUptimeForDateRange COMPLETE', [
-                'total_duration' => microtime(true) - $methodStart,
-                'result' => $result
-            ]);
+            // Log::info('calculateAverageUptimeForDateRange COMPLETE', [
+            //     'total_duration' => microtime(true) - $methodStart,
+            //     'result' => $result
+            // ]);
             return $result;
         });
     }
@@ -402,17 +401,17 @@ class DashboardsController extends Controller
     private function getUptimeChartData(Carbon $startDate, Carbon $endDate): array
     {
         $methodStart = microtime(true);
-        Log::info('getUptimeChartData START', [
-            'start' => $startDate->toDateTimeString(),
-            'end' => $endDate->toDateTimeString()
-        ]);
+        // Log::info('getUptimeChartData START', [
+        //     'start' => $startDate->toDateTimeString(),
+        //     'end' => $endDate->toDateTimeString()
+        // ]);
 
         // Cache for 15 minutes to prevent timeout during auto-refresh
         $cacheKey = 'dashboard_uptime_chart_' . $startDate->format('Y-m-d') . '_' . $endDate->format('Y-m-d');
 
-        if (cache()->has($cacheKey)) {
-            Log::info('getUptimeChartData CACHED', ['duration' => microtime(true) - $methodStart]);
-        }
+        // if (cache()->has($cacheKey)) {
+        //     Log::info('getUptimeChartData CACHED', ['duration' => microtime(true) - $methodStart]);
+        // }
 
         return cache()->remember($cacheKey, 900, function () use ($startDate, $endDate, $methodStart) {
             // Create arrays for chart
@@ -420,7 +419,7 @@ class DashboardsController extends Controller
             $data = [];
 
             $systems = MonitoredSystem::where('is_active', 1)->pluck('id');
-            Log::info('getUptimeChartData systems fetched', ['count' => $systems->count()]);
+            // Log::info('getUptimeChartData systems fetched', ['count' => $systems->count()]);
 
             if ($systems->isEmpty()) {
                 return [
@@ -440,10 +439,10 @@ class DashboardsController extends Controller
                 ->orderBy('checked_at')
                 ->get(['monitored_system_id', 'status', 'checked_at'])
                 ->groupBy('monitored_system_id');
-            Log::info('getUptimeChartData all logs fetched', [
-                'duration' => microtime(true) - $logsQueryStart,
-                'total_logs' => $allLogs->flatten()->count()
-            ]);
+            // Log::info('getUptimeChartData all logs fetched', [
+            //     'duration' => microtime(true) - $logsQueryStart,
+            //     'total_logs' => $allLogs->flatten()->count()
+            // ]);
 
             // Fetch previous status for each system (before start date) in ONE query
             $prevQueryStart = microtime(true);
@@ -460,10 +459,10 @@ class DashboardsController extends Controller
                 })
                 ->get()
                 ->keyBy('monitored_system_id');
-            Log::info('getUptimeChartData previous statuses fetched', [
-                'duration' => microtime(true) - $prevQueryStart,
-                'count' => $previousStatuses->count()
-            ]);
+            // Log::info('getUptimeChartData previous statuses fetched', [
+            //     'duration' => microtime(true) - $prevQueryStart,
+            //     'count' => $previousStatuses->count()
+            // ]);
 
             // Initialize daily data structure
             $dailyUptimes = []; // [date][systemId] => uptimePercent
@@ -472,10 +471,10 @@ class DashboardsController extends Controller
                 $labels[] = $date->format('M j');
                 $dailyUptimes[$dateStr] = [];
             }
-            Log::info('getUptimeChartData starting processing loop', [
-                'systems_to_process' => $systems->count(),
-                'days_to_process' => count($dailyUptimes)
-            ]);
+            // Log::info('getUptimeChartData starting processing loop', [
+            //     'systems_to_process' => $systems->count(),
+            //     'days_to_process' => count($dailyUptimes)
+            // ]);
             $processingStart = microtime(true);
 
             // Process each system's logs ONCE and distribute to daily buckets
@@ -508,8 +507,8 @@ class DashboardsController extends Controller
                     $upSeconds = 0;
 
                     if ($dayLogs->isEmpty()) {
-                        // No logs for this day - use previous status
-                        if ($previousStatus === 'Up') {
+                        // No logs for this day - assume 100% uptime for today, otherwise use previous status
+                        if ($isToday || $previousStatus === 'Up') {
                             $upSeconds = $totalSeconds;
                         }
                     } else {
@@ -559,7 +558,7 @@ class DashboardsController extends Controller
                 }
             }
 
-            Log::info('getUptimeChartData processing complete', ['processing_duration' => microtime(true) - $processingStart]);
+            // Log::info('getUptimeChartData processing complete', ['processing_duration' => microtime(true) - $processingStart]);
 
             // Calculate min and max for chart scaling
             $validData = array_filter($data, function ($value) {
@@ -572,7 +571,7 @@ class DashboardsController extends Controller
             // Adjust min for better visualization (add some padding)
             $minUptime = max(0, $minUptime - 2);
 
-            Log::info('getUptimeChartData COMPLETE', ['total_duration' => microtime(true) - $methodStart]);
+            // Log::info('getUptimeChartData COMPLETE', ['total_duration' => microtime(true) - $methodStart]);
 
             return [
                 'labels' => $labels,
@@ -636,11 +635,11 @@ class DashboardsController extends Controller
         // Order systems by incidents descending
         $systems = $systems->sortByDesc('status_logs_count_24h')->values();
 
-        // Get uptime data for the specified date range
-        Log::info('INDEX calling getUptimeChartData');
+        // // Get uptime data for the specified date range
+        // Log::info('INDEX calling getUptimeChartData');
         $uptimeStart = microtime(true);
         $uptimeChartData = $this->getUptimeChartData($startDate, $endDate);
-        Log::info('INDEX getUptimeChartData returned', ['duration' => microtime(true) - $uptimeStart]);
+        // Log::info('INDEX getUptimeChartData returned', ['duration' => microtime(true) - $uptimeStart]);
 
         // Get errors per ISP data for the specified date range
         Log::info('INDEX calling getErrorsPerIspChartData');
@@ -678,16 +677,16 @@ class DashboardsController extends Controller
         }
 
         // Calculate average uptime from active systems using time-based calculation for the selected date range
-        Log::info('INDEX calling calculateAverageUptimeForDateRange');
+        // Log::info('INDEX calling calculateAverageUptimeForDateRange');
         $avgStart = microtime(true);
         $avgUptime = $this->calculateAverageUptimeForDateRange($startDate, $endDate);
-        Log::info('INDEX calculateAverageUptimeForDateRange returned', ['duration' => microtime(true) - $avgStart]);
+        // Log::info('INDEX calculateAverageUptimeForDateRange returned', ['duration' => microtime(true) - $avgStart]);
 
         // Calculate current uptime for today
-        Log::info('INDEX calling calculateCurrentUptime');
+        // Log::info('INDEX calling calculateCurrentUptime');
         $currentStart = microtime(true);
         $currentUptime = $this->calculateCurrentUptime();
-        Log::info('INDEX calculateCurrentUptime returned', ['duration' => microtime(true) - $currentStart]);
+        // Log::info('INDEX calculateCurrentUptime returned', ['duration' => microtime(true) - $currentStart]);
 
         // Count systems by status
         $onlineSystems = MonitoredSystem::where('is_active', 1)->where('is_online', 1)->count();
