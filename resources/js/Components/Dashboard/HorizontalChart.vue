@@ -106,10 +106,7 @@ const createChart = () => {
         responsive: true,
         maintainAspectRatio: false,
         resizeDelay: 0,
-        animation: {
-            duration: 1000,
-            easing: 'easeOutQuart'
-        },
+        animation: false,
         plugins: {
             legend: {
                 display: false
@@ -187,13 +184,7 @@ const createChart = () => {
             data: chartData.value,
             options: { 
                 ...defaultOptions, 
-                ...props.options,
-                // Disable animations during updates to prevent pending frame issues
-                animation: {
-                    ...defaultOptions.animation,
-                    onComplete: null,
-                    onProgress: null
-                }
+                ...props.options
             }
         });
     } catch (error) {
