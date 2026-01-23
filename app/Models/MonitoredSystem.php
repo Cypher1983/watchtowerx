@@ -25,7 +25,11 @@ class MonitoredSystem extends Model
         'response_times',
         'isp_id',
         'env_type',
-        'last_alert_sent_at'
+        'last_alert_sent_at',
+        'enable_cron_monitoring',
+        'enable_beaconx_monitoring',
+        'api_token',
+        'last_beacon_at'
     ];
 
     protected $casts = [
@@ -37,6 +41,9 @@ class MonitoredSystem extends Model
         'response_times' => 'array',
         'uptime_30d' => 'decimal:2',
         'deleted_at' => 'datetime',
+        'enable_cron_monitoring' => 'boolean',
+        'enable_beaconx_monitoring' => 'boolean',
+        'last_beacon_at' => 'datetime',
     ];
 
     public function uptimeLogs()
@@ -62,6 +69,11 @@ class MonitoredSystem extends Model
     public function errors()
     {
         return $this->hasMany(Error::class, 'system_id');
+    }
+
+    public function healthLogs()
+    {
+        return $this->hasMany(HealthLog::class);
     }
 
     /**
@@ -189,5 +201,31 @@ class MonitoredSystem extends Model
 
         $this->uptime_30d = round(($upTime / $totalTime) * 100, 2);
         $this->save();
+    }
+
+    /**
+     * Generate a new API token for this monitored system
+     */
+    public function generateApiToken(): string
+    {
+        $token = 'ms_' . $this->id . '_' . \Illuminate\Support\Str::random(64);
+        $this->update(['api_token' => $token]);
+        return $token;
+    }
+
+    /**
+     * Update the last beacon timestamp
+     */
+    public function updateLastBeacon(): void
+    {
+        $this->update(['last_beacon_at' => now()]);
+    }
+
+    /**
+     * Check if the API token is valid
+     */
+    public function hasValidToken(string $token): bool
+    {
+        return $this->api_token === $token;
     }
 }

@@ -24,12 +24,15 @@ class UrlMonitorService
     ) {}
 
     /**
-     * Monitor all active sites
+     * Monitor all active sites with cron monitoring enabled
      */
     public function monitorAllSites(): array
     {
         $results = [];
-        MonitoredSystem::where('is_active', 1)->where('type', 'Website')->each(function ($site) use (&$results) {
+        MonitoredSystem::where('is_active', 1)
+            ->where('type', 'Website')
+            ->where('enable_cron_monitoring', 1)
+            ->each(function ($site) use (&$results) {
             $results[] = $this->monitorSite($site);
         });
         return $results;

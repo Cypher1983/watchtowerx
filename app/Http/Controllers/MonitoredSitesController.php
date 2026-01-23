@@ -545,7 +545,7 @@ class MonitoredSitesController extends Controller
 
         $validated = $request->validated();
 
-        MonitoredSystem::create([
+        $site = MonitoredSystem::create([
             'name' => $validated['name'],
             'url' => $validated['url'],
             'type' => 'Website',
@@ -556,7 +556,12 @@ class MonitoredSitesController extends Controller
             'consecutive_failures' => 0,
             'isp_id' => $validated['isp_id'],
             'env_type' => $validated['type'] ?? null,
+            'enable_cron_monitoring' => true,
+            'enable_beaconx_monitoring' => false,
         ]);
+
+        // Generate API token for the new site
+        $site->generateApiToken();
 
         return redirect()->route('monitored-sites.index')
             ->with('message', 'Monitored site created successfully.');
@@ -716,6 +721,76 @@ class MonitoredSitesController extends Controller
         $status = $monitoredSite->is_active ? 'activated' : 'deactivated';
 
         return back()->with('message', "Monitored site {$status} successfully.");
+    }
+
+    /**
+     * Toggle the cron monitoring status of a monitored site.
+     */
+    public function toggleCronMonitoring($monitoredSite)
+    {
+        if (is_numeric($monitoredSite)) {
+            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
+        }
+
+        $this->authorize('update', $monitoredSite);
+
+        $newCronStatus = !$monitoredSite->enable_cron_monitoring;
+
+        $monitoredSite->update([
+            'enable_cron_monitoring' => $newCronStatus,
+            'enable_beaconx_monitoring' => $newCronStatus ? false : $monitoredSite->enable_beaconx_monitoring,
+        ]);
+
+        $status = $newCronStatus ? 'enabled' : 'disabled';
+        $message = "Cron monitoring {$status} for monitored site successfully.";
+        if ($newCronStatus) {
+            $message .= " BeaconX monitoring has been disabled.";
+        }
+
+        return back()->with('message', $message);
+    }
+
+    /**
+     * Toggle the BeaconX monitoring status of a monitored site.
+     */
+    public function toggleBeaconXMonitoring($monitoredSite)
+    {
+        if (is_numeric($monitoredSite)) {
+            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
+        }
+
+        $this->authorize('update', $monitoredSite);
+
+        $newBeaconStatus = !$monitoredSite->enable_beaconx_monitoring;
+
+        $monitoredSite->update([
+            'enable_beaconx_monitoring' => $newBeaconStatus,
+            'enable_cron_monitoring' => $newBeaconStatus ? false : $monitoredSite->enable_cron_monitoring,
+        ]);
+
+        $status = $newBeaconStatus ? 'enabled' : 'disabled';
+        $message = "BeaconX monitoring {$status} for monitored site successfully.";
+        if ($newBeaconStatus) {
+            $message .= " Cron monitoring has been disabled.";
+        }
+
+        return back()->with('message', $message);
+    }
+
+    /**
+     * Regenerate the API token for a monitored site.
+     */
+    public function regenerateApiToken($monitoredSite)
+    {
+        if (is_numeric($monitoredSite)) {
+            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
+        }
+
+        $this->authorize('update', $monitoredSite);
+
+        $newToken = $monitoredSite->generateApiToken();
+
+        return back()->with('message', "API token regenerated successfully for monitored site. New token: {$newToken}");
     }
 
     /**
