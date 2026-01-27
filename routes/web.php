@@ -109,7 +109,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('errors', App\Http\Controllers\ErrorsController::class);
 
     // routes/api.php
-    Route::post('/v1/report', [BeaconController::class, 'store'])
+    Route::post('/v1/report', [\App\Http\Controllers\BeaconController::class, 'store'])
         ->middleware(\App\Http\Middleware\AuthenticateBeacon::class);
 
     Route::get('/telegram-test', function () {
