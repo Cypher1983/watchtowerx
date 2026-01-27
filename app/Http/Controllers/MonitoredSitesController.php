@@ -780,17 +780,19 @@ class MonitoredSitesController extends Controller
     /**
      * Regenerate the API token for a monitored site.
      */
-    public function regenerateApiToken($monitoredSite)
+    public function regenerateApiToken($id)
     {
-        if (is_numeric($monitoredSite)) {
-            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
+        try {
+            $monitoredSite = MonitoredSystem::findOrFail($id);
+
+            $this->authorize('update', $monitoredSite);
+
+            $newToken = $monitoredSite->generateApiToken();
+
+            return redirect()->route('monitored-sites.edit', $monitoredSite->id)->with('message', "API token regenerated successfully for monitored site. New token: {$newToken}");
+        } catch (\Exception $e) {
+            return redirect()->route('monitored-sites.edit', $id)->with('error', 'Failed to regenerate API token: ' . $e->getMessage());
         }
-
-        $this->authorize('update', $monitoredSite);
-
-        $newToken = $monitoredSite->generateApiToken();
-
-        return back()->with('message', "API token regenerated successfully for monitored site. New token: {$newToken}");
     }
 
     /**

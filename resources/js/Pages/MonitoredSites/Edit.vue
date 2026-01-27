@@ -1,5 +1,5 @@
 <script setup>
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -30,6 +30,15 @@ const submit = () => {
             // Form will redirect on success
         },
     });
+};
+
+const regenerateToken = () => {
+    router.post(route('monitored-sites.regenerate-api-token', props.site.id));
+};
+
+const copyToken = () => {
+    navigator.clipboard.writeText(props.site.api_token);
+    // Optional: show a toast or alert
 };
 
 const types = [
@@ -209,6 +218,32 @@ const types = [
                                 <dd class="text-muted">{{ parseFloat(site.uptime_30d).toFixed(2) }}%</dd>
                             </div>
                         </dl>
+
+                        <!-- API Token Section -->
+                        <div class="mt-6 pt-4 border-t border-white/10">
+                            <h4 class="text-md font-medium text-light mb-3">API Token</h4>
+                            <p class="text-xs text-muted mb-3">This token is used for BeaconX monitoring. Keep it secure.</p>
+                            <div class="flex space-x-2">
+                                <TextInput
+                                    v-model="site.api_token"
+                                    readonly
+                                    class="flex-1"
+                                    placeholder="No token generated"
+                                />
+                                <SecondaryButton @click="copyToken" :disabled="!site.api_token">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                    </svg>
+                                    Copy
+                                </SecondaryButton>
+                                <SecondaryButton @click="regenerateToken">
+                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                    </svg>
+                                    Regenerate
+                                </SecondaryButton>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
