@@ -18,7 +18,9 @@ class AuthenticateBeacon
         $token = $request->header('X-Beacon-Token');
         $server = \App\Models\MonitoredSystem::where('api_token', $token)->first();
 
-        if (!$server) return response()->json(['message' => 'Beacon not recognized'], 401);
+        if (!$server || !$server->enable_beaconx_monitoring) {
+            return response()->json(['message' => 'Beacon not recognized'], 401);
+        }
 
         // Share the server with the controller
         $request->attributes->set('beacon_server', $server);

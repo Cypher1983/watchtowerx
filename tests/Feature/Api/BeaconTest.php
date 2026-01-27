@@ -1,0 +1,234 @@
+<?php
+
+use App\Models\MonitoredSystem;
+use App\Models\HealthLog;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    // Create a test monitored system with beacon monitoring enabled
+    $this->testServer = MonitoredSystem::factory()->create([
+        'name' => 'Test Beacon Server',
+        'url' => 'https://test.example.com',
+        'enable_beaconx_monitoring' => true,
+        'api_token' => 'test-beacon-token-123',
+        'status' => 'Down', // Start as down
+    ]);
+});
+
+it('accepts valid beacon data and creates health log', function () {
+    $beaconData = [
+        'system' => [
+            'cpu' => 45.5,
+            'ram' => 67.8,
+            'disk' => 23.4,
+        ],
+        'workload' => [
+            'failed_jobs' => 2,
+        ],
+    ];
+
+    $response = $this->postJson('/v1/report', $beaconData, [
+        'X-Beacon-Token' => $this->testServer->api_token,
+    ]);
+
+    $response->assertStatus(200)
+        ->assertJson(['status' => 'signal_received']);
+
+    // Verify health log was created
+    expect(HealthLog::where('monitored_system_id', $this->testServer->id)->exists())->toBeTrue();
+
+    $healthLog = HealthLog::where('monitored_system_id', $this->testServer->id)->first();
+    expect($healthLog->cpu_usage)->toBe(45.5);
+    expect($healthLog->ram_usage)->toBe(67.8);
+    expect($healthLog->disk_usage)->toBe(23.4);
+    expect($healthLog->status)->toBe('healthy');
+    expect($healthLog->meta_data['failed_jobs'])->toBe(2);
+
+    // Verify server status was updated
+    $this->testServer->refresh();
+    expect($this->testServer->status)->toBe('Up');
+    expect($this->testServer->last_beacon_at)->not->toBeNull();
+});
+
+it('handles beacon data without optional cpu', function () {
+    $beaconData = [
+        'system' => [
+            'ram' => 67.8,
+            'disk' => 23.4,
+        ],
+        'workload' => [
+            'failed_jobs' => 0,
+        ],
+    ];
+
+    $response = $this->postJson('/v1/report', $beaconData, [
+        'X-Beacon-Token' => $this->testServer->api_token,
+    ]);
+
+    $response->assertStatus(200);
+
+    // Verify CPU defaults to 0
+    $healthLog = HealthLog::where('monitored_system_id', $this->testServer->id)->first();
+    expect($healthLog->cpu_usage)->toBe(0.0);
+});
+
+it('handles beacon data without failed jobs', function () {
+    $beaconData = [
+        'system' => [
+            'cpu' => 30.0,
+            'ram' => 50.0,
+            'disk' => 15.0,
+        ],
+        'workload' => [],
+    ];
+
+    $response = $this->postJson('/v1/report', $beaconData, [
+        'X-Beacon-Token' => $this->testServer->api_token,
+    ]);
+
+    $response->assertStatus(200);
+
+    // Verify failed_jobs defaults to 0
+    $healthLog = HealthLog::where('monitored_system_id', $this->testServer->id)->first();
+    expect($healthLog->meta_data['failed_jobs'])->toBe(0);
+});
+
+it('validates required ram field', function () {
+    $beaconData = [
+        'system' => [
+            'cpu' => 45.5,
+            // Missing 'ram'
+            'disk' => 23.4,
+        ],
+        'workload' => [
+            'failed_jobs' => 2,
+        ],
+    ];
+
+    $response = $this->postJson('/v1/report', $beaconData, [
+        'X-Beacon-Token' => $this->testServer->api_token,
+    ]);
+
+    $response->assertStatus(422)
+        ->assertJson([
+            'message' => 'Invalid data format',
+            'errors' => [
+                'system.ram' => ['The system.ram field is required.'],
+            ],
+        ]);
+});
+
+it('validates required disk field', function () {
+    $beaconData = [
+        'system' => [
+            'cpu' => 45.5,
+            'ram' => 67.8,
+            // Missing 'disk'
+        ],
+        'workload' => [
+            'failed_jobs' => 2,
+        ],
+    ];
+
+    $response = $this->postJson('/v1/report', $beaconData, [
+        'X-Beacon-Token' => $this->testServer->api_token,
+    ]);
+
+    $response->assertStatus(422)
+        ->assertJson([
+            'message' => 'Invalid data format',
+            'errors' => [
+                'system.disk' => ['The system.disk field is required.'],
+            ],
+        ]);
+});
+
+it('validates numeric ranges', function () {
+    $beaconData = [
+        'system' => [
+            'cpu' => 150.0, // Invalid: > 100
+            'ram' => -5.0,  // Invalid: < 0
+            'disk' => 23.4,
+        ],
+        'workload' => [
+            'failed_jobs' => -1, // Invalid: < 0
+        ],
+    ];
+
+    $response = $this->postJson('/v1/report', $beaconData, [
+        'X-Beacon-Token' => $this->testServer->api_token,
+    ]);
+
+    $response->assertStatus(422)
+        ->assertJson([
+            'message' => 'Invalid data format',
+        ]);
+
+    $errors = $response->json('errors');
+    expect($errors)->toHaveKey('system.cpu');
+    expect($errors)->toHaveKey('system.ram');
+    expect($errors)->toHaveKey('workload.failed_jobs');
+});
+
+it('rejects requests without beacon token', function () {
+    $beaconData = [
+        'system' => [
+            'cpu' => 45.5,
+            'ram' => 67.8,
+            'disk' => 23.4,
+        ],
+        'workload' => [
+            'failed_jobs' => 2,
+        ],
+    ];
+
+    $response = $this->postJson('/v1/report', $beaconData);
+
+    $response->assertStatus(401)
+        ->assertJson(['message' => 'Beacon not recognized']);
+});
+
+it('rejects requests with invalid beacon token', function () {
+    $beaconData = [
+        'system' => [
+            'cpu' => 45.5,
+            'ram' => 67.8,
+            'disk' => 23.4,
+        ],
+        'workload' => [
+            'failed_jobs' => 2,
+        ],
+    ];
+
+    $response = $this->postJson('/v1/report', $beaconData, [
+        'X-Beacon-Token' => 'invalid-token',
+    ]);
+
+    $response->assertStatus(401)
+        ->assertJson(['message' => 'Beacon not recognized']);
+});
+
+it('rejects requests for servers without beacon monitoring enabled', function () {
+    // Disable beacon monitoring for the test server
+    $this->testServer->update(['enable_beaconx_monitoring' => false]);
+
+    $beaconData = [
+        'system' => [
+            'cpu' => 45.5,
+            'ram' => 67.8,
+            'disk' => 23.4,
+        ],
+        'workload' => [
+            'failed_jobs' => 2,
+        ],
+    ];
+
+    $response = $this->postJson('/v1/report', $beaconData, [
+        'X-Beacon-Token' => $this->testServer->api_token,
+    ]);
+
+    $response->assertStatus(401)
+        ->assertJson(['message' => 'Beacon not recognized']);
+});

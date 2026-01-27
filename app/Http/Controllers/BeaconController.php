@@ -4,10 +4,81 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Exception;
 
 class BeaconController extends Controller
 {
-    // app/Http/Controllers/Api/BeaconController.php
+    /**
+     * Store beacon health data from external monitoring systems.
+     *
+     * This endpoint receives health metrics from BeaconX monitoring agents.
+     * The request must include a valid X-Beacon-Token header that matches
+     * an enabled monitored system's API token.
+     *
+     * @param Request $request The incoming HTTP request
+     * @return \Illuminate\Http\JsonResponse
+     *
+     * @api {post} /v1/report Beacon Health Report
+     * @apiName StoreBeaconData
+     * @apiGroup Beacon
+     * @apiVersion 1.0.0
+     *
+     * @apiHeader {String} X-Beacon-Token API token for authentication
+     * @apiHeaderExample {json} Header-Example:
+     *     {
+     *       "X-Beacon-Token": "your-api-token-here"
+     *     }
+     *
+     * @apiParam {Object} system System metrics
+     * @apiParam {Number{0-100}} system.ram RAM usage percentage (required)
+     * @apiParam {Number{0-100}} system.disk Disk usage percentage (required)
+     * @apiParam {Number{0-100}} [system.cpu] CPU usage percentage (optional, defaults to 0)
+     * @apiParam {Object} workload Workload metrics
+     * @apiParam {Number{0..}} [workload.failed_jobs] Number of failed jobs (optional, defaults to 0)
+     *
+     * @apiParamExample {json} Request-Example:
+     *     {
+     *       "system": {
+     *         "cpu": 45.5,
+     *         "ram": 67.8,
+     *         "disk": 23.4
+     *       },
+     *       "workload": {
+     *         "failed_jobs": 2
+     *       }
+     *     }
+     *
+     * @apiSuccess {String} status Response status message
+     * @apiSuccessExample {json} Success-Response:
+     *     HTTP/1.1 200 OK
+     *     {
+     *       "status": "signal_received"
+     *     }
+     *
+     * @apiError {String} message Error message
+     * @apiError {Object} errors Validation errors (422 only)
+     * @apiErrorExample {json} Validation-Error:
+     *     HTTP/1.1 422 Unprocessable Entity
+     *     {
+     *       "message": "Invalid data format",
+     *       "errors": {
+     *         "system.ram": ["The system.ram field is required."]
+     *       }
+     *     }
+     *
+     * @apiErrorExample {json} Authentication-Error:
+     *     HTTP/1.1 401 Unauthorized
+     *     {
+     *       "message": "Beacon not recognized"
+     *     }
+     *
+     * @apiErrorExample {json} Server-Error:
+     *     HTTP/1.1 500 Internal Server Error
+     *     {
+     *       "message": "Failed to process beacon data",
+     *       "error": "Internal server error"
+     *     }
+     */
     public function store(Request $request)
     {
         $server = $request->attributes->get('beacon_server');

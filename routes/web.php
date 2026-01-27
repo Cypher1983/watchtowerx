@@ -16,6 +16,10 @@ Route::get('/', function () {
     return redirect()->route('dashboard');
 });
 
+// Beacon API route (no authentication required - uses token auth)
+Route::post('/v1/report', [\App\Http\Controllers\BeaconController::class, 'store'])
+    ->middleware(\App\Http\Middleware\AuthenticateBeacon::class);
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardsController::class, 'index'])->name('dashboard');
     Route::get('/monitored-sites/dashboard/{system_id}', [MonitoredSitesController::class, 'dashboard'])->name('monitored-sites.dashboard');
@@ -109,8 +113,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('errors', App\Http\Controllers\ErrorsController::class);
 
     // routes/api.php
-    Route::post('/v1/report', [\App\Http\Controllers\BeaconController::class, 'store'])
-        ->middleware(\App\Http\Middleware\AuthenticateBeacon::class);
 
     Route::get('/telegram-test', function () {
         $botToken = \App\Services\SystemServices\TelegramConfigService::getToken('support');
