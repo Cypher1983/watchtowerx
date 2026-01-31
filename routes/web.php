@@ -12,10 +12,6 @@ use Carbon\Carbon;
 use Illuminate\Contracts\Queue\Monitor;
 use Inertia\Inertia;
 
-Route::get('/', function () {
-    return redirect()->route('dashboard');
-});
-
 // Beacon API route (no authentication required - uses token auth)
 Route::post('/v1/report', [\App\Http\Controllers\BeaconController::class, 'store'])
     ->middleware(\App\Http\Middleware\AuthenticateBeacon::class);

@@ -94,6 +94,13 @@ class BeaconController extends Controller
                 'system.disk' => 'required|numeric|min:0|max:100',
                 'system.cpu' => 'nullable|numeric|min:0|max:100',
                 'workload.failed_jobs' => 'nullable|integer|min:0',
+                'workload.pending_jobs' => 'nullable|integer|min:0',
+                'workload.processed_today' => 'nullable|integer|min:0',
+                'logs' => 'nullable|array',
+                'sessions' => 'nullable|array',
+                'database' => 'nullable|array',
+                'cache' => 'nullable|array',
+                'performance.avg_response_time' => 'nullable|numeric|min:0',
             ]);
         } catch (ValidationException $e) {
             return response()->json([
@@ -113,6 +120,13 @@ class BeaconController extends Controller
                 'status'     => 'healthy',
                 'meta_data'  => [
                     'failed_jobs' => $data['workload']['failed_jobs'] ?? 0,
+                    'pending_jobs' => $data['workload']['pending_jobs'] ?? 0,
+                    'processed_jobs_today' => $data['workload']['processed_today'] ?? 0,
+                    'logs' => $data['logs'] ?? [],
+                    'sessions' => $data['sessions']['active'] ?? [],
+                    'database' => $data['database'] ?? [],
+                    'cache' => $data['cache'] ?? [],
+                    'avg_response_time' => $data['performance']['avg_response_time'] ?? [],
                     'timestamp' => now()->toISOString(),
                 ],
             ]);

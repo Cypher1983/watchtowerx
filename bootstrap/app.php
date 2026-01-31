@@ -12,6 +12,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->validateCsrfTokens(except: [
+            'v1/report', // This excludes your beacon route
+        ]);
+        // Trust proxies
+        $middleware->web(prepend: [
+            \App\Http\Middleware\TrustProxies::class,
+        ]);
+
         // Replace the default CSRF middleware with our custom one for iframe support
         $middleware->replace(
             \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class,
