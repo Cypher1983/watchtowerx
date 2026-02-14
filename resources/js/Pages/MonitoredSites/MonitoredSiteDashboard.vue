@@ -7,6 +7,7 @@ import Chart from '@/Components/Dashboard/Chart.vue';
 import AlertsFeed from '@/Components/Dashboard/AlertsFeed.vue';
 import InfoPanel from '@/Components/Dashboard/InfoPanel.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
+import BeaconHealthMatrix from '@/Components/Dashboard/BeaconHealthMatrix.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
@@ -21,6 +22,7 @@ const props = defineProps({
     alerts: Array,
     summary: Object,
     errorData: Array,
+    healthLogs: Array,
     dateRange: Object
 });
 // Summary data for dashboard cards - site-specific
@@ -510,6 +512,16 @@ const formatDate = (dateString) => {
                         <SiteSummaryCards :data="summaryData" />
                     </div>
                     </div>
+                    
+                <div class="col-span-12 md:col-span-12 flex flex-col gap-6">
+                    <!-- Health Matrix Section -->
+                    <section class="health-section">
+                        <BeaconHealthMatrix
+                            :latest-health="summary.latest_health"
+                            :health-logs="healthLogs"
+                        />
+                    </section>
+                </div>
                 <!-- Main Content (Left) -->
                                 <!-- Main Content (Charts) -->
                 <div class="col-span-12 md:col-span-12 flex flex-col gap-6">
@@ -661,10 +673,6 @@ const formatDate = (dateString) => {
                         </div>
                     </section>
                 </div>
-                <!-- <div class="col-span-4 md:col-span-4 flex flex-col gap-4">
-                    <InfoPanel :info="currentSystem" />
-                    <StatsPanel :info="currentSystem" />
-                </div> -->
                 <!-- <div class="col-span-10 md:col-span-10 flex flex-col gap-4">
                     <SystemHealth :systems="systemsHealth" />
                 </div> -->

@@ -48,6 +48,19 @@
                 {{ data.errors24h > 0 ? 'Incidents detected' : 'All clear' }}
             </div>
         </div>
+
+        <!-- Beacon Status Card -->
+        <div class="summary-card">
+            <div class="sum-title">Beacon Status</div>
+            <div class="sum-value">
+                <span :class="data.latest_health ? 'status-up' : 'status-down'">
+                    {{ data.latest_health ? 'Active' : 'Inactive' }}
+                </span>
+            </div>
+            <div class="sum-delta">
+                {{ data.latest_health ? 'Monitoring active' : 'No beacon data' }}
+            </div>
+        </div>
     </div>
 </template>
 
@@ -66,7 +79,8 @@ const props = defineProps({
             totalAlerts: 0,
             ispName: 'Unknown',
             responseTimeAvg: 'N/A',
-            consecutiveFailures: 0
+            consecutiveFailures: 0,
+            latest_health: null
         })
     }
 });

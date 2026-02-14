@@ -134,6 +134,8 @@ class BeaconController extends Controller
             // 2. Update status and timestamp
             $server->update([
                 'status' => 'Up',
+                'is_online' => true,
+                'last_checked_at' => now(),
                 'last_beacon_at' => now()
             ]);
 

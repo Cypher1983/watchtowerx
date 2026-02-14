@@ -73,6 +73,29 @@ class MonitoredSitesController extends Controller
         // Get site-specific alerts and telegram activities
         $alerts = $system->alerts;
 
+        // Get recent health logs for the system (last 24 hours)
+        $healthLogs = $system->healthLogs()
+            ->where('created_at', '>=', $now->copy()->subDay())
+            ->orderBy('created_at', 'desc')
+            ->take(20)
+            ->get()
+            ->map(function ($log) {
+                return [
+                    'id' => $log->id,
+                    'cpu_usage' => $log->cpu_usage,
+                    'ram_usage' => $log->ram_usage,
+                    'disk_usage' => $log->disk_usage,
+                    'status' => $log->status,
+                    'timestamp' => $log->created_at->format('H:i'),
+                    'meta_data' => $log->meta_data,
+                ];
+            });
+
+        // Get latest health metrics for summary
+        $latestHealth = $system->healthLogs()
+            ->latest()
+            ->first();
+
         // Get site-specific error data for the specified date range (incidents per day)
         $incidentsPerDay = $this->countIncidentsPerDayForSystem($system_id, $startDate, $endDate);
 
@@ -106,6 +129,15 @@ class MonitoredSitesController extends Controller
             'response_time_avg' => $system->response_times ? round($system->averageResponseTime(), 2) : null,
             'consecutive_failures' => $system->consecutive_failures,
             'current_uptime' => $currentUptime,
+            'latest_health' => $latestHealth ? [
+                'cpu_usage' => $latestHealth->cpu_usage,
+                'ram_usage' => $latestHealth->ram_usage,
+                'disk_usage' => $latestHealth->disk_usage,
+                'status' => $latestHealth->status,
+                'timestamp' => $latestHealth->created_at,
+                'failed_jobs' => $latestHealth->meta_data['failed_jobs'] ?? 0,
+                'avg_response_time' => $latestHealth->meta_data['avg_response_time'] ?? null,
+            ] : null,
         ];
 
         return Inertia::render('MonitoredSites/MonitoredSiteDashboard', [
@@ -116,6 +148,7 @@ class MonitoredSitesController extends Controller
             'alerts' => $alerts,
             'errorData' => $errorData,
             'summary' => $summary,
+            'healthLogs' => $healthLogs,
             'dateRange' => [
                 'start_date' => $startDate->format('Y-m-d'),
                 'end_date' => $endDate->format('Y-m-d'),

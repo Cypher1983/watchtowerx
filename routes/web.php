@@ -16,6 +16,10 @@ use Inertia\Inertia;
 Route::post('/v1/report', [\App\Http\Controllers\BeaconController::class, 'store'])
     ->middleware(\App\Http\Middleware\AuthenticateBeacon::class);
 
+Route::get('/', function () {
+    return auth()->check() ? redirect('/dashboard') : redirect('/login');
+});
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardsController::class, 'index'])->name('dashboard');
     Route::get('/monitored-sites/dashboard/{system_id}', [MonitoredSitesController::class, 'dashboard'])->name('monitored-sites.dashboard');
