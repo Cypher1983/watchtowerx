@@ -96,6 +96,53 @@ class MonitoredSitesController extends Controller
             ->latest()
             ->first();
 
+        // Process log files and database metrics from meta_data
+        $systemMetrics = null;
+        if ($latestHealth && isset($latestHealth->meta_data)) {
+            $metaData = $latestHealth->meta_data;
+
+            // Extract and format log files
+            $logs = isset($metaData['logs']) ? $metaData['logs'] : [];
+            $totalLogSize = array_sum($logs);
+
+            // Format log files for frontend
+            $formattedLogs = [];
+            foreach ($logs as $filename => $size) {
+                $formattedLogs[] = [
+                    'filename' => $filename,
+                    'size' => $size,
+                    'size_formatted' => $this->formatBytes($size),
+                ];
+            }
+
+            // Sort logs by size descending
+            usort($formattedLogs, function ($a, $b) {
+                return $b['size'] - $a['size'];
+            });
+
+            $systemMetrics = [
+                'logs' => $formattedLogs,
+                'total_log_size' => $totalLogSize,
+                'total_log_size_formatted' => $this->formatBytes($totalLogSize),
+                'failed_jobs' => $metaData['failed_jobs'] ?? 0,
+                'pending_jobs' => $metaData['pending_jobs'] ?? 0,
+                'processed_jobs_today' => $metaData['processed_jobs_today'] ?? 0,
+                'sessions' => $metaData['sessions'] ?? 0,
+                'database' => isset($metaData['database']) ? [
+                    'status' => $metaData['database']['status'] ?? 'unknown',
+                    'latency_ms' => isset($metaData['database']['latency_ms']) ? round($metaData['database']['latency_ms'], 2) : null,
+                    'locks' => $metaData['database']['locks'] ?? 0,
+                ] : null,
+                'cache' => isset($metaData['cache']) ? [
+                    'driver' => $metaData['cache']['driver'] ?? 'unknown',
+                    'size' => $metaData['cache']['size'] ?? 0,
+                    'hits' => $metaData['cache']['hits'] ?? 0,
+                    'misses' => $metaData['cache']['misses'] ?? 0,
+                ] : null,
+                'timestamp' => $metaData['timestamp'] ?? $latestHealth->created_at,
+            ];
+        }
+
         // Get site-specific error data for the specified date range (incidents per day)
         $incidentsPerDay = $this->countIncidentsPerDayForSystem($system_id, $startDate, $endDate);
 
@@ -149,6 +196,7 @@ class MonitoredSitesController extends Controller
             'errorData' => $errorData,
             'summary' => $summary,
             'healthLogs' => $healthLogs,
+            'systemMetrics' => $systemMetrics,
             'dateRange' => [
                 'start_date' => $startDate->format('Y-m-d'),
                 'end_date' => $endDate->format('Y-m-d'),
@@ -906,5 +954,22 @@ class MonitoredSitesController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Format bytes to human-readable format.
+     */
+    private function formatBytes($bytes, $precision = 2)
+    {
+        if ($bytes === 0) return '0 B';
+
+        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        $bytes = max($bytes, 0);
+        $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
+        $pow = min($pow, count($units) - 1);
+
+        $bytes /= pow(1024, $pow);
+
+        return round($bytes, $precision) . ' ' . $units[$pow];
     }
 }

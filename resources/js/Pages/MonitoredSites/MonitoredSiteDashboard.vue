@@ -23,6 +23,7 @@ const props = defineProps({
     summary: Object,
     errorData: Array,
     healthLogs: Array,
+    systemMetrics: Object,
     dateRange: Object
 });
 // Summary data for dashboard cards - site-specific
@@ -213,7 +214,7 @@ const refreshData = () => {
             start_date: startDateValue,
             end_date: endDateValue
         },
-        only: ['systems', 'uptimeChartData', 'emailData', 'alerts', 'summary', 'errorData', 'dateRange'],
+        only: ['systems', 'uptimeChartData', 'emailData', 'alerts', 'summary', 'errorData', 'healthLogs', 'systemMetrics', 'dateRange'],
         preserveState: true,
         preserveScroll: true,
         onSuccess: () => {
@@ -519,6 +520,7 @@ const formatDate = (dateString) => {
                         <BeaconHealthMatrix
                             :latest-health="summary.latest_health"
                             :health-logs="healthLogs"
+                            :system-metrics="systemMetrics"
                         />
                     </section>
                 </div>
@@ -673,6 +675,7 @@ const formatDate = (dateString) => {
                         </div>
                     </section>
                 </div>
+                
                 <!-- <div class="col-span-10 md:col-span-10 flex flex-col gap-4">
                     <SystemHealth :systems="systemsHealth" />
                 </div> -->

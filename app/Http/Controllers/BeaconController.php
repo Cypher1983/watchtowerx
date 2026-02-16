@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MonitoredSystemStatusLog;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use App\Services\MonitoredSystemServices\UrlMonitorService;
 use Exception;
 
 class BeaconController extends Controller
@@ -79,7 +81,7 @@ class BeaconController extends Controller
      *       "error": "Internal server error"
      *     }
      */
-    public function store(Request $request)
+    public function store(Request $request, UrlMonitorService $urlMonitorService)
     {
         $server = $request->attributes->get('beacon_server');
 
@@ -139,8 +141,19 @@ class BeaconController extends Controller
                 'last_beacon_at' => now()
             ]);
 
+            $urlMonitorService->monitorSite($server);
+
             return response()->json(['status' => 'signal_received']);
         } catch (Exception $e) {
+
+
+            $server->update([
+                'status' => 'Down',
+                'is_online' => false,
+                'last_checked_at' => now(),
+                'last_beacon_at' => now()
+            ]);
+
             // Log the error for debugging
             \Log::error('Beacon data processing failed', [
                 'server_id' => $server->id,
