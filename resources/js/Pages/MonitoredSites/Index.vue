@@ -32,6 +32,9 @@ const props = defineProps({
 
 const search = ref('');
 const showDeleted = ref(false);
+const envType = ref('all');
+const activeStatus = ref('all');
+const checkType = ref('all');
 const showDeleteModal = ref(false);
 const showForceDeleteModal = ref(false);
 const siteToDelete = ref(null);
@@ -44,13 +47,32 @@ const siteToChangeMonitoring = ref(null);
 
 const filteredSites = computed(() => {
     let sites = props.sites;
-    
+
     if (!showDeleted.value) {
         sites = sites.filter(site => !site.deleted_at);
     }
-    
+
+    if (envType.value !== 'all') {
+        sites = sites.filter(site => (site.env_type || '').toLowerCase() === envType.value.toLowerCase());
+    }
+
+    if (activeStatus.value !== 'all') {
+        const shouldBeActive = activeStatus.value === 'active';
+        sites = sites.filter(site => !!site.is_active === shouldBeActive);
+    }
+
+    if (checkType.value !== 'all') {
+        if (checkType.value === 'cron') {
+            sites = sites.filter(site => !!site.enable_cron_monitoring);
+        } else if (checkType.value === 'beaconx') {
+            sites = sites.filter(site => !!site.enable_beaconx_monitoring);
+        } else if (checkType.value === 'none') {
+            sites = sites.filter(site => !site.enable_cron_monitoring && !site.enable_beaconx_monitoring);
+        }
+    }
+
     if (!search.value) return sites;
-    
+
     return sites.filter(site =>
         site.name.toLowerCase().includes(search.value.toLowerCase()) ||
         site.url.toLowerCase().includes(search.value.toLowerCase()) ||
@@ -256,6 +278,36 @@ const getErrorMessage = (errorCount) => {
                                     class="w-full"
                                 />
                             </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full sm:w-auto">
+                                <select
+                                    v-model="envType"
+                                    class="rounded-md border border-white/10 bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
+                                >
+                                    <option value="all">All Env Types</option>
+                                    <option value="production">Production</option>
+                                    <option value="staging">Staging</option>
+                                    <option value="development">Development</option>
+                                </select>
+
+                                <select
+                                    v-model="activeStatus"
+                                    class="rounded-md border border-white/10 bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
+                                >
+                                    <option value="all">All Activity</option>
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
+                                </select>
+
+                                <select
+                                    v-model="checkType"
+                                    class="rounded-md border border-white/10 bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
+                                >
+                                    <option value="all">All Check Types</option>
+                                    <option value="cron">Cron</option>
+                                    <option value="beaconx">BeaconX</option>
+                                    <option value="none">No Check Type</option>
+                                </select>
+                            </div>
                             <div class="flex items-center gap-4">
                                 <label class="flex items-center">
                                     <input
@@ -441,9 +493,9 @@ const getErrorMessage = (errorCount) => {
                                             </svg>
                                             <p class="text-lg font-medium mb-2">No sites found</p>
                                             <p class="text-sm">
-                                                {{ search ? 'No sites match your search criteria.' : 'Get started by adding your first monitored site.' }}
+                                                {{ search || envType !== 'all' || activeStatus !== 'all' || checkType !== 'all' ? 'No sites match your current filters.' : 'Get started by adding your first monitored site.' }}
                                             </p>
-                                            <Link v-if="!search" :href="route('monitored-sites.create')" class="mt-4 inline-block">
+                                            <Link v-if="!search && envType === 'all' && activeStatus === 'all' && checkType === 'all'" :href="route('monitored-sites.create')" class="mt-4 inline-block">
                                                 <PrimaryButton>Add Your First Site</PrimaryButton>
                                             </Link>
                                         </div>
