@@ -9,6 +9,7 @@ use App\Services\TelegramService;
 use App\Services\SystemServices\TimezoneService;
 use App\Models\MonitoredSystemStatusLog;
 use App\Models\Error;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
@@ -18,6 +19,8 @@ class UrlMonitorService
     protected int $timeoutSeconds = 60;
     protected array $validStatusCodes = [200, 201, 202, 204, 301, 302, 304, 307, 308];
     protected int $failureThreshold = 2;
+    protected int $maxAttempts = 3;
+    protected array $retryDelaySeconds = [1, 2];
     private const UPTIME_BASELINE_MIN_CHECKS = 12;
     private const UPTIME_BASELINE_MIN_SECONDS = 86400;
 
@@ -46,7 +49,6 @@ class UrlMonitorService
      */
     public function monitorSite(MonitoredSystem $site): array
     {
-        $startTime = microtime(true);
         try {
             Log::info("Checking system: {$site->name} ({$site->url})");
             $responseTime = null;
@@ -58,85 +60,13 @@ class UrlMonitorService
             $currentFailures = $site->consecutive_failures ?? 0;
 
             if ($site->type === 'Website') {
-                try {
-                    $response = Http::timeout($this->timeoutSeconds)->get($site->url);
-                    $responseTime = (microtime(true) - $startTime) * 1000; // ms
-                    $statusCode = $response->status();
-                    if (in_array($statusCode, $this->validStatusCodes)) {
-                        $newStatus = 'Up';
-                    } else {
-                        $newStatus = 'Down';
-                        // Provide more descriptive error messages for different status code ranges
-                        if ($statusCode >= 500) {
-                            $statusCode = $statusCode;
-                            $error = "Server Error (HTTP {$statusCode})";
-                            $errorType = 'ServerError';
-                            $errorMessage = "Server Error (HTTP {$statusCode})";
-                        } elseif ($statusCode >= 400) {
-                            $statusCode = $statusCode;
-                            $error = "Client Error (HTTP {$statusCode})";
-                            $errorType = 'ClientError';
-                            $errorMessage = "Client Error (HTTP {$statusCode})";
-                        } else {
-                            $statusCode = $statusCode;
-                            $error = "HTTP {$statusCode}";
-                            $errorType = 'HttpError';
-                            $errorMessage = "Unexpected HTTP status code: {$statusCode}";
-                        }
-
-                        // Log the HTTP error to the errors table
-                        Error::create([
-                            'system_id' => $site->id,
-                            'error_code' => $statusCode,
-                            'error_type' => $errorType,
-                            'error_message' => $errorMessage,
-                            'occurred_at' => now(),
-                        ]);
-                    }
-                } catch (\Illuminate\Http\Client\ConnectionException $e) {
-                    $responseTime = (microtime(true) - $startTime) * 1000; // ms
-                    $newStatus = 'Down';
-                    $errorMessage = $e->getMessage();
-                    $errorType = get_class($e);
-
-                    // Check for common connection issues
-                    if (
-                        strpos($errorMessage, 'Could not resolve host') !== false ||
-                        strpos($errorMessage, 'getaddrinfo failed') !== false ||
-                        strpos($errorMessage, 'Name or service not known') !== false
-                    ) {
-                        $statusCode = 6;
-                        $error = "Could not resolve host";
-                        $errorType = 'DnsError';
-                        $errorMessage = "Could not resolve host";
-                    } elseif (
-                        strpos($errorMessage, 'Connection timed out') !== false ||
-                        strpos($errorMessage, 'timeout') !== false
-                    ) {
-                        $statusCode = 28;
-                        $error = "Connection timeout";
-                        $errorType = 'TimeoutError';
-                        $errorMessage = "Connection timed out";
-                    } elseif (strpos($errorMessage, 'Connection refused') !== false) {
-                        $statusCode = 7;
-                        $error = "Connection refused";
-                        $errorType = 'ConnectionRefusedError';
-                        $errorMessage = "Connection refused by server";
-                    } else {
-                        $statusCode = 0;
-                        $error = "Connection error: " . $errorMessage;
-                        $errorType = 'ConnectionError';
-                        $errorMessage = "Connection error: " . $errorMessage;
-                    }
-
-                    Error::create([
-                        'system_id' => $site->id,
-                        'error_code' => $statusCode > 0 ? "cURL error {$statusCode}" : 'cURL error',
-                        'error_type' => $errorType,
-                        'error_message' => $errorMessage,
-                        'occurred_at' => now(),
-                    ]);
-                }
+                $checkResult = $this->checkWebsiteWithRetry($site);
+                $responseTime = $checkResult['response_time'];
+                $statusCode = $checkResult['status_code'];
+                $newStatus = $checkResult['status'];
+                $error = $checkResult['error'];
+                $errorType = $checkResult['error_type'];
+                $errorMessage = $checkResult['error_message'];
 
                 // Debounce first transient failures to reduce false positives.
                 if ($newStatus === 'Down' && $site->is_online && ($currentFailures + 1) < $this->failureThreshold) {
@@ -224,6 +154,160 @@ class UrlMonitorService
                 'uptime_30d' => $site->uptime_30d,
                 'notes' => $site->notes,
             ];
+        }
+    }
+
+    /**
+     * Execute a website check with internal retries and exponential backoff.
+     */
+    protected function checkWebsiteWithRetry(MonitoredSystem $site): array
+    {
+        $lastFailure = [
+            'status' => 'Down',
+            'response_time' => null,
+            'status_code' => null,
+            'error' => 'Unknown error',
+            'error_type' => 'UnknownError',
+            'error_message' => 'Unknown error',
+        ];
+
+        for ($attempt = 1; $attempt <= $this->maxAttempts; $attempt++) {
+            $attemptStart = microtime(true);
+
+            try {
+                $response = Http::timeout($this->timeoutSeconds)->get($site->url);
+                $responseTime = (microtime(true) - $attemptStart) * 1000;
+                $statusCode = $response->status();
+
+                if (in_array($statusCode, $this->validStatusCodes, true)) {
+                    return [
+                        'status' => 'Up',
+                        'response_time' => $responseTime,
+                        'status_code' => $statusCode,
+                        'error' => null,
+                        'error_type' => null,
+                        'error_message' => null,
+                    ];
+                }
+
+                $lastFailure = $this->buildHttpFailureResult($statusCode, $responseTime);
+
+                // Retry transient server-side failures only.
+                $shouldRetry = $statusCode >= 500;
+                if ($shouldRetry && $attempt < $this->maxAttempts) {
+                    $this->sleepBeforeRetry($attempt);
+                    continue;
+                }
+
+                break;
+            } catch (ConnectionException $e) {
+                $responseTime = (microtime(true) - $attemptStart) * 1000;
+                $lastFailure = $this->buildConnectionFailureResult($e->getMessage(), $responseTime);
+
+                if ($attempt < $this->maxAttempts) {
+                    $this->sleepBeforeRetry($attempt);
+                    continue;
+                }
+            }
+        }
+
+        Error::create([
+            'system_id' => $site->id,
+            'error_code' => $this->formatErrorCodeForStorage($lastFailure['status_code'], $lastFailure['error_type']),
+            'error_type' => $lastFailure['error_type'],
+            'error_message' => $lastFailure['error_message'],
+            'occurred_at' => now(),
+        ]);
+
+        return $lastFailure;
+    }
+
+    protected function buildHttpFailureResult(int $statusCode, float $responseTime): array
+    {
+        if ($statusCode >= 500) {
+            $errorType = 'ServerError';
+            $errorMessage = "Server Error (HTTP {$statusCode})";
+            $error = $errorMessage;
+        } elseif ($statusCode >= 400) {
+            $errorType = 'ClientError';
+            $errorMessage = "Client Error (HTTP {$statusCode})";
+            $error = $errorMessage;
+        } else {
+            $errorType = 'HttpError';
+            $errorMessage = "Unexpected HTTP status code: {$statusCode}";
+            $error = "HTTP {$statusCode}";
+        }
+
+        return [
+            'status' => 'Down',
+            'response_time' => $responseTime,
+            'status_code' => $statusCode,
+            'error' => $error,
+            'error_type' => $errorType,
+            'error_message' => $errorMessage,
+        ];
+    }
+
+    protected function buildConnectionFailureResult(string $errorMessage, float $responseTime): array
+    {
+        if (
+            strpos($errorMessage, 'Could not resolve host') !== false ||
+            strpos($errorMessage, 'getaddrinfo failed') !== false ||
+            strpos($errorMessage, 'Name or service not known') !== false
+        ) {
+            $statusCode = 6;
+            $error = 'Could not resolve host';
+            $errorType = 'DnsError';
+            $normalizedMessage = 'Could not resolve host';
+        } elseif (
+            strpos($errorMessage, 'Connection timed out') !== false ||
+            strpos($errorMessage, 'timeout') !== false
+        ) {
+            $statusCode = 28;
+            $error = 'Connection timeout';
+            $errorType = 'TimeoutError';
+            $normalizedMessage = 'Connection timed out';
+        } elseif (strpos($errorMessage, 'Connection refused') !== false) {
+            $statusCode = 7;
+            $error = 'Connection refused';
+            $errorType = 'ConnectionRefusedError';
+            $normalizedMessage = 'Connection refused by server';
+        } else {
+            $statusCode = 0;
+            $error = 'Connection error: ' . $errorMessage;
+            $errorType = 'ConnectionError';
+            $normalizedMessage = 'Connection error: ' . $errorMessage;
+        }
+
+        return [
+            'status' => 'Down',
+            'response_time' => $responseTime,
+            'status_code' => $statusCode,
+            'error' => $error,
+            'error_type' => $errorType,
+            'error_message' => $normalizedMessage,
+        ];
+    }
+
+    protected function formatErrorCodeForStorage(?int $statusCode, ?string $errorType): int|string
+    {
+        if (in_array($errorType, ['ServerError', 'ClientError', 'HttpError'], true)) {
+            return $statusCode ?? 0;
+        }
+
+        if ($statusCode === null) {
+            return 'cURL error';
+        }
+
+        return $statusCode > 0 ? "cURL error {$statusCode}" : 'cURL error';
+    }
+
+    protected function sleepBeforeRetry(int $attempt): void
+    {
+        $delaySeconds = $this->retryDelaySeconds[$attempt - 1] ?? 0;
+
+        if ($delaySeconds > 0) {
+            usleep($delaySeconds * 1000000);
         }
     }
 
