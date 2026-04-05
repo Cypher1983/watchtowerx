@@ -43,10 +43,10 @@ class MonitorUrls extends Command
 
         $this->displayResults($results);
 
-        // Fail if any site is offline
-        $offline = collect($results)->where('status', 'offline');
+        // Fail if any site is down
+        $offline = collect($results)->where('status', 'Down');
         if ($offline->isNotEmpty()) {
-            $this->error("Monitoring failed: {$offline->count()} site(s) offline.");
+            $this->error("Monitoring failed: {$offline->count()} site(s) down.");
             return 1;
         }
 
@@ -55,8 +55,8 @@ class MonitorUrls extends Command
 
     protected function displayResults(array $results): void
     {
-        $online = collect($results)->where('status', 'online');
-        $offline = collect($results)->where('status', 'offline');
+        $online = collect($results)->where('status', 'Up');
+        $offline = collect($results)->where('status', 'Down');
 
         Log::info('URL Monitoring Results', [
             'online_count' => $online->count(),
@@ -65,12 +65,12 @@ class MonitorUrls extends Command
         ]);
 
         $this->newLine();
-        $this->info("Online sites: {$online->count()}");
-        $this->error("Offline sites: {$offline->count()}");
+        $this->info("Up sites: {$online->count()}");
+        $this->error("Down sites: {$offline->count()}");
         $this->newLine();
 
         if ($offline->isNotEmpty()) {
-            $this->error('Offline Sites:');
+            $this->error('Down Sites:');
             foreach ($offline as $result) {
                 $errorMessage = $result['error'];
                 if (str_contains($errorMessage, 'cURL error 7')) {
@@ -82,7 +82,7 @@ class MonitorUrls extends Command
         }
 
         if ($online->isNotEmpty()) {
-            $this->info('Online Sites:');
+            $this->info('Up Sites:');
             foreach ($online as $result) {
                 $responseTime = isset($result['response_time'])
                     ? ' (' . number_format($result['response_time'], 2) . 'ms)'
