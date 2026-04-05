@@ -13,12 +13,14 @@ class Config extends Model
         'send_monitored_site_email',
         'send_monitored_site_notifications',
         'telegram_disabled',
+        'url_monitor_timeout_seconds',
     ];
 
     protected $casts = [
         'send_monitored_site_email' => 'boolean',
         'send_monitored_site_notifications' => 'boolean',
         'telegram_disabled' => 'boolean',
+        'url_monitor_timeout_seconds' => 'integer',
     ];
 
     /**
@@ -32,6 +34,8 @@ class Config extends Model
             $config = self::create([
                 'send_monitored_site_email' => true,
                 'send_monitored_site_notifications' => true,
+                'telegram_disabled' => false,
+                'url_monitor_timeout_seconds' => 15,
             ]);
         }
 

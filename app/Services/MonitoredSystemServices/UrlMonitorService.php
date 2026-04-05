@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
 
 class UrlMonitorService
 {
-    protected int $timeoutSeconds = 60;
+    protected int $timeoutSeconds = 15;
     protected array $validStatusCodes = [200, 201, 202, 204, 301, 302, 304, 307, 308];
     protected int $failureThreshold = 2;
     protected int $maxAttempts = 3;
@@ -27,7 +27,16 @@ class UrlMonitorService
     public function __construct(
         protected string $alertEmail = 'rasupport@consulteaze.com',
         protected TelegramService $telegramService = new TelegramService()
-    ) {}
+    ) {
+        // Load timeout from DB-backed app config with safe fallback.
+        try {
+            $configuredTimeout = (int) app_config('url_monitor_timeout_seconds', 15);
+        } catch (\Throwable $e) {
+            $configuredTimeout = 15;
+        }
+
+        $this->timeoutSeconds = max(1, $configuredTimeout);
+    }
 
     /**
      * Monitor all active sites with cron monitoring enabled
