@@ -549,12 +549,19 @@ class MonitoredSitesController extends Controller
 
         $sites = MonitoredSystem::withTrashed()
             ->with('isp')
-            ->orderBy('name')
             ->get()
             ->transform(function ($site) {
                 $site->errors_24h = $this->countIncidentsForSystem($site->id, now()->subDay(), now());
                 return $site;
-            });
+            })
+            ->sort(function ($a, $b) {
+                if ($a->errors_24h === $b->errors_24h) {
+                    return strcmp($a->name, $b->name);
+                }
+
+                return $b->errors_24h <=> $a->errors_24h;
+            })
+            ->values();
 
         return Inertia::render('MonitoredSites/Index', [
             'sites' => $sites,

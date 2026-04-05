@@ -32,7 +32,7 @@ const props = defineProps({
 
 const search = ref('');
 const showDeleted = ref(false);
-const envType = ref('all');
+const envType = ref('production');
 const activeStatus = ref('all');
 const checkType = ref('all');
 const showDeleteModal = ref(false);
