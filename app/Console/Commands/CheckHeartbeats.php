@@ -32,7 +32,10 @@ class CheckHeartbeats extends Command
         // Find servers with BeaconX monitoring enabled that haven't pinged in 5 minutes
         $silentServers = MonitoredSystem::where('is_active', true)
             ->where('enable_beaconx_monitoring', true)
-            ->where('last_beacon_at', '<', now()->subMinutes(5))
+            ->where(function ($query) {
+                $query->whereNull('last_beacon_at')
+                    ->orWhere('last_beacon_at', '<', now()->subMinutes(5));
+            })
             ->get();
 
         if ($silentServers->isEmpty()) {

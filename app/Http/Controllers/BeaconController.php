@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\MonitoredSystemStatusLog;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
-use App\Services\MonitoredSystemServices\UrlMonitorService;
 use Exception;
 
 class BeaconController extends Controller
@@ -81,7 +80,7 @@ class BeaconController extends Controller
      *       "error": "Internal server error"
      *     }
      */
-    public function store(Request $request, UrlMonitorService $urlMonitorService)
+    public function store(Request $request)
     {
         $server = $request->attributes->get('beacon_server');
 
@@ -134,27 +133,30 @@ class BeaconController extends Controller
             ]);
 
             // 2. Update status and timestamp
+            $checkedAt = now();
+
             $server->update([
                 'status' => 'Up',
                 'is_online' => true,
-                'last_checked_at' => now(),
-                'last_beacon_at' => now()
+                'consecutive_failures' => 0,
+                'last_checked_at' => $checkedAt,
+                'last_beacon_at' => $checkedAt,
             ]);
 
-            $urlMonitorService->monitorSite($server);
+            // Record beacon-confirmed availability without triggering a second network probe.
+            MonitoredSystemStatusLog::create([
+                'monitored_system_id' => $server->id,
+                'status' => 'Up',
+                'checked_at' => $checkedAt,
+                'response_time' => isset($data['performance']['avg_response_time'])
+                    ? (int) round($data['performance']['avg_response_time'])
+                    : null,
+                'status_code' => null,
+            ]);
 
             return response()->json(['status' => 'signal_received']);
         } catch (Exception $e) {
-
-
-            $server->update([
-                'status' => 'Down',
-                'is_online' => false,
-                'last_checked_at' => now(),
-                'last_beacon_at' => now()
-            ]);
-
-            // Log the error for debugging
+            // Ingestion failure does not necessarily mean the monitored system is down.
             \Log::error('Beacon data processing failed', [
                 'server_id' => $server->id,
                 'error' => $e->getMessage(),
