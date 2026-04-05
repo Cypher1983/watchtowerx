@@ -515,7 +515,7 @@ const selectMonitoredSite = (systemId) => {
                             :key="chartKey"
                             chart-id="uptimeChart"
                             :title="uptimeChartTitle"
-                            tooltip="This chart displays the daily uptime percentage for all monitored sites. Each data point represents the average uptime across all active sites for that day, calculated based on the time each site spent in 'Up' status divided by total monitoring time."
+                            tooltip="This chart shows daily uptime across active sites using coverage-aware calculations. For each site/day, uptime is calculated from known status windows only. If no prior status exists before a day, unknown time before the first check is excluded (shown as no data). Daily platform values are then coverage-weighted so newly added or low-history sites do not skew results."
                             type="line"
                             :data="safeUptimeChartData"
                             :height="chartDimensions.uptimeHeight"
@@ -529,6 +529,9 @@ const selectMonitoredSite = (systemId) => {
                                     tooltip: {
                                         callbacks: {
                                             label: function(context) {
+                                                if (context.parsed.y === null || context.parsed.y === undefined) {
+                                                    return 'Uptime: No data';
+                                                }
                                                 return 'Uptime: ' + context.parsed.y.toFixed(2) + '%';
                                             }
                                         }

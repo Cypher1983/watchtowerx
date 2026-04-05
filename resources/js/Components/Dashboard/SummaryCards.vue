@@ -11,7 +11,7 @@
                 <button 
                     class="info-icon" 
                     type="button"
-                    title="Uptime is calculated based on time spent in 'Up' status. For each monitored site, we track all status checks over the last 30 days. The uptime percentage represents the total time sites were 'Up' divided by the total monitoring time. All active sites are averaged together to show overall system health."
+                    title="Uptime uses a coverage-aware 30-day method. For each site, uptime is calculated from known status windows in the selected range. If no prior status exists before the range, unknown time before the first check is excluded. Site contributions are coverage-weighted so low-history or newly added sites do not disproportionately affect the overall average."
                 >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
