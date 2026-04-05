@@ -187,7 +187,7 @@ const getEnvBadgeColor = (env) => {
 };
 
 const formatUptime = (uptime) => {
-    if (!uptime) return 'N/A';
+    if (uptime === null || uptime === undefined || uptime === '') return 'N/A';
     return `${parseFloat(uptime).toFixed(2)}%`;
 };
 

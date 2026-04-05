@@ -52,14 +52,14 @@ const summaryData = computed(() => {
     }
 
     const uptimeValue = props.summary.site_uptime_30d;
-    const uptimePercent = (uptimeValue !== null && uptimeValue !== undefined && !isNaN(parseFloat(uptimeValue))) 
+    const uptimePercent = (uptimeValue !== null && uptimeValue !== undefined && uptimeValue !== '' && !isNaN(parseFloat(uptimeValue))) 
         ? `${parseFloat(uptimeValue).toFixed(2)}%` 
-        : '0%';
+        : 'N/A';
 
     const currentUptimeValue = props.summary.current_uptime;
-    const currentUptimePercent = (currentUptimeValue !== null && currentUptimeValue !== undefined && !isNaN(parseFloat(currentUptimeValue))) 
+    const currentUptimePercent = (currentUptimeValue !== null && currentUptimeValue !== undefined && currentUptimeValue !== '' && !isNaN(parseFloat(currentUptimeValue))) 
         ? `${parseFloat(currentUptimeValue).toFixed(2)}%` 
-        : '0%';
+        : 'N/A';
 
     return {
         siteName: props.summary.site_name || 'Unknown Site',
@@ -549,6 +549,9 @@ const formatDate = (dateString) => {
                                             tooltip: {
                                                 callbacks: {
                                                     label: function(context) {
+                                                        if (context.parsed.y === null || context.parsed.y === undefined) {
+                                                            return 'Uptime: No data';
+                                                        }
                                                         return 'Uptime: ' + context.parsed.y.toFixed(2) + '%';
                                                     }
                                                 }

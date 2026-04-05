@@ -17,6 +17,8 @@ class UrlMonitorService
 {
     protected int $timeoutSeconds = 60;
     protected array $validStatusCodes = [200, 201, 202, 204, 301, 302, 304];
+    private const UPTIME_BASELINE_MIN_CHECKS = 12;
+    private const UPTIME_BASELINE_MIN_SECONDS = 86400;
 
     public function __construct(
         protected string $alertEmail = 'rasupport@consulteaze.com',
@@ -33,8 +35,8 @@ class UrlMonitorService
             ->where('type', 'Website')
             ->where('enable_cron_monitoring', 1)
             ->each(function ($site) use (&$results) {
-            $results[] = $this->monitorSite($site);
-        });
+                $results[] = $this->monitorSite($site);
+            });
         return $results;
     }
 
@@ -447,11 +449,19 @@ class UrlMonitorService
             return;
         }
 
+        $firstLog = $logs->first();
+        $lastLog = $logs->last();
+        $observedSeconds = $firstLog->checked_at->diffInSeconds($lastLog->checked_at);
+
+        if ($logs->count() < self::UPTIME_BASELINE_MIN_CHECKS || $observedSeconds < self::UPTIME_BASELINE_MIN_SECONDS) {
+            $site->uptime_30d = null;
+            return;
+        }
+
         $totalTime = 30 * 24 * 60 * 60; // 30 days in seconds
         $upTime = 0;
 
         // If the first log is after 30 days ago, assume the site was in that state from 30 days ago
-        $firstLog = $logs->first();
         if ($firstLog->checked_at->isAfter($thirtyDaysAgo)) {
             $initialPeriod = $thirtyDaysAgo->diffInSeconds($firstLog->checked_at);
             if ($firstLog->status === 'Up') {
@@ -470,7 +480,7 @@ class UrlMonitorService
         }
 
         // Add time from last check to now
-        $lastCheck = $logs->last();
+        $lastCheck = $lastLog;
         $lastInterval = $lastCheck->checked_at->diffInSeconds(now());
         if ($lastCheck->status === 'Up') {
             $upTime += $lastInterval;

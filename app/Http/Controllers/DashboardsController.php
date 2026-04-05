@@ -18,6 +18,7 @@ use Inertia\Response;
 
 class DashboardsController extends Controller
 {
+    private const UPTIME_BASELINE_MIN_CHECKS = 12;
 
     public function recentalerts(): Response
     {
@@ -323,15 +324,15 @@ class DashboardsController extends Controller
             //     'duration_ms' => round((microtime(true) - $prevQueryStart) * 1000, 2)
             // ]);
 
-            $totalUptime = 0;
-            $systemCount = 0;
+            $weightedUptime = 0;
+            $totalWeight = 0;
             $totalSeconds = $startDate->diffInSeconds($endDate);
 
             $processingStart = microtime(true);
             foreach ($systems as $systemId) {
                 $systemLogs = $allLogs->get($systemId, collect());
 
-                if ($systemLogs->isEmpty()) {
+                if ($systemLogs->isEmpty() || $totalSeconds <= 0) {
                     continue;
                 }
 
@@ -345,12 +346,22 @@ class DashboardsController extends Controller
 
                 $upSeconds = 0;
                 $previousLog = $previousStatuses->get($systemId);
+                $firstCheck = $parsedLogs->first()['checked_at'];
+                $hasPriorState = (bool) $previousLog;
+
+                // If we have no prior state before range start, only score the known window.
+                $knownStart = $hasPriorState ? $startDate : $firstCheck;
+                $knownTotalSeconds = $knownStart->diffInSeconds($endDate);
+
+                if ($knownTotalSeconds <= 0) {
+                    continue;
+                }
 
                 // If first log is after range start, calculate initial period
                 $firstLog = $parsedLogs->first();
-                if ($firstLog['checked_at']->isAfter($startDate)) {
+                if ($hasPriorState && $firstLog['checked_at']->isAfter($startDate)) {
                     $initialSeconds = $startDate->diffInSeconds($firstLog['checked_at']);
-                    if ($previousLog && $previousLog->status === 'Up') {
+                    if ($previousLog->status === 'Up') {
                         $upSeconds += $initialSeconds;
                     }
                 }
@@ -375,22 +386,45 @@ class DashboardsController extends Controller
                 }
 
                 // Calculate percentage for this system
-                $uptimePercent = ($upSeconds / $totalSeconds) * 100;
-                $totalUptime += $uptimePercent;
-                $systemCount++;
+                $uptimePercent = ($upSeconds / $knownTotalSeconds) * 100;
+                $weight = $this->calculateCoverageWeight($totalSeconds, $parsedLogs->count(), $knownTotalSeconds);
+
+                if ($weight <= 0) {
+                    continue;
+                }
+
+                $weightedUptime += ($uptimePercent * $weight);
+                $totalWeight += $weight;
             }
 
             // Log::info('calculateAverageUptimeForDateRange processing complete', [
             //     'processing_duration_ms' => round((microtime(true) - $processingStart) * 1000, 2)
             // ]);
 
-            $result = $systemCount > 0 ? round($totalUptime / $systemCount, 2) : 0;
+            $result = $totalWeight > 0 ? round($weightedUptime / $totalWeight, 2) : 0;
             // Log::info('calculateAverageUptimeForDateRange COMPLETE', [
             //     'total_duration' => microtime(true) - $methodStart,
             //     'result' => $result
             // ]);
             return $result;
         });
+    }
+
+    /**
+     * Calculate a coverage-based weight for site uptime contribution.
+     * Uses geometric mean of temporal and sample coverage so low-history sites
+     * have limited effect on the dashboard average.
+     */
+    private function calculateCoverageWeight(int $totalSeconds, int $sampleCount, int $knownSeconds): float
+    {
+        if ($totalSeconds <= 0 || $sampleCount <= 1 || $knownSeconds <= 0) {
+            return 0.0;
+        }
+
+        $temporalCoverage = min(1, $knownSeconds / $totalSeconds);
+        $sampleCoverage = min(1, $sampleCount / self::UPTIME_BASELINE_MIN_CHECKS);
+
+        return sqrt($temporalCoverage * $sampleCoverage);
     }
 
     /**
@@ -465,7 +499,7 @@ class DashboardsController extends Controller
             // ]);
 
             // Initialize daily data structure
-            $dailyUptimes = []; // [date][systemId] => uptimePercent
+            $dailyUptimes = []; // [date][systemId] => ['uptime' => float, 'weight' => float]
             for ($date = $startDate->copy()->startOfDay(); $date->format('Y-m-d') <= $endDate->format('Y-m-d'); $date->addDay()) {
                 $dateStr = $date->format('Y-m-d');
                 $labels[] = $date->format('M j');
@@ -482,6 +516,7 @@ class DashboardsController extends Controller
                 $systemLogs = $allLogs->get($systemId, collect());
                 $previousLog = $previousStatuses->get($systemId);
                 $previousStatus = $previousLog ? $previousLog->status : 'Down';
+                $hasPriorState = (bool) $previousLog;
 
                 // Pre-parse all timestamps for this system ONCE
                 $parsedLogs = $systemLogs->map(function ($log) {
@@ -505,16 +540,28 @@ class DashboardsController extends Controller
                     })->values();
 
                     $upSeconds = 0;
+                    $knownTotalSeconds = $totalSeconds;
 
                     if ($dayLogs->isEmpty()) {
-                        // No logs for this day - assume 100% uptime for today, otherwise use previous status
+                        // Without prior state and no checks, this day is unknown for this system.
+                        if (!$hasPriorState) {
+                            continue;
+                        }
+
                         if ($isToday || $previousStatus === 'Up') {
                             $upSeconds = $totalSeconds;
                         }
                     } else {
-                        // Calculate initial period if first log is after day start
                         $firstLog = $dayLogs->first();
-                        if ($firstLog['checked_at']->isAfter($dayStart)) {
+                        $knownStart = $hasPriorState ? $dayStart : $firstLog['checked_at'];
+                        $knownTotalSeconds = $knownStart->diffInSeconds($dayEnd);
+
+                        if ($knownTotalSeconds <= 0) {
+                            continue;
+                        }
+
+                        // Calculate initial period if first log is after day start
+                        if ($hasPriorState && $firstLog['checked_at']->isAfter($dayStart)) {
                             $initialSeconds = $dayStart->diffInSeconds($firstLog['checked_at']);
                             if ($previousStatus === 'Up') {
                                 $upSeconds += $initialSeconds;
@@ -541,20 +588,36 @@ class DashboardsController extends Controller
 
                         // Update previous status for next day
                         $previousStatus = $lastLog['status'];
+                        $hasPriorState = true;
                     }
 
                     // Store uptime percentage for this system on this day
-                    $dailyUptimes[$dateStr][$systemId] = ($upSeconds / $totalSeconds) * 100;
+                    $coverageWeight = $totalSeconds > 0 ? min(1, $knownTotalSeconds / $totalSeconds) : 0;
+                    if ($coverageWeight <= 0) {
+                        continue;
+                    }
+
+                    $dailyUptimes[$dateStr][$systemId] = [
+                        'uptime' => ($upSeconds / $knownTotalSeconds) * 100,
+                        'weight' => $coverageWeight,
+                    ];
                 }
             }
 
             // Calculate average uptime across all systems for each day
             foreach ($dailyUptimes as $dateStr => $systemUptimes) {
                 if (!empty($systemUptimes)) {
-                    $avgUptimeForDay = array_sum($systemUptimes) / count($systemUptimes);
-                    $data[] = round($avgUptimeForDay, 2);
+                    $weightedSum = 0;
+                    $weightSum = 0;
+
+                    foreach ($systemUptimes as $point) {
+                        $weightedSum += ($point['uptime'] * $point['weight']);
+                        $weightSum += $point['weight'];
+                    }
+
+                    $data[] = $weightSum > 0 ? round($weightedSum / $weightSum, 2) : null;
                 } else {
-                    $data[] = 0;
+                    $data[] = null;
                 }
             }
 
@@ -562,7 +625,7 @@ class DashboardsController extends Controller
 
             // Calculate min and max for chart scaling
             $validData = array_filter($data, function ($value) {
-                return $value !== null && $value > 0;
+                return $value !== null;
             });
 
             $minUptime = !empty($validData) ? min($validData) : 0;
@@ -618,7 +681,9 @@ class DashboardsController extends Controller
             ->orderBy('uptime_30d', 'asc')
             ->get()
             ->map(function ($t) {
-                $t->last_checked = Carbon::parse($t->last_checked_at)->format('d M Y H:i');
+                $t->last_checked = $t->last_checked_at
+                    ? Carbon::parse($t->last_checked_at)->format('d M Y H:i')
+                    : 'Never';
                 return $t;
             });
 

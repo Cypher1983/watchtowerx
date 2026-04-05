@@ -4,7 +4,6 @@ import { Head, router } from '@inertiajs/vue3';
 import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
 import HorizontalChart from '@/Components/Dashboard/HorizontalChart.vue';
-import TelegramPanel from '@/Components/Dashboard/TelegramPanel.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
@@ -602,7 +601,7 @@ const selectMonitoredSite = (systemId) => {
                 <!-- Feeds Section -->
                 <aside class="feeds-section">
                     <!-- <AlertsFeed :alerts="alerts" /> -->
-                    <TelegramPanel :activities="telegramActivities" />
+                    <!-- <TelegramPanel :activities="telegramActivities" /> -->
                 </aside>
             </div>
         </div>

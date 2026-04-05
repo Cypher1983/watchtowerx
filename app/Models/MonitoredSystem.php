@@ -10,6 +10,9 @@ class MonitoredSystem extends Model
 {
     use HasFactory, SoftDeletes;
 
+    private const UPTIME_BASELINE_MIN_CHECKS = 12;
+    private const UPTIME_BASELINE_MIN_SECONDS = 86400;
+
     protected $fillable = [
         'name',
         'url',
@@ -170,11 +173,20 @@ class MonitoredSystem extends Model
             return;
         }
 
+        $firstLog = $logs->first();
+        $lastLog = $logs->last();
+        $observedSeconds = $firstLog->checked_at->diffInSeconds($lastLog->checked_at);
+
+        if ($logs->count() < self::UPTIME_BASELINE_MIN_CHECKS || $observedSeconds < self::UPTIME_BASELINE_MIN_SECONDS) {
+            $this->uptime_30d = null;
+            $this->save();
+            return;
+        }
+
         $totalTime = 30 * 24 * 60 * 60; // 30 days in seconds
         $upTime = 0;
 
         // If the first log is after 30 days ago, assume the site was in that state from 30 days ago
-        $firstLog = $logs->first();
         if ($firstLog->checked_at->isAfter($thirtyDaysAgo)) {
             $initialPeriod = $thirtyDaysAgo->diffInSeconds($firstLog->checked_at);
             if ($firstLog->status === 'Up') {
@@ -193,7 +205,7 @@ class MonitoredSystem extends Model
         }
 
         // Add time from last check to now
-        $lastCheck = $logs->last();
+        $lastCheck = $lastLog;
         $lastInterval = $lastCheck->checked_at->diffInSeconds(now());
         if ($lastCheck->status === 'Up') {
             $upTime += $lastInterval;
