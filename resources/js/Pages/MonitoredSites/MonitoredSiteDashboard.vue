@@ -369,12 +369,31 @@ const handleDateChange = () => {
 
 // Handle site selection from dropdown
 const selectMonitoredSite = (siteId) => {
+    monitoredSiteSearch.value = '';
+
     if (siteId === 'all') {
         router.visit(route('dashboard'));
     } else {
         router.visit(route('monitored-sites.dashboard', siteId));
     }
 };
+
+const monitoredSiteSearch = ref('');
+
+const filteredAllSystems = computed(() => {
+    const query = monitoredSiteSearch.value.trim().toLowerCase();
+    const systems = props.allSystems || [];
+
+    if (!query) {
+        return systems;
+    }
+
+    return systems.filter((system) => {
+        const systemName = String(system?.name || '').toLowerCase();
+        const systemId = String(system?.id || '');
+        return systemName.includes(query) || systemId.includes(query);
+    });
+});
 
 const getEnvBadgeColor = (env) => {
     switch (env) {
@@ -494,17 +513,39 @@ const formatDate = (dateString) => {
                                     </svg>
                                 </button>
                             </template>
-                            <template #content>
-                                <div class="dropdown-item" @click="selectMonitoredSite('all')">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-sm text-muted font-semibold">All Sites</span>
-                                        <span class="status-dot all"></span>
-                                    </div>
+                            <template #content="{ close }">
+                                <div class="dropdown-search-wrap" @click.stop>
+                                    <input
+                                        v-model="monitoredSiteSearch"
+                                        type="text"
+                                        class="dropdown-search-input"
+                                        placeholder="Search sites..."
+                                    >
                                 </div>
-                                <div v-for="system in props.allSystems || []" :key="system.id" class="dropdown-item" @click="selectMonitoredSite(system.id)">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-sm text-muted">{{ system.name }}</span>
-                                        <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
+
+                                <div class="dropdown-list" @click.stop>
+                                    <button type="button" class="dropdown-item dropdown-item-button" @click="selectMonitoredSite('all'); close()">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-sm text-muted font-semibold">All Sites</span>
+                                            <span class="status-dot all"></span>
+                                        </div>
+                                    </button>
+
+                                    <button
+                                        v-for="system in filteredAllSystems"
+                                        :key="system.id"
+                                        type="button"
+                                        class="dropdown-item dropdown-item-button"
+                                        @click="selectMonitoredSite(system.id); close()"
+                                    >
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-sm text-muted">{{ system.name }}</span>
+                                            <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
+                                        </div>
+                                    </button>
+
+                                    <div v-if="filteredAllSystems.length === 0" class="dropdown-empty">
+                                        No matching sites found.
                                     </div>
                                 </div>
                             </template>
@@ -751,6 +792,75 @@ const formatDate = (dateString) => {
 
 .dropdown-item:last-child {
     border-bottom: none;
+}
+
+.dropdown-item-button {
+    width: 100%;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+}
+
+.dropdown-search-wrap {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--bg-card);
+}
+
+.dropdown-search-input {
+    width: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-primary);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 0.8125rem;
+}
+
+.dropdown-search-input::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.8;
+}
+
+.dropdown-search-input:focus {
+    outline: none;
+    border-color: rgba(110, 231, 183, 0.6);
+    box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.25);
+}
+
+.dropdown-list {
+    max-height: min(50vh, 20rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--status-success) var(--border-secondary);
+}
+
+.dropdown-list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.dropdown-list::-webkit-scrollbar-track {
+    background: var(--border-secondary);
+    border-radius: 2px;
+}
+
+.dropdown-list::-webkit-scrollbar-thumb {
+    background: var(--status-success);
+    border-radius: 2px;
+}
+
+.dropdown-list::-webkit-scrollbar-thumb:hover {
+    background: var(--text-accent);
+}
+
+.dropdown-empty {
+    padding: 12px 16px;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
 }
 
 .dashboard-meta {

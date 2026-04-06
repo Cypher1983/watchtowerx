@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
 const props = defineProps({
     align: {
@@ -28,6 +28,8 @@ onUnmounted(() => document.removeEventListener('keydown', closeOnEscape));
 const widthClass = computed(() => {
     return {
         48: 'w-48',
+        56: 'w-56',
+        64: 'w-64',
     }[props.width.toString()];
 });
 
@@ -43,28 +45,101 @@ const alignmentClasses = computed(() => {
 
 const open = ref(false);
 const trigger = ref(null);
+const dropdown = ref(null);
+const dropdownPosition = ref({});
 
-const dropdownPosition = computed(() => {
-    if (!trigger.value) return {};
-    
+const close = () => {
+    open.value = false;
+};
+
+const updateDropdownPosition = () => {
+    if (!open.value || !trigger.value) return;
+
+    const viewportPadding = 8;
+    const gap = 8;
     const rect = trigger.value.getBoundingClientRect();
-    const style = {
-        top: `${rect.bottom + 8}px`,
-    };
-    
-    if (props.align === 'right') {
-        style.right = `${window.innerWidth - rect.right}px`;
+
+    const panelWidth = dropdown.value?.offsetWidth || rect.width || 256;
+    const panelHeight = dropdown.value?.offsetHeight || 320;
+
+    const spaceBelow = window.innerHeight - rect.bottom - gap - viewportPadding;
+    const spaceAbove = rect.top - gap - viewportPadding;
+    const shouldOpenBelow = spaceBelow >= Math.min(panelHeight, 240) || spaceBelow >= spaceAbove;
+
+    let top;
+    let maxHeight;
+
+    if (shouldOpenBelow) {
+        top = rect.bottom + gap;
+        maxHeight = Math.max(120, spaceBelow);
     } else {
-        style.left = `${rect.left}px`;
+        maxHeight = Math.max(120, spaceAbove);
+        top = Math.max(
+            viewportPadding,
+            rect.top - gap - Math.min(panelHeight, maxHeight)
+        );
     }
-    
-    return style;
+
+    let left;
+    if (props.align === 'left') {
+        left = rect.left;
+    } else if (props.align === 'right') {
+        left = rect.right - panelWidth;
+    } else {
+        left = rect.left + rect.width / 2 - panelWidth / 2;
+    }
+
+    const clampedLeft = Math.min(
+        Math.max(viewportPadding, left),
+        window.innerWidth - panelWidth - viewportPadding
+    );
+
+    dropdownPosition.value = {
+        top: `${Math.max(viewportPadding, top)}px`,
+        left: `${clampedLeft}px`,
+        maxHeight: `${maxHeight}px`,
+    };
+};
+
+const recalculatePosition = () => {
+    updateDropdownPosition();
+};
+
+const openDropdown = async () => {
+    open.value = true;
+    await nextTick();
+    updateDropdownPosition();
+};
+
+const toggleDropdown = async () => {
+    if (open.value) {
+        close();
+        return;
+    }
+    await openDropdown();
+};
+
+watch(open, (isOpen) => {
+    if (isOpen) {
+        window.addEventListener('resize', recalculatePosition);
+        window.addEventListener('scroll', recalculatePosition, true);
+        updateDropdownPosition();
+        return;
+    }
+
+    window.removeEventListener('resize', recalculatePosition);
+    window.removeEventListener('scroll', recalculatePosition, true);
+});
+
+onUnmounted(() => {
+    window.removeEventListener('resize', recalculatePosition);
+    window.removeEventListener('scroll', recalculatePosition, true);
 });
 </script>
 
 <template>
     <div class="relative">
-        <div ref="trigger" @click="open = !open">
+        <div ref="trigger" @click="toggleDropdown">
             <slot name="trigger" />
         </div>
 
@@ -85,16 +160,17 @@ const dropdownPosition = computed(() => {
                 leave-to-class="opacity-0 scale-95"
             >
                 <div
+                    ref="dropdown"
                     class="fixed z-[9999] rounded-md shadow-lg"
                     :class="widthClass"
                     :style="dropdownPosition"
-                    @click="open = false"
+                    @click.stop
                 >
                     <div
-                        class="rounded-md shadow-2xl backdrop-blur-md"
+                        class="rounded-md shadow-2xl backdrop-blur-md overflow-hidden"
                         :class="contentClasses"
                     >
-                        <slot name="content" />
+                        <slot name="content" :close="close" :open="open" />
                     </div>
                 </div>
             </Transition>

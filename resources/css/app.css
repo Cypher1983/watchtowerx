@@ -84,6 +84,43 @@
         --status-warning: #d29922;
         --status-info: #58a6ff;
     }
+
+    /* Global scrollbar styling (includes browser window) */
+    html,
+    body,
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--status-success) var(--border-secondary);
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    *::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    html::-webkit-scrollbar-track,
+    body::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-track {
+        background: var(--border-secondary);
+    }
+
+    html::-webkit-scrollbar-thumb,
+    body::-webkit-scrollbar-thumb,
+    *::-webkit-scrollbar-thumb {
+        background: var(--status-success);
+        border-radius: 999px;
+        border: 2px solid transparent;
+        background-clip: content-box;
+    }
+
+    html::-webkit-scrollbar-thumb:hover,
+    body::-webkit-scrollbar-thumb:hover,
+    *::-webkit-scrollbar-thumb:hover {
+        background: var(--text-accent);
+        background-clip: content-box;
+    }
 }
 
 @layer utilities {
