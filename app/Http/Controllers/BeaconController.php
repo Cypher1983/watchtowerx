@@ -3,12 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\MonitoredSystemStatusLog;
+use App\Services\SystemServices\TimezoneService;
+use App\Services\TelegramService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Exception;
 
 class BeaconController extends Controller
 {
+    private const RESOURCE_ALERT_THRESHOLDS = [50, 75, 90];
+
     /**
      * Store beacon health data from external monitoring systems.
      *
@@ -112,12 +117,23 @@ class BeaconController extends Controller
 
         $data = $request->all();
 
+        $cpuUsage = (float) ($data['system']['cpu'] ?? 0);
+        $ramUsage = (float) $data['system']['ram'];
+        $diskUsage = (float) $data['system']['disk'];
+
+        $previousHealthLog = $server->healthLogs()->latest('id')->first();
+        $previousMetrics = [
+            'cpu' => (float) ($previousHealthLog->cpu_usage ?? 0),
+            'ram' => (float) ($previousHealthLog->ram_usage ?? 0),
+            'disk' => (float) ($previousHealthLog->disk_usage ?? 0),
+        ];
+
         try {
             // 1. Log the stats
             $server->healthLogs()->create([
-                'cpu_usage'  => $data['system']['cpu'] ?? 0,
-                'ram_usage'  => $data['system']['ram'],
-                'disk_usage' => $data['system']['disk'],
+                'cpu_usage'  => $cpuUsage,
+                'ram_usage'  => $ramUsage,
+                'disk_usage' => $diskUsage,
                 'status'     => 'healthy',
                 'meta_data'  => [
                     'failed_jobs' => $data['workload']['failed_jobs'] ?? 0,
@@ -154,10 +170,16 @@ class BeaconController extends Controller
                 'status_code' => null,
             ]);
 
+            $this->sendResourceThresholdAlerts($server, [
+                'cpu' => $cpuUsage,
+                'ram' => $ramUsage,
+                'disk' => $diskUsage,
+            ], $previousMetrics);
+
             return response()->json(['status' => 'signal_received']);
         } catch (Exception $e) {
             // Ingestion failure does not necessarily mean the monitored system is down.
-            \Log::error('Beacon data processing failed', [
+            Log::error('Beacon data processing failed', [
                 'server_id' => $server->id,
                 'error' => $e->getMessage(),
                 'data' => $data
@@ -167,6 +189,80 @@ class BeaconController extends Controller
                 'message' => 'Failed to process beacon data',
                 'error' => 'Internal server error'
             ], 500);
+        }
+    }
+
+    private function sendResourceThresholdAlerts($server, array $currentMetrics, array $previousMetrics): void
+    {
+        if (!is_feature_enabled('send_monitored_site_notifications')) {
+            return;
+        }
+
+        $labels = [
+            'cpu' => 'CPU',
+            'ram' => 'RAM',
+            'disk' => 'Disk',
+        ];
+
+        $telegramService = app(TelegramService::class);
+        $crossingsByThreshold = [];
+
+        foreach ($labels as $metricKey => $metricLabel) {
+            $currentValue = (float) ($currentMetrics[$metricKey] ?? 0);
+            $previousValue = (float) ($previousMetrics[$metricKey] ?? 0);
+
+            foreach (self::RESOURCE_ALERT_THRESHOLDS as $threshold) {
+                if ($currentValue > $threshold && $previousValue <= $threshold) {
+                    $crossingsByThreshold[$threshold][] = [
+                        'label' => $metricLabel,
+                        'value' => $currentValue,
+                    ];
+                }
+            }
+        }
+
+        foreach ($crossingsByThreshold as $threshold => $crossedMetrics) {
+            $this->sendResourceThresholdTelegramAlert(
+                $telegramService,
+                $server,
+                (int) $threshold,
+                $crossedMetrics
+            );
+        }
+    }
+
+    private function sendResourceThresholdTelegramAlert(
+        TelegramService $telegramService,
+        $server,
+        int $threshold,
+        array $crossedMetrics
+    ): void {
+        $metricLines = [];
+
+        foreach ($crossedMetrics as $metric) {
+            $metricLines[] = "• " .
+                $telegramService->escapeMarkdownV2((string) $metric['label']) .
+                ": " .
+                $telegramService->escapeMarkdownV2((string) round((float) $metric['value'], 2)) .
+                "%";
+        }
+
+        $message = "⚠️ *Resource Usage Alert*\n\n" .
+            "*Server*: " . $telegramService->escapeMarkdownV2($server->name) . "\n" .
+            "*Threshold*: " . $telegramService->escapeMarkdownV2((string) $threshold) . "%\n" .
+            "*Metrics Crossing Threshold:*\n" .
+            implode("\n", $metricLines) . "\n" .
+            "*Reported At*: " . $telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now()));
+
+        $result = $telegramService->sendDefaultMessage($message);
+
+        if (!$result['success']) {
+            Log::error('Failed to send beacon resource threshold Telegram alert', [
+                'server_id' => $server->id,
+                'threshold' => $threshold,
+                'crossed_metrics' => $crossedMetrics,
+                'error' => $result['error'] ?? 'Unknown error',
+            ]);
         }
     }
 }
