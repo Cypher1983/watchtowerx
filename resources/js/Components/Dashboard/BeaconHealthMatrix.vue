@@ -327,23 +327,29 @@ const healthChartData = computed(() => {
                 label: 'CPU %',
                 data: cpuData,
                 borderColor: 'rgb(239, 68, 68)',
-                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                pointBackgroundColor: 'rgb(239, 68, 68)',
+                pointBorderColor: 'rgb(239, 68, 68)',
                 tension: 0.3,
                 pointRadius: 4
             },
             {
                 label: 'RAM %',
                 data: ramData,
-                borderColor: 'green',
-                backgroundColor: 'rgba(0, 128, 0, 0.1)',
+                borderColor: 'rgb(96, 165, 250)',
+                backgroundColor: 'rgba(96, 165, 250, 0.12)',
+                pointBackgroundColor: 'rgb(96, 165, 250)',
+                pointBorderColor: 'rgb(96, 165, 250)',
                 tension: 0.3,
                 pointRadius: 4
             },
             {
                 label: 'Disk %',
                 data: diskData,
-                borderColor: 'red',
-                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                borderColor: 'rgb(245, 158, 11)',
+                backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                pointBackgroundColor: 'rgb(245, 158, 11)',
+                pointBorderColor: 'rgb(245, 158, 11)',
                 tension: 0.3,
                 pointRadius: 4
             }

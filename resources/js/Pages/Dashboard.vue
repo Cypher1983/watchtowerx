@@ -23,7 +23,7 @@ const props = defineProps({
     dateRange: Object
 });
 
-const { primaryColors, statusColors, textColors, gridColors } = useChartTheme();
+const { statusColors, textColors, gridColors } = useChartTheme();
 // Summary data for dashboard cards
 const summaryData = computed(() => {
     const trend = props.summary?.email_trend || 'same';
@@ -85,6 +85,12 @@ const emailsChartData = ref({
 const lastUpdated = ref('');
 const refreshInterval = ref(null);
 const chartKey = ref(0);
+
+const monitoredSitesBlue = {
+    fill: 'rgba(96, 165, 250, 0.12)',
+    border: 'rgb(96, 165, 250)',
+    point: 'rgb(96, 165, 250)'
+};
 
 // Helper to get default start date as string
 const getDefaultStartDate = () => {
@@ -188,9 +194,9 @@ const refreshData = () => {
 
 // Computed property for safe chart data
 const safeUptimeChartData = computed(() => {
-    const primaryFill = primaryColors.value?.fill || 'rgba(110, 231, 183, 0.1)';
-    const primaryBorder = primaryColors.value?.border || 'rgba(110, 231, 183, 1)';
-    const primaryPoint = primaryColors.value?.point || 'rgba(110, 231, 183, 1)';
+    const primaryFill = monitoredSitesBlue.fill;
+    const primaryBorder = monitoredSitesBlue.border;
+    const primaryPoint = monitoredSitesBlue.point;
     
     if (!props.uptimeChartData) {
         return {
@@ -214,12 +220,12 @@ const safeUptimeChartData = computed(() => {
         datasets: props.uptimeChartData.datasets?.map(dataset => ({
             label: dataset.label || 'Uptime %',
             data: [...(dataset.data || [])],
-            fill: dataset.fill !== undefined ? dataset.fill : true,
+            fill: true,
             tension: dataset.tension !== undefined ? dataset.tension : 0.3,
             pointRadius: dataset.pointRadius !== undefined ? dataset.pointRadius : 2,
-            backgroundColor: dataset.backgroundColor || primaryFill,
-            borderColor: dataset.borderColor || primaryBorder,
-            pointBackgroundColor: dataset.pointBackgroundColor || primaryPoint,
+            backgroundColor: primaryFill,
+            borderColor: primaryBorder,
+            pointBackgroundColor: primaryPoint,
         })) || [{
             label: 'Uptime %',
             data: [],

@@ -24,7 +24,7 @@ export function useChartTheme() {
      * Parse CSS color values and convert to Chart.js compatible formats
      */
     const parseColor = (cssColor, alpha = 1) => {
-        if (!cssColor) return 'rgba(110, 231, 183, 1)'; // fallback
+        if (!cssColor) return 'rgba(96, 165, 250, 1)'; // fallback
 
         // If it's already rgba/rgb, modify alpha if needed
         if (cssColor.startsWith('rgba(') && alpha !== 1) {
@@ -58,10 +58,10 @@ export function useChartTheme() {
      * Primary color scheme for charts
      */
     const primaryColors = computed(() => {
-        const accent = getCSSVariable('--text-accent') || '#6ee7b7';
+        const accent = '#60a5fa';
         return {
             solid: parseColor(accent, 1),
-            fill: parseColor(accent, 0.1),
+            fill: parseColor(accent, 0.12),
             border: parseColor(accent, 1),
             point: parseColor(accent, 1),
         };
@@ -247,8 +247,8 @@ export function useChartTheme() {
     const getColorPalette = (count = 1) => {
         const palettes = {
             dark: [
-                '#6ee7b7', // primary green
-                '#3b82f6', // blue
+                '#60a5fa', // primary blue
+                '#6ee7b7', // green
                 '#f59e0b', // amber
                 '#ef4444', // red
                 '#8b5cf6', // violet
@@ -257,8 +257,8 @@ export function useChartTheme() {
                 '#f97316', // orange
             ],
             light: [
-                '#059669', // dark green
                 '#2563eb', // dark blue
+                '#059669', // dark green
                 '#d97706', // dark amber
                 '#dc2626', // dark red
                 '#7c3aed', // dark violet

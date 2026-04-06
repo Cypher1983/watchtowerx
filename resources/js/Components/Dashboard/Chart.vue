@@ -82,8 +82,8 @@ const chartData = computed(() => {
     return {
         labels: props.data.labels || [],
         datasets: props.data.datasets.map(dataset => ({
-            ...dataset,
             ...getDefaultDataset(props.type),
+            ...dataset,
             data: dataset.data || []
         }))
     };
