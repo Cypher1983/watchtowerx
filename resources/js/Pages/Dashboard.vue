@@ -67,14 +67,16 @@ const monitoredSiteSearch = ref('');
 const filteredSystemsHealth = computed(() => {
     const query = monitoredSiteSearch.value.trim().toLowerCase();
 
-    if (!query) {
-        return systemsHealth.value;
-    }
-
-    return systemsHealth.value.filter((system) => {
+    const filtered = systemsHealth.value.filter((system) => {
         const systemName = String(system?.name || '').toLowerCase();
         const systemId = String(system?.id || '');
-        return systemName.includes(query) || systemId.includes(query);
+        return !query || systemName.includes(query) || systemId.includes(query);
+    });
+
+    return filtered.sort((a, b) => {
+        const aName = String(a?.name || '');
+        const bName = String(b?.name || '');
+        return aName.localeCompare(bName, undefined, { sensitivity: 'base', numeric: true });
     });
 });
 
