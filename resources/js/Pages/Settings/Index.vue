@@ -123,8 +123,39 @@
                             </div>
                             
                             <div class="border border-white/10 rounded-lg p-4">
-                                <h4 class="font-medium text-light mb-2">General</h4>
-                                <p class="text-muted text-sm">General application settings</p>
+                                <h4 class="font-medium text-light mb-4">General</h4>
+                                <p class="text-muted text-sm mb-6">General application settings</p>
+
+                                <div class="space-y-4">
+                                    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3">
+                                        <div class="flex-1">
+                                            <h5 class="text-sm font-medium text-light">URL Monitor Timeout (Seconds)</h5>
+                                            <p class="text-xs text-muted mt-1">
+                                                Per-request timeout for each URL monitoring attempt. Lower values improve alert speed.
+                                            </p>
+                                        </div>
+
+                                        <form class="flex items-center gap-2" @submit.prevent="saveUrlMonitorTimeout">
+                                            <input
+                                                v-model.number="urlMonitorTimeoutSeconds"
+                                                type="number"
+                                                min="1"
+                                                max="120"
+                                                step="1"
+                                                class="timeout-input"
+                                                :disabled="isSavingUrlMonitorTimeout"
+                                                aria-label="URL monitor timeout in seconds"
+                                            >
+                                            <button
+                                                type="submit"
+                                                class="save-btn"
+                                                :disabled="isSavingUrlMonitorTimeout"
+                                            >
+                                                {{ isSavingUrlMonitorTimeout ? 'Saving...' : 'Save' }}
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
                             </div>
                             
                             <div class="border border-white/10 rounded-lg p-4">
@@ -238,6 +269,8 @@ const loadingStates = reactive(
 
 // Local state for optimistic updates (reactive copy of global config)
 const localConfig = reactive({ ...(config.value || {}) });
+const urlMonitorTimeoutSeconds = ref(Number(getConfig('url_monitor_timeout_seconds', 15)));
+const isSavingUrlMonitorTimeout = ref(false);
 
 // Generic toggle function that works for any setting
 const toggleSetting = (configKey) => {
@@ -274,6 +307,31 @@ const toggleSetting = (configKey) => {
 // Convenience methods for specific toggles
 const toggleEmail = () => toggleSetting('send_monitored_site_email');
 const toggleNotifications = () => toggleSetting('send_monitored_site_notifications');
+
+const saveUrlMonitorTimeout = () => {
+    if (isSavingUrlMonitorTimeout.value) return;
+
+    const timeoutValue = Number(urlMonitorTimeoutSeconds.value);
+    if (!Number.isInteger(timeoutValue) || timeoutValue < 1 || timeoutValue > 120) {
+        return;
+    }
+
+    isSavingUrlMonitorTimeout.value = true;
+
+    router.patch(route('settings.update-url-monitor-timeout'), {
+        url_monitor_timeout_seconds: timeoutValue,
+    }, {
+        onSuccess: () => {
+            localConfig.url_monitor_timeout_seconds = timeoutValue;
+            isSavingUrlMonitorTimeout.value = false;
+        },
+        onError: () => {
+            isSavingUrlMonitorTimeout.value = false;
+        },
+        preserveState: true,
+        preserveScroll: true,
+    });
+};
 
 // Computed properties for easy access to setting states
 const isSettingEnabled = (configKey) => {
@@ -358,6 +416,43 @@ const telegramSettings = computed(() => {
 .theme-btn-disabled,
 .theme-btn:disabled {
     opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.timeout-input {
+    width: 88px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    padding: 0.5rem 0.625rem;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+}
+
+.timeout-input:focus {
+    outline: none;
+    border-color: rgba(110, 231, 183, 0.5);
+    box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.15);
+}
+
+.save-btn {
+    border: 1px solid rgba(110, 231, 183, 0.35);
+    background: rgba(110, 231, 183, 0.12);
+    color: rgb(167, 243, 208);
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: all 150ms ease-in-out;
+}
+
+.save-btn:hover:not(:disabled) {
+    background: rgba(110, 231, 183, 0.18);
+    border-color: rgba(110, 231, 183, 0.45);
+}
+
+.save-btn:disabled {
+    opacity: 0.55;
     cursor: not-allowed;
 }
 </style>

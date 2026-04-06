@@ -32,20 +32,47 @@ const props = defineProps({
 
 const search = ref('');
 const showDeleted = ref(false);
+const envType = ref('production');
+const activeStatus = ref('all');
+const checkType = ref('all');
 const showDeleteModal = ref(false);
 const showForceDeleteModal = ref(false);
 const siteToDelete = ref(null);
 const siteToForceDelete = ref(null);
 
+// Monitoring method confirmation modals
+const showCronToBeaconModal = ref(false);
+const showBeaconToCronModal = ref(false);
+const siteToChangeMonitoring = ref(null);
+
 const filteredSites = computed(() => {
     let sites = props.sites;
-    
+
     if (!showDeleted.value) {
         sites = sites.filter(site => !site.deleted_at);
     }
-    
+
+    if (envType.value !== 'all') {
+        sites = sites.filter(site => (site.env_type || '').toLowerCase() === envType.value.toLowerCase());
+    }
+
+    if (activeStatus.value !== 'all') {
+        const shouldBeActive = activeStatus.value === 'active';
+        sites = sites.filter(site => !!site.is_active === shouldBeActive);
+    }
+
+    if (checkType.value !== 'all') {
+        if (checkType.value === 'cron') {
+            sites = sites.filter(site => !!site.enable_cron_monitoring);
+        } else if (checkType.value === 'beaconx') {
+            sites = sites.filter(site => !!site.enable_beaconx_monitoring);
+        } else if (checkType.value === 'none') {
+            sites = sites.filter(site => !site.enable_cron_monitoring && !site.enable_beaconx_monitoring);
+        }
+    }
+
     if (!search.value) return sites;
-    
+
     return sites.filter(site =>
         site.name.toLowerCase().includes(search.value.toLowerCase()) ||
         site.url.toLowerCase().includes(search.value.toLowerCase()) ||
@@ -100,6 +127,55 @@ const toggleActive = (site) => {
     router.patch(route('monitored-sites.toggle-active', site.id));
 };
 
+const toggleCronMonitoring = (site) => {
+    // If BeaconX is currently enabled, show confirmation modal
+    if (site.enable_beaconx_monitoring) {
+        siteToChangeMonitoring.value = site;
+        showCronToBeaconModal.value = true;
+    } else {
+        // If BeaconX is disabled, proceed directly
+        router.patch(route('monitored-sites.toggle-cron-monitoring', site.id));
+    }
+};
+
+const toggleBeaconXMonitoring = (site) => {
+    // If Cron is currently enabled, show confirmation modal
+    if (site.enable_cron_monitoring) {
+        siteToChangeMonitoring.value = site;
+        showBeaconToCronModal.value = true;
+    } else {
+        // If Cron is disabled, proceed directly
+        router.patch(route('monitored-sites.toggle-beaconx-monitoring', site.id));
+    }
+};
+
+// Modal control methods
+const closeCronToBeaconModal = () => {
+    showCronToBeaconModal.value = false;
+    siteToChangeMonitoring.value = null;
+};
+
+const closeBeaconToCronModal = () => {
+    showBeaconToCronModal.value = false;
+    siteToChangeMonitoring.value = null;
+};
+
+const confirmCronToBeacon = () => {
+    if (siteToChangeMonitoring.value) {
+        router.patch(route('monitored-sites.toggle-cron-monitoring', siteToChangeMonitoring.value.id), {
+            onSuccess: () => closeCronToBeaconModal(),
+        });
+    }
+};
+
+const confirmBeaconToCron = () => {
+    if (siteToChangeMonitoring.value) {
+        router.patch(route('monitored-sites.toggle-beaconx-monitoring', siteToChangeMonitoring.value.id), {
+            onSuccess: () => closeBeaconToCronModal(),
+        });
+    }
+};
+
 const getStatusBadgeColor = (status) => {
     switch (status) {
         case 'Up':
@@ -133,7 +209,7 @@ const getEnvBadgeColor = (env) => {
 };
 
 const formatUptime = (uptime) => {
-    if (!uptime) return 'N/A';
+    if (uptime === null || uptime === undefined || uptime === '') return 'N/A';
     return `${parseFloat(uptime).toFixed(2)}%`;
 };
 
@@ -202,6 +278,36 @@ const getErrorMessage = (errorCount) => {
                                     class="w-full"
                                 />
                             </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full sm:w-auto">
+                                <select
+                                    v-model="envType"
+                                    class="rounded-md border border-white/10 bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
+                                >
+                                    <option value="all">All Env Types</option>
+                                    <option value="production">Production</option>
+                                    <option value="staging">Staging</option>
+                                    <option value="development">Development</option>
+                                </select>
+
+                                <select
+                                    v-model="activeStatus"
+                                    class="rounded-md border border-white/10 bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
+                                >
+                                    <option value="all">All Activity</option>
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
+                                </select>
+
+                                <select
+                                    v-model="checkType"
+                                    class="rounded-md border border-white/10 bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
+                                >
+                                    <option value="all">All Check Types</option>
+                                    <option value="cron">Cron</option>
+                                    <option value="beaconx">BeaconX</option>
+                                    <option value="none">No Check Type</option>
+                                </select>
+                            </div>
                             <div class="flex items-center gap-4">
                                 <label class="flex items-center">
                                     <input
@@ -238,10 +344,13 @@ const getErrorMessage = (errorCount) => {
                                         Uptime
                                     </th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                        Last Checked
+                                        Errors (24h)
                                     </th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                        Errors (24h)
+                                        Cron
+                                    </th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
+                                        BeaconX
                                     </th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
                                         Active
@@ -265,6 +374,7 @@ const getErrorMessage = (errorCount) => {
                                                 {{ site.url }}
                                             </a>
                                             <div v-if="site.isp" class="text-xs text-muted mt-1">Hosted with <strong>{{ site.isp.name }}</strong></div>
+                                            <div class="text-xs text-muted mt-1">Last Checked: {{ formatDate(site.last_checked_at) }}</div>
                                         </div>
                                     </td>
                                     <td class="px-6 py-4">
@@ -284,9 +394,6 @@ const getErrorMessage = (errorCount) => {
                                     <td class="px-6 py-4">
                                         <span class="text-sm text-light">{{ formatUptime(site.uptime_30d) }}</span>
                                     </td>
-                                    <td class="px-6 py-4">
-                                        <span class="text-sm text-muted">{{ formatDate(site.last_checked_at) }}</span>
-                                    </td>
                                     <td class="px-6 py-4 text-center">
                                         <span 
                                             class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"
@@ -295,6 +402,24 @@ const getErrorMessage = (errorCount) => {
                                         >
                                             {{ site.errors_24h || 0 }}
                                         </span>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <ToggleSwitch
+                                            v-if="!site.deleted_at"
+                                            :is-active="site.enable_cron_monitoring"
+                                            :disabled="false"
+                                            @toggle="toggleCronMonitoring(site)"
+                                        />
+                                        <span v-else class="text-sm text-muted">-</span>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <ToggleSwitch
+                                            v-if="!site.deleted_at"
+                                            :is-active="site.enable_beaconx_monitoring"
+                                            :disabled="false"
+                                            @toggle="toggleBeaconXMonitoring(site)"
+                                        />
+                                        <span v-else class="text-sm text-muted">-</span>
                                     </td>
                                     <td class="px-6 py-4">
                                         <ToggleSwitch
@@ -361,16 +486,16 @@ const getErrorMessage = (errorCount) => {
                                     </td>
                                 </tr>
                                 <tr v-if="filteredSites.length === 0">
-                                    <td colspan="8" class="px-6 py-12 text-center">
+                                    <td colspan="10" class="px-6 py-12 text-center">
                                         <div class="text-muted">
                                             <svg class="mx-auto h-12 w-12 mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
                                             </svg>
                                             <p class="text-lg font-medium mb-2">No sites found</p>
                                             <p class="text-sm">
-                                                {{ search ? 'No sites match your search criteria.' : 'Get started by adding your first monitored site.' }}
+                                                {{ search || envType !== 'all' || activeStatus !== 'all' || checkType !== 'all' ? 'No sites match your current filters.' : 'Get started by adding your first monitored site.' }}
                                             </p>
-                                            <Link v-if="!search" :href="route('monitored-sites.create')" class="mt-4 inline-block">
+                                            <Link v-if="!search && envType === 'all' && activeStatus === 'all' && checkType === 'all'" :href="route('monitored-sites.create')" class="mt-4 inline-block">
                                                 <PrimaryButton>Add Your First Site</PrimaryButton>
                                             </Link>
                                         </div>
@@ -407,6 +532,32 @@ const getErrorMessage = (errorCount) => {
             @confirm="forceDeleteSite"
             @cancel="closeForceDeleteModal"
             @close="closeForceDeleteModal"
+        />
+
+        <!-- Cron to BeaconX Confirmation Modal -->
+        <ConfirmationModal
+            :show="showCronToBeaconModal"
+            title="Switch to Cron Monitoring"
+            :message="`Are you sure you want to enable Cron monitoring for &quot;<span class='font-medium text-light'>${siteToChangeMonitoring?.name}</span>&quot;? This will automatically disable BeaconX monitoring.`"
+            confirm-text="Enable Cron Monitoring"
+            cancel-text="Cancel"
+            type="warning"
+            @confirm="confirmCronToBeacon"
+            @cancel="closeCronToBeaconModal"
+            @close="closeCronToBeaconModal"
+        />
+
+        <!-- BeaconX to Cron Confirmation Modal -->
+        <ConfirmationModal
+            :show="showBeaconToCronModal"
+            title="Switch to BeaconXMonitoring"
+            :message="`Are you sure you want to enable BeaconX monitoring for &quot;<span class='font-medium text-light'>${siteToChangeMonitoring?.name}</span>&quot;? This will automatically disable Cron monitoring.`"
+            confirm-text="Enable BeaconX Monitoring"
+            cancel-text="Cancel"
+            type="warning"
+            @confirm="confirmBeaconToCron"
+            @cancel="closeBeaconToCronModal"
+            @close="closeBeaconToCronModal"
         />
     </AuthenticatedLayout>
 </template>

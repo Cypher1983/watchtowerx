@@ -15,7 +15,18 @@
 
         <!-- Uptime Card -->
         <div class="summary-card">
-            <div class="sum-title">Uptime (30 days)</div>
+            <div class="sum-title">
+                <span>Uptime (30 days)</span>
+                <button
+                    class="info-icon"
+                    type="button"
+                    title="30-day uptime is calculated from known status windows only. If there is no status before the range starts, unknown time before the first check is excluded instead of treated as downtime."
+                >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </button>
+            </div>
             <div class="sum-value">{{ data.siteUptime }}</div>
             <div class="sum-delta">
                 {{ data.totalAlerts }} total alerts
@@ -24,7 +35,18 @@
 
         <!-- Current Uptime Card -->
         <div class="summary-card">
-            <div class="sum-title">Current Uptime (Today)</div>
+            <div class="sum-title">
+                <span>Current Uptime (Today)</span>
+                <button
+                    class="info-icon"
+                    type="button"
+                    title="Current uptime uses known status windows from midnight to now. If no status exists before today's first check, unknown time before that check is excluded."
+                >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </button>
+            </div>
             <div class="sum-value">{{ data.currentUptime }}</div>
             <div class="sum-delta">
                 Real-time status
@@ -48,6 +70,19 @@
                 {{ data.errors24h > 0 ? 'Incidents detected' : 'All clear' }}
             </div>
         </div>
+
+        <!-- Beacon Status Card -->
+        <!-- <div class="summary-card">
+            <div class="sum-title">Beacon Status</div>
+            <div class="sum-value">
+                <span :class="data.latest_health ? 'status-up' : 'status-down'">
+                    {{ data.latest_health ? 'Active' : 'Inactive' }}
+                </span>
+            </div>
+            <div class="sum-delta">
+                {{ data.latest_health ? 'Monitoring active' : 'No beacon data' }}
+            </div>
+        </div> -->
     </div>
 </template>
 
@@ -66,7 +101,8 @@ const props = defineProps({
             totalAlerts: 0,
             ispName: 'Unknown',
             responseTimeAvg: 'N/A',
-            consecutiveFailures: 0
+            consecutiveFailures: 0,
+            latest_health: null
         })
     }
 });
@@ -121,6 +157,27 @@ const formatDate = (dateString) => {
 .sum-title {
     font-size: 12px;
     color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.info-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    opacity: 0.6;
+    transition: opacity 0.2s ease, color 0.2s ease;
+    cursor: help;
+    background: none;
+    border: none;
+    padding: 0;
+}
+
+.info-icon:hover {
+    opacity: 1;
+    color: var(--text-accent);
 }
 
 .sum-value {

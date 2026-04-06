@@ -13,7 +13,7 @@ class VerifyCsrfToken extends BaseVerifier
      * @var array<int, string>
      */
     protected $except = [
-        //
+        '/v1/report',
     ];
 
     /**
@@ -25,6 +25,11 @@ class VerifyCsrfToken extends BaseVerifier
      */
     public function handle($request, \Closure $next)
     {
+        // Skip CSRF verification for the beacon API route
+        if ($request->path() === 'v1/report') {
+            return $next($request);
+        }
+
         // Skip CSRF verification for login POST requests to allow iframe embedding
         if ($request->isMethod('post') && $request->route() && $request->route()->getName() === 'login') {
             return $next($request);

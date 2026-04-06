@@ -7,6 +7,7 @@ import Chart from '@/Components/Dashboard/Chart.vue';
 import AlertsFeed from '@/Components/Dashboard/AlertsFeed.vue';
 import InfoPanel from '@/Components/Dashboard/InfoPanel.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
+import BeaconHealthMatrix from '@/Components/Dashboard/BeaconHealthMatrix.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
@@ -21,6 +22,8 @@ const props = defineProps({
     alerts: Array,
     summary: Object,
     errorData: Array,
+    healthLogs: Array,
+    systemMetrics: Object,
     dateRange: Object
 });
 // Summary data for dashboard cards - site-specific
@@ -49,14 +52,14 @@ const summaryData = computed(() => {
     }
 
     const uptimeValue = props.summary.site_uptime_30d;
-    const uptimePercent = (uptimeValue !== null && uptimeValue !== undefined && !isNaN(parseFloat(uptimeValue))) 
+    const uptimePercent = (uptimeValue !== null && uptimeValue !== undefined && uptimeValue !== '' && !isNaN(parseFloat(uptimeValue))) 
         ? `${parseFloat(uptimeValue).toFixed(2)}%` 
-        : '0%';
+        : 'N/A';
 
     const currentUptimeValue = props.summary.current_uptime;
-    const currentUptimePercent = (currentUptimeValue !== null && currentUptimeValue !== undefined && !isNaN(parseFloat(currentUptimeValue))) 
+    const currentUptimePercent = (currentUptimeValue !== null && currentUptimeValue !== undefined && currentUptimeValue !== '' && !isNaN(parseFloat(currentUptimeValue))) 
         ? `${parseFloat(currentUptimeValue).toFixed(2)}%` 
-        : '0%';
+        : 'N/A';
 
     return {
         siteName: props.summary.site_name || 'Unknown Site',
@@ -211,7 +214,7 @@ const refreshData = () => {
             start_date: startDateValue,
             end_date: endDateValue
         },
-        only: ['systems', 'uptimeChartData', 'emailData', 'alerts', 'summary', 'errorData', 'dateRange'],
+        only: ['systems', 'uptimeChartData', 'emailData', 'alerts', 'summary', 'errorData', 'healthLogs', 'systemMetrics', 'dateRange'],
         preserveState: true,
         preserveScroll: true,
         onSuccess: () => {
@@ -366,12 +369,31 @@ const handleDateChange = () => {
 
 // Handle site selection from dropdown
 const selectMonitoredSite = (siteId) => {
+    monitoredSiteSearch.value = '';
+
     if (siteId === 'all') {
         router.visit(route('dashboard'));
     } else {
         router.visit(route('monitored-sites.dashboard', siteId));
     }
 };
+
+const monitoredSiteSearch = ref('');
+
+const filteredAllSystems = computed(() => {
+    const query = monitoredSiteSearch.value.trim().toLowerCase();
+    const systems = props.allSystems || [];
+
+    if (!query) {
+        return systems;
+    }
+
+    return systems.filter((system) => {
+        const systemName = String(system?.name || '').toLowerCase();
+        const systemId = String(system?.id || '');
+        return systemName.includes(query) || systemId.includes(query);
+    });
+});
 
 const getEnvBadgeColor = (env) => {
     switch (env) {
@@ -491,17 +513,39 @@ const formatDate = (dateString) => {
                                     </svg>
                                 </button>
                             </template>
-                            <template #content>
-                                <div class="dropdown-item" @click="selectMonitoredSite('all')">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-sm text-muted font-semibold">All Sites</span>
-                                        <span class="status-dot all"></span>
-                                    </div>
+                            <template #content="{ close }">
+                                <div class="dropdown-search-wrap" @click.stop>
+                                    <input
+                                        v-model="monitoredSiteSearch"
+                                        type="text"
+                                        class="dropdown-search-input"
+                                        placeholder="Search sites..."
+                                    >
                                 </div>
-                                <div v-for="system in props.allSystems || []" :key="system.id" class="dropdown-item" @click="selectMonitoredSite(system.id)">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-sm text-muted">{{ system.name }}</span>
-                                        <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
+
+                                <div class="dropdown-list" @click.stop>
+                                    <button type="button" class="dropdown-item dropdown-item-button" @click="selectMonitoredSite('all'); close()">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-sm text-muted font-semibold">All Sites</span>
+                                            <span class="status-dot all"></span>
+                                        </div>
+                                    </button>
+
+                                    <button
+                                        v-for="system in filteredAllSystems"
+                                        :key="system.id"
+                                        type="button"
+                                        class="dropdown-item dropdown-item-button"
+                                        @click="selectMonitoredSite(system.id); close()"
+                                    >
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-sm text-muted">{{ system.name }}</span>
+                                            <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
+                                        </div>
+                                    </button>
+
+                                    <div v-if="filteredAllSystems.length === 0" class="dropdown-empty">
+                                        No matching sites found.
                                     </div>
                                 </div>
                             </template>
@@ -510,6 +554,17 @@ const formatDate = (dateString) => {
                         <SiteSummaryCards :data="summaryData" />
                     </div>
                     </div>
+                    
+                <div class="col-span-12 md:col-span-12 flex flex-col gap-6">
+                    <!-- Health Matrix Section -->
+                    <section class="health-section">
+                        <BeaconHealthMatrix
+                            :latest-health="summary.latest_health"
+                            :health-logs="healthLogs"
+                            :system-metrics="systemMetrics"
+                        />
+                    </section>
+                </div>
                 <!-- Main Content (Left) -->
                                 <!-- Main Content (Charts) -->
                 <div class="col-span-12 md:col-span-12 flex flex-col gap-6">
@@ -522,6 +577,7 @@ const formatDate = (dateString) => {
                                     :key="chartKey"
                                     chart-id="uptimeChart"
                                     :title="siteUptimeChartTitle"
+                                    tooltip="This chart shows daily uptime for this site using known status windows only. If there is no status before a day starts, unknown time before the first check is excluded rather than treated as downtime. Days without enough known data are shown as no data."
                                     type="line"
                                     :data="safeUptimeChartData"
                                     :height="chartDimensions.chartHeight"
@@ -535,6 +591,9 @@ const formatDate = (dateString) => {
                                             tooltip: {
                                                 callbacks: {
                                                     label: function(context) {
+                                                        if (context.parsed.y === null || context.parsed.y === undefined) {
+                                                            return 'Uptime: No data';
+                                                        }
                                                         return 'Uptime: ' + context.parsed.y.toFixed(2) + '%';
                                                     }
                                                 }
@@ -661,10 +720,7 @@ const formatDate = (dateString) => {
                         </div>
                     </section>
                 </div>
-                <!-- <div class="col-span-4 md:col-span-4 flex flex-col gap-4">
-                    <InfoPanel :info="currentSystem" />
-                    <StatsPanel :info="currentSystem" />
-                </div> -->
+                
                 <!-- <div class="col-span-10 md:col-span-10 flex flex-col gap-4">
                     <SystemHealth :systems="systemsHealth" />
                 </div> -->
@@ -736,6 +792,75 @@ const formatDate = (dateString) => {
 
 .dropdown-item:last-child {
     border-bottom: none;
+}
+
+.dropdown-item-button {
+    width: 100%;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+}
+
+.dropdown-search-wrap {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--bg-card);
+}
+
+.dropdown-search-input {
+    width: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-primary);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 0.8125rem;
+}
+
+.dropdown-search-input::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.8;
+}
+
+.dropdown-search-input:focus {
+    outline: none;
+    border-color: rgba(110, 231, 183, 0.6);
+    box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.25);
+}
+
+.dropdown-list {
+    max-height: min(50vh, 20rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--status-success) var(--border-secondary);
+}
+
+.dropdown-list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.dropdown-list::-webkit-scrollbar-track {
+    background: var(--border-secondary);
+    border-radius: 2px;
+}
+
+.dropdown-list::-webkit-scrollbar-thumb {
+    background: var(--status-success);
+    border-radius: 2px;
+}
+
+.dropdown-list::-webkit-scrollbar-thumb:hover {
+    background: var(--text-accent);
+}
+
+.dropdown-empty {
+    padding: 12px 16px;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
 }
 
 .dashboard-meta {

@@ -36,7 +36,7 @@
                                 :title="system.env_type"
                             >{{ system.env_type ?? 'N/A' }}</span></td>
                         <td>{{ system.last_checked }}</td>
-                        <td>{{ system.uptime_30d }}</td>
+                        <td>{{ formatUptime(system.uptime_30d) }}</td>
                         <td class="text-center">
                             <span 
                                 class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"
@@ -106,6 +106,11 @@ const getEnvBadgeColor = (env) => {
 const getErrorMessage = (errorCount) => {
     if (errorCount === 0) return 'No errors';
     return errorCount === 1 ? '1 error' : `${errorCount} errors`;
+};
+
+const formatUptime = (uptime) => {
+    if (uptime === null || uptime === undefined || uptime === '') return 'N/A';
+    return `${parseFloat(uptime).toFixed(2)}%`;
 };
 </script>
 

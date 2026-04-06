@@ -9,29 +9,47 @@ use App\Services\TelegramService;
 use App\Services\SystemServices\TimezoneService;
 use App\Models\MonitoredSystemStatusLog;
 use App\Models\Error;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 
 class UrlMonitorService
 {
-    protected int $timeoutSeconds = 60;
-    protected array $validStatusCodes = [200, 201, 202, 204, 301, 302, 304];
+    protected int $timeoutSeconds = 15;
+    protected array $validStatusCodes = [200, 201, 202, 204, 301, 302, 304, 307, 308];
+    protected int $failureThreshold = 2;
+    protected int $maxAttempts = 3;
+    protected array $retryDelaySeconds = [1, 2];
+    private const UPTIME_BASELINE_MIN_CHECKS = 12;
+    private const UPTIME_BASELINE_MIN_SECONDS = 86400;
 
     public function __construct(
         protected string $alertEmail = 'rasupport@consulteaze.com',
         protected TelegramService $telegramService = new TelegramService()
-    ) {}
+    ) {
+        // Load timeout from DB-backed app config with safe fallback.
+        try {
+            $configuredTimeout = (int) app_config('url_monitor_timeout_seconds', 15);
+        } catch (\Throwable $e) {
+            $configuredTimeout = 15;
+        }
+
+        $this->timeoutSeconds = max(1, $configuredTimeout);
+    }
 
     /**
-     * Monitor all active sites
+     * Monitor all active sites with cron monitoring enabled
      */
     public function monitorAllSites(): array
     {
         $results = [];
-        MonitoredSystem::where('is_active', 1)->where('type', 'Website')->each(function ($site) use (&$results) {
-            $results[] = $this->monitorSite($site);
-        });
+        MonitoredSystem::where('is_active', 1)
+            ->where('type', 'Website')
+            ->where('enable_cron_monitoring', 1)
+            ->each(function ($site) use (&$results) {
+                $results[] = $this->monitorSite($site);
+            });
         return $results;
     }
 
@@ -40,135 +58,69 @@ class UrlMonitorService
      */
     public function monitorSite(MonitoredSystem $site): array
     {
-        $startTime = microtime(true);
         try {
             Log::info("Checking system: {$site->name} ({$site->url})");
-            $response = null;
             $responseTime = null;
             $statusCode = null;
             $newStatus = 'Up';
             $error = null;
             $errorType = null;
             $errorMessage = null;
+            $currentFailures = $site->consecutive_failures ?? 0;
 
             if ($site->type === 'Website') {
-                try {
-                    $response = Http::timeout($this->timeoutSeconds)->get($site->url);
-                    $responseTime = (microtime(true) - $startTime) * 1000; // ms
-                    $statusCode = $response->status();
-                    if (in_array($statusCode, $this->validStatusCodes)) {
-                        $newStatus = 'Up';
-                    } else {
-                        $newStatus = 'Down';
-                        // Provide more descriptive error messages for different status code ranges
-                        if ($statusCode >= 500) {
-                            $statusCode = $statusCode;
-                            $error = "Server Error (HTTP {$statusCode})";
-                            $errorType = 'ServerError';
-                            $errorMessage = "Server Error (HTTP {$statusCode})";
-                        } elseif ($statusCode >= 400) {
-                            $statusCode = $statusCode;
-                            $error = "Client Error (HTTP {$statusCode})";
-                            $errorType = 'ClientError';
-                            $errorMessage = "Client Error (HTTP {$statusCode})";
-                        } else {
-                            $statusCode = $statusCode;
-                            $error = "HTTP {$statusCode}";
-                            $errorType = 'HttpError';
-                            $errorMessage = "Unexpected HTTP status code: {$statusCode}";
-                        }
+                $checkResult = $this->checkWebsiteWithRetry($site);
+                $responseTime = $checkResult['response_time'];
+                $statusCode = $checkResult['status_code'];
+                $newStatus = $checkResult['status'];
+                $error = $checkResult['error'];
+                $errorType = $checkResult['error_type'];
+                $errorMessage = $checkResult['error_message'];
 
-                        // Log the HTTP error to the errors table
-                        Error::create([
-                            'system_id' => $site->id,
-                            'error_code' => $statusCode,
-                            'error_type' => $errorType,
-                            'error_message' => $errorMessage,
-                            'occurred_at' => now(),
-                        ]);
-                    }
+                // Debounce first transient failures to reduce false positives.
+                if ($newStatus === 'Down' && $site->is_online && ($currentFailures + 1) < $this->failureThreshold) {
+                    $site->consecutive_failures = $currentFailures + 1;
+                    $site->last_checked_at = now();
+                    $site->notes = $error ?? 'Transient check failure';
+                    $site->save();
 
-                    // Log this check in monitored_system_status_logs
-                    MonitoredSystemStatusLog::create([
-                        'monitored_system_id' => $site->id,
-                        'status' => $newStatus,
-                        'checked_at' => now(),
+                    Log::warning("Transient failure for {$site->name}; keeping site online until {$this->failureThreshold} consecutive failures.", [
+                        'site_id' => $site->id,
+                        'error' => $error,
+                        'consecutive_failures' => $site->consecutive_failures,
+                    ]);
+
+                    return [
+                        'site' => $site->name,
+                        'url' => $site->url,
+                        'type' => $site->type,
+                        'status' => 'Up',
                         'response_time' => $responseTime ? round($responseTime, 2) : null,
                         'status_code' => $statusCode,
-                    ]);
-
-                    // Update status field first
-                    $site->status = $newStatus;
-                    $site->notes = $error ?? null;
-
-                    // Calculate uptime_30d
-                    $this->calculateAndUpdateUptime($site);
-
-                    // Save all changes including uptime calculation
-                    $site->save();
-                } catch (\Illuminate\Http\Client\ConnectionException $e) {
-                    $responseTime = (microtime(true) - $startTime) * 1000; // ms
-                    $newStatus = 'Down';
-                    $errorMessage = $e->getMessage();
-                    $errorType = get_class($e);
-
-                    // Check for common connection issues
-                    if (
-                        strpos($errorMessage, 'Could not resolve host') !== false ||
-                        strpos($errorMessage, 'getaddrinfo failed') !== false ||
-                        strpos($errorMessage, 'Name or service not known') !== false
-                    ) {
-                        $statusCode = 'cURL error 6';
-                        $error = "Could not resolve host";
-                        $errorType = 'DnsError';
-                        $errorMessage = "Could not resolve host";
-                    } elseif (
-                        strpos($errorMessage, 'Connection timed out') !== false ||
-                        strpos($errorMessage, 'timeout') !== false
-                    ) {
-                        $statusCode = 'cURL error 28';
-                        $error = "Connection timeout";
-                        $errorType = 'TimeoutError';
-                        $errorMessage = "Connection timed out";
-                    } elseif (strpos($errorMessage, 'Connection refused') !== false) {
-                        $statusCode = 'cURL error 7';
-                        $error = "Connection refused";
-                        $errorType = 'ConnectionRefusedError';
-                        $errorMessage = "Connection refused by server";
-                    } else {
-                        $statusCode = 'cURL error';
-                        $error = "Connection error: " . $errorMessage;
-                        $errorType = 'ConnectionError';
-                        $errorMessage = "Connection error: " . $errorMessage;
-                    }
-
-                    Error::create([
-                        'system_id' => $site->id,
-                        'error_code' => $statusCode,
-                        'error_type' => $errorType,
-                        'error_message' => $errorMessage,
-                        'occurred_at' => now(),
-                    ]);
-
-                    // Log this check in monitored_system_status_logs
-                    MonitoredSystemStatusLog::create([
-                        'monitored_system_id' => $site->id,
-                        'status' => $newStatus,
-                        'checked_at' => now(),
-                        'response_time' => $responseTime ? round($responseTime, 2) : null,
-                        'status_code' => $statusCode,
-                    ]);
-
-                    // Update status field first
-                    $site->status = $newStatus;
-                    $site->notes = $error ?? null;
-
-                    // Calculate uptime_30d
-                    $this->calculateAndUpdateUptime($site);
-
-                    // Save all changes including uptime calculation
-                    $site->save();
+                        'uptime_30d' => $site->uptime_30d,
+                        'notes' => $site->notes,
+                        'warning' => 'Transient failure detected; waiting for confirmation before marking offline.',
+                    ];
                 }
+
+                // Log this check in monitored_system_status_logs only for stable states.
+                MonitoredSystemStatusLog::create([
+                    'monitored_system_id' => $site->id,
+                    'status' => $newStatus,
+                    'checked_at' => now(),
+                    'response_time' => $responseTime ? round($responseTime, 2) : null,
+                    'status_code' => $statusCode,
+                ]);
+
+                // Update status field first
+                $site->status = $newStatus;
+                $site->notes = $error ?? null;
+
+                // Calculate uptime_30d
+                $this->calculateAndUpdateUptime($site);
+
+                // Save all changes including uptime calculation
+                $site->save();
             }
 
             if ($newStatus === 'Up') {
@@ -177,7 +129,7 @@ class UrlMonitorService
                     'site' => $site->name,
                     'url' => $site->url,
                     'type' => $site->type,
-                    'status' => 'online',
+                    'status' => 'Up',
                     'response_time' => $responseTime ? round($responseTime, 2) : null,
                     'status_code' => $statusCode,
                     'uptime_30d' => $site->uptime_30d,
@@ -189,7 +141,7 @@ class UrlMonitorService
                     'site' => $site->name,
                     'url' => $site->url,
                     'type' => $site->type,
-                    'status' => 'offline',
+                    'status' => 'Down',
                     'error' => $error ?? 'Unknown error',
                     'consecutive_failures' => $site->consecutive_failures,
                     'uptime_30d' => $site->uptime_30d,
@@ -205,12 +157,166 @@ class UrlMonitorService
                 'site' => $site->name,
                 'url' => $site->url,
                 'type' => $site->type,
-                'status' => 'offline',
+                'status' => 'Down',
                 'error' => $e->getMessage(),
                 'consecutive_failures' => $site->consecutive_failures,
                 'uptime_30d' => $site->uptime_30d,
                 'notes' => $site->notes,
             ];
+        }
+    }
+
+    /**
+     * Execute a website check with internal retries and exponential backoff.
+     */
+    protected function checkWebsiteWithRetry(MonitoredSystem $site): array
+    {
+        $lastFailure = [
+            'status' => 'Down',
+            'response_time' => null,
+            'status_code' => null,
+            'error' => 'Unknown error',
+            'error_type' => 'UnknownError',
+            'error_message' => 'Unknown error',
+        ];
+
+        for ($attempt = 1; $attempt <= $this->maxAttempts; $attempt++) {
+            $attemptStart = microtime(true);
+
+            try {
+                $response = Http::timeout($this->timeoutSeconds)->get($site->url);
+                $responseTime = (microtime(true) - $attemptStart) * 1000;
+                $statusCode = $response->status();
+
+                if (in_array($statusCode, $this->validStatusCodes, true)) {
+                    return [
+                        'status' => 'Up',
+                        'response_time' => $responseTime,
+                        'status_code' => $statusCode,
+                        'error' => null,
+                        'error_type' => null,
+                        'error_message' => null,
+                    ];
+                }
+
+                $lastFailure = $this->buildHttpFailureResult($statusCode, $responseTime);
+
+                // Retry transient server-side failures only.
+                $shouldRetry = $statusCode >= 500;
+                if ($shouldRetry && $attempt < $this->maxAttempts) {
+                    $this->sleepBeforeRetry($attempt);
+                    continue;
+                }
+
+                break;
+            } catch (ConnectionException $e) {
+                $responseTime = (microtime(true) - $attemptStart) * 1000;
+                $lastFailure = $this->buildConnectionFailureResult($e->getMessage(), $responseTime);
+
+                if ($attempt < $this->maxAttempts) {
+                    $this->sleepBeforeRetry($attempt);
+                    continue;
+                }
+            }
+        }
+
+        Error::create([
+            'system_id' => $site->id,
+            'error_code' => $this->formatErrorCodeForStorage($lastFailure['status_code'], $lastFailure['error_type']),
+            'error_type' => $lastFailure['error_type'],
+            'error_message' => $lastFailure['error_message'],
+            'occurred_at' => now(),
+        ]);
+
+        return $lastFailure;
+    }
+
+    protected function buildHttpFailureResult(int $statusCode, float $responseTime): array
+    {
+        if ($statusCode >= 500) {
+            $errorType = 'ServerError';
+            $errorMessage = "Server Error (HTTP {$statusCode})";
+            $error = $errorMessage;
+        } elseif ($statusCode >= 400) {
+            $errorType = 'ClientError';
+            $errorMessage = "Client Error (HTTP {$statusCode})";
+            $error = $errorMessage;
+        } else {
+            $errorType = 'HttpError';
+            $errorMessage = "Unexpected HTTP status code: {$statusCode}";
+            $error = "HTTP {$statusCode}";
+        }
+
+        return [
+            'status' => 'Down',
+            'response_time' => $responseTime,
+            'status_code' => $statusCode,
+            'error' => $error,
+            'error_type' => $errorType,
+            'error_message' => $errorMessage,
+        ];
+    }
+
+    protected function buildConnectionFailureResult(string $errorMessage, float $responseTime): array
+    {
+        if (
+            strpos($errorMessage, 'Could not resolve host') !== false ||
+            strpos($errorMessage, 'getaddrinfo failed') !== false ||
+            strpos($errorMessage, 'Name or service not known') !== false
+        ) {
+            $statusCode = 6;
+            $error = 'Could not resolve host';
+            $errorType = 'DnsError';
+            $normalizedMessage = 'Could not resolve host';
+        } elseif (
+            strpos($errorMessage, 'Connection timed out') !== false ||
+            strpos($errorMessage, 'timeout') !== false
+        ) {
+            $statusCode = 28;
+            $error = 'Connection timeout';
+            $errorType = 'TimeoutError';
+            $normalizedMessage = 'Connection timed out';
+        } elseif (strpos($errorMessage, 'Connection refused') !== false) {
+            $statusCode = 7;
+            $error = 'Connection refused';
+            $errorType = 'ConnectionRefusedError';
+            $normalizedMessage = 'Connection refused by server';
+        } else {
+            $statusCode = 0;
+            $error = 'Connection error: ' . $errorMessage;
+            $errorType = 'ConnectionError';
+            $normalizedMessage = 'Connection error: ' . $errorMessage;
+        }
+
+        return [
+            'status' => 'Down',
+            'response_time' => $responseTime,
+            'status_code' => $statusCode,
+            'error' => $error,
+            'error_type' => $errorType,
+            'error_message' => $normalizedMessage,
+        ];
+    }
+
+    protected function formatErrorCodeForStorage(?int $statusCode, ?string $errorType): int|string
+    {
+        if (in_array($errorType, ['ServerError', 'ClientError', 'HttpError'], true)) {
+            return $statusCode ?? 0;
+        }
+
+        if ($statusCode === null) {
+            return 'cURL error';
+        }
+
+        return $statusCode > 0 ? "cURL error {$statusCode}" : 'cURL error';
+    }
+
+    protected function sleepBeforeRetry(int $attempt): void
+    {
+        $delaySeconds = $this->retryDelaySeconds[$attempt - 1] ?? 0;
+
+        if ($delaySeconds > 0) {
+            usleep($delaySeconds * 1000000);
         }
     }
 
@@ -270,7 +376,7 @@ class UrlMonitorService
         // $site->save();
         Log::warning("Site offline: {$site->name} ({$site->url}) - {$error}");
 
-        // Send alert email on every failure
+        // Send down alert when threshold/reminder rules are met.
         $this->sendDownAlert($site);
     }
 
@@ -280,6 +386,25 @@ class UrlMonitorService
     protected function sendDownAlert(MonitoredSystem $site): void
     {
         try {
+            // Determine if we should send an alert (initial or reminder)
+            $shouldSendAlert = false;
+            $isReminder = false;
+
+            if ($site->consecutive_failures === $this->failureThreshold) {
+                $shouldSendAlert = true;
+                $isReminder = false;
+            } elseif ($site->last_alert_sent_at && $site->last_alert_sent_at->addMinutes(30)->isPast()) {
+                $shouldSendAlert = true;
+                $isReminder = true;
+            }
+
+            if (!$shouldSendAlert) {
+                Log::info("Skipping down alert until failure threshold/reminder window is met for: {$site->name}", [
+                    'consecutive_failures' => $site->consecutive_failures,
+                ]);
+                return;
+            }
+
             // Send email alert only if email notifications are enabled
             if (is_feature_enabled('send_monitored_site_email')) {
                 Mail::to($this->alertEmail)
@@ -291,65 +416,50 @@ class UrlMonitorService
 
             // Send Telegram notification only if Telegram notifications are enabled
             if (is_feature_enabled('send_monitored_site_notifications')) {
-                // Determine if we should send an alert (initial or reminder)
-                $shouldSendAlert = false;
-                $isReminder = false;
+                $lastError = $site->errors()->latest('occurred_at')->first();
 
-                if ($site->consecutive_failures === 2) {
-                    $shouldSendAlert = true;
-                    $isReminder = false;
-                } elseif ($site->last_alert_sent_at && $site->last_alert_sent_at->addMinutes(30)->isPast()) {
-                    $shouldSendAlert = true;
-                    $isReminder = true;
+                // Compile message for telegram
+
+                if ($isReminder) {
+                    $message = "⏰ *Site Still Down Reminder*\n\n" .
+                        "*Reminder*: The monitored site \"" . $this->telegramService->escapeMarkdownV2($site->name) . "\" is still offline\\.\n\n";
+                } else {
+                    $message = "🚨 *Site Down Alert*\n\n" .
+                        "*Alert*: The monitored site \"" . $this->telegramService->escapeMarkdownV2($site->name) . "\" appears to be offline\\.\n\n";
                 }
 
-                if ($shouldSendAlert) {
-                    $lastError = $site->errors()->latest('occurred_at')->first();
+                $message .= "*Site Details:*\n" .
+                    "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
+                    "*URL*: " . $this->telegramService->escapeMarkdownV2($site->url) . "\n" .
+                    "*ISP*: " . $this->telegramService->escapeMarkdownV2($site->isp?->name ?? 'N/A') . "\n" .
+                    "*Last Checked*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
+                    "*Last Downtime*: " . $this->telegramService->escapeMarkdownV2(optional($site->last_downtime_at)->diffForHumans()) . "\n" .
+                    "*Consecutive Failures*: " . $this->telegramService->escapeMarkdownV2((string)$site->consecutive_failures);
 
-                    // Compile message for telegram
-                    $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
-
-                    if ($isReminder) {
-                        $message = "⏰ *Site Still Down Reminder*\n\n" .
-                            "*Reminder*: The monitored site \"" . $this->telegramService->escapeMarkdownV2($site->name) . "\" is still offline\\.\n\n";
-                    } else {
-                        $message = "🚨 *Site Down Alert*\n\n" .
-                            "*Alert*: The monitored site \"" . $this->telegramService->escapeMarkdownV2($site->name) . "\" appears to be offline\\.\n\n";
-                    }
-
-                    $message .= "*Site Details:*\n" .
-                        "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
-                        "*URL*: " . $this->telegramService->escapeMarkdownV2($site->url) . "\n" .
-                        "*ISP*: " . $this->telegramService->escapeMarkdownV2($site->isp?->name ?? 'N/A') . "\n" .
-                        "*Last Checked*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
-                        "*Last Downtime*: " . $this->telegramService->escapeMarkdownV2(optional($site->last_downtime_at)->diffForHumans()) . "\n" .
-                        "*Consecutive Failures*: " . $this->telegramService->escapeMarkdownV2((string)$site->consecutive_failures);
-
-                    // Add last error information if available
-                    if ($lastError) {
-                        $message .= "\n\n" .
-                            "*Last Error*: " . $this->telegramService->escapeMarkdownV2($lastError->error_message) . "\n" .
-                            "*Error Type*: " . $this->telegramService->escapeMarkdownV2($lastError->error_type) . "\n" .
-                            "*Error Code*: " . $this->telegramService->escapeMarkdownV2($lastError->error_code) . "\n" .
-                            "*Error Time*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram($lastError->occurred_at));
-                    }
-
+                // Add last error information if available
+                if ($lastError) {
                     $message .= "\n\n" .
-                        "_Please investigate this issue as soon as possible\\._";
-
-                    // Send to Telegram using TelegramService
-                    $result = $this->telegramService->sendDefaultMessage($message);
-
-                    if (!$result['success']) {
-                        Log::error("Failed to send Telegram message: " . ($result['error'] ?? 'Unknown error'));
-                    } else {
-                        Log::info(($isReminder ? "Reminder" : "Down") . " Telegram alert sent for: {$site->name}");
-                    }
-
-                    // Update last alert sent time
-                    $site->last_alert_sent_at = now();
-                    $site->save();
+                        "*Last Error*: " . $this->telegramService->escapeMarkdownV2($lastError->error_message) . "\n" .
+                        "*Error Type*: " . $this->telegramService->escapeMarkdownV2($lastError->error_type) . "\n" .
+                        "*Error Code*: " . $this->telegramService->escapeMarkdownV2($lastError->error_code) . "\n" .
+                        "*Error Time*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram($lastError->occurred_at));
                 }
+
+                $message .= "\n\n" .
+                    "_Please investigate this issue as soon as possible\\._";
+
+                // Send to Telegram using TelegramService
+                $result = $this->telegramService->sendDefaultMessage($message);
+
+                if (!$result['success']) {
+                    Log::error("Failed to send Telegram message: " . ($result['error'] ?? 'Unknown error'));
+                } else {
+                    Log::info(($isReminder ? "Reminder" : "Down") . " Telegram alert sent for: {$site->name}");
+                }
+
+                // Update last alert sent time
+                $site->last_alert_sent_at = now();
+                $site->save();
             } else {
                 Log::info("Telegram notifications disabled - skipping Telegram alert for: {$site->name}");
             }
@@ -375,8 +485,6 @@ class UrlMonitorService
 
             // Send Telegram notification only if Telegram notifications are enabled
             if (is_feature_enabled('send_monitored_site_notifications')) {
-                $escapedUrl = $this->telegramService->escapeMarkdownV2($site->url);
-
                 $message = "✅ *Site Back Online*\n\n" .
                     "*Update*: The monitored site \"" . $this->telegramService->escapeMarkdownV2($site->name) . "\" is now back online\\.\n\n" .
                     "*Site Details:*\n" .
@@ -444,11 +552,19 @@ class UrlMonitorService
             return;
         }
 
+        $firstLog = $logs->first();
+        $lastLog = $logs->last();
+        $observedSeconds = $firstLog->checked_at->diffInSeconds($lastLog->checked_at);
+
+        if ($logs->count() < self::UPTIME_BASELINE_MIN_CHECKS || $observedSeconds < self::UPTIME_BASELINE_MIN_SECONDS) {
+            $site->uptime_30d = null;
+            return;
+        }
+
         $totalTime = 30 * 24 * 60 * 60; // 30 days in seconds
         $upTime = 0;
 
         // If the first log is after 30 days ago, assume the site was in that state from 30 days ago
-        $firstLog = $logs->first();
         if ($firstLog->checked_at->isAfter($thirtyDaysAgo)) {
             $initialPeriod = $thirtyDaysAgo->diffInSeconds($firstLog->checked_at);
             if ($firstLog->status === 'Up') {
@@ -467,7 +583,7 @@ class UrlMonitorService
         }
 
         // Add time from last check to now
-        $lastCheck = $logs->last();
+        $lastCheck = $lastLog;
         $lastInterval = $lastCheck->checked_at->diffInSeconds(now());
         if ($lastCheck->status === 'Up') {
             $upTime += $lastInterval;

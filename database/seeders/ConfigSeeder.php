@@ -19,6 +19,7 @@ class ConfigSeeder extends Seeder
                 'send_monitored_site_email' => true,
                 'send_monitored_site_notifications' => true,
                 'telegram_disabled' => false,
+                'url_monitor_timeout_seconds' => 15,
             ]);
         }
     }

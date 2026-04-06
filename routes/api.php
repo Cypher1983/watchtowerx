@@ -14,13 +14,13 @@ Route::middleware(['auth:sanctum'])->group(function () {
     // User information
     Route::get('/user', function (Request $request) {
         $user = $request->user();
-        
+
         if (!$user) {
             return response()->json([
                 'message' => 'Unauthenticated.'
             ], 401);
         }
-        
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -33,19 +33,19 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
     // Monitored Systems API
     Route::apiResource('monitored-systems', ApiMonitoredSystemController::class);
-    
+
     // Toggle active status for monitored systems
     Route::patch('/monitored-systems/{monitoredSystem}/toggle-active', function ($monitoredSystem, Request $request) {
         // Manual route model binding resolution
         if (is_numeric($monitoredSystem)) {
             $monitoredSystem = \App\Models\MonitoredSystem::findOrFail($monitoredSystem);
         }
-        
+
         // Check authorization
         if (!$request->user()->can('update', $monitoredSystem)) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
-        
+
         $monitoredSystem->update([
             'is_active' => !$monitoredSystem->is_active,
         ]);
@@ -56,7 +56,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
             'message' => 'Monitored system status toggled successfully'
         ]);
     });
-    
+
     // API Token management
     Route::post('/tokens', function (Request $request) {
         $request->validate([

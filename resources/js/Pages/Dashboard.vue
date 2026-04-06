@@ -4,7 +4,6 @@ import { Head, router } from '@inertiajs/vue3';
 import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
 import HorizontalChart from '@/Components/Dashboard/HorizontalChart.vue';
-import TelegramPanel from '@/Components/Dashboard/TelegramPanel.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
@@ -24,7 +23,7 @@ const props = defineProps({
     dateRange: Object
 });
 
-const { primaryColors, statusColors, textColors, gridColors } = useChartTheme();
+const { statusColors, textColors, gridColors } = useChartTheme();
 // Summary data for dashboard cards
 const summaryData = computed(() => {
     const trend = props.summary?.email_trend || 'same';
@@ -63,6 +62,21 @@ const alerts = ref(props.alerts || []);
 const telegramActivities = ref(props.telegram || []);
 
 const systemsHealth = ref(props.systems || []);
+const monitoredSiteSearch = ref('');
+
+const filteredSystemsHealth = computed(() => {
+    const query = monitoredSiteSearch.value.trim().toLowerCase();
+
+    if (!query) {
+        return systemsHealth.value;
+    }
+
+    return systemsHealth.value.filter((system) => {
+        const systemName = String(system?.name || '').toLowerCase();
+        const systemId = String(system?.id || '');
+        return systemName.includes(query) || systemId.includes(query);
+    });
+});
 
 const errorsChartData = ref({
     labels: [],
@@ -86,6 +100,12 @@ const emailsChartData = ref({
 const lastUpdated = ref('');
 const refreshInterval = ref(null);
 const chartKey = ref(0);
+
+const monitoredSitesBlue = {
+    fill: 'rgba(96, 165, 250, 0.12)',
+    border: 'rgb(96, 165, 250)',
+    point: 'rgb(96, 165, 250)'
+};
 
 // Helper to get default start date as string
 const getDefaultStartDate = () => {
@@ -189,9 +209,9 @@ const refreshData = () => {
 
 // Computed property for safe chart data
 const safeUptimeChartData = computed(() => {
-    const primaryFill = primaryColors.value?.fill || 'rgba(110, 231, 183, 0.1)';
-    const primaryBorder = primaryColors.value?.border || 'rgba(110, 231, 183, 1)';
-    const primaryPoint = primaryColors.value?.point || 'rgba(110, 231, 183, 1)';
+    const primaryFill = monitoredSitesBlue.fill;
+    const primaryBorder = monitoredSitesBlue.border;
+    const primaryPoint = monitoredSitesBlue.point;
     
     if (!props.uptimeChartData) {
         return {
@@ -215,12 +235,12 @@ const safeUptimeChartData = computed(() => {
         datasets: props.uptimeChartData.datasets?.map(dataset => ({
             label: dataset.label || 'Uptime %',
             data: [...(dataset.data || [])],
-            fill: dataset.fill !== undefined ? dataset.fill : true,
+            fill: true,
             tension: dataset.tension !== undefined ? dataset.tension : 0.3,
             pointRadius: dataset.pointRadius !== undefined ? dataset.pointRadius : 2,
-            backgroundColor: dataset.backgroundColor || primaryFill,
-            borderColor: dataset.borderColor || primaryBorder,
-            pointBackgroundColor: dataset.pointBackgroundColor || primaryPoint,
+            backgroundColor: primaryFill,
+            borderColor: primaryBorder,
+            pointBackgroundColor: primaryPoint,
         })) || [{
             label: 'Uptime %',
             data: [],
@@ -414,6 +434,8 @@ const handleDateChange = () => {
 
 // Handle monitored site selection from dropdown
 const selectMonitoredSite = (systemId) => {
+    monitoredSiteSearch.value = '';
+
     if (systemId === 'all') {
         router.visit(route('dashboard'));
     } else if (systemId) {
@@ -490,17 +512,39 @@ const selectMonitoredSite = (systemId) => {
                                     </svg>
                                 </button>
                             </template>
-                            <template #content>
-                                <div class="dropdown-item" @click="selectMonitoredSite('all')">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-sm text-muted font-semibold">All Sites</span>
-                                        <span class="status-dot all"></span>
-                                    </div>
+                            <template #content="{ close }">
+                                <div class="dropdown-search-wrap" @click.stop>
+                                    <input
+                                        v-model="monitoredSiteSearch"
+                                        type="text"
+                                        class="dropdown-search-input"
+                                        placeholder="Search sites..."
+                                    >
                                 </div>
-                                <div v-for="system in systemsHealth" :key="system.id" class="dropdown-item" @click="selectMonitoredSite(system.id)">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-sm text-muted">{{ system.name }}</span>
-                                        <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
+
+                                <div class="dropdown-list" @click.stop>
+                                    <button type="button" class="dropdown-item dropdown-item-button" @click="selectMonitoredSite('all'); close()">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-sm text-muted font-semibold">All Sites</span>
+                                            <span class="status-dot all"></span>
+                                        </div>
+                                    </button>
+
+                                    <button
+                                        v-for="system in filteredSystemsHealth"
+                                        :key="system.id"
+                                        type="button"
+                                        class="dropdown-item dropdown-item-button"
+                                        @click="selectMonitoredSite(system.id); close()"
+                                    >
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-sm text-muted">{{ system.name }}</span>
+                                            <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
+                                        </div>
+                                    </button>
+
+                                    <div v-if="filteredSystemsHealth.length === 0" class="dropdown-empty">
+                                        No matching sites found.
                                     </div>
                                 </div>
                             </template>
@@ -516,7 +560,7 @@ const selectMonitoredSite = (systemId) => {
                             :key="chartKey"
                             chart-id="uptimeChart"
                             :title="uptimeChartTitle"
-                            tooltip="This chart displays the daily uptime percentage for all monitored sites. Each data point represents the average uptime across all active sites for that day, calculated based on the time each site spent in 'Up' status divided by total monitoring time."
+                            tooltip="This chart shows daily uptime across active sites using coverage-aware calculations. For each site/day, uptime is calculated from known status windows only. If no prior status exists before a day, unknown time before the first check is excluded (shown as no data). Daily platform values are then coverage-weighted so newly added or low-history sites do not skew results."
                             type="line"
                             :data="safeUptimeChartData"
                             :height="chartDimensions.uptimeHeight"
@@ -530,6 +574,9 @@ const selectMonitoredSite = (systemId) => {
                                     tooltip: {
                                         callbacks: {
                                             label: function(context) {
+                                                if (context.parsed.y === null || context.parsed.y === undefined) {
+                                                    return 'Uptime: No data';
+                                                }
                                                 return 'Uptime: ' + context.parsed.y.toFixed(2) + '%';
                                             }
                                         }
@@ -602,7 +649,7 @@ const selectMonitoredSite = (systemId) => {
                 <!-- Feeds Section -->
                 <aside class="feeds-section">
                     <!-- <AlertsFeed :alerts="alerts" /> -->
-                    <TelegramPanel :activities="telegramActivities" />
+                    <!-- <TelegramPanel :activities="telegramActivities" /> -->
                 </aside>
             </div>
         </div>
@@ -660,6 +707,75 @@ const selectMonitoredSite = (systemId) => {
 
 .dropdown-item:last-child {
     border-bottom: none;
+}
+
+.dropdown-item-button {
+    width: 100%;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+}
+
+.dropdown-search-wrap {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--bg-card);
+}
+
+.dropdown-search-input {
+    width: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-primary);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 0.8125rem;
+}
+
+.dropdown-search-input::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.8;
+}
+
+.dropdown-search-input:focus {
+    outline: none;
+    border-color: rgba(110, 231, 183, 0.6);
+    box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.25);
+}
+
+.dropdown-list {
+    max-height: min(50vh, 20rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--status-success) var(--border-secondary);
+}
+
+.dropdown-list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.dropdown-list::-webkit-scrollbar-track {
+    background: var(--border-secondary);
+    border-radius: 2px;
+}
+
+.dropdown-list::-webkit-scrollbar-thumb {
+    background: var(--status-success);
+    border-radius: 2px;
+}
+
+.dropdown-list::-webkit-scrollbar-thumb:hover {
+    background: var(--text-accent);
+}
+
+.dropdown-empty {
+    padding: 12px 16px;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
 }
 
 .dashboard-meta {

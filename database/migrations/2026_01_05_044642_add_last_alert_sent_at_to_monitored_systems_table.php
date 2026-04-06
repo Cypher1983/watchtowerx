@@ -11,9 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->timestamp('last_alert_sent_at')->nullable();
-        });
+        if (!Schema::hasColumn('monitored_systems', 'last_alert_sent_at')) {
+            Schema::table('monitored_systems', function (Blueprint $table) {
+                $table->timestamp('last_alert_sent_at')->nullable();
+            });
+        }
     }
 
     /**

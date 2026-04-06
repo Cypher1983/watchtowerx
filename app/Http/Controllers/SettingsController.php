@@ -63,6 +63,28 @@ class SettingsController extends Controller
     }
 
     /**
+     * Update URL monitor timeout setting.
+     */
+    public function updateUrlMonitorTimeout(Request $request)
+    {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'url_monitor_timeout_seconds' => 'required|integer|min:1|max:120',
+        ]);
+
+        $success = ConfigService::set('url_monitor_timeout_seconds', (int) $validated['url_monitor_timeout_seconds']);
+
+        if (!$success) {
+            return redirect()->back()->withErrors(['url_monitor_timeout_seconds' => 'Failed to update URL monitor timeout.']);
+        }
+
+        return redirect()->back()->with('status', 'URL monitor timeout updated.');
+    }
+
+    /**
      * Toggle telegram disabled setting
      */
     public function toggleTelegramDisabled()
@@ -140,6 +162,7 @@ class SettingsController extends Controller
             'send_monitored_site_email' => true,
             'send_monitored_site_notifications' => true,
             'telegram_disabled' => false,
+            'url_monitor_timeout_seconds' => 15,
         ];
 
         $successCount = 0;

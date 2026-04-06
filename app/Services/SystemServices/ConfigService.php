@@ -27,6 +27,7 @@ class ConfigService
                 'send_monitored_site_email' => $config->send_monitored_site_email,
                 'send_monitored_site_notifications' => $config->send_monitored_site_notifications,
                 'telegram_disabled' => $config->telegram_disabled,
+                'url_monitor_timeout_seconds' => $config->url_monitor_timeout_seconds,
                 // Future configs can be added here automatically
                 // Add any additional computed or derived config values
             ];
@@ -142,6 +143,12 @@ class ConfigService
                 'description' => 'Globally disable all Telegram bot messaging (overrides individual settings)',
                 'type' => 'boolean',
                 'category' => 'telegram'
+            ],
+            'url_monitor_timeout_seconds' => [
+                'title' => 'URL Monitor Timeout (Seconds)',
+                'description' => 'Per-attempt timeout used by URL monitoring checks',
+                'type' => 'integer',
+                'category' => 'monitoring'
             ],
             // Future config metadata can be added here
         ];

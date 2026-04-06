@@ -27,6 +27,19 @@ class ScheduledTaskSeeder extends Seeder
                 'updated_at' => now(),
             ],
             [
+                'task_name' => 'Check Heartbeats',
+                'command' => 'app:check-heartbeats',
+                'cron_expression' => '*/2 * * * *',
+                'is_enabled' => true,
+                'options' => json_encode([
+                    'withoutOverlapping' => true,
+                    'runInBackground' => true,
+                    'appendOutputTo' => storage_path('logs/monitor.log'),
+                ]),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
                 'task_name' => 'Monitor RASupport Email',
                 'command' => 'email:monitor-ra-support-email',
                 'cron_expression' => '*/2 * * * *',

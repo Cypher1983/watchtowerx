@@ -10,6 +10,9 @@ class MonitoredSystem extends Model
 {
     use HasFactory, SoftDeletes;
 
+    private const UPTIME_BASELINE_MIN_CHECKS = 12;
+    private const UPTIME_BASELINE_MIN_SECONDS = 86400;
+
     protected $fillable = [
         'name',
         'url',
@@ -25,7 +28,11 @@ class MonitoredSystem extends Model
         'response_times',
         'isp_id',
         'env_type',
-        'last_alert_sent_at'
+        'last_alert_sent_at',
+        'enable_cron_monitoring',
+        'enable_beaconx_monitoring',
+        'api_token',
+        'last_beacon_at'
     ];
 
     protected $casts = [
@@ -37,6 +44,9 @@ class MonitoredSystem extends Model
         'response_times' => 'array',
         'uptime_30d' => 'decimal:2',
         'deleted_at' => 'datetime',
+        'enable_cron_monitoring' => 'boolean',
+        'enable_beaconx_monitoring' => 'boolean',
+        'last_beacon_at' => 'datetime',
     ];
 
     public function uptimeLogs()
@@ -62,6 +72,11 @@ class MonitoredSystem extends Model
     public function errors()
     {
         return $this->hasMany(Error::class, 'system_id');
+    }
+
+    public function healthLogs()
+    {
+        return $this->hasMany(HealthLog::class);
     }
 
     /**
@@ -158,11 +173,20 @@ class MonitoredSystem extends Model
             return;
         }
 
+        $firstLog = $logs->first();
+        $lastLog = $logs->last();
+        $observedSeconds = $firstLog->checked_at->diffInSeconds($lastLog->checked_at);
+
+        if ($logs->count() < self::UPTIME_BASELINE_MIN_CHECKS || $observedSeconds < self::UPTIME_BASELINE_MIN_SECONDS) {
+            $this->uptime_30d = null;
+            $this->save();
+            return;
+        }
+
         $totalTime = 30 * 24 * 60 * 60; // 30 days in seconds
         $upTime = 0;
 
         // If the first log is after 30 days ago, assume the site was in that state from 30 days ago
-        $firstLog = $logs->first();
         if ($firstLog->checked_at->isAfter($thirtyDaysAgo)) {
             $initialPeriod = $thirtyDaysAgo->diffInSeconds($firstLog->checked_at);
             if ($firstLog->status === 'Up') {
@@ -181,7 +205,7 @@ class MonitoredSystem extends Model
         }
 
         // Add time from last check to now
-        $lastCheck = $logs->last();
+        $lastCheck = $lastLog;
         $lastInterval = $lastCheck->checked_at->diffInSeconds(now());
         if ($lastCheck->status === 'Up') {
             $upTime += $lastInterval;
@@ -189,5 +213,31 @@ class MonitoredSystem extends Model
 
         $this->uptime_30d = round(($upTime / $totalTime) * 100, 2);
         $this->save();
+    }
+
+    /**
+     * Generate a new API token for this monitored system
+     */
+    public function generateApiToken(): string
+    {
+        $token = 'ms_' . $this->id . '_' . \Illuminate\Support\Str::random(64);
+        $this->update(['api_token' => $token]);
+        return $token;
+    }
+
+    /**
+     * Update the last beacon timestamp
+     */
+    public function updateLastBeacon(): void
+    {
+        $this->update(['last_beacon_at' => now()]);
+    }
+
+    /**
+     * Check if the API token is valid
+     */
+    public function hasValidToken(string $token): bool
+    {
+        return $this->api_token === $token;
     }
 }
