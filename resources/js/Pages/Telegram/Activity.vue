@@ -151,7 +151,7 @@ const activities = [
 }
 
 .activity-content {
-    max-width: 1280px;
+    max-width: 1600px;
     margin: 20px auto;
     padding: 20px;
 }

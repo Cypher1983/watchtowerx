@@ -72,7 +72,7 @@ const formattedTime = computed(() => {
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:linear-gradient(180deg,#071021 0%, #071829 100%);font-family:'Inter',system-ui,Arial; color:#e6eef6}
-.app{max-width:1280px;margin:20px auto;padding:20px;}
+.app{max-width: 1600px;margin:20px auto;padding:20px;}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 header h1{font-size:20px;margin:0;font-weight:600}
 header .meta{color:var(--muted);font-size:13px}

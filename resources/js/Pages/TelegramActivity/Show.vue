@@ -37,7 +37,7 @@ const formatDate = (dateString) => {
         </template>
 
         <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <!-- Activity Details Card -->
                 <div class="bg-dark-card rounded-lg border border-white/10 overflow-hidden">
                     <div class="px-6 py-5 border-b border-white/10">

@@ -17,7 +17,7 @@ const showingNavigationDropdown = ref(false);
         <div class="dashboard-container">
             <nav class="dashboard-nav sticky top-0 z-50">
                 <!-- Primary Navigation Menu -->
-                <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div class="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
                     <div class="flex h-20 justify-between">
                         <div class="flex">
                             <!-- Logo -->
@@ -294,7 +294,7 @@ const showingNavigationDropdown = ref(false);
                 class="dashboard-header-section sticky top-20 z-40"
                 v-if="$slots.header"
             >
-                <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+                <div class="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
                     <slot name="header" />
                 </div>
             </header>

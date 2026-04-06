@@ -70,7 +70,7 @@ const cronExamples = [
                         Delete Task
                     </button>
                     <Link :href="route('scheduled-tasks.index')">
-                        <SecondaryButton>Back
+                        <SecondaryButton>
                             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                             </svg>
@@ -82,7 +82,7 @@ const cronExamples = [
         </template>
 
         <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     <!-- Form Section -->
                     <div class="bg-dark-card rounded-lg border border-white/10 p-6">
