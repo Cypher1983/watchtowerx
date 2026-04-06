@@ -430,9 +430,10 @@ class MonitoredSitesController extends Controller
             'datasets' => [
                 [
                     'data' => $data,
-                    'fill' => false,
+                    'fill' => 'start',
                     'tension' => 0.3,
                     'pointRadius' => 4,
+                    'backgroundColor' => 'rgba(84, 182, 218, 0.35)',
                     'borderColor' => 'rgba(21, 68, 210, 1)',
                     'pointBackgroundColor' => 'rgba(84, 182, 218, 1)',
                 ]

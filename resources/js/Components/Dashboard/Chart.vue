@@ -81,11 +81,25 @@ const chartData = computed(() => {
 
     return {
         labels: props.data.labels || [],
-        datasets: props.data.datasets.map(dataset => ({
-            ...getDefaultDataset(props.type),
-            ...dataset,
-            data: dataset.data || []
-        }))
+        datasets: props.data.datasets.map(dataset => {
+            const normalized = {
+                ...getDefaultDataset(props.type),
+                ...dataset,
+                data: dataset.data || []
+            };
+
+            if (props.type === 'line') {
+                if (normalized.fill === undefined || normalized.fill === null || normalized.fill === true) {
+                    normalized.fill = 'start';
+                }
+
+                if (!normalized.backgroundColor) {
+                    normalized.backgroundColor = primaryColors.value.fill;
+                }
+            }
+
+            return normalized;
+        })
     };
 });
 

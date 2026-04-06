@@ -245,15 +245,17 @@ const safeUptimeChartData = computed(() => {
         datasets: props.uptimeChartData.datasets?.map(dataset => ({
             label: dataset.label || 'Uptime %',
             data: [...(dataset.data || [])],
-            fill: dataset.fill !== undefined ? dataset.fill : true,
+            fill: dataset.fill !== undefined ? dataset.fill : 'start',
             tension: dataset.tension !== undefined ? dataset.tension : 0.3,
             pointRadius: dataset.pointRadius !== undefined ? dataset.pointRadius : 2,
+            backgroundColor: dataset.backgroundColor || 'rgba(96, 165, 250, 0.35)',
         })) || [{
             label: 'Uptime %',
             data: [],
-            fill: true,
+            fill: 'start',
             tension: 0.3,
             pointRadius: 2,
+            backgroundColor: 'rgba(96, 165, 250, 0.35)',
         }]
     };
 });
@@ -602,7 +604,7 @@ const formatDate = (dateString) => {
                                         scales: {
                                             y: {
                                                 beginAtZero: false,
-                                                min: props.uptimeChartData?.minUptime || 0,
+                                                min: Math.max(0, (props.uptimeChartData?.minUptime ?? 0) - 1),
                                                 max: props.uptimeChartData?.maxUptime || 100,
                                                 ticks: {
                                                     callback: function(value) {
