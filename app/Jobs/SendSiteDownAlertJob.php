@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\SiteDownAlert;
 use App\Models\MonitoredSystem;
+use App\Services\ScreenshotService;
 use App\Services\TelegramService;
 use App\Services\SystemServices\TimezoneService;
 use Illuminate\Bus\Queueable;
@@ -19,7 +20,7 @@ class SendSiteDownAlertJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries   = 3;
-    public int $timeout = 60;
+    public int $timeout = 120;
     public int $backoff = 30;
 
     public function __construct(
@@ -28,7 +29,7 @@ class SendSiteDownAlertJob implements ShouldQueue
         private readonly string $alertEmail,
     ) {}
 
-    public function handle(TelegramService $telegram): void
+    public function handle(TelegramService $telegram, ScreenshotService $screenshots): void
     {
         if (is_feature_enabled('send_monitored_site_email')) {
             Mail::to($this->alertEmail)->send(new SiteDownAlert($this->site));
@@ -69,6 +70,13 @@ class SendSiteDownAlertJob implements ShouldQueue
                 'site_id' => $this->site->id,
                 'error'   => $result['error'] ?? 'Unknown error',
             ]);
+        }
+
+        $screenshotPath = $screenshots->capture($this->site->url);
+
+        if ($screenshotPath) {
+            $telegram->sendDefaultPhoto($screenshotPath);
+            @unlink($screenshotPath);
         }
     }
 }
