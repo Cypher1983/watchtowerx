@@ -33,7 +33,8 @@ class MonitoredSystem extends Model
         'enable_beaconx_monitoring',
         'verify_ssl',
         'api_token',
-        'last_beacon_at'
+        'last_beacon_at',
+        'resource_alert_thresholds',
     ];
 
     protected $casts = [
@@ -49,6 +50,7 @@ class MonitoredSystem extends Model
         'enable_beaconx_monitoring' => 'boolean',
         'verify_ssl' => 'boolean',
         'last_beacon_at' => 'datetime',
+        'resource_alert_thresholds' => 'array',
     ];
 
     public function uptimeLogs()

@@ -127,7 +127,7 @@
                                 <p class="text-muted text-sm mb-6">General application settings</p>
 
                                 <div class="space-y-4">
-                                    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3">
+                                    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3 border-b border-white/5">
                                         <div class="flex-1">
                                             <h5 class="text-sm font-medium text-light">URL Monitor Timeout (Seconds)</h5>
                                             <p class="text-xs text-muted mt-1">
@@ -152,6 +152,52 @@
                                                 :disabled="isSavingUrlMonitorTimeout"
                                             >
                                                 {{ isSavingUrlMonitorTimeout ? 'Saving...' : 'Save' }}
+                                            </button>
+                                        </form>
+                                    </div>
+
+                                    <div class="flex flex-col gap-3 py-3">
+                                        <div>
+                                            <h5 class="text-sm font-medium text-light">Resource Alert Thresholds (%)</h5>
+                                            <p class="text-xs text-muted mt-1">
+                                                CPU/RAM/Disk percentage levels that trigger alerts when crossed. Global default — can be overridden per server.
+                                            </p>
+                                        </div>
+
+                                        <div class="flex flex-wrap gap-2">
+                                            <span
+                                                v-for="t in thresholds"
+                                                :key="t"
+                                                class="threshold-tag"
+                                            >
+                                                {{ t }}%
+                                                <button
+                                                    type="button"
+                                                    class="threshold-tag-remove"
+                                                    :disabled="isSavingThresholds"
+                                                    @click="removeThreshold(t)"
+                                                    aria-label="Remove threshold"
+                                                >×</button>
+                                            </span>
+                                        </div>
+
+                                        <form class="flex items-center gap-2" @submit.prevent="addThreshold">
+                                            <input
+                                                v-model.number="newThreshold"
+                                                type="number"
+                                                min="1"
+                                                max="99"
+                                                step="1"
+                                                placeholder="e.g. 85"
+                                                class="timeout-input"
+                                                :disabled="isSavingThresholds"
+                                                aria-label="New threshold percentage"
+                                            >
+                                            <button type="submit" class="save-btn" :disabled="isSavingThresholds || !newThreshold">
+                                                Add
+                                            </button>
+                                            <button type="button" class="save-btn" :disabled="isSavingThresholds" @click="saveThresholds">
+                                                {{ isSavingThresholds ? 'Saving...' : 'Save' }}
                                             </button>
                                         </form>
                                     </div>
@@ -271,6 +317,37 @@ const loadingStates = reactive(
 const localConfig = reactive({ ...(config.value || {}) });
 const urlMonitorTimeoutSeconds = ref(Number(getConfig('url_monitor_timeout_seconds', 15)));
 const isSavingUrlMonitorTimeout = ref(false);
+
+const thresholds = ref([...(getConfig('resource_alert_thresholds', [50, 75, 90]))].sort((a, b) => a - b));
+const newThreshold = ref(null);
+const isSavingThresholds = ref(false);
+
+const addThreshold = () => {
+    const val = Number(newThreshold.value);
+    if (!Number.isInteger(val) || val < 1 || val > 99) return;
+    if (!thresholds.value.includes(val)) {
+        thresholds.value = [...thresholds.value, val].sort((a, b) => a - b);
+    }
+    newThreshold.value = null;
+};
+
+const removeThreshold = (val) => {
+    thresholds.value = thresholds.value.filter(t => t !== val);
+};
+
+const saveThresholds = () => {
+    if (isSavingThresholds.value || thresholds.value.length === 0) return;
+    isSavingThresholds.value = true;
+
+    router.patch(route('settings.update-resource-alert-thresholds'), {
+        resource_alert_thresholds: thresholds.value,
+    }, {
+        onSuccess: () => { isSavingThresholds.value = false; },
+        onError: () => { isSavingThresholds.value = false; },
+        preserveState: true,
+        preserveScroll: true,
+    });
+};
 
 // Generic toggle function that works for any setting
 const toggleSetting = (configKey) => {
@@ -453,6 +530,43 @@ const telegramSettings = computed(() => {
 
 .save-btn:disabled {
     opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.threshold-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(110, 231, 183, 0.3);
+    background: rgba(110, 231, 183, 0.1);
+    color: rgb(167, 243, 208);
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.threshold-tag-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    background: transparent;
+    color: rgb(167, 243, 208);
+    font-size: 1rem;
+    line-height: 1;
+    opacity: 0.6;
+    cursor: pointer;
+    transition: opacity 150ms ease-in-out;
+}
+
+.threshold-tag-remove:hover:not(:disabled) {
+    opacity: 1;
+}
+
+.threshold-tag-remove:disabled {
     cursor: not-allowed;
 }
 </style>

@@ -408,6 +408,7 @@ const getErrorMessage = (errorCount) => {
                                             v-if="!site.deleted_at"
                                             :is-active="site.enable_cron_monitoring"
                                             :disabled="false"
+                                            :tooltip="site.enable_cron_monitoring ? 'Cron monitoring enabled — click to disable' : 'Cron monitoring disabled — click to enable'"
                                             @toggle="toggleCronMonitoring(site)"
                                         />
                                         <span v-else class="text-sm text-muted">-</span>
@@ -417,6 +418,7 @@ const getErrorMessage = (errorCount) => {
                                             v-if="!site.deleted_at"
                                             :is-active="site.enable_beaconx_monitoring"
                                             :disabled="false"
+                                            :tooltip="site.enable_beaconx_monitoring ? 'BeaconX monitoring enabled — click to disable' : 'BeaconX monitoring disabled — click to enable'"
                                             @toggle="toggleBeaconXMonitoring(site)"
                                         />
                                         <span v-else class="text-sm text-muted">-</span>
@@ -426,6 +428,7 @@ const getErrorMessage = (errorCount) => {
                                             v-if="!site.deleted_at"
                                             :is-active="site.is_active"
                                             :disabled="false"
+                                            :tooltip="site.is_active ? 'Site active — click to deactivate' : 'Site inactive — click to activate'"
                                             @toggle="toggleActive(site)"
                                         />
                                         <span v-else class="text-sm text-muted">-</span>

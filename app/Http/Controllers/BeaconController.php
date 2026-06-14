@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\ResourceThresholdAlert;
+use App\Models\Config;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemStatusLog;
 use App\Services\AlertContactService;
@@ -217,7 +218,7 @@ class BeaconController extends Controller
             $currentValue  = (float) ($currentMetrics[$metricKey] ?? 0);
             $previousValue = (float) ($previousMetrics[$metricKey] ?? 0);
 
-            foreach (self::RESOURCE_ALERT_THRESHOLDS as $threshold) {
+            foreach ($this->resolveThresholds($server) as $threshold) {
                 if ($currentValue > $threshold && $previousValue <= $threshold) {
                     $allCrossings[] = [
                         'label'     => $metricLabel,
@@ -291,5 +292,16 @@ class BeaconController extends Controller
                 'error'     => $e->getMessage(),
             ]);
         }
+    }
+
+    private function resolveThresholds(MonitoredSystem $server): array
+    {
+        if (!empty($server->resource_alert_thresholds)) {
+            return $server->resource_alert_thresholds;
+        }
+
+        $global = Config::getValue('resource_alert_thresholds');
+
+        return !empty($global) ? $global : self::RESOURCE_ALERT_THRESHOLDS;
     }
 }

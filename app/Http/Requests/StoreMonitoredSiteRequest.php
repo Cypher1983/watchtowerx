@@ -29,6 +29,8 @@ class StoreMonitoredSiteRequest extends FormRequest
             'type' => 'nullable|string|in:Production,Staging,Development',
             'notes' => 'nullable|string|max:255',
             'is_active' => 'boolean',
+            'resource_alert_thresholds'   => 'nullable|array|max:10',
+            'resource_alert_thresholds.*' => 'integer|min:1|max:99',
         ];
     }
 

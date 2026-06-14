@@ -85,6 +85,32 @@ class SettingsController extends Controller
     }
 
     /**
+     * Update global resource alert thresholds.
+     */
+    public function updateResourceAlertThresholds(Request $request)
+    {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'resource_alert_thresholds'   => 'required|array|min:1|max:10',
+            'resource_alert_thresholds.*' => 'integer|min:1|max:99',
+        ]);
+
+        $thresholds = array_values(array_unique($validated['resource_alert_thresholds']));
+        sort($thresholds);
+
+        $success = ConfigService::set('resource_alert_thresholds', $thresholds);
+
+        if (!$success) {
+            return redirect()->back()->withErrors(['resource_alert_thresholds' => 'Failed to update thresholds.']);
+        }
+
+        return redirect()->back()->with('status', 'Resource alert thresholds updated.');
+    }
+
+    /**
      * Toggle telegram disabled setting
      */
     public function toggleTelegramDisabled()

@@ -267,7 +267,15 @@ class MonitoredSitesController extends Controller
 
         $validated = $request->validated();
 
-        $site = DB::transaction(function () use ($validated) {
+        $thresholds = isset($validated['resource_alert_thresholds'])
+            ? array_values(array_unique($validated['resource_alert_thresholds']))
+            : null;
+
+        if ($thresholds !== null) {
+            sort($thresholds);
+        }
+
+        $site = DB::transaction(function () use ($validated, $thresholds) {
             $site = MonitoredSystem::create([
                 'name' => $validated['name'],
                 'url' => $validated['url'],
@@ -281,6 +289,7 @@ class MonitoredSitesController extends Controller
                 'env_type' => $validated['type'] ?? null,
                 'enable_cron_monitoring' => true,
                 'enable_beaconx_monitoring' => false,
+                'resource_alert_thresholds' => $thresholds,
             ]);
 
             $site->generateApiToken();
@@ -342,6 +351,14 @@ class MonitoredSitesController extends Controller
 
         $validated = $request->validated();
 
+        $thresholds = isset($validated['resource_alert_thresholds'])
+            ? array_values(array_unique($validated['resource_alert_thresholds']))
+            : null;
+
+        if ($thresholds !== null) {
+            sort($thresholds);
+        }
+
         $monitoredSite->update([
             'name' => $validated['name'],
             'url' => $validated['url'],
@@ -351,6 +368,7 @@ class MonitoredSitesController extends Controller
             'isp_id' => $validated['isp_id'],
             'env_type' => $validated['type'] ?? null,
             'verify_ssl' => $validated['verify_ssl'] ?? true,
+            'resource_alert_thresholds' => $thresholds,
         ]);
 
         return redirect()->route('monitored-sites.index')

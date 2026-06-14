@@ -35,6 +35,8 @@ class UpdateMonitoredSiteRequest extends FormRequest
             'notes' => 'nullable|string|max:255',
             'is_active' => 'boolean',
             'verify_ssl' => 'boolean',
+            'resource_alert_thresholds'   => 'nullable|array|max:10',
+            'resource_alert_thresholds.*' => 'integer|min:1|max:99',
         ];
     }
 

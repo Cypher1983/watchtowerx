@@ -14,6 +14,7 @@ class Config extends Model
         'send_monitored_site_notifications',
         'telegram_disabled',
         'url_monitor_timeout_seconds',
+        'resource_alert_thresholds',
     ];
 
     protected $casts = [
@@ -21,6 +22,7 @@ class Config extends Model
         'send_monitored_site_notifications' => 'boolean',
         'telegram_disabled' => 'boolean',
         'url_monitor_timeout_seconds' => 'integer',
+        'resource_alert_thresholds' => 'array',
     ];
 
     /**
