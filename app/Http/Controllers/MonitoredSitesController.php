@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemActiveLog;
+use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
+use App\Services\MonitoredSystemServices\IncidentCountingService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Http\Requests\StoreMonitoredSiteRequest;
@@ -16,6 +18,10 @@ use Illuminate\Support\Facades\DB;
 
 class MonitoredSitesController extends Controller
 {
+    public function __construct(
+        private readonly IncidentCountingService $incidentCounting,
+        private readonly DashboardAnalyticsService $analytics,
+    ) {}
     public function dashboard(Request $request, $system_id = null)
     {
         $this->authorize('viewAny', MonitoredSystem::class);
@@ -44,35 +50,31 @@ class MonitoredSitesController extends Controller
         $system->last_checked = $system->last_checked_at
             ? Carbon::parse($system->last_checked_at)->format('d M Y H:i')
             : 'Never';
-        $system->errors_24h = $this->countIncidentsForSystem($system_id, $now->copy()->subDay(), $now);
+        // Get all monitored systems for the dropdown (bulk-load outages to avoid N+1)
+        $allSystems = MonitoredSystem::with('isp')->orderBy('name')->get();
+        $dashboardStart = $now->copy()->subDay();
+        $outagesBySystem = $this->incidentCounting->countOutagesForSystemsBulk(
+            $allSystems->pluck('id')->all(),
+            $dashboardStart,
+            $now
+        );
 
-        // Get all monitored systems for the dropdown
-        $allSystems = MonitoredSystem::with('isp')
-            ->orderBy('name')
-            ->get()
-            ->map(function ($t) use ($now) {
+        $system->errors_24h = $outagesBySystem[$system_id] ?? 0;
+
+        $allSystems = $allSystems->map(function ($t) use ($outagesBySystem) {
                 $t->last_checked = $t->last_checked_at
                     ? Carbon::parse($t->last_checked_at)->format('d M Y H:i')
                     : 'Never';
-                $t->status_logs_count_24h = $this->countIncidentsForSystem($t->id, $now->copy()->subDay(), $now);
+                $t->status_logs_count_24h = $outagesBySystem[$t->id] ?? 0;
                 return $t;
             });
 
         // Get site-specific uptime data for the specified date range
         // Pass $now to ensure chart and current uptime use the same timestamp
-        $uptimeChartData = $this->getSiteUptimeChartData($system_id, $startDate, $endDate, $now);
+        $uptimeChartData = $this->analytics->getSiteUptimeChartData($system_id, $startDate, $endDate, $now);
 
         // Calculate current uptime for today using the same $now timestamp
-        $currentUptime = $this->calculateSiteCurrentUptime($system_id, $now);
-
-        // DEBUG: Log the values to identify discrepancy
-        \Log::info("Dashboard Uptime Comparison", [
-            'system_id' => $system_id,
-            'now' => $now->toDateTimeString(),
-            'current_uptime' => $currentUptime,
-            'chart_today_value' => end($uptimeChartData['datasets'][0]['data']),
-            'chart_labels' => $uptimeChartData['labels'],
-        ]);
+        $currentUptime = $this->analytics->calculateSiteCurrentUptime($system_id, $now);
 
         // Get site-specific alerts and telegram activities
         $alerts = $system->alerts;
@@ -148,7 +150,7 @@ class MonitoredSitesController extends Controller
         }
 
         // Get site-specific error data for the specified date range (incidents per day)
-        $incidentsPerDay = $this->countIncidentsPerDayForSystem($system_id, $startDate, $endDate);
+        $incidentsPerDay = $this->incidentCounting->countOutagesPerDayForSystem($system_id, $startDate, $endDate);
 
         // Fill in all days in the date range with data (0 for days with no incidents)
         $errorData = [];
@@ -209,350 +211,21 @@ class MonitoredSitesController extends Controller
     }
 
     /**
-     * Count downtime incidents for a specific system within a date range
-     */
-    private function countIncidentsForSystem(int $systemId, Carbon $startDate, Carbon $endDate): int
-    {
-        $statusLogs = DB::table('monitored_system_status_logs')
-            ->where('monitored_system_id', $systemId)
-            ->whereBetween('checked_at', [$startDate, $endDate])
-            ->orderBy('checked_at')
-            ->pluck('status');
-
-        $incidentCount = 0;
-        $previousStatus = null;
-
-        foreach ($statusLogs as $status) {
-            if ($previousStatus === 'Up' && $status === 'Down') {
-                $incidentCount++;
-            }
-            $previousStatus = $status;
-        }
-
-        return $incidentCount;
-    }
-
-    /**
-     * Count downtime incidents for a specific system within a date range, grouped by day
-     */
-    private function countIncidentsPerDayForSystem(int $systemId, Carbon $startDate, Carbon $endDate): array
-    {
-        $statusLogs = DB::table('monitored_system_status_logs')
-            ->where('monitored_system_id', $systemId)
-            ->whereBetween('checked_at', [$startDate, $endDate])
-            ->orderBy('checked_at')
-            ->get(['checked_at', 'status']);
-
-        $incidentsPerDay = [];
-        $previousStatus = null;
-        $previousDate = null;
-
-        foreach ($statusLogs as $log) {
-            $currentDate = Carbon::parse($log->checked_at)->format('M j');
-            $currentStatus = $log->status;
-
-            if (!isset($incidentsPerDay[$currentDate])) {
-                $incidentsPerDay[$currentDate] = 0;
-            }
-
-            if ($previousStatus === 'Up' && $currentStatus === 'Down') {
-                $incidentsPerDay[$currentDate]++;
-            }
-
-            $previousStatus = $currentStatus;
-        }
-
-        return $incidentsPerDay;
-    }
-
-    /**
-     * Get site-specific uptime chart data for the specified date range
-     * Uses time-based calculation for accuracy (not check-based)
-     */
-    private function getSiteUptimeChartData($systemId, Carbon $startDate, Carbon $endDate, Carbon $now = null): array
-    {
-        // Use provided $now or default to current time
-        $now = $now ?? Carbon::now();
-
-        // Fetch all logs for this system in the date range
-        $allLogs = DB::table('monitored_system_status_logs')
-            ->where('monitored_system_id', $systemId)
-            ->whereBetween('checked_at', [$startDate, $endDate])
-            ->orderBy('checked_at')
-            ->get(['status', 'checked_at']);
-
-        // DEBUG: Log fetched logs count
-        \Log::info("Chart getSiteUptimeChartData fetched logs", [
-            'systemId' => $systemId,
-            'startDate' => $startDate->toDateTimeString(),
-            'endDate' => $endDate->toDateTimeString(),
-            'total_logs' => $allLogs->count(),
-            'today_date' => $now->format('Y-m-d')
-        ]);
-
-        // Fetch previous status before the date range
-        $previousLog = DB::table('monitored_system_status_logs')
-            ->select('status', 'checked_at')
-            ->where('monitored_system_id', $systemId)
-            ->where('checked_at', '<', $startDate)
-            ->orderBy('checked_at', 'desc')
-            ->first();
-
-        $previousStatus = $previousLog ? $previousLog->status : 'Down';
-        $hasPriorState = (bool) $previousLog;
-
-        // Pre-parse all timestamps once
-        $parsedLogs = $allLogs->map(function ($log) {
-            return [
-                'status' => $log->status,
-                'checked_at' => Carbon::parse($log->checked_at)
-            ];
-        })->values();
-
-        // Create arrays for chart
-        $labels = [];
-        $data = [];
-
-        // Calculate uptime for each day
-        for ($date = $startDate->copy()->startOfDay(); $date->format('Y-m-d') <= $endDate->format('Y-m-d'); $date->addDay()) {
-            $dateStr = $date->format('Y-m-d');
-            $labels[] = $date->format('M j');
-
-            $dayStart = $date->copy()->startOfDay();
-            $isToday = $date->format('Y-m-d') === $now->format('Y-m-d');
-            $dayEnd = $isToday ? $now->copy() : $date->copy()->endOfDay();
-            $totalSeconds = $dayStart->diffInSeconds($dayEnd);
-
-            // Filter logs for this specific day
-            $dayLogs = $parsedLogs->filter(function ($log) use ($dayStart, $dayEnd) {
-                return $log['checked_at']->gte($dayStart) && $log['checked_at']->lte($dayEnd);
-            })->values();
-
-            // DEBUG: Log filtering results
-            if ($isToday) {
-                \Log::info("Chart filtering today's logs", [
-                    'dayStart' => $dayStart->toDateTimeString(),
-                    'dayEnd' => $dayEnd->toDateTimeString(),
-                    'total_parsed_logs' => $parsedLogs->count(),
-                    'filtered_dayLogs' => $dayLogs->count(),
-                    'first_log' => $parsedLogs->first() ? $parsedLogs->first()['checked_at']->toDateTimeString() : 'none',
-                    'last_log' => $parsedLogs->last() ? $parsedLogs->last()['checked_at']->toDateTimeString() : 'none'
-                ]);
-            }
-
-            $upSeconds = 0;
-            $knownTotalSeconds = $totalSeconds;
-
-            if ($dayLogs->isEmpty()) {
-                // No logs for this day and no prior status means unknown data for this day.
-                if (!$hasPriorState) {
-                    $data[] = null;
-                    continue;
-                }
-
-                // No logs for this day - use previous status
-                if ($previousStatus === 'Up') {
-                    $upSeconds = $totalSeconds;
-                }
-            } else {
-                // Calculate initial period if first log is after day start
-                $firstLog = $dayLogs->first();
-                $knownStart = $hasPriorState ? $dayStart : $firstLog['checked_at'];
-                $knownTotalSeconds = $knownStart->diffInSeconds($dayEnd);
-
-                if ($knownTotalSeconds <= 0) {
-                    $data[] = null;
-                    continue;
-                }
-
-                if ($hasPriorState && $firstLog['checked_at']->isAfter($dayStart)) {
-                    $initialSeconds = $dayStart->diffInSeconds($firstLog['checked_at']);
-                    if ($previousStatus === 'Up') {
-                        $upSeconds += $initialSeconds;
-                    }
-                }
-
-                // Calculate intervals between consecutive checks
-                for ($i = 0; $i < $dayLogs->count() - 1; $i++) {
-                    $current = $dayLogs[$i];
-                    $next = $dayLogs[$i + 1];
-                    $interval = $current['checked_at']->diffInSeconds($next['checked_at']);
-
-                    if ($current['status'] === 'Up') {
-                        $upSeconds += $interval;
-                    }
-                }
-
-                // Add time from last check to day end
-                $lastLog = $dayLogs->last();
-                $lastInterval = $lastLog['checked_at']->diffInSeconds($dayEnd);
-                if ($lastLog['status'] === 'Up') {
-                    $upSeconds += $lastInterval;
-                }
-
-                // Update previous status for next day
-                $previousStatus = $lastLog['status'];
-                $hasPriorState = true;
-            }
-
-            // Calculate percentage for this day
-            $uptimePercent = $knownTotalSeconds > 0 ? ($upSeconds / $knownTotalSeconds) * 100 : 0;
-            $data[] = round($uptimePercent, 2);
-
-            // DEBUG: Log today's calculation
-            if ($isToday) {
-                \Log::info("Chart Today Calculation", [
-                    'date' => $dateStr,
-                    'dayStart' => $dayStart->toDateTimeString(),
-                    'dayEnd' => $dayEnd->toDateTimeString(),
-                    'totalSeconds' => $totalSeconds,
-                    'upSeconds' => $upSeconds,
-                    'uptimePercent' => round($uptimePercent, 2),
-                    'logs_count' => $dayLogs->count(),
-                    'previousStatus' => $previousStatus
-                ]);
-            }
-        }
-
-        // Calculate min and max for chart scaling
-        $validData = array_filter($data, function ($value) {
-            return $value !== null;
-        });
-
-        $minUptime = !empty($validData) ? min($validData) : 0;
-        $maxUptime = 100;
-
-        // Adjust min for better visualization (add some padding)
-        $minUptime = max(0, $minUptime - 2);
-
-        return [
-            'labels' => $labels,
-            'datasets' => [
-                [
-                    'data' => $data,
-                    'fill' => 'start',
-                    'tension' => 0.3,
-                    'pointRadius' => 4,
-                    'backgroundColor' => 'rgba(84, 182, 218, 0.35)',
-                    'borderColor' => 'rgba(21, 68, 210, 1)',
-                    'pointBackgroundColor' => 'rgba(84, 182, 218, 1)',
-                ]
-            ],
-            'minUptime' => $minUptime,
-            'maxUptime' => $maxUptime
-        ];
-    }
-
-    /**
-     * Calculate current uptime for today for a specific system
-     * Uses time-based calculation for accuracy (not check-based)
-     */
-    private function calculateSiteCurrentUptime(int $systemId, Carbon $now = null): float
-    {
-        // Use provided $now or default to current time
-        $now = $now ?? Carbon::now();
-        $today = $now->copy()->startOfDay();
-        $totalSeconds = $today->diffInSeconds($now);
-
-        if ($totalSeconds === 0) {
-            return 0;
-        }
-
-        // Get all logs for this system from start of today to now
-        $logs = DB::table('monitored_system_status_logs')
-            ->where('monitored_system_id', $systemId)
-            ->whereBetween('checked_at', [$today, $now])
-            ->orderBy('checked_at')
-            ->get(['status', 'checked_at']);
-
-        $previousLog = DB::table('monitored_system_status_logs')
-            ->where('monitored_system_id', $systemId)
-            ->where('checked_at', '<', $today)
-            ->orderBy('checked_at', 'desc')
-            ->first(['status', 'checked_at']);
-
-        $upSeconds = 0;
-        $knownTotalSeconds = $totalSeconds;
-
-        if ($logs->isEmpty()) {
-            // If system was up before today and had no logs, assume it stayed up
-            if ($previousLog && $previousLog->status === 'Up') {
-                $upSeconds = $totalSeconds; // Full uptime so far today
-            }
-            // Otherwise upSeconds stays 0 (down all day or no data yet)
-        } else {
-            // If first log is after today started, calculate initial period
-            $firstLog = $logs->first();
-            $firstCheckTime = Carbon::parse($firstLog->checked_at);
-
-            if (!$previousLog) {
-                $knownTotalSeconds = $firstCheckTime->diffInSeconds($now);
-            }
-
-            if ($knownTotalSeconds <= 0) {
-                return 0;
-            }
-
-            if ($previousLog && $firstCheckTime->isAfter($today)) {
-                $initialSeconds = $today->diffInSeconds($firstCheckTime);
-                if ($previousLog->status === 'Up') {
-                    $upSeconds += $initialSeconds;
-                }
-            }
-
-            // Calculate time between consecutive checks
-            for ($i = 0; $i < $logs->count() - 1; $i++) {
-                $current = $logs[$i];
-                $next = $logs[$i + 1];
-                $currentTime = Carbon::parse($current->checked_at);
-                $nextTime = Carbon::parse($next->checked_at);
-                $interval = $currentTime->diffInSeconds($nextTime);
-
-                if ($current->status === 'Up') {
-                    $upSeconds += $interval;
-                }
-            }
-
-            // Add time from last check to now
-            $lastLog = $logs->last();
-            $lastCheckTime = Carbon::parse($lastLog->checked_at);
-            $lastInterval = $lastCheckTime->diffInSeconds($now);
-
-            if ($lastLog->status === 'Up') {
-                $upSeconds += $lastInterval;
-            }
-        }
-
-        // Calculate percentage
-        $result = round(($upSeconds / $knownTotalSeconds) * 100, 2);
-
-        // DEBUG: Log current uptime calculation
-        \Log::info("Current Uptime Calculation", [
-            'systemId' => $systemId,
-            'today' => $today->toDateTimeString(),
-            'now' => $now->toDateTimeString(),
-            'totalSeconds' => $totalSeconds,
-            'upSeconds' => $upSeconds,
-            'result' => $result,
-            'logs_count' => $logs->count(),
-            'has_previous_log' => isset($previousLog) && $previousLog !== null
-        ]);
-
-        return $result;
-    }
-
-    /**
      * Display a listing of monitored sites.
      */
     public function index(Request $request)
     {
         $this->authorize('viewAny', MonitoredSystem::class);
 
-        $sites = MonitoredSystem::withTrashed()
-            ->with('isp')
-            ->get()
-            ->transform(function ($site) {
-                $site->errors_24h = $this->countIncidentsForSystem($site->id, now()->subDay(), now());
+        $allSites = MonitoredSystem::withTrashed()->with('isp')->get();
+        $outagesBySystem = $this->incidentCounting->countOutagesForSystemsBulk(
+            $allSites->pluck('id')->all(),
+            now()->subDay(),
+            now()
+        );
+
+        $sites = $allSites->transform(function ($site) use ($outagesBySystem) {
+                $site->errors_24h = $outagesBySystem[$site->id] ?? 0;
                 return $site;
             })
             ->sort(function ($a, $b) {
@@ -592,23 +265,26 @@ class MonitoredSitesController extends Controller
 
         $validated = $request->validated();
 
-        $site = MonitoredSystem::create([
-            'name' => $validated['name'],
-            'url' => $validated['url'],
-            'type' => 'Website',
-            'notes' => $validated['notes'] ?? null,
-            'is_active' => $validated['is_active'] ?? true,
-            'status' => 'Up',
-            'is_online' => true,
-            'consecutive_failures' => 0,
-            'isp_id' => $validated['isp_id'],
-            'env_type' => $validated['type'] ?? null,
-            'enable_cron_monitoring' => true,
-            'enable_beaconx_monitoring' => false,
-        ]);
+        $site = DB::transaction(function () use ($validated) {
+            $site = MonitoredSystem::create([
+                'name' => $validated['name'],
+                'url' => $validated['url'],
+                'type' => 'Website',
+                'notes' => $validated['notes'] ?? null,
+                'is_active' => $validated['is_active'] ?? true,
+                'status' => 'Up',
+                'is_online' => true,
+                'consecutive_failures' => 0,
+                'isp_id' => $validated['isp_id'],
+                'env_type' => $validated['type'] ?? null,
+                'enable_cron_monitoring' => true,
+                'enable_beaconx_monitoring' => false,
+            ]);
 
-        // Generate API token for the new site
-        $site->generateApiToken();
+            $site->generateApiToken();
+
+            return $site;
+        });
 
         return redirect()->route('monitored-sites.index')
             ->with('message', 'Monitored site created successfully.');
@@ -617,12 +293,8 @@ class MonitoredSitesController extends Controller
     /**
      * Display the specified monitored site.
      */
-    public function show($monitoredSite)
+    public function show(MonitoredSystem $monitoredSite)
     {
-        if (is_numeric($monitoredSite)) {
-            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
-        }
-
         $this->authorize('view', $monitoredSite);
 
         $monitoredSite->load(['uptimeLogs' => function ($query) {
@@ -635,8 +307,8 @@ class MonitoredSitesController extends Controller
                 ->orderBy('created_at', 'desc');
         }, 'isp']);
 
-        // Add errors count for last 24h (using incident counting)
-        $monitoredSite->errors_24h = $this->countIncidentsForSystem($monitoredSite->id, now()->subDay(), now());
+        $counts = $this->incidentCounting->countOutagesForSystemsBulk([$monitoredSite->id], now()->subDay(), now());
+        $monitoredSite->errors_24h = $counts[$monitoredSite->id] ?? 0;
 
         return Inertia::render('MonitoredSites/Show', [
             'site' => $monitoredSite,
@@ -646,12 +318,8 @@ class MonitoredSitesController extends Controller
     /**
      * Show the form for editing the specified monitored site.
      */
-    public function edit($monitoredSite)
+    public function edit(MonitoredSystem $monitoredSite)
     {
-        if (is_numeric($monitoredSite)) {
-            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
-        }
-
         $this->authorize('update', $monitoredSite);
 
         $isps = \App\Models\Isp::active()->orderBy('name')->get(['id', 'name', 'code']);
@@ -665,13 +333,8 @@ class MonitoredSitesController extends Controller
     /**
      * Update the specified monitored site in storage.
      */
-    public function update(UpdateMonitoredSiteRequest $request, $monitoredSite)
+    public function update(UpdateMonitoredSiteRequest $request, MonitoredSystem $monitoredSite)
     {
-        // Handle route model binding manually if needed
-        if (is_numeric($monitoredSite)) {
-            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
-        }
-
         $this->authorize('update', $monitoredSite);
 
         $validated = $request->validated();
@@ -684,6 +347,7 @@ class MonitoredSitesController extends Controller
             'is_active' => $validated['is_active'] ?? false,
             'isp_id' => $validated['isp_id'],
             'env_type' => $validated['type'] ?? null,
+            'verify_ssl' => $validated['verify_ssl'] ?? true,
         ]);
 
         return redirect()->route('monitored-sites.index')
@@ -693,19 +357,10 @@ class MonitoredSitesController extends Controller
     /**
      * Remove the specified monitored site from storage.
      */
-    public function destroy($monitoredSite)
+    public function destroy(MonitoredSystem $monitoredSite)
     {
-        if (is_numeric($monitoredSite)) {
-            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
-        }
-
         $this->authorize('delete', $monitoredSite);
 
-        // Delete related records first
-        $monitoredSite->uptimeLogs()->delete();
-        $monitoredSite->alerts()->delete();
-
-        // Delete the monitored site
         $monitoredSite->delete();
 
         return redirect()->route('monitored-sites.index')
@@ -746,26 +401,26 @@ class MonitoredSitesController extends Controller
     /**
      * Toggle the active status of a monitored site.
      */
-    public function toggleActive($monitoredSite)
+    public function toggleActive(MonitoredSystem $monitoredSite)
     {
-        if (is_numeric($monitoredSite)) {
-            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
-        }
-
         $this->authorize('toggleActive', $monitoredSite);
 
-        $monitoredSite->update([
-            'status' => 'Up',
-            'is_active' => !$monitoredSite->is_active,
-        ]);
+        $newState = !$monitoredSite->is_active;
 
-        MonitoredSystemActiveLog::create([
-            'system_id' => $monitoredSite->id,
-            'changed_at' => now(),
-            'is_active' => $monitoredSite->is_active,
-        ]);
+        DB::transaction(function () use ($monitoredSite, $newState) {
+            $monitoredSite->update([
+                'status' => 'Up',
+                'is_active' => $newState,
+            ]);
 
-        $status = $monitoredSite->is_active ? 'activated' : 'deactivated';
+            MonitoredSystemActiveLog::create([
+                'system_id'  => $monitoredSite->id,
+                'changed_at' => now(),
+                'is_active'  => $newState,
+            ]);
+        });
+
+        $status = $newState ? 'activated' : 'deactivated';
 
         return back()->with('message', "Monitored site {$status} successfully.");
     }
@@ -773,12 +428,8 @@ class MonitoredSitesController extends Controller
     /**
      * Toggle the cron monitoring status of a monitored site.
      */
-    public function toggleCronMonitoring($monitoredSite)
+    public function toggleCronMonitoring(MonitoredSystem $monitoredSite)
     {
-        if (is_numeric($monitoredSite)) {
-            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
-        }
-
         $this->authorize('update', $monitoredSite);
 
         $newCronStatus = !$monitoredSite->enable_cron_monitoring;
@@ -800,12 +451,8 @@ class MonitoredSitesController extends Controller
     /**
      * Toggle the BeaconX monitoring status of a monitored site.
      */
-    public function toggleBeaconXMonitoring($monitoredSite)
+    public function toggleBeaconXMonitoring(MonitoredSystem $monitoredSite)
     {
-        if (is_numeric($monitoredSite)) {
-            $monitoredSite = MonitoredSystem::findOrFail($monitoredSite);
-        }
-
         $this->authorize('update', $monitoredSite);
 
         $newBeaconStatus = !$monitoredSite->enable_beaconx_monitoring;
@@ -827,19 +474,15 @@ class MonitoredSitesController extends Controller
     /**
      * Regenerate the API token for a monitored site.
      */
-    public function regenerateApiToken($id)
+    public function regenerateApiToken(MonitoredSystem $monitoredSite)
     {
-        try {
-            $monitoredSite = MonitoredSystem::findOrFail($id);
+        $this->authorize('update', $monitoredSite);
 
-            $this->authorize('update', $monitoredSite);
+        $newToken = $monitoredSite->generateApiToken();
 
-            $newToken = $monitoredSite->generateApiToken();
-
-            return redirect()->route('monitored-sites.edit', $monitoredSite->id)->with('message', "API token regenerated successfully for monitored site. New token: {$newToken}");
-        } catch (\Exception $e) {
-            return redirect()->route('monitored-sites.edit', $id)->with('error', 'Failed to regenerate API token: ' . $e->getMessage());
-        }
+        return redirect()->route('monitored-sites.edit', $monitoredSite->id)
+            ->with('newApiToken', $newToken)
+            ->with('message', 'API token regenerated. Copy it now — it will not be shown again.');
     }
 
     /**
@@ -847,9 +490,7 @@ class MonitoredSitesController extends Controller
      */
     public function export(Request $request)
     {
-        if (!auth()->user()->hasPermissionTo('export monitored systems')) {
-            abort(403);
-        }
+        $this->authorize('export', MonitoredSystem::class);
 
         $search = $request->get('search');
 
@@ -862,8 +503,14 @@ class MonitoredSitesController extends Controller
             })
             ->orderBy('name');
 
-        $sites = $query->get()->transform(function ($site) {
-            $site->errors_24h = $this->countIncidentsForSystem($site->id, now()->subDay(), now());
+        $exportSites = $query->get();
+        $exportOutages = $this->incidentCounting->countOutagesForSystemsBulk(
+            $exportSites->pluck('id')->all(),
+            now()->subDay(),
+            now()
+        );
+        $sites = $exportSites->transform(function ($site) use ($exportOutages) {
+            $site->errors_24h = $exportOutages[$site->id] ?? 0;
             return $site;
         });
 

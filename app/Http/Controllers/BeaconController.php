@@ -6,6 +6,7 @@ use App\Models\MonitoredSystemStatusLog;
 use App\Services\SystemServices\TimezoneService;
 use App\Services\TelegramService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Exception;
@@ -129,47 +130,51 @@ class BeaconController extends Controller
         ];
 
         try {
-            // 1. Log the stats
-            $server->healthLogs()->create([
-                'cpu_usage'  => $cpuUsage,
-                'ram_usage'  => $ramUsage,
-                'disk_usage' => $diskUsage,
-                'status'     => 'healthy',
-                'meta_data'  => [
-                    'failed_jobs' => $data['workload']['failed_jobs'] ?? 0,
-                    'pending_jobs' => $data['workload']['pending_jobs'] ?? 0,
-                    'processed_jobs_today' => $data['workload']['processed_today'] ?? 0,
-                    'logs' => $data['logs'] ?? [],
-                    'sessions' => $data['sessions']['active'] ?? [],
-                    'database' => $data['database'] ?? [],
-                    'cache' => $data['cache'] ?? [],
-                    'avg_response_time' => $data['performance']['avg_response_time'] ?? [],
-                    'timestamp' => now()->toISOString(),
-                ],
-            ]);
-
-            // 2. Update status and timestamp
             $checkedAt = now();
 
-            $server->update([
-                'status' => 'Up',
-                'is_online' => true,
-                'consecutive_failures' => 0,
-                'last_checked_at' => $checkedAt,
-                'last_beacon_at' => $checkedAt,
-            ]);
+            DB::transaction(function () use ($server, $cpuUsage, $ramUsage, $diskUsage, $data, $checkedAt) {
+                $server->healthLogs()->create([
+                    'cpu_usage'  => $cpuUsage,
+                    'ram_usage'  => $ramUsage,
+                    'disk_usage' => $diskUsage,
+                    'status'     => 'healthy',
+                    'meta_data'  => [
+                        'failed_jobs' => $data['workload']['failed_jobs'] ?? 0,
+                        'pending_jobs' => $data['workload']['pending_jobs'] ?? 0,
+                        'processed_jobs_today' => $data['workload']['processed_today'] ?? 0,
+                        'logs' => $data['logs'] ?? [],
+                        'sessions' => $data['sessions']['active'] ?? [],
+                        'database' => $data['database'] ?? [],
+                        'cache' => $data['cache'] ?? [],
+                        'avg_response_time' => $data['performance']['avg_response_time'] ?? [],
+                        'timestamp' => now()->toISOString(),
+                    ],
+                ]);
 
-            // Record beacon-confirmed availability without triggering a second network probe.
-            MonitoredSystemStatusLog::create([
-                'monitored_system_id' => $server->id,
-                'status' => 'Up',
-                'checked_at' => $checkedAt,
-                'response_time' => isset($data['performance']['avg_response_time'])
-                    ? (int) round($data['performance']['avg_response_time'])
-                    : null,
-                'status_code' => null,
-            ]);
+                $server->update([
+                    'status' => 'Up',
+                    'is_online' => true,
+                    'consecutive_failures' => 0,
+                    'last_checked_at' => $checkedAt,
+                    'last_beacon_at' => $checkedAt,
+                ]);
 
+                // Record beacon-confirmed availability without triggering a second network probe.
+                MonitoredSystemStatusLog::create([
+                    'monitored_system_id' => $server->id,
+                    'status' => 'Up',
+                    'checked_at' => $checkedAt,
+                    'response_time' => isset($data['performance']['avg_response_time'])
+                        ? (int) round($data['performance']['avg_response_time'])
+                        : null,
+                    'status_code' => null,
+                ]);
+
+                $server->updateUptimeCache();
+            });
+
+            // External HTTP call — must remain outside the transaction so a Telegram
+            // failure does not roll back the health log writes above.
             $this->sendResourceThresholdAlerts($server, [
                 'cpu' => $cpuUsage,
                 'ram' => $ramUsage,

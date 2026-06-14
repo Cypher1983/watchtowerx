@@ -71,4 +71,9 @@ class IspPolicy extends BasePolicy
     {
         return $user->hasPermissionTo('toggle isps');
     }
+
+    public function export(User $user): bool
+    {
+        return $user->hasPermissionTo('export isps');
+    }
 }

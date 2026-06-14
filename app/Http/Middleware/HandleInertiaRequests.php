@@ -47,6 +47,11 @@ class HandleInertiaRequests extends Middleware
                 'options' => ThemeService::getThemeOptions(),
                 'default' => ThemeService::getDefaultTheme(),
             ],
+            'flash' => [
+                'message'     => session('message'),
+                'error'       => session('error'),
+                'newApiToken' => session('newApiToken'),
+            ],
         ];
     }
 }

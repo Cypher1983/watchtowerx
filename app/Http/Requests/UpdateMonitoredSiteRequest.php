@@ -34,6 +34,7 @@ class UpdateMonitoredSiteRequest extends FormRequest
             'type' => 'nullable|string|in:Production,Staging,Development',
             'notes' => 'nullable|string|max:255',
             'is_active' => 'boolean',
+            'verify_ssl' => 'boolean',
         ];
     }
 

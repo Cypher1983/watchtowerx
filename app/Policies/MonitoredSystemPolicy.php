@@ -71,4 +71,9 @@ class MonitoredSystemPolicy extends BasePolicy
     {
         return $user->hasPermissionTo('toggle monitored systems');
     }
+
+    public function export(User $user): bool
+    {
+        return $user->hasPermissionTo('export monitored systems');
+    }
 }

@@ -1,5 +1,6 @@
 <script setup>
-import { Head, Link, useForm, router } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import { Head, Link, useForm, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -15,12 +16,25 @@ const props = defineProps({
     isps: Array,
 });
 
+const page = usePage();
+const newApiToken = ref(page.props.flash?.newApiToken ?? null);
+const tokenCopied = ref(false);
+
+const dismissToken = () => { newApiToken.value = null; };
+
+const copyNewToken = async () => {
+    await navigator.clipboard.writeText(newApiToken.value);
+    tokenCopied.value = true;
+    setTimeout(() => { tokenCopied.value = false; }, 2000);
+};
+
 const form = useForm({
     name: props.site.name,
     url: props.site.url,
     type: props.site.env_type,
     notes: props.site.notes || '',
     is_active: props.site.is_active,
+    verify_ssl: props.site.verify_ssl ?? true,
     isp_id: props.site.isp_id || '',
 });
 
@@ -38,7 +52,6 @@ const regenerateToken = () => {
 
 const copyToken = () => {
     navigator.clipboard.writeText(props.site.api_token);
-    // Optional: show a toast or alert
 };
 
 const types = [
@@ -50,6 +63,35 @@ const types = [
 
 <template>
     <Head :title="`Edit ${site.name}`" />
+
+    <!-- One-time API token modal — shown only immediately after regeneration -->
+    <Teleport to="body">
+        <div v-if="newApiToken" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 max-w-md w-full mx-4">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">New API Token</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                    Copy this token now — it will not be shown again.
+                </p>
+                <div class="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 rounded px-3 py-2 mb-4 break-all font-mono text-sm">
+                    <span class="flex-1 select-all">{{ newApiToken }}</span>
+                </div>
+                <div class="flex gap-3">
+                    <button
+                        @click="copyNewToken"
+                        class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded px-4 py-2 transition"
+                    >
+                        {{ tokenCopied ? 'Copied!' : 'Copy Token' }}
+                    </button>
+                    <button
+                        @click="dismissToken"
+                        class="flex-1 bg-gray-200 hover:bg-gray-300 dark:bg-gray-600 dark:hover:bg-gray-500 text-gray-800 dark:text-gray-100 text-sm font-medium rounded px-4 py-2 transition"
+                    >
+                        I've copied it
+                    </button>
+                </div>
+            </div>
+        </div>
+    </Teleport>
 
     <AuthenticatedLayout>
         <template #header>
@@ -170,6 +212,19 @@ const types = [
                             <div>
                                 <InputLabel for="is_active" value="Active" class="!mb-0" />
                                 <p class="text-xs text-muted">Enable or disable monitoring for this site</p>
+                            </div>
+                        </div>
+
+                        <!-- SSL Verification -->
+                        <div class="flex items-center">
+                            <Checkbox
+                                id="verify_ssl"
+                                v-model:checked="form.verify_ssl"
+                                class="mr-3"
+                            />
+                            <div>
+                                <InputLabel for="verify_ssl" value="Verify SSL Certificate" class="!mb-0" />
+                                <p class="text-xs text-muted">Uncheck for internal sites with self-signed certificates</p>
                             </div>
                         </div>
 

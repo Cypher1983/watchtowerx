@@ -31,6 +31,7 @@ class MonitoredSystem extends Model
         'last_alert_sent_at',
         'enable_cron_monitoring',
         'enable_beaconx_monitoring',
+        'verify_ssl',
         'api_token',
         'last_beacon_at'
     ];
@@ -46,6 +47,7 @@ class MonitoredSystem extends Model
         'deleted_at' => 'datetime',
         'enable_cron_monitoring' => 'boolean',
         'enable_beaconx_monitoring' => 'boolean',
+        'verify_ssl' => 'boolean',
         'last_beacon_at' => 'datetime',
     ];
 

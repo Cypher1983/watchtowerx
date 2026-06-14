@@ -1,16 +1,10 @@
 <?php
 
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\DashboardsController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ScheduledTasksController;
 use App\Http\Controllers\MonitoredSitesController;
-use App\Services\SystemServices\ThemeService;
-use Carbon\Carbon;
-use Illuminate\Contracts\Queue\Monitor;
-use Inertia\Inertia;
 
 // Beacon API route (no authentication required - uses token auth)
 Route::post('/v1/report', [\App\Http\Controllers\BeaconController::class, 'store'])
@@ -71,7 +65,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/monitored-sites/{monitoredSite}/toggle-active', [App\Http\Controllers\MonitoredSitesController::class, 'toggleActive'])->name('monitored-sites.toggle-active');
     Route::patch('/monitored-sites/{monitoredSite}/toggle-cron-monitoring', [App\Http\Controllers\MonitoredSitesController::class, 'toggleCronMonitoring'])->name('monitored-sites.toggle-cron-monitoring');
     Route::patch('/monitored-sites/{monitoredSite}/toggle-beaconx-monitoring', [App\Http\Controllers\MonitoredSitesController::class, 'toggleBeaconXMonitoring'])->name('monitored-sites.toggle-beaconx-monitoring');
-    Route::post('/monitored-sites/{id}/regenerate-api-token', [App\Http\Controllers\MonitoredSitesController::class, 'regenerateApiToken'])->name('monitored-sites.regenerate-api-token');
+    Route::post('/monitored-sites/{monitoredSite}/regenerate-api-token', [App\Http\Controllers\MonitoredSitesController::class, 'regenerateApiToken'])->name('monitored-sites.regenerate-api-token');
     Route::patch('/monitored-sites/{monitoredSiteId}/restore', [App\Http\Controllers\MonitoredSitesController::class, 'restore'])->name('monitored-sites.restore');
     Route::delete('/monitored-sites/{monitoredSiteId}/force-delete', [App\Http\Controllers\MonitoredSitesController::class, 'forceDelete'])->name('monitored-sites.force-delete');
     Route::get('/monitored-sites/export/csv', [App\Http\Controllers\MonitoredSitesController::class, 'export'])->name('monitored-sites.export');
@@ -113,52 +107,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::resource('errors', App\Http\Controllers\ErrorsController::class);
 
-    // routes/api.php
-
-    Route::get('/telegram-test', function () {
-        $botToken = \App\Services\SystemServices\TelegramConfigService::getToken('support');
-        $chatId = \App\Services\SystemServices\TelegramConfigService::getChatId('support');
-
-        if (!$botToken || !$chatId) {
-            return response()->json(['error' => 'Telegram support configuration not found'], 404);
-        }
-
-        $response = Http::post(
-            "https://api.telegram.org/bot{$botToken}/sendMessage",
-            [
-                'chat_id' => $chatId,
-                'text' => 'Test message from WatchTowerX',
-            ]
-        );
-
-        return $response->body();
-    });
-
-    // Update uptime cache route (for testing/manual trigger)
-    Route::get('/update-uptime-cache', function () {
-        $service = new App\Services\MonitoredSystemServices\UptimeCalculationService();
-        $service->updateAllUptimeCache();
-
-        return response()->json([
-            'message' => 'Uptime cache updated successfully',
-            'stats' => $service->getUptimeStatistics()
-        ]);
-    })->name('update-uptime-cache');
-
-    // Theme debugging route
-    Route::get('/test-theme', function () {
-        $user = auth()->user();
-
-        return response()->json([
-            'user_logged_in' => auth()->check(),
-            'user_id' => $user?->id,
-            'user_theme_preference' => $user?->theme_preference,
-            'current_theme' => $user ? ThemeService::getUserTheme($user) : ThemeService::getDefaultTheme(),
-            'allowed_themes' => ThemeService::getAllowedThemes(),
-            'theme_options' => ThemeService::getThemeOptions(),
-            'html_class_should_be' => 'theme-' . ($user?->theme_preference ?? 'dark'),
-        ], 200, [], JSON_PRETTY_PRINT);
-    })->name('test-theme');
 });
 
 require __DIR__ . '/auth.php';

@@ -46,17 +46,9 @@ class CheckHeartbeats extends Command
         // $this->info("Found {$silentServers->count()} server(s) with missed heartbeats.");
 
         foreach ($silentServers as $server) {
-            // $this->line("Checking {$server->name} ({$server->url})...");
-
-            // Use UrlMonitorService to actively check the site
-            // This will handle all status updates, logging, and notifications
-            $result = $urlMonitorService->monitorSite($server);
-
-            if ($result['status'] === 'Up') {
-                // $this->info("✓ {$server->name} is actually online (beacon missed but site is up)");
-            } else {
-                // $this->warn("✗ {$server->name} is confirmed offline: {$result['error']}");
-            }
+            // Beacon silence is the failure signal — skip HTTP verification.
+            // A site can respond to HTTP while the beacon agent is dead.
+            $urlMonitorService->handleHeartbeatSilent($server);
         }
 
         // $this->info('Heartbeat check completed.');
