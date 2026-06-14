@@ -24,8 +24,8 @@ class ResourceThresholdAlert extends Mailable
     {
         $count = count($this->servers);
         $subject = $count === 1
-            ? "⚠️ Resource Usage Alert: {$this->servers[0]['server']->name}"
-            : "⚠️ Resource Usage Alert: {$count} Servers";
+            ? "Resource Usage Alert: {$this->servers[0]['server']->name}"
+            : "Resource Usage Alert: {$count} Servers";
 
         return new Envelope(subject: $subject);
     }

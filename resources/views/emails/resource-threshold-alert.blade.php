@@ -1,79 +1,125 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Resource Usage Alert</title>
-    <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .alert { background: #fff3cd; border: 1px solid #ffc107; border-radius: 5px; padding: 15px; margin: 20px 0; }
-        .server-block { background: #f8f9fa; border-radius: 5px; padding: 15px; margin: 20px 0; }
-        .server-block h3 { margin: 0 0 10px; color: #495057; }
-        .metrics-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
-        .metrics-table th { background: #e9ecef; padding: 8px 12px; text-align: left; border: 1px solid #dee2e6; }
-        .metrics-table td { padding: 8px 12px; border: 1px solid #dee2e6; }
-        .metrics-table tr:nth-child(even) { background: #f8f9fa; }
-        .badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; font-weight: bold; }
-        .badge-warning { background: #fff3cd; color: #856404; border: 1px solid #ffc107; }
-        .badge-danger  { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
-        .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; font-size: 12px; color: #666; }
-        h1 { color: #856404; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1>⚠️ Resource Usage Alert</h1>
+@extends('emails.layouts.base')
 
-        <div class="alert">
-            <strong>Alert:</strong>
-            @if (count($servers) === 1)
-                One or more resource metrics on <strong>{{ $servers[0]['server']->name }}</strong>
-                have crossed a usage threshold and may require attention.
-            @else
-                Resource metrics on <strong>{{ count($servers) }} servers</strong>
-                have crossed usage thresholds and may require attention.
-            @endif
+@section('title', 'Resource Usage Alert')
+@section('preheader', '⚠️ Resource thresholds exceeded on ' . (count($servers) === 1 ? $servers[0]['server']->name : count($servers) . ' servers') . '.')
+
+@section('status-banner')
+<div style="background: linear-gradient(135deg, rgba(210,153,34,0.15) 0%, rgba(210,153,34,0.06) 100%); border-bottom: 1px solid rgba(210,153,34,0.25); padding: 22px 32px;">
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+        <tr>
+            <td valign="middle">
+                <h1 style="margin:0; font-size:19px; font-weight:700; color:#e3b341; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif; line-height:1.3;">
+                    Resource Threshold Exceeded
+                </h1>
+                <p style="margin:4px 0 0; font-size:13px; color:#768390; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                    @if(count($servers) === 1)
+                        {{ $servers[0]['server']->name }}
+                    @else
+                        {{ count($servers) }} servers require attention
+                    @endif
+                </p>
+            </td>
+            <td valign="middle" align="right">
+                <span style="display:inline-block; background-color:rgba(210,153,34,0.18); color:#e3b341; border:1px solid rgba(210,153,34,0.4); border-radius:12px; padding:4px 12px; font-size:11px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                    WARNING
+                </span>
+            </td>
+        </tr>
+    </table>
+</div>
+@endsection
+
+@section('content')
+{{-- Callout --}}
+<div class="callout callout-warning" style="background-color:rgba(210,153,34,0.1); border:1px solid rgba(210,153,34,0.35); color:#e3b341; border-radius:6px; padding:14px 18px; margin:0 0 24px; font-size:14px; line-height:1.6; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+    <strong style="color:#f0c24b;">Alert:</strong>
+    @if(count($servers) === 1)
+        One or more resource metrics on <strong style="color:#e6edf3;">{{ $servers[0]['server']->name }}</strong> have crossed a usage threshold and may require attention.
+    @else
+        Resource metrics on <strong style="color:#e6edf3;">{{ count($servers) }} servers</strong> have crossed usage thresholds and may require attention.
+    @endif
+</div>
+
+{{-- Per-server blocks --}}
+@foreach($servers as $entry)
+    @php $server = $entry['server']; $crossings = $entry['crossings']; @endphp
+
+    <div style="background-color:#2a3037; border:1px solid #30363d; border-radius:6px; margin:0 0 16px; overflow:hidden;">
+
+        {{-- Server header --}}
+        <div style="padding:12px 16px; background-color:#161b22; border-bottom:1px solid #30363d;">
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+                <tr>
+                    <td valign="middle">
+                        <span style="font-size:14px; font-weight:700; color:#e6edf3; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                            {{ $server->name }}
+                        </span>
+                        @if($server->url)
+                        <br>
+                        <span style="font-size:12px; color:#79c0ff; word-break:break-all; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                            {{ $server->url }}
+                        </span>
+                        @endif
+                    </td>
+                    <td valign="middle" align="right">
+                        <span style="display:inline-block; background-color:rgba(210,153,34,0.15); color:#e3b341; border:1px solid rgba(210,153,34,0.3); border-radius:10px; padding:2px 10px; font-size:11px; font-weight:600; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                            {{ count($crossings) }} {{ count($crossings) === 1 ? 'metric' : 'metrics' }}
+                        </span>
+                    </td>
+                </tr>
+            </table>
         </div>
 
-        @foreach ($servers as $entry)
-            @php $server = $entry['server']; $crossings = $entry['crossings']; @endphp
-            <div class="server-block">
-                <h3>{{ $server->name }}</h3>
-                @if ($server->url)
-                    <p style="margin:0 0 8px"><strong>URL:</strong> {{ $server->url }}</p>
-                @endif
+        {{-- Metrics table --}}
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;">
+            <thead>
+                <tr>
+                    <th style="background-color:#1c2128; color:#8b949e; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; padding:9px 14px; text-align:left; border-bottom:1px solid #30363d; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                        Metric
+                    </th>
+                    <th style="background-color:#1c2128; color:#8b949e; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; padding:9px 14px; text-align:left; border-bottom:1px solid #30363d; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                        Current Usage
+                    </th>
+                    <th style="background-color:#1c2128; color:#8b949e; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; padding:9px 14px; text-align:left; border-bottom:1px solid #30363d; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                        Threshold
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($crossings as $i => $crossing)
+                <tr style="{{ $i % 2 === 1 ? 'background-color:rgba(255,255,255,0.02);' : '' }}">
+                    <td style="padding:10px 14px; color:#adbac7; font-size:14px; border-bottom:{{ !$loop->last ? '1px solid #30363d' : 'none' }}; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                        {{ $crossing['label'] }}
+                    </td>
+                    <td style="padding:10px 14px; border-bottom:{{ !$loop->last ? '1px solid #30363d' : 'none' }};">
+                        @if($crossing['threshold'] >= 90)
+                            <span style="display:inline-block; background-color:rgba(248,81,73,0.18); color:#ffa198; border:1px solid rgba(248,81,73,0.4); border-radius:12px; padding:2px 10px; font-size:12px; font-weight:700; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                                {{ round($crossing['value'], 2) }}%
+                            </span>
+                        @else
+                            <span style="display:inline-block; background-color:rgba(210,153,34,0.18); color:#e3b341; border:1px solid rgba(210,153,34,0.4); border-radius:12px; padding:2px 10px; font-size:12px; font-weight:700; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                                {{ round($crossing['value'], 2) }}%
+                            </span>
+                        @endif
+                    </td>
+                    <td style="padding:10px 14px; color:#768390; font-size:13px; border-bottom:{{ !$loop->last ? '1px solid #30363d' : 'none' }}; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                        {{ $crossing['threshold'] }}%
+                    </td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
 
-                <table class="metrics-table">
-                    <thead>
-                        <tr>
-                            <th>Metric</th>
-                            <th>Current Usage</th>
-                            <th>Threshold Crossed</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($crossings as $crossing)
-                        <tr>
-                            <td>{{ $crossing['label'] }}</td>
-                            <td>
-                                <span class="badge {{ $crossing['threshold'] >= 90 ? 'badge-danger' : 'badge-warning' }}">
-                                    {{ round($crossing['value'], 2) }}%
-                                </span>
-                            </td>
-                            <td>{{ $crossing['threshold'] }}%</td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endforeach
-
-        <p>Please investigate and take corrective action if necessary.</p>
-
-        <div class="footer">
-            <p>This alert was generated by WatchTowerX at {{ now()->format('Y-m-d H:i:s T') }}</p>
-        </div>
     </div>
-</body>
-</html>
+@endforeach
+
+<p style="color:#adbac7; font-size:14px; line-height:1.7; margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+    Please investigate and take corrective action if necessary.
+</p>
+@endsection
+
+@section('footer-extra')
+<p style="color:#768390; font-size:11px; line-height:1.7; margin:0 0 3px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+    Alert generated at {{ now()->format('Y-m-d H:i:s T') }}
+</p>
+@endsection
