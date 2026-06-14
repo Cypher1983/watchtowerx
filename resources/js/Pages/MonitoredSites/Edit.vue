@@ -14,6 +14,7 @@ import SelectInput from '@/Components/SelectInput.vue';
 const props = defineProps({
     site: Object,
     isps: Array,
+    siteContacts: { type: Array, default: () => [] },
 });
 
 const page = usePage();
@@ -59,6 +60,25 @@ const types = [
     { value: 'Staging', label: 'Staging' },
     { value: 'Development', label: 'Development' },
 ];
+
+const showContactForm = ref(false);
+const contactForm = useForm({ name: '', email: '', is_active: true });
+
+function submitContact() {
+    contactForm.post(route('monitored-sites.contacts.store', props.site.id), {
+        preserveScroll: true,
+        onSuccess: () => { contactForm.reset(); showContactForm.value = false; },
+    });
+}
+
+function toggleContactActive(contact) {
+    router.patch(route('monitored-sites.contacts.toggle-active', { monitoredSite: props.site.id, alertContact: contact.id }), {}, { preserveScroll: true });
+}
+
+function destroyContact(contact) {
+    if (!confirm(`Remove ${contact.name} (${contact.email})?`)) return;
+    router.delete(route('monitored-sites.contacts.destroy', { monitoredSite: props.site.id, alertContact: contact.id }), { preserveScroll: true });
+}
 </script>
 
 <template>
@@ -299,6 +319,126 @@ const types = [
                                 </SecondaryButton>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Site-level Alert Contacts -->
+                <div class="mt-8 bg-dark-card rounded-lg border border-white/10 p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-lg font-medium text-light">Alert Contacts</h3>
+                            <p class="text-muted text-sm mt-1">
+                                These contacts receive alert emails specifically for this site, in addition to any global contacts.
+                            </p>
+                        </div>
+                        <SecondaryButton @click="showContactForm = !showContactForm">
+                            <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                            Add Contact
+                        </SecondaryButton>
+                    </div>
+
+                    <!-- Add contact form -->
+                    <div v-if="showContactForm" class="mb-6 p-4 border border-white/10 rounded-lg bg-white/5">
+                        <h4 class="text-sm font-medium text-light mb-4">New Site Contact</h4>
+                        <form @submit.prevent="submitContact" class="flex flex-col sm:flex-row gap-3">
+                            <div class="flex-1">
+                                <input
+                                    v-model="contactForm.name"
+                                    type="text"
+                                    placeholder="Full name"
+                                    required
+                                    class="w-full bg-dark-input border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-none focus:border-blue-500"
+                                />
+                                <p v-if="contactForm.errors.name" class="text-red-400 text-xs mt-1">{{ contactForm.errors.name }}</p>
+                            </div>
+                            <div class="flex-1">
+                                <input
+                                    v-model="contactForm.email"
+                                    type="email"
+                                    placeholder="email@example.com"
+                                    required
+                                    class="w-full bg-dark-input border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-none focus:border-blue-500"
+                                />
+                                <p v-if="contactForm.errors.email" class="text-red-400 text-xs mt-1">{{ contactForm.errors.email }}</p>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <label class="flex items-center gap-2 text-sm text-light cursor-pointer select-none">
+                                    <input
+                                        v-model="contactForm.is_active"
+                                        type="checkbox"
+                                        class="w-4 h-4 rounded border-white/20 bg-dark-input text-blue-500 focus:ring-blue-500"
+                                    />
+                                    Active
+                                </label>
+                                <button
+                                    type="submit"
+                                    :disabled="contactForm.processing"
+                                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg transition-colors disabled:opacity-50"
+                                >
+                                    Save
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="showContactForm = false; contactForm.reset()"
+                                    class="px-4 py-2 border border-white/10 text-muted hover:text-light text-sm rounded-lg transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Contacts table -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-white/5 border-b border-white/10">
+                                <tr>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">Name</th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">Email</th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">Active</th>
+                                    <th class="px-6 py-4 text-right text-xs font-medium text-muted uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/10">
+                                <tr v-if="siteContacts.length === 0">
+                                    <td colspan="4" class="px-6 py-8 text-center text-muted text-sm">
+                                        No site-specific contacts yet. Add one above.
+                                    </td>
+                                </tr>
+                                <tr
+                                    v-for="contact in siteContacts"
+                                    :key="contact.id"
+                                    class="hover:bg-white/5 transition-colors"
+                                >
+                                    <td class="px-6 py-4 text-sm text-light font-medium">{{ contact.name }}</td>
+                                    <td class="px-6 py-4 text-sm text-muted">{{ contact.email }}</td>
+                                    <td class="px-6 py-4">
+                                        <button
+                                            @click="toggleContactActive(contact)"
+                                            :class="contact.is_active
+                                                ? 'bg-green-500/20 text-green-400 border-green-500/30'
+                                                : 'bg-gray-500/20 text-gray-400 border-gray-500/30'"
+                                            class="px-2 py-1 text-xs rounded border transition-colors hover:opacity-80"
+                                        >
+                                            {{ contact.is_active ? 'Active' : 'Inactive' }}
+                                        </button>
+                                    </td>
+                                    <td class="px-6 py-4 text-right">
+                                        <button
+                                            @click="destroyContact(contact)"
+                                            class="p-1.5 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded transition-colors"
+                                            title="Remove contact"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                            </svg>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>

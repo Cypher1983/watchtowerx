@@ -26,13 +26,13 @@ class SendSiteDownAlertJob implements ShouldQueue
     public function __construct(
         private readonly MonitoredSystem $site,
         private readonly bool $isReminder,
-        private readonly string $alertEmail,
+        private readonly array $recipients,
     ) {}
 
     public function handle(TelegramService $telegram, ScreenshotService $screenshots): void
     {
-        if (is_feature_enabled('send_monitored_site_email')) {
-            Mail::to($this->alertEmail)->send(new SiteDownAlert($this->site));
+        if (is_feature_enabled('send_monitored_site_email') && !empty($this->recipients)) {
+            Mail::to($this->recipients)->send(new SiteDownAlert($this->site));
         }
 
         if (!is_feature_enabled('send_monitored_site_notifications')) {

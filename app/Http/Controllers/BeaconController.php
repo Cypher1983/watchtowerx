@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\ResourceThresholdAlert;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemStatusLog;
+use App\Services\AlertContactService;
 use App\Services\SystemServices\TimezoneService;
 use App\Services\TelegramService;
 use Illuminate\Http\Request;
@@ -271,8 +272,16 @@ class BeaconController extends Controller
 
     private function sendCombinedEmailAlert(MonitoredSystem $server, array $allCrossings): void
     {
+        $recipients = app(AlertContactService::class)
+            ->getRecipientsForSystem($server)
+            ->all();
+
+        if (empty($recipients)) {
+            return;
+        }
+
         try {
-            Mail::to('rasupport@consulteaze.com')->send(new ResourceThresholdAlert([
+            Mail::to($recipients)->send(new ResourceThresholdAlert([
                 ['server' => $server, 'crossings' => $allCrossings],
             ]));
         } catch (Exception $e) {

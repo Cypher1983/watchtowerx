@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemActiveLog;
+use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ class MonitoredSitesController extends Controller
     public function __construct(
         private readonly IncidentCountingService $incidentCounting,
         private readonly DashboardAnalyticsService $analytics,
+        private readonly AlertContactService $contactService = new AlertContactService(),
     ) {}
     public function dashboard(Request $request, $system_id = null)
     {
@@ -325,8 +327,9 @@ class MonitoredSitesController extends Controller
         $isps = \App\Models\Isp::active()->orderBy('name')->get(['id', 'name', 'code']);
 
         return Inertia::render('MonitoredSites/Edit', [
-            'site' => $monitoredSite,
-            'isps' => $isps,
+            'site'             => $monitoredSite,
+            'isps'             => $isps,
+            'siteContacts'     => $this->contactService->getContactsForSystem($monitoredSite),
         ]);
     }
 

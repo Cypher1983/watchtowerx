@@ -81,6 +81,11 @@ class MonitoredSystem extends Model
         return $this->hasMany(HealthLog::class);
     }
 
+    public function alertContacts()
+    {
+        return $this->hasMany(AlertContact::class);
+    }
+
     /**
      * Get the ISP that this monitored system belongs to
      */

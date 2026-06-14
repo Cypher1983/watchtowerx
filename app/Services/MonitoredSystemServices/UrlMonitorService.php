@@ -7,6 +7,7 @@ use App\Jobs\SendSiteUpAlertJob;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemStatusLog;
 use App\Models\Error;
+use App\Services\AlertContactService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -28,7 +29,7 @@ class UrlMonitorService
     private const UPTIME_BASELINE_MIN_SECONDS = 86400;
 
     public function __construct(
-        protected string $alertEmail = 'rasupport@consulteaze.com',
+        protected AlertContactService $contactService = new AlertContactService(),
     ) {
         // Load timeout from DB-backed app config with safe fallback.
         try {
@@ -411,12 +412,14 @@ class UrlMonitorService
         $site->last_alert_sent_at = now();
         $site->save();
 
-        SendSiteDownAlertJob::dispatch($site, $isReminder, $this->alertEmail);
+        $recipients = $this->contactService->getRecipientsForSystem($site)->all();
+        SendSiteDownAlertJob::dispatch($site, $isReminder, $recipients);
     }
 
     protected function sendUpAlert(MonitoredSystem $site, float $responseTime, int $statusCode): void
     {
-        SendSiteUpAlertJob::dispatch($site, $responseTime, $statusCode, $this->alertEmail);
+        $recipients = $this->contactService->getRecipientsForSystem($site)->all();
+        SendSiteUpAlertJob::dispatch($site, $responseTime, $statusCode, $recipients);
     }
 
     /**

@@ -32,6 +32,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    // Alert Contacts — global (Settings) and site-level
+    Route::get('/settings/contacts', [App\Http\Controllers\AlertContactsController::class, 'index'])->name('settings.contacts.index');
+    Route::post('/settings/contacts', [App\Http\Controllers\AlertContactsController::class, 'store'])->name('settings.contacts.store');
+    Route::patch('/settings/contacts/{alertContact}/toggle-active', [App\Http\Controllers\AlertContactsController::class, 'toggleActive'])->name('settings.contacts.toggle-active');
+    Route::delete('/settings/contacts/{alertContact}', [App\Http\Controllers\AlertContactsController::class, 'destroy'])->name('settings.contacts.destroy');
+
+    Route::post('/monitored-sites/{monitoredSite}/contacts', [App\Http\Controllers\AlertContactsController::class, 'siteStore'])->name('monitored-sites.contacts.store');
+    Route::patch('/monitored-sites/{monitoredSite}/contacts/{alertContact}/toggle-active', [App\Http\Controllers\AlertContactsController::class, 'siteToggleActive'])->name('monitored-sites.contacts.toggle-active');
+    Route::delete('/monitored-sites/{monitoredSite}/contacts/{alertContact}', [App\Http\Controllers\AlertContactsController::class, 'siteDestroy'])->name('monitored-sites.contacts.destroy');
+
     // Settings routes
     Route::get('/settings', [App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
     Route::get('/settings/email-test', [App\Http\Controllers\EmailTestController::class, 'index'])->name('settings.email-test.index');
