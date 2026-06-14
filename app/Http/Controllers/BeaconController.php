@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\ResourceThresholdAlert;
+use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemStatusLog;
 use App\Services\SystemServices\TimezoneService;
 use App\Services\TelegramService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Exception;
 
@@ -197,65 +200,61 @@ class BeaconController extends Controller
         }
     }
 
-    private function sendResourceThresholdAlerts($server, array $currentMetrics, array $previousMetrics): void
+    private function sendResourceThresholdAlerts(MonitoredSystem $server, array $currentMetrics, array $previousMetrics): void
     {
-        if (!is_feature_enabled('send_monitored_site_notifications')) {
+        $telegramEnabled = is_feature_enabled('send_monitored_site_notifications');
+        $emailEnabled    = is_feature_enabled('send_monitored_site_email');
+
+        if (!$telegramEnabled && !$emailEnabled) {
             return;
         }
 
-        $labels = [
-            'cpu' => 'CPU',
-            'ram' => 'RAM',
-            'disk' => 'Disk',
-        ];
-
-        $telegramService = app(TelegramService::class);
-        $crossingsByThreshold = [];
+        $labels = ['cpu' => 'CPU', 'ram' => 'RAM', 'disk' => 'Disk'];
+        $allCrossings = [];
 
         foreach ($labels as $metricKey => $metricLabel) {
-            $currentValue = (float) ($currentMetrics[$metricKey] ?? 0);
+            $currentValue  = (float) ($currentMetrics[$metricKey] ?? 0);
             $previousValue = (float) ($previousMetrics[$metricKey] ?? 0);
 
             foreach (self::RESOURCE_ALERT_THRESHOLDS as $threshold) {
                 if ($currentValue > $threshold && $previousValue <= $threshold) {
-                    $crossingsByThreshold[$threshold][] = [
-                        'label' => $metricLabel,
-                        'value' => $currentValue,
+                    $allCrossings[] = [
+                        'label'     => $metricLabel,
+                        'value'     => $currentValue,
+                        'threshold' => $threshold,
                     ];
                 }
             }
         }
 
-        foreach ($crossingsByThreshold as $threshold => $crossedMetrics) {
-            $this->sendResourceThresholdTelegramAlert(
-                $telegramService,
-                $server,
-                (int) $threshold,
-                $crossedMetrics
-            );
+        if (empty($allCrossings)) {
+            return;
+        }
+
+        if ($telegramEnabled) {
+            $this->sendCombinedTelegramAlert($server, $allCrossings);
+        }
+
+        if ($emailEnabled) {
+            $this->sendCombinedEmailAlert($server, $allCrossings);
         }
     }
 
-    private function sendResourceThresholdTelegramAlert(
-        TelegramService $telegramService,
-        $server,
-        int $threshold,
-        array $crossedMetrics
-    ): void {
+    private function sendCombinedTelegramAlert(MonitoredSystem $server, array $allCrossings): void
+    {
+        $telegramService = app(TelegramService::class);
         $metricLines = [];
 
-        foreach ($crossedMetrics as $metric) {
+        foreach ($allCrossings as $crossing) {
             $metricLines[] = "• " .
-                $telegramService->escapeMarkdownV2((string) $metric['label']) .
-                ": " .
-                $telegramService->escapeMarkdownV2((string) round((float) $metric['value'], 2)) .
-                "%";
+                $telegramService->escapeMarkdownV2($crossing['label']) . ": " .
+                $telegramService->escapeMarkdownV2((string) round($crossing['value'], 2)) . "% " .
+                "\\(threshold: " . $telegramService->escapeMarkdownV2((string) $crossing['threshold']) . "%\\)";
         }
 
         $message = "⚠️ *Resource Usage Alert*\n\n" .
             "*Server*: " . $telegramService->escapeMarkdownV2($server->name) . "\n" .
-            "*Threshold*: " . $telegramService->escapeMarkdownV2((string) $threshold) . "%\n" .
-            "*Metrics Crossing Threshold:*\n" .
+            "*Threshold Crossings:*\n" .
             implode("\n", $metricLines) . "\n" .
             "*Reported At*: " . $telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now()));
 
@@ -264,9 +263,23 @@ class BeaconController extends Controller
         if (!$result['success']) {
             Log::error('Failed to send beacon resource threshold Telegram alert', [
                 'server_id' => $server->id,
-                'threshold' => $threshold,
-                'crossed_metrics' => $crossedMetrics,
-                'error' => $result['error'] ?? 'Unknown error',
+                'crossings' => $allCrossings,
+                'error'     => $result['error'] ?? 'Unknown error',
+            ]);
+        }
+    }
+
+    private function sendCombinedEmailAlert(MonitoredSystem $server, array $allCrossings): void
+    {
+        try {
+            Mail::to('rasupport@consulteaze.com')->send(new ResourceThresholdAlert([
+                ['server' => $server, 'crossings' => $allCrossings],
+            ]));
+        } catch (Exception $e) {
+            Log::error('Failed to send beacon resource threshold email alert', [
+                'server_id' => $server->id,
+                'crossings' => $allCrossings,
+                'error'     => $e->getMessage(),
             ]);
         }
     }

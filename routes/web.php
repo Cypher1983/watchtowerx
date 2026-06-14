@@ -34,6 +34,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Settings routes
     Route::get('/settings', [App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
+    Route::get('/settings/email-test', [App\Http\Controllers\EmailTestController::class, 'index'])->name('settings.email-test.index');
+    Route::post('/settings/email-test/send', [App\Http\Controllers\EmailTestController::class, 'send'])->name('settings.email-test.send');
+    Route::post('/settings/email-test/telegram', [App\Http\Controllers\EmailTestController::class, 'sendTelegram'])->name('settings.email-test.telegram');
     Route::patch('/settings/toggle-email', [App\Http\Controllers\SettingsController::class, 'toggleEmail'])->name('settings.toggle-email');
     Route::patch('/settings/toggle-notifications', [App\Http\Controllers\SettingsController::class, 'toggleNotifications'])->name('settings.toggle-notifications');
     Route::patch('/settings/url-monitor-timeout', [App\Http\Controllers\SettingsController::class, 'updateUrlMonitorTimeout'])->name('settings.update-url-monitor-timeout');
@@ -108,5 +111,189 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('errors', App\Http\Controllers\ErrorsController::class);
 
 });
+
+// ─── Test Email Routes (local dev only) ──────────────────────────────────────
+if (app()->environment('local')) {
+    Route::prefix('email-test')->name('email-test.')->group(function () {
+
+        Route::get('/', function () {
+            $token   = csrf_token();
+            $mailer  = config('mail.default');
+            $host    = config("mail.mailers.{$mailer}.host", 'n/a');
+
+            $resourceScenarios = [
+                'cpu-critical'  => 'CPU Critical (91%)',
+                'ram-warning'   => 'RAM Warning (77%)',
+                'disk-low'      => 'Disk Low (52%)',
+                'cpu-ram'       => 'CPU + RAM',
+                'all-metrics'   => 'All Three Metrics',
+                'all-critical'  => 'All Critical (90%+)',
+                'multi-server'  => '3 Servers (mixed alerts)',
+            ];
+
+            $simpleEmails = [
+                ['key' => 'site-down', 'name' => 'Site Down Alert'],
+                ['key' => 'site-up',   'name' => 'Site Up / Recovery Alert'],
+                ['key' => 'welcome',   'name' => 'Welcome Email'],
+            ];
+
+            $simpleRows = implode('', array_map(fn($e) => "
+                <tr>
+                    <td style='padding:10px 16px'>{$e['name']}</td>
+                    <td style='padding:10px 16px'>
+                        <form method='POST' action='/email-test/{$e['key']}'>
+                            <input type='hidden' name='_token' value='{$token}'>
+                            <input type='email' name='to' placeholder='you@example.com' required
+                                style='padding:6px 10px;border:1px solid #ccc;border-radius:4px;width:220px'>
+                            <button type='submit'
+                                style='padding:6px 14px;background:#4f46e5;color:#fff;border:none;border-radius:4px;cursor:pointer;margin-left:6px'>
+                                Send
+                            </button>
+                        </form>
+                    </td>
+                </tr>", $simpleEmails));
+
+            $resourceRows = implode('', array_map(fn($label, $key) => "
+                <tr>
+                    <td style='padding:10px 16px;color:#555'>{$label}</td>
+                    <td style='padding:10px 16px'>
+                        <form method='POST' action='/email-test/resource-threshold'>
+                            <input type='hidden' name='_token' value='{$token}'>
+                            <input type='hidden' name='scenario' value='{$key}'>
+                            <input type='email' name='to' placeholder='you@example.com' required
+                                style='padding:6px 10px;border:1px solid #ccc;border-radius:4px;width:200px'>
+                            <button type='submit'
+                                style='padding:6px 14px;background:#d97706;color:#fff;border:none;border-radius:4px;cursor:pointer;margin-left:6px'>
+                                Send
+                            </button>
+                        </form>
+                    </td>
+                </tr>", $resourceScenarios, array_keys($resourceScenarios)));
+
+            $flash = session('success') ? "<div style='background:#d1fae5;border:1px solid #6ee7b7;padding:12px 16px;border-radius:6px;margin-bottom:20px;color:#065f46'>" . session('success') . "</div>" : '';
+
+            return response("<!DOCTYPE html><html><head><meta charset='utf-8'>
+                <title>WatchTowerX — Test Emails</title>
+                <style>
+                    body{font-family:sans-serif;padding:40px;color:#333;max-width:760px}
+                    table{border-collapse:collapse;width:100%;margin-bottom:32px}
+                    tr{border-bottom:1px solid #e5e7eb}
+                    th{text-align:left;padding:10px 16px;background:#f9fafb;color:#6b7280;font-size:12px;text-transform:uppercase}
+                    h3{margin:24px 0 8px;color:#374151}
+                </style></head><body>
+                <h2>WatchTowerX — Send Test Emails</h2>
+                <p style='color:#6b7280'>Mailer: <strong>{$mailer}</strong> → <strong>{$host}</strong></p>
+                {$flash}
+                <h3>Standard Emails</h3>
+                <table><thead><tr><th>Email</th><th>Send to</th></tr></thead><tbody>{$simpleRows}</tbody></table>
+                <h3>Resource Threshold Alert — Scenarios</h3>
+                <table><thead><tr><th>Scenario</th><th>Send to</th></tr></thead><tbody>{$resourceRows}</tbody></table>
+                </body></html>")->header('Content-Type', 'text/html');
+        })->name('index');
+
+        Route::post('/site-down', function (\Illuminate\Http\Request $r) {
+            $r->validate(['to' => 'required|email']);
+            $site = new \App\Models\MonitoredSystem([
+                'name'                 => 'Production API',
+                'url'                  => 'https://api.example.com',
+                'status'               => 'down',
+                'consecutive_failures' => 5,
+                'last_checked_at'      => now()->subMinutes(3),
+                'last_downtime_at'     => now()->subMinutes(12),
+                'is_online'            => false,
+            ]);
+            \Illuminate\Support\Facades\Mail::to($r->to)->send(new \App\Mail\SiteDownAlert($site));
+            return back()->with('success', "Site Down Alert sent to {$r->to}");
+        })->name('site-down');
+
+        Route::post('/site-up', function (\Illuminate\Http\Request $r) {
+            $r->validate(['to' => 'required|email']);
+            $site = new \App\Models\MonitoredSystem([
+                'name'             => 'Production API',
+                'url'              => 'https://api.example.com',
+                'status'           => 'up',
+                'last_checked_at'  => now(),
+                'last_downtime_at' => now()->subMinutes(47),
+                'is_online'        => true,
+                'response_times'   => [210, 195, 230, 205, 188],
+            ]);
+            \Illuminate\Support\Facades\Mail::to($r->to)->send(new \App\Mail\SiteUpAlert($site));
+            return back()->with('success', "Site Up Alert sent to {$r->to}");
+        })->name('site-up');
+
+        Route::post('/welcome', function (\Illuminate\Http\Request $r) {
+            $r->validate(['to' => 'required|email']);
+            $user = new \App\Models\User(['name' => 'Jane Doe', 'email' => $r->to]);
+            $user->created_at = now();
+            \Illuminate\Support\Facades\Mail::to($r->to)->send(new \App\Mail\WelcomeEmail($user, 'Temp@Pass123!'));
+            return back()->with('success', "Welcome Email sent to {$r->to}");
+        })->name('welcome');
+
+        Route::post('/resource-threshold', function (\Illuminate\Http\Request $r) {
+            $r->validate(['to' => 'required|email', 'scenario' => 'required|string']);
+
+            $server1 = new \App\Models\MonitoredSystem(['name' => 'Web Server 01', 'url' => 'https://server01.example.com']);
+            $server2 = new \App\Models\MonitoredSystem(['name' => 'Database Server', 'url' => 'https://db.example.com']);
+            $server3 = new \App\Models\MonitoredSystem(['name' => 'Cache Server',    'url' => 'https://cache.example.com']);
+
+            $scenarios = [
+                'cpu-critical' => [
+                    ['server' => $server1, 'crossings' => [
+                        ['label' => 'CPU Usage', 'value' => 91.4, 'threshold' => 90],
+                    ]],
+                ],
+                'ram-warning' => [
+                    ['server' => $server1, 'crossings' => [
+                        ['label' => 'RAM Usage', 'value' => 77.2, 'threshold' => 75],
+                    ]],
+                ],
+                'disk-low' => [
+                    ['server' => $server1, 'crossings' => [
+                        ['label' => 'Disk Usage', 'value' => 52.8, 'threshold' => 50],
+                    ]],
+                ],
+                'cpu-ram' => [
+                    ['server' => $server1, 'crossings' => [
+                        ['label' => 'CPU Usage', 'value' => 88.1, 'threshold' => 75],
+                        ['label' => 'RAM Usage', 'value' => 76.5, 'threshold' => 75],
+                    ]],
+                ],
+                'all-metrics' => [
+                    ['server' => $server1, 'crossings' => [
+                        ['label' => 'CPU Usage',  'value' => 91.4, 'threshold' => 90],
+                        ['label' => 'RAM Usage',  'value' => 77.2, 'threshold' => 75],
+                        ['label' => 'Disk Usage', 'value' => 52.8, 'threshold' => 50],
+                    ]],
+                ],
+                'all-critical' => [
+                    ['server' => $server1, 'crossings' => [
+                        ['label' => 'CPU Usage',  'value' => 94.7, 'threshold' => 90],
+                        ['label' => 'RAM Usage',  'value' => 92.3, 'threshold' => 90],
+                        ['label' => 'Disk Usage', 'value' => 91.1, 'threshold' => 90],
+                    ]],
+                ],
+                'multi-server' => [
+                    ['server' => $server1, 'crossings' => [
+                        ['label' => 'CPU Usage', 'value' => 91.4, 'threshold' => 90],
+                        ['label' => 'RAM Usage', 'value' => 77.2, 'threshold' => 75],
+                    ]],
+                    ['server' => $server2, 'crossings' => [
+                        ['label' => 'Disk Usage', 'value' => 88.6, 'threshold' => 75],
+                    ]],
+                    ['server' => $server3, 'crossings' => [
+                        ['label' => 'RAM Usage',  'value' => 92.1, 'threshold' => 90],
+                        ['label' => 'CPU Usage',  'value' => 51.3, 'threshold' => 50],
+                    ]],
+                ],
+            ];
+
+            $servers = $scenarios[$r->scenario] ?? $scenarios['all-metrics'];
+            \Illuminate\Support\Facades\Mail::to($r->to)->send(new \App\Mail\ResourceThresholdAlert($servers));
+            return back()->with('success', "Resource Threshold Alert ({$r->scenario}) sent to {$r->to}");
+        })->name('resource-threshold');
+
+    });
+}
+// ─────────────────────────────────────────────────────────────────────────────
 
 require __DIR__ . '/auth.php';

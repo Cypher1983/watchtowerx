@@ -150,6 +150,12 @@ const showingNavigationDropdown = ref(false);
                                         >
                                             Telegram Settings
                                         </DropdownLink>
+                                        <DropdownLink
+                                            v-if="$page.props.auth.user.can?.updateSystemSettings"
+                                            :href="route('settings.email-test.index')"
+                                        >
+                                            Email Test Sender
+                                        </DropdownLink>
                                         <DropdownSeparator />
                                         <DropdownLink
                                             :href="route('logout')"
@@ -271,11 +277,17 @@ const showingNavigationDropdown = ref(false);
                             >
                                 Settings
                             </ResponsiveNavLink>
-                            <ResponsiveNavLink 
+                            <ResponsiveNavLink
                                 v-if="$page.props.auth.user.can?.viewTelegramSettings"
                                 :href="route('settings.telegram')"
                             >
                                 Telegram Settings
+                            </ResponsiveNavLink>
+                            <ResponsiveNavLink
+                                v-if="$page.props.auth.user.can?.updateSystemSettings"
+                                :href="route('settings.email-test.index')"
+                            >
+                                Email Test Sender
                             </ResponsiveNavLink>
                             <ResponsiveNavLink
                                 :href="route('logout')"
