@@ -99,6 +99,10 @@ class BeaconController extends Controller
             return response()->json(['message' => 'Beacon server not found'], 404);
         }
 
+        if (!$server->is_active) {
+            return response()->json(['status' => 'signal_received']);
+        }
+
         // Validate the incoming data
         try {
             $request->validate([
@@ -208,6 +212,10 @@ class BeaconController extends Controller
         $emailEnabled    = is_feature_enabled('send_monitored_site_email');
 
         if (!$telegramEnabled && !$emailEnabled) {
+            return;
+        }
+
+        if (!$server->is_active) {
             return;
         }
 
