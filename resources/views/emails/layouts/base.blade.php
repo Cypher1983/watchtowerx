@@ -135,11 +135,9 @@
         }
 
         .info-row {
-            display: flex;
             padding: 10px 16px;
             border-bottom: 1px solid #30363d;
             font-size: 14px;
-            align-items: baseline;
         }
 
         .info-row:last-child {
@@ -171,10 +169,10 @@
             line-height: 1.6;
         }
 
-        .callout-danger  { background-color: rgba(248,81,73,0.1);  border: 1px solid rgba(248,81,73,0.35);  color: #ffa198; }
-        .callout-success { background-color: rgba(63,185,80,0.1);  border: 1px solid rgba(63,185,80,0.35);  color: #7ee787; }
-        .callout-warning { background-color: rgba(210,153,34,0.1); border: 1px solid rgba(210,153,34,0.35); color: #e3b341; }
-        .callout-info    { background-color: rgba(83,155,245,0.1); border: 1px solid rgba(83,155,245,0.35); color: #79c0ff; }
+        .callout-danger  { background-color: #372b31; border: 1px solid #6d3637; color: #ffa198; }
+        .callout-success { background-color: #253631; border: 1px solid #2c5a3a; color: #7ee787; }
+        .callout-warning { background-color: #34322d; border: 1px solid #604f2a; color: #e3b341; }
+        .callout-info    { background-color: #273342; border: 1px solid #335074; color: #79c0ff; }
 
         /* Badges */
         .badge {
@@ -186,9 +184,9 @@
             letter-spacing: 0.2px;
         }
 
-        .badge-danger  { background-color: rgba(248,81,73,0.18);  color: #ffa198; border: 1px solid rgba(248,81,73,0.4); }
-        .badge-warning { background-color: rgba(210,153,34,0.18); color: #e3b341; border: 1px solid rgba(210,153,34,0.4); }
-        .badge-success { background-color: rgba(63,185,80,0.18);  color: #7ee787; border: 1px solid rgba(63,185,80,0.4); }
+        .badge-danger  { background-color: #492f33; color: #ffa198; border: 1px solid #783839; }
+        .badge-warning { background-color: #423c2c; color: #e3b341; border: 1px solid #685529; }
+        .badge-success { background-color: #274134; color: #7ee787; border: 1px solid #2e613c; }
 
         /* Table */
         .data-table {
@@ -289,7 +287,7 @@
     <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
         <tr>
             <td class="wrapper" style="background-color:#0d1117; padding: 32px 16px;">
-                <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="max-width:600px; margin:0 auto;">
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" align="center" style="max-width:600px; margin:0 auto;">
                     <tr>
                         <td class="container" style="background-color:#22272e; border:1px solid #30363d; border-radius:8px; overflow:hidden;">
                             <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">

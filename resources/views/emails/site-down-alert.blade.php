@@ -4,30 +4,34 @@
 @section('preheader', '🔴 ' . $site->name . ' is offline — immediate attention may be required.')
 
 @section('status-banner')
-<div style="background: linear-gradient(135deg, rgba(248,81,73,0.15) 0%, rgba(248,81,73,0.06) 100%); border-bottom: 1px solid rgba(248,81,73,0.25); padding: 22px 32px;">
-    <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
-        <tr>
-            <td valign="middle">
-                <h1 style="margin:0; font-size:19px; font-weight:700; color:#ffa198; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif; line-height:1.3;">
-                    Site Offline Detected
-                </h1>
-                <p style="margin:4px 0 0; font-size:13px; color:#768390; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
-                    {{ $site->name }} is not responding
-                </p>
-            </td>
-            <td valign="middle" align="right">
-                <span style="display:inline-block; background-color:rgba(248,81,73,0.18); color:#ffa198; border:1px solid rgba(248,81,73,0.4); border-radius:12px; padding:4px 12px; font-size:11px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
-                    OFFLINE
-                </span>
-            </td>
-        </tr>
-    </table>
-</div>
+<table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+    <tr>
+        <td style="background-color:#422d32; border-bottom:1px solid #583235; padding:22px 32px;">
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+                <tr>
+                    <td valign="middle">
+                        <h1 style="margin:0; font-size:19px; font-weight:700; color:#ffa198; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif; line-height:1.3;">
+                            Site Offline Detected
+                        </h1>
+                        <p style="margin:4px 0 0; font-size:13px; color:#768390; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                            {{ $site->name }} is not responding
+                        </p>
+                    </td>
+                    <td valign="middle" align="right" width="80">
+                        <span style="display:inline-block; background-color:#492f33; color:#ffa198; border:1px solid #783839; border-radius:12px; padding:4px 12px; font-size:11px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                            OFFLINE
+                        </span>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
 @endsection
 
 @section('content')
 {{-- Callout --}}
-<div class="callout callout-danger" style="background-color:rgba(248,81,73,0.1); border:1px solid rgba(248,81,73,0.35); color:#ffa198; border-radius:6px; padding:14px 18px; margin:0 0 24px; font-size:14px; line-height:1.6; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+<div class="callout callout-danger" style="background-color:#372b31; border:1px solid #6d3637; color:#ffa198; border-radius:6px; padding:14px 18px; margin:0 0 24px; font-size:14px; line-height:1.6; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
     <strong style="color:#ff7b72;">Alert:</strong>
     The monitored site <strong style="color:#e6edf3;">{{ $site->name }}</strong> appears to be offline and is not responding to health checks.
 </div>
@@ -67,7 +71,7 @@
         <tr>
             <td style="padding:10px 16px;">
                 <span style="display:inline-block; min-width:150px; color:#768390; font-size:12px; font-weight:500; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">Consecutive Failures</span>
-                <span style="display:inline-block; background-color:rgba(248,81,73,0.18); color:#ffa198; border:1px solid rgba(248,81,73,0.4); border-radius:12px; padding:2px 10px; font-size:12px; font-weight:700; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                <span style="display:inline-block; background-color:#492f33; color:#ffa198; border:1px solid #783839; border-radius:12px; padding:2px 10px; font-size:12px; font-weight:700; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
                     {{ $site->consecutive_failures }}
                 </span>
             </td>
@@ -77,8 +81,8 @@
 
 {{-- Error Details Card --}}
 @if($errorCode || $errorType || $errorMessage)
-<div class="info-card" style="background-color:#2a3037; border:1px solid rgba(248,81,73,0.25); border-radius:6px; margin:0 0 20px; overflow:hidden;">
-    <div class="info-card-header" style="padding:10px 16px; background-color:rgba(248,81,73,0.08); border-bottom:1px solid rgba(248,81,73,0.2);">
+<div class="info-card" style="background-color:#2a3037; border:1px solid #583235; border-radius:6px; margin:0 0 20px; overflow:hidden;">
+    <div class="info-card-header" style="padding:10px 16px; background-color:#3a3338; border-bottom:1px solid #43262a;">
         <h3 style="margin:0; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.6px; color:#ffa198; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
             Error Details
         </h3>
@@ -88,7 +92,7 @@
         <tr>
             <td style="padding:10px 16px; border-bottom:1px solid #30363d;">
                 <span style="display:inline-block; min-width:150px; color:#768390; font-size:12px; font-weight:500; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">Error Code</span>
-                <span style="display:inline-block; background-color:rgba(248,81,73,0.12); color:#ffa198; border:1px solid rgba(248,81,73,0.3); border-radius:4px; padding:1px 8px; font-size:12px; font-weight:700; font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;">{{ $errorCode }}</span>
+                <span style="display:inline-block; background-color:#3c2c31; color:#ffa198; border:1px solid #623436; border-radius:4px; padding:1px 8px; font-size:12px; font-weight:700; font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;">{{ $errorCode }}</span>
             </td>
         </tr>
         @endif

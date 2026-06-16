@@ -4,25 +4,23 @@
 @section('preheader', 'Your WatchTowerX account has been created. Find your login credentials inside.')
 
 @section('status-banner')
-<div style="background: linear-gradient(135deg, rgba(110,231,183,0.12) 0%, rgba(110,231,183,0.04) 100%); border-bottom: 1px solid rgba(110,231,183,0.2); padding: 22px 32px;">
-    <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
-        <tr>
-            <td valign="middle">
-                <h1 style="margin:0; font-size:19px; font-weight:700; color:#6ee7b7; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif; line-height:1.3;">
-                    Welcome, {{ $user->name }}!
-                </h1>
-                <p style="margin:4px 0 0; font-size:13px; color:#768390; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
-                    Your account has been created successfully
-                </p>
-            </td>
-        </tr>
-    </table>
-</div>
+<table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+    <tr>
+        <td style="background-color:#223530; border-bottom:1px solid #28503f; padding:22px 32px;">
+            <h1 style="margin:0; font-size:19px; font-weight:700; color:#6ee7b7; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif; line-height:1.3;">
+                Welcome, {{ $user->name }}!
+            </h1>
+            <p style="margin:4px 0 0; font-size:13px; color:#768390; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                Your account has been created successfully
+            </p>
+        </td>
+    </tr>
+</table>
 @endsection
 
 @section('content')
 {{-- Welcome callout --}}
-<div class="callout callout-success" style="background-color:rgba(110,231,183,0.08); border:1px solid rgba(110,231,183,0.25); color:#6ee7b7; border-radius:6px; padding:14px 18px; margin:0 0 24px; font-size:14px; line-height:1.6; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+<div class="callout callout-success" style="background-color:#253631; border:1px solid #2c5a3a; color:#6ee7b7; border-radius:6px; padding:14px 18px; margin:0 0 24px; font-size:14px; line-height:1.6; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
     You now have access to the <strong style="color:#e6edf3;">WatchTowerX</strong> monitoring dashboard. Use the credentials below to sign in for the first time.
 </div>
 
@@ -66,7 +64,7 @@
 </div>
 
 {{-- Security warning --}}
-<div style="background-color:rgba(210,153,34,0.08); border:1px solid rgba(210,153,34,0.25); border-radius:6px; padding:14px 18px; margin:0 0 24px; font-size:13px; line-height:1.6; color:#e3b341; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+<div style="background-color:#32302a; border:1px solid #564a26; border-radius:6px; padding:14px 18px; margin:0 0 24px; font-size:13px; line-height:1.6; color:#e3b341; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
     <strong style="color:#f0c24b;">⚠️ Security Notice:</strong>
     This is a temporary password. Please change it immediately after your first login to keep your account secure.
 </div>

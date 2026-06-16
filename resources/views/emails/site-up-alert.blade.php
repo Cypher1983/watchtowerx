@@ -4,30 +4,34 @@
 @section('preheader', '✅ ' . $site->name . ' is back online and responding normally.')
 
 @section('status-banner')
-<div style="background: linear-gradient(135deg, rgba(63,185,80,0.15) 0%, rgba(63,185,80,0.06) 100%); border-bottom: 1px solid rgba(63,185,80,0.25); padding: 22px 32px;">
-    <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
-        <tr>
-            <td valign="middle">
-                <h1 style="margin:0; font-size:19px; font-weight:700; color:#7ee787; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif; line-height:1.3;">
-                    Site Recovered
-                </h1>
-                <p style="margin:4px 0 0; font-size:13px; color:#768390; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
-                    {{ $site->name }} is back online
-                </p>
-            </td>
-            <td valign="middle" align="right">
-                <span style="display:inline-block; background-color:rgba(63,185,80,0.18); color:#7ee787; border:1px solid rgba(63,185,80,0.4); border-radius:12px; padding:4px 12px; font-size:11px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
-                    ONLINE
-                </span>
-            </td>
-        </tr>
-    </table>
-</div>
+<table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+    <tr>
+        <td style="background-color:#263d33; border-bottom:1px solid #294c37; padding:22px 32px;">
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+                <tr>
+                    <td valign="middle">
+                        <h1 style="margin:0; font-size:19px; font-weight:700; color:#7ee787; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif; line-height:1.3;">
+                            Site Recovered
+                        </h1>
+                        <p style="margin:4px 0 0; font-size:13px; color:#768390; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                            {{ $site->name }} is back online
+                        </p>
+                    </td>
+                    <td valign="middle" align="right" width="80">
+                        <span style="display:inline-block; background-color:#274134; color:#7ee787; border:1px solid #2e613c; border-radius:12px; padding:4px 12px; font-size:11px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                            ONLINE
+                        </span>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
 @endsection
 
 @section('content')
 {{-- Callout --}}
-<div class="callout callout-success" style="background-color:rgba(63,185,80,0.1); border:1px solid rgba(63,185,80,0.35); color:#7ee787; border-radius:6px; padding:14px 18px; margin:0 0 24px; font-size:14px; line-height:1.6; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+<div class="callout callout-success" style="background-color:#253631; border:1px solid #2c5a3a; color:#7ee787; border-radius:6px; padding:14px 18px; margin:0 0 24px; font-size:14px; line-height:1.6; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
     <strong style="color:#56d364;">Good News!</strong>
     The monitored site <strong style="color:#e6edf3;">{{ $site->name }}</strong> is back online and responding normally.
 </div>
@@ -55,7 +59,7 @@
         <tr>
             <td style="padding:10px 16px; border-bottom:1px solid #30363d;">
                 <span style="display:inline-block; min-width:150px; color:#768390; font-size:12px; font-weight:500; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">Current Status</span>
-                <span style="display:inline-block; background-color:rgba(63,185,80,0.18); color:#7ee787; border:1px solid rgba(63,185,80,0.4); border-radius:12px; padding:2px 10px; font-size:12px; font-weight:700; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                <span style="display:inline-block; background-color:#274134; color:#7ee787; border:1px solid #2e613c; border-radius:12px; padding:2px 10px; font-size:12px; font-weight:700; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
                     Online ✓
                 </span>
             </td>

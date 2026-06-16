@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'browserless' => [
+        'token' => env('BROWSERLESS_TOKEN'),
+        'endpoint' => env('BROWSERLESS_ENDPOINT', 'wss://chrome.browserless.io'),
+    ],
+
 ];
