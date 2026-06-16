@@ -35,44 +35,53 @@
 
 @section('content')
 {{-- Callout --}}
-<div class="callout callout-warning" style="background-color:#34322d; border:1px solid #604f2a; color:#e3b341; border-radius:6px; padding:14px 18px; margin:0 0 24px; font-size:14px; line-height:1.6; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
-    <strong style="color:#f0c24b;">Alert:</strong>
-    @if(count($servers) === 1)
-        One or more resource metrics on <strong style="color:#e6edf3;">{{ $servers[0]['server']->name }}</strong> have crossed a usage threshold and may require attention.
-    @else
-        Resource metrics on <strong style="color:#e6edf3;">{{ count($servers) }} servers</strong> have crossed usage thresholds and may require attention.
-    @endif
-</div>
+<table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="margin:0;">
+    <tr>
+        <td style="background-color:#34322d; border:1px solid #604f2a; color:#e3b341; border-radius:6px; padding:14px 18px; font-size:14px; line-height:1.6; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+            <strong style="color:#f0c24b;">Alert:</strong>
+            @if(count($servers) === 1)
+                One or more resource metrics on <strong style="color:#e6edf3;">{{ $servers[0]['server']->name }}</strong> have crossed a usage threshold and may require attention.
+            @else
+                Resource metrics on <strong style="color:#e6edf3;">{{ count($servers) }} servers</strong> have crossed usage thresholds and may require attention.
+            @endif
+        </td>
+    </tr>
+</table>
+<br />
 
 {{-- Per-server blocks --}}
 @foreach($servers as $entry)
     @php $server = $entry['server']; $crossings = $entry['crossings']; @endphp
 
-    <div style="background-color:#2a3037; border:1px solid #30363d; border-radius:6px; margin:0 0 16px; overflow:hidden;">
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="margin:0 0 16px; border:1px solid #30363d; border-radius:6px; border-collapse:separate;">
 
         {{-- Server header --}}
-        <div style="padding:12px 16px; background-color:#161b22; border-bottom:1px solid #30363d;">
-            <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
-                <tr>
-                    <td valign="middle">
-                        <span style="font-size:14px; font-weight:700; color:#e6edf3; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
-                            {{ $server->name }}
-                        </span>
-                        @if($server->url)
-                        <br>
-                        <span style="font-size:12px; color:#79c0ff; word-break:break-all; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
-                            {{ $server->url }}
-                        </span>
-                        @endif
-                    </td>
-                    <td valign="middle" align="right">
-                        <span style="display:inline-block; background-color:#322e22; color:#e3b341; border:1px solid #4e4122; border-radius:10px; padding:2px 10px; font-size:11px; font-weight:600; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
-                            {{ count($crossings) }} {{ count($crossings) === 1 ? 'metric' : 'metrics' }}
-                        </span>
-                    </td>
-                </tr>
-            </table>
-        </div>
+        <tr>
+            <td style="background-color:#161b22; padding:12px 16px; border-bottom:1px solid #30363d; border-radius:6px 6px 0 0;">
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+                    <tr>
+                        <td valign="middle">
+                            <span style="font-size:14px; font-weight:700; color:#e6edf3; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                                {{ $server->name }}
+                            </span>
+                            @if($server->url)
+                            <br>
+                            <span style="font-size:12px; color:#79c0ff; word-break:break-all; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                                {{ $server->url }}
+                            </span>
+                            @endif
+                        </td>
+                        <td valign="middle" align="right">
+                            <span style="display:inline-block; background-color:#322e22; color:#e3b341; border:1px solid #4e4122; border-radius:10px; padding:2px 10px; font-size:11px; font-weight:600; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                                {{ count($crossings) }} {{ count($crossings) === 1 ? 'metric' : 'metrics' }}
+                            </span>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+        <tr>
+        <td style="background-color:#2a3037; padding:0; border-radius:0 0 6px 6px;">
 
         {{-- Metrics table --}}
         <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;">
@@ -114,7 +123,10 @@
             </tbody>
         </table>
 
-    </div>
+        </td>
+        </tr>
+    </table>
+    <br />
 @endforeach
 
 <p style="color:#adbac7; font-size:14px; line-height:1.7; margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">

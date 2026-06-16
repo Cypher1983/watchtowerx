@@ -13,6 +13,11 @@ class ScreenshotService
             return null;
         }
 
+        if ($this->isPrivateUrl($url)) {
+            Log::warning("Screenshot blocked for private/reserved URL: {$url}");
+            return null;
+        }
+
         $path = sys_get_temp_dir() . '/wtx_screenshot_' . md5($url . microtime()) . '.png';
 
         try {
@@ -46,5 +51,22 @@ class ScreenshotService
             Log::warning("Screenshot failed for {$url}: {$e->getMessage()}");
             return null;
         }
+    }
+
+    private function isPrivateUrl(string $url): bool
+    {
+        $host = parse_url($url, PHP_URL_HOST);
+        if (!$host) {
+            return true;
+        }
+
+        $scheme = strtolower(parse_url($url, PHP_URL_SCHEME) ?? '');
+        if (!in_array($scheme, ['http', 'https'], true)) {
+            return true;
+        }
+
+        $ip = filter_var($host, FILTER_VALIDATE_IP) ? $host : @gethostbyname($host);
+
+        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
     }
 }

@@ -53,6 +53,8 @@ class AlertContactsController extends Controller
             abort(403);
         }
 
+        abort_if($alertContact->monitored_system_id !== null, 403);
+
         $alertContact->update(['is_active' => !$alertContact->is_active]);
 
         return redirect()->back()->with('status', 'Contact updated.');
@@ -63,6 +65,8 @@ class AlertContactsController extends Controller
         if (!auth()->user()->hasPermissionTo('update system settings')) {
             abort(403);
         }
+
+        abort_if($alertContact->monitored_system_id !== null, 403);
 
         $alertContact->delete();
 
