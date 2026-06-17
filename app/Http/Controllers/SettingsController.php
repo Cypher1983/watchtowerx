@@ -4,8 +4,12 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Models\AlertContact;
+use App\Models\MonitoredSystem;
 use App\Services\SystemServices\ConfigService;
+use App\Services\SystemServices\TelegramConfigService;
 use App\Services\SystemServices\ThemeService;
+use App\Models\ScheduledTask;
 
 class SettingsController extends Controller
 {
@@ -19,8 +23,24 @@ class SettingsController extends Controller
             abort(403);
         }
 
-        return Inertia::render('Settings/Index', [
-            'status' => session('status'),
+        $tab    = request()->query('tab', 'general');
+        $mailer = config('mail.default');
+
+        return Inertia::render('Settings/Hub', [
+            'status'         => session('status'),
+            'flashSuccess'   => session('success'),
+            'flashTgSuccess' => session('telegram_success'),
+            'flashTgError'   => session('telegram_error'),
+            'initialTab'     => $tab,
+            'contacts'        => AlertContact::whereNull('monitored_system_id')->orderBy('name')->get(),
+            'systems'         => MonitoredSystem::select('id', 'name', 'url')->orderBy('name')->get(),
+            'mailer'          => $mailer,
+            'mailerHost'      => config("mail.mailers.{$mailer}.host", 'n/a'),
+            'telegramConfigs' => TelegramConfigService::getForFrontend(),
+            'tasks'           => ScheduledTask::withTrashed()->orderBy('task_name')->get(),
+            'taskOutput'      => session('task_output'),
+            'taskSuccess'     => session('task_success'),
+            'taskName'        => session('task_name'),
         ]);
     }
 
@@ -126,7 +146,7 @@ class SettingsController extends Controller
      * Generic route handler for future settings
      * Usage: Route::patch('/settings/toggle/{field}', [SettingsController::class, 'toggleGeneric']);
      */
-    public function toggleGeneric(Request $request, string $field)
+    public function toggleGeneric(string $field)
     {
         if (!auth()->user()->hasPermissionTo('update system settings')) {
             abort(403);
