@@ -32,19 +32,47 @@ class AlertContactsController extends Controller
         }
 
         $validated = $request->validate([
-            'name'      => 'required|string|max:255',
-            'email'     => 'required|email|max:255',
-            'is_active' => 'boolean',
+            'name'                  => 'required|string|max:255',
+            'email'                 => 'required|email|max:255',
+            'is_active'             => 'boolean',
+            'monitored_system_ids'  => 'nullable|array',
+            'monitored_system_ids.*' => 'exists:monitored_systems,id',
         ]);
 
-        AlertContact::create([
-            'name'                => $validated['name'],
-            'email'               => $validated['email'],
-            'monitored_system_id' => null,
-            'is_active'           => $validated['is_active'] ?? true,
+        $contact = AlertContact::create([
+            'name'      => $validated['name'],
+            'email'     => $validated['email'],
+            'is_active' => $validated['is_active'] ?? true,
         ]);
 
-        return redirect()->back()->with('status', 'Global contact added.');
+        $contact->monitoredSystems()->sync($validated['monitored_system_ids'] ?? []);
+
+        return redirect()->back()->with('status', 'Contact added.');
+    }
+
+    public function update(Request $request, AlertContact $alertContact)
+    {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'name'                  => 'required|string|max:255',
+            'email'                 => 'required|email|max:255',
+            'is_active'             => 'boolean',
+            'monitored_system_ids'  => 'nullable|array',
+            'monitored_system_ids.*' => 'exists:monitored_systems,id',
+        ]);
+
+        $alertContact->update([
+            'name'      => $validated['name'],
+            'email'     => $validated['email'],
+            'is_active' => $validated['is_active'] ?? $alertContact->is_active,
+        ]);
+
+        $alertContact->monitoredSystems()->sync($validated['monitored_system_ids'] ?? []);
+
+        return redirect()->back()->with('status', 'Contact updated.');
     }
 
     public function toggleActive(AlertContact $alertContact)
@@ -52,8 +80,6 @@ class AlertContactsController extends Controller
         if (!auth()->user()->hasPermissionTo('update system settings')) {
             abort(403);
         }
-
-        abort_if($alertContact->monitored_system_id !== null, 403);
 
         $alertContact->update(['is_active' => !$alertContact->is_active]);
 
@@ -65,8 +91,6 @@ class AlertContactsController extends Controller
         if (!auth()->user()->hasPermissionTo('update system settings')) {
             abort(403);
         }
-
-        abort_if($alertContact->monitored_system_id !== null, 403);
 
         $alertContact->delete();
 
@@ -85,12 +109,13 @@ class AlertContactsController extends Controller
             'is_active' => 'boolean',
         ]);
 
-        AlertContact::create([
-            'name'                => $validated['name'],
-            'email'               => $validated['email'],
-            'monitored_system_id' => $monitoredSite->id,
-            'is_active'           => $validated['is_active'] ?? true,
+        $contact = AlertContact::create([
+            'name'      => $validated['name'],
+            'email'     => $validated['email'],
+            'is_active' => $validated['is_active'] ?? true,
         ]);
+
+        $contact->monitoredSystems()->attach($monitoredSite->id);
 
         return redirect()->back()->with('status', 'Site contact added.');
     }
@@ -108,7 +133,7 @@ class AlertContactsController extends Controller
     {
         $this->authorize('update', $monitoredSite);
 
-        $alertContact->delete();
+        $alertContact->monitoredSystems()->detach($monitoredSite->id);
 
         return redirect()->back()->with('status', 'Site contact removed.');
     }

@@ -128,35 +128,12 @@
                             <div class="flex items-center justify-between mb-4">
                                 <div>
                                     <h4 class="settings-card-title" style="margin-bottom:0">Alert Contacts</h4>
-                                    <p class="text-sm text-muted mt-0.5">These contacts receive alert emails for every monitored system.</p>
+                                    <p class="text-sm text-muted mt-0.5">These contacts receive alert emails for monitored systems.</p>
                                 </div>
-                                <button @click="showAddContactForm = !showAddContactForm" class="secondary-btn">
+                                <button @click="openContactCreate" class="secondary-btn">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
                                     Add Contact
                                 </button>
-                            </div>
-
-                            <!-- Add contact form -->
-                            <div v-if="showAddContactForm" class="mb-4 p-4 border border-white/10 rounded-lg bg-white/5">
-                                <h5 class="text-sm font-medium text-light mb-3">New Global Contact</h5>
-                                <form @submit.prevent="submitContact" class="flex flex-col sm:flex-row gap-3">
-                                    <div class="flex-1">
-                                        <input v-model="contactForm.name" type="text" placeholder="Full name" required class="form-input w-full" />
-                                        <p v-if="contactForm.errors.name" class="text-red-400 text-xs mt-1">{{ contactForm.errors.name }}</p>
-                                    </div>
-                                    <div class="flex-1">
-                                        <input v-model="contactForm.email" type="email" placeholder="email@example.com" required class="form-input w-full" />
-                                        <p v-if="contactForm.errors.email" class="text-red-400 text-xs mt-1">{{ contactForm.errors.email }}</p>
-                                    </div>
-                                    <div class="flex items-center gap-3 flex-shrink-0">
-                                        <label class="flex items-center gap-2 text-sm text-light cursor-pointer select-none">
-                                            <input v-model="contactForm.is_active" type="checkbox" class="w-4 h-4 rounded border-white/20 bg-dark-input text-blue-500 focus:ring-blue-500" />
-                                            Active
-                                        </label>
-                                        <button type="submit" :disabled="contactForm.processing" class="save-btn">{{ contactForm.processing ? 'Saving...' : 'Save' }}</button>
-                                        <button type="button" @click="showAddContactForm = false; contactForm.reset()" class="cancel-btn">Cancel</button>
-                                    </div>
-                                </form>
                             </div>
 
                             <!-- Contacts table -->
@@ -166,26 +143,38 @@
                                         <tr>
                                             <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Name</th>
                                             <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Email</th>
-                                            <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Status</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Sites</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Active</th>
                                             <th class="px-4 py-3 text-right text-xs font-medium text-muted uppercase tracking-wider">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-white/10">
                                         <tr v-if="contacts.length === 0">
-                                            <td colspan="4" class="px-4 py-8 text-center text-muted text-sm">No global contacts yet. Click "Add Contact" to create one.</td>
+                                            <td colspan="5" class="px-4 py-8 text-center text-muted text-sm">No contacts yet. Click "Add Contact" to create one.</td>
                                         </tr>
                                         <tr v-for="contact in contacts" :key="contact.id" class="hover:bg-white/5 transition-colors">
                                             <td class="px-4 py-3 text-sm text-light font-medium">{{ contact.name }}</td>
                                             <td class="px-4 py-3 text-sm text-muted">{{ contact.email }}</td>
                                             <td class="px-4 py-3">
-                                                <button @click="toggleContactActive(contact)" :class="contact.is_active ? 'bg-green-500/20 text-green-400 border-green-500/30' : 'bg-gray-500/20 text-gray-400 border-gray-500/30'" class="px-2 py-1 text-xs rounded border transition-colors hover:opacity-80">
-                                                    {{ contact.is_active ? 'Active' : 'Inactive' }}
-                                                </button>
+                                                <div v-if="contact.monitored_systems?.length" class="flex flex-wrap gap-1">
+                                                    <span v-for="sys in contact.monitored_systems" :key="sys.id" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-500/15 text-blue-300 border border-blue-500/25">
+                                                        {{ sys.name }}
+                                                    </span>
+                                                </div>
+                                                <span v-else class="text-xs text-muted/50">—</span>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <ToggleSwitch :is-active="contact.is_active" @toggle="toggleContactActive(contact)" />
                                             </td>
                                             <td class="px-4 py-3 text-right">
-                                                <IconButton type="danger" title="Remove contact" @click="destroyContact(contact)">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                                </IconButton>
+                                                <div class="flex items-center justify-end gap-1">
+                                                    <IconButton type="warning" title="Edit contact" @click="openContactEdit(contact)">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                                                    </IconButton>
+                                                    <IconButton type="danger" title="Remove contact" @click="destroyContact(contact)">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                                    </IconButton>
+                                                </div>
                                             </td>
                                         </tr>
                                     </tbody>
@@ -563,6 +552,81 @@
         </div>
     </AuthenticatedLayout>
 
+    <!-- ── Contact slide-over ────────────────────────────────────────────── -->
+    <Transition
+        enter-active-class="transition-opacity duration-200"
+        enter-from-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-active-class="transition-opacity duration-200"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0"
+    >
+        <div v-if="contactFormMode" @click="closeContactForm" class="fixed inset-0 bg-black/50 z-40" />
+    </Transition>
+
+    <Transition
+        enter-active-class="transition-transform duration-200 ease-out"
+        enter-from-class="translate-x-full"
+        enter-to-class="translate-x-0"
+        leave-active-class="transition-transform duration-200 ease-in"
+        leave-from-class="translate-x-0"
+        leave-to-class="translate-x-full"
+    >
+        <div v-if="contactFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[420px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid rgba(255,255,255,0.1);">
+            <!-- Header -->
+            <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
+                <div>
+                    <h3 class="text-base font-semibold text-light">{{ contactFormMode === 'create' ? 'New Contact' : 'Edit Contact' }}</h3>
+                    <p class="text-xs text-muted mt-0.5">{{ contactFormMode === 'create' ? 'Add a new alert contact' : `Editing: ${editingContact?.name}` }}</p>
+                </div>
+                <button @click="closeContactForm" class="p-1.5 rounded text-muted hover:text-light hover:bg-white/10 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+                <div>
+                    <label class="block text-sm font-medium text-light mb-1">Full Name <span class="text-red-400">*</span></label>
+                    <input v-model="contactForm.name" type="text" placeholder="e.g. Jane Smith" class="form-input w-full" required />
+                    <p v-if="contactForm.errors.name" class="text-red-400 text-xs mt-1">{{ contactForm.errors.name }}</p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-light mb-1">Email Address <span class="text-red-400">*</span></label>
+                    <input v-model="contactForm.email" type="email" placeholder="jane@example.com" class="form-input w-full" required />
+                    <p v-if="contactForm.errors.email" class="text-red-400 text-xs mt-1">{{ contactForm.errors.email }}</p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-light mb-1">Assign to Sites</label>
+                    <MultiSelectCombobox
+                        v-model="contactForm.monitored_system_ids"
+                        :options="systems"
+                    />
+                    <p class="text-xs text-muted mt-1">Leave empty to make this a global contact (receives alerts for all systems).</p>
+                    <p v-if="contactForm.errors.monitored_system_ids" class="text-red-400 text-xs mt-1">{{ contactForm.errors.monitored_system_ids }}</p>
+                </div>
+
+                <div class="flex items-center justify-between py-3 border border-white/10 rounded-lg px-4">
+                    <div>
+                        <p class="text-sm font-medium text-light">Active</p>
+                        <p class="text-xs text-muted mt-0.5">{{ contactForm.is_active ? 'Contact will receive alert emails.' : 'Contact is disabled and will not receive emails.' }}</p>
+                    </div>
+                    <ToggleSwitch :is-active="contactForm.is_active" @toggle="contactForm.is_active = !contactForm.is_active" />
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="px-6 py-4 border-t border-white/10 flex justify-end gap-3">
+                <button @click="closeContactForm" class="cancel-btn">Cancel</button>
+                <button @click="submitContactForm" :disabled="contactForm.processing" class="save-btn">
+                    {{ contactForm.processing ? 'Saving...' : contactFormMode === 'create' ? 'Add Contact' : 'Save Changes' }}
+                </button>
+            </div>
+        </div>
+    </Transition>
+
     <!-- ── Telegram slide-over ──────────────────────────────────────────── -->
     <Transition
         enter-active-class="transition-opacity duration-200"
@@ -821,6 +885,7 @@ import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import IconButton from '@/Components/IconButton.vue';
+import MultiSelectCombobox from '@/Components/MultiSelectCombobox.vue';
 import { useAppConfig } from '@/composables/useAppConfig.js';
 import { useTheme } from '@/composables/useTheme.js';
 
@@ -990,15 +1055,47 @@ const saveThresholds = () => {
 
 // ── Email — Alert Contacts ────────────────────────────────────────────────────
 
-const showAddContactForm = ref(false);
-const contactForm = useForm({ name: '', email: '', is_active: true });
+const contactFormMode  = ref(null); // null | 'create' | 'edit'
+const editingContact   = ref(null);
+const contactForm      = useForm({ name: '', email: '', is_active: true, monitored_system_ids: [] });
 
-const submitContact = () => {
-    contactForm.post(route('settings.contacts.store'), {
-        preserveScroll: true,
-        onSuccess: () => { contactForm.reset(); showAddContactForm.value = false; },
-    });
+const openContactCreate = () => {
+    contactForm.reset();
+    contactForm.is_active            = true;
+    contactForm.monitored_system_ids = [];
+    editingContact.value  = null;
+    contactFormMode.value = 'create';
 };
+
+const openContactEdit = (contact) => {
+    contactForm.name                 = contact.name;
+    contactForm.email                = contact.email;
+    contactForm.is_active            = contact.is_active;
+    contactForm.monitored_system_ids = (contact.monitored_systems ?? []).map(s => s.id);
+    editingContact.value  = contact;
+    contactFormMode.value = 'edit';
+};
+
+const closeContactForm = () => {
+    contactFormMode.value = null;
+    editingContact.value  = null;
+    contactForm.reset();
+};
+
+const submitContactForm = () => {
+    if (contactFormMode.value === 'create') {
+        contactForm.post(route('settings.contacts.store'), {
+            preserveScroll: true,
+            onSuccess: () => closeContactForm(),
+        });
+    } else {
+        contactForm.patch(route('settings.contacts.update', editingContact.value.id), {
+            preserveScroll: true,
+            onSuccess: () => closeContactForm(),
+        });
+    }
+};
+
 const toggleContactActive = (contact) => {
     router.patch(route('settings.contacts.toggle-active', contact.id), {}, { preserveScroll: true });
 };
@@ -1140,7 +1237,7 @@ const submitTelegramForm = async () => {
     telegramFormSaving.value = true;
     try {
         if (telegramFormMode.value === 'create') {
-            const { data } = await axios.post(route('api.settings.telegram-configs.create'), {
+            await axios.post(route('api.settings.telegram-configs.create'), {
                 name:        telegramForm.name,
                 bot_token:   telegramForm.bot_token,
                 chat_id:     telegramForm.chat_id,

@@ -3,19 +3,19 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class AlertContact extends Model
 {
-    protected $fillable = ['name', 'email', 'monitored_system_id', 'is_active'];
+    protected $fillable = ['name', 'email', 'is_active'];
 
     protected $casts = [
         'is_active' => 'boolean',
     ];
 
-    public function monitoredSystem(): BelongsTo
+    public function monitoredSystems(): BelongsToMany
     {
-        return $this->belongsTo(MonitoredSystem::class);
+        return $this->belongsToMany(MonitoredSystem::class);
     }
 
     public function scopeActive($query)
@@ -25,11 +25,11 @@ class AlertContact extends Model
 
     public function scopeGlobal($query)
     {
-        return $query->whereNull('monitored_system_id');
+        return $query->doesntHave('monitoredSystems');
     }
 
     public function scopeForSystem($query, int $systemId)
     {
-        return $query->where('monitored_system_id', $systemId);
+        return $query->whereHas('monitoredSystems', fn ($q) => $q->where('monitored_systems.id', $systemId));
     }
 }

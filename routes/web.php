@@ -35,6 +35,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Alert Contacts — global (Settings) and site-level
     Route::get('/settings/contacts', [App\Http\Controllers\AlertContactsController::class, 'index'])->name('settings.contacts.index');
     Route::post('/settings/contacts', [App\Http\Controllers\AlertContactsController::class, 'store'])->name('settings.contacts.store');
+    Route::patch('/settings/contacts/{alertContact}', [App\Http\Controllers\AlertContactsController::class, 'update'])->name('settings.contacts.update');
     Route::patch('/settings/contacts/{alertContact}/toggle-active', [App\Http\Controllers\AlertContactsController::class, 'toggleActive'])->name('settings.contacts.toggle-active');
     Route::delete('/settings/contacts/{alertContact}', [App\Http\Controllers\AlertContactsController::class, 'destroy'])->name('settings.contacts.destroy');
 

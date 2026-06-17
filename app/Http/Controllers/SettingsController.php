@@ -32,7 +32,7 @@ class SettingsController extends Controller
             'flashTgSuccess' => session('telegram_success'),
             'flashTgError'   => session('telegram_error'),
             'initialTab'     => $tab,
-            'contacts'        => AlertContact::whereNull('monitored_system_id')->orderBy('name')->get(),
+            'contacts'        => AlertContact::with('monitoredSystems:id,name')->orderBy('name')->get(),
             'systems'         => MonitoredSystem::select('id', 'name', 'url')->orderBy('name')->get(),
             'mailer'          => $mailer,
             'mailerHost'      => config("mail.mailers.{$mailer}.host", 'n/a'),

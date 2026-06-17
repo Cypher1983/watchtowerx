@@ -85,7 +85,7 @@ class MonitoredSystem extends Model
 
     public function alertContacts()
     {
-        return $this->hasMany(AlertContact::class);
+        return $this->belongsToMany(AlertContact::class);
     }
 
     /**

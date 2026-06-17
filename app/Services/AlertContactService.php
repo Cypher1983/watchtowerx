@@ -12,8 +12,8 @@ class AlertContactService
     {
         return AlertContact::where('is_active', true)
             ->where(function ($q) use ($system) {
-                $q->whereNull('monitored_system_id')
-                  ->orWhere('monitored_system_id', $system->id);
+                $q->doesntHave('monitoredSystems')
+                  ->orWhereHas('monitoredSystems', fn ($q) => $q->where('monitored_systems.id', $system->id));
             })
             ->pluck('email')
             ->unique()
@@ -22,14 +22,14 @@ class AlertContactService
 
     public function getGlobalContacts(): Collection
     {
-        return AlertContact::whereNull('monitored_system_id')
+        return AlertContact::doesntHave('monitoredSystems')
             ->orderBy('name')
             ->get();
     }
 
     public function getContactsForSystem(MonitoredSystem $system): Collection
     {
-        return AlertContact::where('monitored_system_id', $system->id)
+        return AlertContact::whereHas('monitoredSystems', fn ($q) => $q->where('monitored_systems.id', $system->id))
             ->orderBy('name')
             ->get();
     }
