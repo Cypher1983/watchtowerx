@@ -67,10 +67,10 @@
                             </div>
                         </div>
 
-                        <!-- General -->
+                        <!-- Monitoring -->
                         <div class="settings-card">
-                            <h4 class="settings-card-title">General</h4>
-                            <p class="settings-card-desc">General application settings</p>
+                            <h4 class="settings-card-title">Monitoring</h4>
+                            <p class="settings-card-desc">Global defaults for URL checks and resource alerting</p>
                             <div class="space-y-4">
                                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3 border-b border-white/5">
                                     <div class="flex-1">
@@ -102,20 +102,6 @@
                             </div>
                         </div>
 
-                        <!-- Notifications -->
-                        <div class="settings-card">
-                            <h4 class="settings-card-title">Notifications</h4>
-                            <p class="settings-card-desc">Email and Telegram notification preferences</p>
-                            <div class="space-y-4">
-                                <div v-for="setting in notificationSettings" :key="setting.key" class="flex items-center justify-between py-3 border-b border-white/5 last:border-b-0">
-                                    <div class="flex-1">
-                                        <h5 class="text-sm font-medium text-light">{{ setting.title }}</h5>
-                                        <p class="text-xs text-muted mt-1">{{ setting.description }}</p>
-                                    </div>
-                                    <ToggleSwitch :is-active="setting.enabled" :disabled="setting.loading" @toggle="toggleSetting(setting.key)" />
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -123,8 +109,18 @@
                 <div v-show="activeTab === 'email'">
                     <div class="space-y-6">
 
-                        <!-- Alert Contacts -->
+                        <!-- Alert Contacts (with master enable toggle at top) -->
                         <div class="settings-card">
+                            <!-- Master enable toggle -->
+                            <div v-for="setting in emailNotificationSettings" :key="setting.key" class="flex items-center justify-between pb-4 mb-4 border-b border-white/10">
+                                <div class="flex-1">
+                                    <h5 class="text-sm font-medium text-light">{{ setting.title }}</h5>
+                                    <p class="text-xs text-muted mt-0.5">{{ setting.description }}</p>
+                                </div>
+                                <ToggleSwitch :is-active="setting.enabled" :disabled="setting.loading" @toggle="toggleSetting(setting.key)" />
+                            </div>
+
+                            <!-- Header -->
                             <div class="flex items-center justify-between mb-4">
                                 <div>
                                     <h4 class="settings-card-title" style="margin-bottom:0">Alert Contacts</h4>
@@ -182,25 +178,37 @@
                             </div>
                         </div>
 
-                        <!-- Test Email Delivery -->
-                        <div class="settings-card">
-                            <h4 class="settings-card-title">Test Email Delivery</h4>
-                            <p class="settings-card-desc">Send test emails using stub data to verify your mail configuration.</p>
+                        <!-- Testing divider -->
+                        <div class="section-divider">
+                            <span class="section-divider-label">Testing</span>
+                        </div>
 
-                            <div class="mb-4 bg-yellow-400/10 border border-yellow-400/20 text-yellow-300 px-4 py-3 rounded-lg text-sm">
+                        <!-- Send Test Email -->
+                        <div class="settings-card">
+                            <h4 class="settings-card-title">Send Test Email</h4>
+                            <p class="settings-card-desc">Send a test email using stub data to verify your mail configuration.</p>
+
+                            <div class="mb-5 bg-yellow-400/10 border border-yellow-400/20 text-yellow-300 px-4 py-3 rounded-lg text-sm">
                                 Emails are delivered via <strong>{{ mailer }}</strong> → <strong>{{ mailerHost }}</strong>
                             </div>
 
-                            <!-- Email sub-tabs -->
-                            <div class="flex flex-wrap gap-1 border-b border-white/10 mb-5">
-                                <button v-for="tab in emailTestTabs" :key="tab.key" @click="activeEmailTestTab = tab.key" class="px-3 py-2 text-sm font-medium rounded-t transition-colors" :class="activeEmailTestTab === tab.key ? 'bg-white/5 border border-b-transparent border-white/10 text-light -mb-px' : 'text-muted hover:text-light'">
-                                    {{ tab.label }}
-                                </button>
+                            <!-- Email type selector -->
+                            <div class="mb-5">
+                                <label class="block text-xs text-muted mb-2">Email type</label>
+                                <div class="flex flex-wrap gap-2">
+                                    <button v-for="tab in emailTestTabs" :key="tab.key" type="button"
+                                        @click="activeEmailTestTab = tab.key"
+                                        class="px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors"
+                                        :class="activeEmailTestTab === tab.key ? 'border-theme-accent bg-white/5 text-light' : 'border-white/10 text-muted hover:text-light hover:bg-white/5'"
+                                    >
+                                        {{ tab.label }}
+                                    </button>
+                                </div>
                             </div>
 
-                            <!-- Simple email tabs -->
+                            <!-- Simple email form -->
                             <div v-if="isSimpleEmailTestTab">
-                                <p class="text-muted text-sm mb-5">Sends a <strong class="text-light">{{ currentEmailTestTab?.label }}</strong> using stub data. Enter the recipient address below.</p>
+                                <p class="text-muted text-sm mb-4">Sends a <strong class="text-light">{{ currentEmailTestTab?.label }}</strong> using stub data.</p>
                                 <form @submit.prevent="submitSimple" class="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
                                     <div class="flex-1">
                                         <label class="block text-xs text-muted mb-1">Recipient email</label>
@@ -211,7 +219,7 @@
                                 </form>
                             </div>
 
-                            <!-- Resource threshold tab -->
+                            <!-- Resource threshold form -->
                             <div v-if="activeEmailTestTab === 'resource-threshold'" class="space-y-5">
                                 <div class="flex gap-3 bg-blue-500/10 border border-blue-500/20 rounded-lg px-4 py-3 text-sm text-blue-300">
                                     <svg class="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 110 20A10 10 0 0112 2z" /></svg>
@@ -288,12 +296,12 @@
                 <div v-show="activeTab === 'telegram'">
                     <div class="space-y-6">
 
-                        <!-- Global toggles -->
-                        <div v-if="telegramSettings.length" class="settings-card">
-                            <h4 class="settings-card-title">Telegram Settings</h4>
-                            <p class="settings-card-desc">Global Telegram messaging options</p>
+                        <!-- Notifications toggles -->
+                        <div v-if="telegramSettings.length || telegramNotificationSettings.length" class="settings-card">
+                            <h4 class="settings-card-title">Notifications</h4>
+                            <p class="settings-card-desc">Control when and how Telegram alerts are sent</p>
                             <div class="space-y-4">
-                                <div v-for="setting in telegramSettings" :key="setting.key" class="flex items-center justify-between py-3 border-b border-white/5 last:border-b-0">
+                                <div v-for="setting in [...telegramNotificationSettings, ...telegramSettings]" :key="setting.key" class="flex items-center justify-between py-3 border-b border-white/5 last:border-b-0">
                                     <div class="flex-1">
                                         <h5 class="text-sm font-medium text-light">{{ setting.title }}</h5>
                                         <p class="text-xs text-muted mt-1">{{ setting.description }}</p>
@@ -312,7 +320,7 @@
                                 </div>
                                 <button v-if="$page.props.auth.user.can?.manageTelegramSettings" @click="openCreateForm" class="secondary-btn">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-                                    Add
+                                    Add Bot
                                 </button>
                             </div>
 
@@ -361,9 +369,14 @@
                             </div>
                         </div>
 
-                        <!-- Test Notification -->
+                        <!-- Testing divider -->
+                        <div class="section-divider">
+                            <span class="section-divider-label">Testing</span>
+                        </div>
+
+                        <!-- Send Test Notification -->
                         <div class="settings-card">
-                            <h4 class="settings-card-title">Test Notification</h4>
+                            <h4 class="settings-card-title">Send Test Notification</h4>
                             <p class="settings-card-desc">Send a test message to verify a bot configuration is working.</p>
 
                             <div v-if="localTelegramConfigs.length === 0" class="text-muted text-sm text-center py-6">
@@ -371,20 +384,9 @@
                             </div>
 
                             <template v-else>
-                                <!-- How-to -->
-                                <div class="mb-5 flex gap-3 bg-blue-500/10 border border-blue-500/20 rounded-lg px-4 py-3 text-sm text-blue-300">
-                                    <svg class="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 110 20A10 10 0 0112 2z" /></svg>
-                                    <ol class="list-decimal list-inside space-y-0.5 text-blue-300/80">
-                                        <li>Select a bot configuration from the list below.</li>
-                                        <li>Choose a pre-built message type or write a <strong class="text-blue-200">Custom</strong> message.</li>
-                                        <li>Click <strong class="text-blue-200">Send Notification</strong> — the result appears at the top of the page.</li>
-                                        <li>Inactive configs are shown but cannot be used — enable them in the table above first.</li>
-                                    </ol>
-                                </div>
-
                                 <!-- Config selector -->
                                 <div class="space-y-2 mb-5">
-                                    <p class="text-muted text-xs uppercase tracking-wide">Select a config</p>
+                                    <p class="text-muted text-xs uppercase tracking-wide">Select a bot</p>
                                     <div v-for="cfg in localTelegramConfigs" :key="cfg.name"
                                         class="flex items-center gap-3 px-4 py-3 rounded-lg border transition-colors cursor-pointer"
                                         :class="tgTestForm.config_name === cfg.name && cfg.is_active
@@ -444,9 +446,10 @@
                 <div v-show="activeTab === 'scheduled-tasks'">
                     <div class="space-y-6">
 
-                        <!-- Search + filter + add -->
-                        <div class="settings-card">
-                            <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+                        <!-- Tasks card: toolbar + table in one -->
+                        <div class="settings-card !p-0 overflow-hidden">
+                            <!-- Toolbar -->
+                            <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between px-4 py-3 border-b border-white/10">
                                 <div class="flex flex-1 gap-3 items-center">
                                     <div class="relative flex-1 max-w-xs">
                                         <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
@@ -463,10 +466,8 @@
                                     Add Task
                                 </button>
                             </div>
-                        </div>
 
-                        <!-- Tasks table -->
-                        <div class="settings-card !p-0 overflow-hidden">
+                            <!-- Table -->
                             <div class="overflow-x-auto">
                                 <table class="w-full">
                                     <thead class="bg-white/5 border-b border-white/10">
@@ -517,23 +518,18 @@
                                             </td>
                                             <td class="px-4 py-3 text-right">
                                                 <div class="flex items-center justify-end gap-1">
-                                                    <!-- Execute -->
                                                     <IconButton v-if="!task.deleted_at" type="success" title="Execute now" @click="executeTask(task)" :disabled="taskExecuting === task.id">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v18l15-9-15-9z" /></svg>
                                                     </IconButton>
-                                                    <!-- Edit -->
                                                     <IconButton v-if="!task.deleted_at" type="warning" title="Edit" @click="openTaskEdit(task)">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                                                     </IconButton>
-                                                    <!-- Restore (deleted only) -->
                                                     <IconButton v-if="task.deleted_at" type="success" title="Restore" @click="restoreTask(task)">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                                                     </IconButton>
-                                                    <!-- Delete (soft) -->
                                                     <IconButton v-if="!task.deleted_at" type="danger" title="Delete" @click="deleteTask(task)">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                                     </IconButton>
-                                                    <!-- Force delete (deleted only) -->
                                                     <IconButton v-if="task.deleted_at" type="danger" title="Permanently delete" @click="forceDeleteTask(task)">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16M10 11v6M14 11v6" /></svg>
                                                     </IconButton>
@@ -1001,6 +997,14 @@ const notificationSettings = computed(() => {
             loading:     isSettingLoading(key),
         }));
 });
+
+const emailNotificationSettings = computed(() =>
+    notificationSettings.value.filter(s => s.key.includes('email'))
+);
+
+const telegramNotificationSettings = computed(() =>
+    notificationSettings.value.filter(s => !s.key.includes('email'))
+);
 
 const telegramSettings = computed(() => {
     if (!configMeta.value || !config.value) return [];
@@ -1564,6 +1568,21 @@ const submitTaskForm = () => {
 }
 .threshold-tag-remove:hover:not(:disabled) { opacity: 1; }
 .threshold-tag-remove:disabled { cursor: not-allowed; }
+
+/* ── Section divider ─────────────────────────────────────────────────────── */
+.section-divider {
+    display: flex; align-items: center; gap: 0.75rem;
+}
+.section-divider::before,
+.section-divider::after {
+    content: ''; flex: 1;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.section-divider-label {
+    font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--text-secondary);
+    opacity: 0.6; white-space: nowrap;
+}
 
 /* ── Text helpers ────────────────────────────────────────────────────────── */
 .text-light { color: var(--text-primary); }
