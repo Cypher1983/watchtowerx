@@ -288,7 +288,7 @@ const showingNavigationDropdown = ref(false);
     min-height: 100vh;
     background: var(--bg-primary);
     color: var(--text-primary);
-    font-family: 'Inter', system-ui, Arial, sans-serif;
+    font-family: 'Figtree', system-ui, Arial, sans-serif;
     position: relative;
 }
 

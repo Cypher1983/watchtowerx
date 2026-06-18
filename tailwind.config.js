@@ -25,6 +25,15 @@ export default {
         'text-theme-accent',
         'border-theme-primary',
         'border-theme-secondary',
+        // Status color utilities
+        'text-status-success',
+        'text-status-error',
+        'text-status-warning',
+        'text-status-info',
+        'bg-status-success',
+        'bg-status-error',
+        'bg-status-warning',
+        'bg-status-info',
     ],
 
     theme: {
@@ -37,6 +46,18 @@ export default {
                     DEFAULT: '#6ee7b7',
                     light: '#a7f3d0',
                     dark: '#10b981',
+                },
+                status: {
+                    success: 'var(--status-success)',
+                    error:   'var(--status-error)',
+                    warning: 'var(--status-warning)',
+                    info:    'var(--status-info)',
+                },
+                theme: {
+                    primary:   'var(--text-primary)',
+                    secondary: 'var(--text-secondary)',
+                    accent:    'var(--text-accent)',
+                    muted:     'var(--text-muted)',
                 },
             },
         },

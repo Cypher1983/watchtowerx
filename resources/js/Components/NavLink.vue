@@ -14,8 +14,8 @@ const props = defineProps({
 
 const classes = computed(() =>
     props.active
-        ? 'inline-flex items-center px-1 pt-1 border-b-2 border-accent text-sm font-medium leading-5 text-light focus:outline-none focus:border-accent-dark transition duration-150 ease-in-out'
-        : 'inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-sm font-medium leading-5 text-muted hover:text-light hover:border-white/20 focus:outline-none focus:text-light focus:border-white/20 transition duration-150 ease-in-out',
+        ? 'nav-link nav-link--active'
+        : 'nav-link nav-link--inactive',
 );
 </script>
 
@@ -25,20 +25,37 @@ const classes = computed(() =>
     </Link>
 </template>
 
-<style>
-.text-light {
-    color: #e6eef6;
+<style scoped>
+.nav-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 0.25rem;
+    padding-top: 0.25rem;
+    border-bottom: 2px solid transparent;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    text-decoration: none;
+    transition: color 150ms ease-in-out, border-color 150ms ease-in-out;
 }
 
-.text-muted {
-    color: #9aa4b2;
+.nav-link--active {
+    border-bottom-color: var(--nav-active-indicator);
+    color: var(--text-primary);
 }
 
-.border-accent {
-    border-color: #6ee7b7;
+.nav-link--inactive {
+    color: var(--text-secondary);
 }
 
-.border-accent-dark {
-    border-color: #5dd7a5;
+.nav-link--inactive:hover {
+    color: var(--text-primary);
+    border-bottom-color: var(--border-primary);
+}
+
+.nav-link:focus {
+    outline: none;
+    color: var(--text-primary);
+    border-bottom-color: var(--nav-active-indicator);
 }
 </style>

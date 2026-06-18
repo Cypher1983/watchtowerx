@@ -19,7 +19,7 @@ defineExpose({ focus: () => input.value.focus() });
 
 <template>
     <input
-        class="rounded-md border border-white/10 bg-dark-card text-light placeholder-muted shadow-sm focus:border-primary focus:ring-primary focus:ring-1 transition-colors"
+        class="rounded-md border bg-dark-card text-light placeholder-muted shadow-sm focus:ring-1 transition-colors input-border"
         v-model="model"
         ref="input"
     />
@@ -42,15 +42,13 @@ defineExpose({ focus: () => input.value.focus() });
     color: var(--text-secondary);
 }
 
-.border-primary {
-    border-color: var(--primary);
+.input-border {
+    border-color: var(--border-primary);
 }
 
-.text-primary {
-    color: var(--primary);
-}
-
-.ring-primary {
-    --tw-ring-color: var(--primary);
+.input-border:focus {
+    border-color: var(--text-accent);
+    --tw-ring-color: var(--text-accent);
+    outline: none;
 }
 </style>

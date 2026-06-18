@@ -23,7 +23,7 @@ const props = defineProps({
     dateRange: Object
 });
 
-const { statusColors, textColors, gridColors } = useChartTheme();
+const { primaryColors, statusColors, textColors, gridColors } = useChartTheme();
 // Summary data for dashboard cards
 const summaryData = computed(() => {
     const trend = props.summary?.email_trend || 'same';
@@ -102,12 +102,6 @@ const emailsChartData = ref({
 const lastUpdated = ref('');
 const refreshInterval = ref(null);
 const chartKey = ref(0);
-
-const monitoredSitesBlue = {
-    fill: 'rgba(96, 165, 250, 0.12)',
-    border: 'rgb(96, 165, 250)',
-    point: 'rgb(96, 165, 250)'
-};
 
 // Helper to get default start date as string
 const getDefaultStartDate = () => {
@@ -211,9 +205,9 @@ const refreshData = () => {
 
 // Computed property for safe chart data
 const safeUptimeChartData = computed(() => {
-    const primaryFill = monitoredSitesBlue.fill;
-    const primaryBorder = monitoredSitesBlue.border;
-    const primaryPoint = monitoredSitesBlue.point;
+    const primaryFill = primaryColors.value.fill;
+    const primaryBorder = primaryColors.value.border;
+    const primaryPoint = primaryColors.value.point;
     
     if (!props.uptimeChartData) {
         return {
@@ -744,8 +738,8 @@ const selectMonitoredSite = (systemId) => {
 
 .dropdown-search-input:focus {
     outline: none;
-    border-color: rgba(110, 231, 183, 0.6);
-    box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.25);
+    border-color: color-mix(in srgb, var(--text-accent) 60%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-accent) 25%, transparent);
 }
 
 .dropdown-list {
@@ -809,17 +803,17 @@ const selectMonitoredSite = (systemId) => {
 .date-picker {
     background: var(--bg-card);
     border: none;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     color: var(--text-primary);
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
     padding: 0;
-    width: 205px;
+    width: min(205px, 100%);
     height: 36px;
 }
 
 .date-picker:focus {
     outline: none;
-    box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.5);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-accent) 50%, transparent);
 }
 
 /* Hide time picker icon in VueDatePicker */
