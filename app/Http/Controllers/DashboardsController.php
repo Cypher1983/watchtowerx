@@ -77,6 +77,8 @@ class DashboardsController extends Controller
 
     public function index(Request $request): Response
     {
+        set_time_limit(120);
+
         // Check if user can view dashboard
         if (!auth()->user()->hasPermissionTo('view dashboard')) {
             abort(403);

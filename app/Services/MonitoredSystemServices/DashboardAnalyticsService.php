@@ -309,6 +309,9 @@ class DashboardAnalyticsService
                     ];
                 })->values();
 
+                // Pre-group by date to avoid O(n) filter per day
+                $logsByDay = $parsedLogs->groupBy(fn($log) => $log['checked_at']->format('Y-m-d'));
+
                 for ($date = $startDate->copy()->startOfDay(); $date->format('Y-m-d') <= $endDate->format('Y-m-d'); $date->addDay()) {
                     $dateStr = $date->format('Y-m-d');
                     $dayStart = $date->copy()->startOfDay();
@@ -316,9 +319,7 @@ class DashboardAnalyticsService
                     $dayEnd = $isToday ? Carbon::now() : $date->copy()->endOfDay();
                     $totalSeconds = $dayStart->diffInSeconds($dayEnd);
 
-                    $dayLogs = $parsedLogs->filter(function ($log) use ($dayStart, $dayEnd) {
-                        return $log['checked_at']->gte($dayStart) && $log['checked_at']->lte($dayEnd);
-                    })->values();
+                    $dayLogs = $logsByDay->get($dateStr, collect())->values();
 
                     $upSeconds = 0;
                     $knownTotalSeconds = $totalSeconds;
