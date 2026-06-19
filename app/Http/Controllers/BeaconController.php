@@ -122,6 +122,7 @@ class BeaconController extends Controller
                 'logs' => 'nullable|array',
                 'sessions' => 'nullable|array',
                 'database' => 'nullable|array',
+                'database.driver' => 'nullable|string|in:mysql,mariadb,pgsql,sqlsrv',
                 'cache' => 'nullable|array',
                 'performance.avg_response_time' => 'nullable|numeric|min:0',
                 'security' => 'nullable|array',

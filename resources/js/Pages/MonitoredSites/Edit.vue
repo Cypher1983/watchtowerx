@@ -40,7 +40,15 @@ const form = useForm({
     resource_alert_thresholds: props.site.resource_alert_thresholds
         ? [...props.site.resource_alert_thresholds].sort((a, b) => a - b)
         : null,
+    db_type: props.site.db_type || '',
 });
+
+const dbTypes = [
+    { value: 'mysql',   label: 'MySQL' },
+    { value: 'mariadb', label: 'MariaDB' },
+    { value: 'pgsql',   label: 'PostgreSQL' },
+    { value: 'sqlsrv',  label: 'SQL Server (MSSQL)' },
+];
 
 const newThreshold = ref(null);
 const thresholdsEnabled = ref(props.site.resource_alert_thresholds !== null && props.site.resource_alert_thresholds !== undefined);
@@ -334,6 +342,22 @@ function destroyContact(contact) {
                                 </div>
                                 <InputError class="mt-1" :message="form.errors.resource_alert_thresholds" />
                             </div>
+                        </div>
+
+                        <!-- BeaconX Database Type -->
+                        <div>
+                            <InputLabel for="db_type" value="BeaconX Database Type" />
+                            <SelectInput
+                                id="db_type"
+                                v-model="form.db_type"
+                                :options="dbTypes"
+                                placeholder="Auto-detect from beacon..."
+                                class="mt-1 block w-full"
+                            />
+                            <InputError class="mt-2" :message="form.errors.db_type" />
+                            <p class="mt-1 text-xs text-muted">
+                                Sets which driver-specific metrics are shown on the dashboard. Leave blank to auto-detect from the beacon payload.
+                            </p>
                         </div>
 
                         <!-- Submit Buttons -->

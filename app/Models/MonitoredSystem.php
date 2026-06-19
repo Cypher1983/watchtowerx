@@ -35,6 +35,7 @@ class MonitoredSystem extends Model
         'api_token',
         'last_beacon_at',
         'resource_alert_thresholds',
+        'db_type',
     ];
 
     protected $casts = [

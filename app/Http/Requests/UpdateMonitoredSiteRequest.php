@@ -38,6 +38,7 @@ class UpdateMonitoredSiteRequest extends FormRequest
             'verify_ssl' => 'boolean',
             'resource_alert_thresholds'   => 'nullable|array|max:10',
             'resource_alert_thresholds.*' => 'integer|min:1|max:99',
+            'db_type' => 'nullable|string|in:mysql,mariadb,pgsql,sqlsrv',
         ];
     }
 

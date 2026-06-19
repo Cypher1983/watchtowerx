@@ -11,30 +11,154 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path>
                     </svg>
                     <h4 class="metric-card-title">Database</h4>
+                    <span v-if="dbDriver" class="db-driver-badge">{{ dbDriver }}</span>
                 </div>
                 <div class="metric-details">
+                    <!-- Universal rows -->
                     <div class="metric-row">
                         <span class="metric-label">Status</span>
-                        <span 
-                            class="metric-value status-badge"
-                            :class="getDatabaseStatusClass(metrics.database.status)"
-                        >
+                        <span class="metric-value status-badge" :class="getDatabaseStatusClass(metrics.database.status)">
                             {{ metrics.database.status }}
                         </span>
                     </div>
                     <div class="metric-row">
                         <span class="metric-label">Latency</span>
-                        <span class="metric-value">{{ metrics.database.latency_ms }}ms</span>
+                        <span class="metric-value">{{ metrics.database.latency_ms ?? 'N/A' }}ms</span>
                     </div>
-                    <div class="metric-row">
+                    <div class="metric-row" v-if="metrics.database.locks != null">
                         <span class="metric-label">Locks</span>
-                        <span 
-                            class="metric-value"
-                            :class="{ 'text-warning': metrics.database.locks > 50, 'text-error': metrics.database.locks > 100 }"
-                        >
+                        <span class="metric-value" :class="{ 'text-warning': metrics.database.locks > 50, 'text-error': metrics.database.locks > 100 }">
                             {{ metrics.database.locks }}
                         </span>
                     </div>
+                    <div class="metric-row" v-if="metrics.database.connections_active != null">
+                        <span class="metric-label">Connections</span>
+                        <span class="metric-value" :class="{ 'text-warning': metrics.database.connections_used_pct > 70, 'text-error': metrics.database.connections_used_pct > 90 }">
+                            {{ metrics.database.connections_active }}
+                            <span v-if="metrics.database.connections_max" class="metric-sub"> / {{ metrics.database.connections_max }} ({{ metrics.database.connections_used_pct }}%)</span>
+                        </span>
+                    </div>
+                    <div class="metric-row" v-if="metrics.database.long_running_queries != null">
+                        <span class="metric-label">Long-running queries</span>
+                        <span class="metric-value" :class="{ 'text-warning': metrics.database.long_running_queries > 0 }">
+                            {{ metrics.database.long_running_queries }}
+                        </span>
+                    </div>
+                    <div class="metric-row" v-if="metrics.database.waiting_queries != null">
+                        <span class="metric-label">Waiting queries</span>
+                        <span class="metric-value" :class="{ 'text-warning': metrics.database.waiting_queries > 0 }">
+                            {{ metrics.database.waiting_queries }}
+                        </span>
+                    </div>
+                    <div class="metric-row" v-if="metrics.database.size_mb != null">
+                        <span class="metric-label">DB Size</span>
+                        <span class="metric-value">{{ metrics.database.size_mb }} MB</span>
+                    </div>
+
+                    <!-- MySQL / MariaDB specific -->
+                    <template v-if="isMysql">
+                        <div class="db-section-divider">MySQL / MariaDB</div>
+                        <div class="metric-row" v-if="metrics.database.buffer_pool_hit_ratio != null">
+                            <span class="metric-label">Buffer pool hit</span>
+                            <span class="metric-value" :class="{ 'text-warning': metrics.database.buffer_pool_hit_ratio < 95, 'text-error': metrics.database.buffer_pool_hit_ratio < 90 }">
+                                {{ metrics.database.buffer_pool_hit_ratio }}%
+                            </span>
+                        </div>
+                        <div class="metric-row" v-if="metrics.database.slow_queries != null">
+                            <span class="metric-label">Slow queries</span>
+                            <span class="metric-value" :class="{ 'text-warning': metrics.database.slow_queries > 0 }">
+                                {{ metrics.database.slow_queries }}
+                            </span>
+                        </div>
+                        <div class="metric-row" v-if="metrics.database.deadlocks != null">
+                            <span class="metric-label">Deadlocks</span>
+                            <span class="metric-value" :class="{ 'text-error': metrics.database.deadlocks > 0 }">
+                                {{ metrics.database.deadlocks }}
+                            </span>
+                        </div>
+                        <div class="metric-row" v-if="metrics.database.undo_history_length != null">
+                            <span class="metric-label">Undo history</span>
+                            <span class="metric-value" :class="{ 'text-warning': metrics.database.undo_history_length > 1000 }">
+                                {{ metrics.database.undo_history_length }}
+                            </span>
+                        </div>
+                        <div class="metric-row" v-if="metrics.database.table_fragmentation_mb != null">
+                            <span class="metric-label">Fragmentation</span>
+                            <span class="metric-value" :class="{ 'text-warning': metrics.database.table_fragmentation_mb > 100 }">
+                                {{ metrics.database.table_fragmentation_mb }} MB
+                            </span>
+                        </div>
+                        <div class="metric-row" v-if="metrics.database.binlog_disk_usage_mb != null">
+                            <span class="metric-label">Binary log disk</span>
+                            <span class="metric-value">{{ metrics.database.binlog_disk_usage_mb }} MB</span>
+                        </div>
+                    </template>
+
+                    <!-- PostgreSQL specific -->
+                    <template v-if="isPgsql">
+                        <div class="db-section-divider">PostgreSQL</div>
+                        <div class="metric-row" v-if="metrics.database.dead_tuples != null">
+                            <span class="metric-label">Dead tuples</span>
+                            <span class="metric-value" :class="{ 'text-warning': metrics.database.dead_tuples > 10000 }">
+                                {{ metrics.database.dead_tuples.toLocaleString() }}
+                            </span>
+                        </div>
+                        <div class="metric-row" v-if="metrics.database.autovacuum_max_staleness_seconds != null">
+                            <span class="metric-label">Auto-vacuum age</span>
+                            <span class="metric-value" :class="{ 'text-warning': metrics.database.autovacuum_max_staleness_seconds > 86400 }">
+                                {{ formatSeconds(metrics.database.autovacuum_max_staleness_seconds) }}
+                            </span>
+                        </div>
+                        <div class="metric-row" v-if="metrics.database.idle_in_transaction_connections != null">
+                            <span class="metric-label">Idle-in-txn conns</span>
+                            <span class="metric-value" :class="{ 'text-warning': metrics.database.idle_in_transaction_connections > 0 }">
+                                {{ metrics.database.idle_in_transaction_connections }}
+                            </span>
+                        </div>
+                        <div class="metric-row" v-if="metrics.database.unused_indexes != null">
+                            <span class="metric-label">Unused indexes</span>
+                            <span class="metric-value" :class="{ 'text-warning': metrics.database.unused_indexes > 5 }">
+                                {{ metrics.database.unused_indexes }}
+                            </span>
+                        </div>
+                        <div class="metric-row" v-if="metrics.database.forced_checkpoint_ratio != null">
+                            <span class="metric-label">Forced checkpoints</span>
+                            <span class="metric-value" :class="{ 'text-warning': metrics.database.forced_checkpoint_ratio > 20 }">
+                                {{ metrics.database.forced_checkpoint_ratio }}%
+                            </span>
+                        </div>
+                        <div class="metric-row" v-if="metrics.database.replication_lag_seconds != null">
+                            <span class="metric-label">Replication lag</span>
+                            <span class="metric-value" :class="{ 'text-warning': metrics.database.replication_lag_seconds > 30 }">
+                                {{ metrics.database.replication_lag_seconds }}s
+                            </span>
+                        </div>
+                    </template>
+
+                    <!-- MSSQL specific -->
+                    <template v-if="isMssql">
+                        <div class="db-section-divider">SQL Server</div>
+                        <div class="metric-row" v-if="metrics.database.page_life_expectancy != null">
+                            <span class="metric-label">Page life expectancy</span>
+                            <span class="metric-value" :class="{ 'text-error': metrics.database.page_life_expectancy < 300 }">
+                                {{ metrics.database.page_life_expectancy }}s
+                            </span>
+                        </div>
+                        <div class="metric-row" v-if="metrics.database.mssql_buffer_cache_hit_ratio != null">
+                            <span class="metric-label">Buffer cache hit</span>
+                            <span class="metric-value" :class="{ 'text-warning': metrics.database.mssql_buffer_cache_hit_ratio < 95 }">
+                                {{ metrics.database.mssql_buffer_cache_hit_ratio }}%
+                            </span>
+                        </div>
+                        <div class="metric-row" v-if="metrics.database.mssql_tempdb_used_mb != null">
+                            <span class="metric-label">TempDB used</span>
+                            <span class="metric-value">{{ metrics.database.mssql_tempdb_used_mb }} MB</span>
+                        </div>
+                        <div class="metric-row" v-if="metrics.database.mssql_batch_requests_per_sec != null">
+                            <span class="metric-label">Batch requests/s</span>
+                            <span class="metric-value">{{ metrics.database.mssql_batch_requests_per_sec }}</span>
+                        </div>
+                    </template>
                 </div>
             </div>
 
@@ -171,12 +295,26 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue';
+
+const props = defineProps({
     metrics: {
         type: Object,
         default: null
     }
 });
+
+const dbDriver = computed(() => props.metrics?.database?.driver ?? null);
+const isMysql  = computed(() => dbDriver.value === 'mysql' || dbDriver.value === 'mariadb');
+const isPgsql  = computed(() => dbDriver.value === 'pgsql');
+const isMssql  = computed(() => dbDriver.value === 'sqlsrv');
+
+const formatSeconds = (secs) => {
+    if (secs == null) return 'N/A';
+    if (secs < 60) return `${secs}s`;
+    if (secs < 3600) return `${Math.floor(secs / 60)}m`;
+    return `${Math.floor(secs / 3600)}h`;
+};
 
 const getDatabaseStatusClass = (status) => {
     const statusLower = status?.toLowerCase() || '';
@@ -330,6 +468,36 @@ const formatTimestamp = (timestamp) => {
 
 .text-error {
     color: rgb(255, 123, 123) !important;
+}
+
+.metric-sub {
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.db-driver-badge {
+    margin-left: auto;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: rgba(110, 231, 183, 0.12);
+    color: rgb(110, 231, 183);
+    border: 1px solid rgba(110, 231, 183, 0.25);
+}
+
+.db-section-divider {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    border-top: 1px solid var(--border-secondary);
+    padding-top: 8px;
+    margin-top: 2px;
 }
 
 /* Logs Section */

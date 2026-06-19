@@ -136,11 +136,14 @@ class MonitoredSitesController extends Controller
                 'pending_jobs' => $metaData['pending_jobs'] ?? 0,
                 'processed_jobs_today' => $metaData['processed_jobs_today'] ?? 0,
                 'sessions' => $metaData['sessions'] ?? 0,
-                'database' => isset($metaData['database']) ? [
-                    'status' => $metaData['database']['status'] ?? 'unknown',
-                    'latency_ms' => isset($metaData['database']['latency_ms']) ? round($metaData['database']['latency_ms'], 2) : null,
-                    'locks' => $metaData['database']['locks'] ?? 0,
-                ] : null,
+                'database' => isset($metaData['database'])
+                    ? array_merge($metaData['database'], [
+                        'driver' => $metaData['database']['driver'] ?? $system->db_type ?? null,
+                        'latency_ms' => isset($metaData['database']['latency_ms'])
+                            ? round((float) $metaData['database']['latency_ms'], 2)
+                            : null,
+                    ])
+                    : null,
                 'cache' => isset($metaData['cache']) ? [
                     'driver' => $metaData['cache']['driver'] ?? 'unknown',
                     'size' => $metaData['cache']['size'] ?? 0,
@@ -369,6 +372,7 @@ class MonitoredSitesController extends Controller
             'env_type' => $validated['type'] ?? null,
             'verify_ssl' => $validated['verify_ssl'] ?? true,
             'resource_alert_thresholds' => $thresholds,
+            'db_type' => $validated['db_type'] ?? null,
         ]);
 
         return redirect()->route('monitored-sites.index')
