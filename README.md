@@ -15,9 +15,13 @@ A comprehensive site and server monitoring platform built with Laravel 12, Vue 3
 ### BeaconX Agent Monitoring
 - Receives health metrics from external monitoring agents via a token-authenticated API
 - Tracks CPU, RAM, and Disk usage
-- Workload metrics: failed jobs, pending jobs, processed jobs
-- Log file monitoring, database health, cache health, and session tracking
-- Resource threshold alerts fire at 50%, 75%, and 90% crossings
+- Extended system metrics: system uptime, network I/O (rx/tx bytes), and disk I/O (reads/writes)
+- Workload metrics: failed jobs, pending jobs, and jobs processed today
+- Log file monitoring, database health (driver type), cache health, and active session tracking
+- Application performance: average response time
+- Security and runtime data passthrough (stored in `meta_data` JSON)
+- Resource threshold alerts fire at configurable crossings (default: 50%, 75%, 90%)
+- Per-site custom thresholds override global defaults
 
 ### Alert System
 - Global alert contacts (system-wide) and per-site alert contacts
@@ -215,7 +219,7 @@ VITE_APP_NAME=WatchTowerX
 
 | Model | Key Fields |
 |---|---|
-| `MonitoredSystem` | name, url, type, status, is_active, is_online, consecutive_failures, uptime_30d, api_token, verify_ssl, enable_cron_monitoring, enable_beaconx_monitoring |
+| `MonitoredSystem` | name, url, type, status, is_active, is_online, consecutive_failures, uptime_30d, api_token, verify_ssl, enable_cron_monitoring, enable_beaconx_monitoring, db_type, resource_alert_thresholds |
 | `AlertContact` | name, email, monitored_system_id (nullable = global), is_active |
 | `HealthLog` | monitored_system_id, cpu_usage, ram_usage, disk_usage, meta_data (JSON) |
 | `MonitoredSystemStatusLog` | monitored_system_id, status, response_time, status_code, checked_at |
@@ -255,16 +259,34 @@ External servers report their health metrics by sending a `POST` request to `/v1
 
 ```json
 {
-  "cpu_usage": 42.5,
-  "ram_usage": 67.1,
-  "disk_usage": 55.0,
-  "failed_jobs": 0,
-  "pending_jobs": 2,
-  "processed_jobs": 1450
+  "system": {
+    "cpu": 45.5,
+    "ram": 67.8,
+    "disk": 23.4,
+    "uptime": 864000,
+    "network": { "rx": 1048576, "tx": 524288 },
+    "disk_io": { "reads": 120.5, "writes": 45.2 }
+  },
+  "workload": {
+    "failed_jobs": 0,
+    "pending_jobs": 2,
+    "processed_today": 1450
+  },
+  "logs": [],
+  "sessions": { "active": 12 },
+  "database": { "driver": "mysql" },
+  "cache": {},
+  "performance": { "avg_response_time": 142.3 },
+  "security": {},
+  "runtime": {}
 }
 ```
 
-The API token is generated from the site's edit page and can be regenerated at any time.
+**Required fields:** `system.ram`, `system.disk`. All other fields are optional.
+
+**`database.driver`** must be one of: `mysql`, `mariadb`, `pgsql`, `sqlsrv`.
+
+The API token is generated from the site's edit page and can be regenerated at any time. Inactive sites (`is_active = false`) accept the request and return `signal_received` without storing data.
 
 ---
 
