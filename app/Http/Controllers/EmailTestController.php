@@ -70,14 +70,18 @@ class EmailTestController extends Controller
 
         $message = match ($validated['message_type']) {
             'site-down' =>
-                "🚨 *Site Down Alert*\n\n" .
+                ">──────────────────────\n>🚨 *Site Down Alert*\n>──────────────────────\n\n" .
                 "*Site*: {$e('Production API')}\n" .
                 "*URL*: {$e('https://api.example.com')}\n" .
                 "*Consecutive Failures*: 5\n" .
-                "*Reported At*: {$now}",
+                "*Reported At*: {$now}\n\n" .
+                ">*Last Error*: {$e('Connection refused')}\n" .
+                ">*Error Type*: {$e('TIMEOUT')}\n" .
+                ">*Error Code*: {$e('504')}\n" .
+                ">*Error Time*: {$now}",
 
             'site-up' =>
-                "✅ *Site Recovery Alert*\n\n" .
+                ">──────────────────────\n>✅ *Site Recovery Alert*\n>──────────────────────\n\n" .
                 "*Site*: {$e('Production API')}\n" .
                 "*URL*: {$e('https://api.example.com')}\n" .
                 "*Was Down For*: 47 minutes\n" .
@@ -85,7 +89,7 @@ class EmailTestController extends Controller
                 "*Reported At*: {$now}",
 
             'resource-threshold' =>
-                "⚠️ *Resource Usage Alert*\n\n" .
+                ">──────────────────────\n>⚠️ *Resource Usage Alert*\n>──────────────────────\n\n" .
                 "*Server*: {$e('Web Server 01')}\n" .
                 "*Threshold Crossings:*\n" .
                 "• CPU: {$e('91.4')}% \\(threshold: 90%\\)\n" .

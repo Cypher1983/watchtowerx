@@ -521,7 +521,7 @@ const selectMonitoredSite = (systemId) => {
                                 <div class="dropdown-list" @click.stop>
                                     <button type="button" class="dropdown-item dropdown-item-button" @click="selectMonitoredSite('all'); close()">
                                         <div class="flex items-center justify-between">
-                                            <span class="text-sm text-muted font-semibold">All Sites</span>
+                                            <span class="dropdown-item-label font-semibold">All Sites</span>
                                             <span class="status-dot all"></span>
                                         </div>
                                     </button>
@@ -534,7 +534,7 @@ const selectMonitoredSite = (systemId) => {
                                         @click="selectMonitoredSite(system.id); close()"
                                     >
                                         <div class="flex items-center justify-between">
-                                            <span class="text-sm text-muted">{{ system.name }}</span>
+                                            <span class="dropdown-item-label">{{ system.name }}</span>
                                             <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
                                         </div>
                                     </button>
@@ -674,31 +674,33 @@ const selectMonitoredSite = (systemId) => {
 .dropdown-trigger {
     display: flex;
     align-items: center;
-    padding: 8px 12px;
+    gap: 6px;
+    padding: 8px 14px;
     background: var(--bg-card);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
     color: var(--text-primary);
     font-size: 0.875rem;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s ease;
+    white-space: nowrap;
 }
 
 .dropdown-trigger:hover {
     background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.22);
 }
 
 .dropdown-item {
-    padding: 12px 16px;
+    padding: 10px 16px;
     cursor: pointer;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    transition: background-color 0.2s ease;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    transition: background-color 0.15s ease;
 }
 
 .dropdown-item:hover {
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.055);
 }
 
 .dropdown-item:last-child {
@@ -717,37 +719,37 @@ const selectMonitoredSite = (systemId) => {
 
 .dropdown-search-wrap {
     padding: 10px 12px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     background: var(--bg-card);
 }
 
 .dropdown-search-input {
     width: 100%;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
     color: var(--text-primary);
     border-radius: 6px;
-    padding: 8px 10px;
+    padding: 7px 10px;
     font-size: 0.8125rem;
 }
 
 .dropdown-search-input::placeholder {
     color: var(--text-secondary);
-    opacity: 0.8;
+    opacity: 0.7;
 }
 
 .dropdown-search-input:focus {
     outline: none;
-    border-color: color-mix(in srgb, var(--text-accent) 60%, transparent);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-accent) 25%, transparent);
+    border-color: color-mix(in srgb, var(--text-accent) 55%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-accent) 20%, transparent);
 }
 
 .dropdown-list {
-    max-height: min(50vh, 20rem);
+    max-height: min(50vh, 22rem);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: var(--status-success) var(--border-secondary);
+    scrollbar-color: var(--status-success) rgba(255,255,255,0.05);
 }
 
 .dropdown-list::-webkit-scrollbar {
@@ -755,7 +757,7 @@ const selectMonitoredSite = (systemId) => {
 }
 
 .dropdown-list::-webkit-scrollbar-track {
-    background: var(--border-secondary);
+    background: rgba(255, 255, 255, 0.04);
     border-radius: 2px;
 }
 
@@ -772,6 +774,13 @@ const selectMonitoredSite = (systemId) => {
     padding: 12px 16px;
     color: var(--text-secondary);
     font-size: 0.8125rem;
+    text-align: center;
+}
+
+.dropdown-item-label {
+    font-size: 0.875rem;
+    color: var(--text-primary);
+    line-height: 1.4;
 }
 
 .dashboard-meta {
@@ -946,26 +955,26 @@ const selectMonitoredSite = (systemId) => {
 
 /* Status dots/indicators */
 .status-dot {
-    width: 8px;
-    height: 8px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     display: inline-block;
-    margin-right: 6px;
+    flex-shrink: 0;
 }
 
 .status-dot.up {
     background: var(--status-success);
-    box-shadow: 0 0 8px rgba(110, 231, 183, 0.4);
+    box-shadow: 0 0 7px rgba(110, 231, 183, 0.5);
 }
 
 .status-dot.down {
     background: var(--status-error);
-    box-shadow: 0 0 8px rgba(255, 123, 123, 0.4);
+    box-shadow: 0 0 7px rgba(255, 123, 123, 0.5);
 }
 
 .status-dot.all {
-    background: var(--primary);
-    box-shadow: 0 0 8px rgba(110, 231, 183, 0.4);
+    background: transparent;
+    border: 2px solid rgba(255, 255, 255, 0.3);
 }
 
 /* Responsive design */

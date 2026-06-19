@@ -528,7 +528,7 @@ const formatDate = (dateString) => {
                                 <div class="dropdown-list" @click.stop>
                                     <button type="button" class="dropdown-item dropdown-item-button" @click="selectMonitoredSite('all'); close()">
                                         <div class="flex items-center justify-between">
-                                            <span class="text-sm text-muted font-semibold">All Sites</span>
+                                            <span class="dropdown-item-label font-semibold">All Sites</span>
                                             <span class="status-dot all"></span>
                                         </div>
                                     </button>
@@ -541,7 +541,7 @@ const formatDate = (dateString) => {
                                         @click="selectMonitoredSite(system.id); close()"
                                     >
                                         <div class="flex items-center justify-between">
-                                            <span class="text-sm text-muted">{{ system.name }}</span>
+                                            <span class="dropdown-item-label">{{ system.name }}</span>
                                             <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
                                         </div>
                                     </button>
@@ -804,6 +804,12 @@ const formatDate = (dateString) => {
     border-left: none;
     border-right: none;
     border-top: none;
+}
+
+.dropdown-item-label {
+    font-size: 0.875rem;
+    color: var(--text-primary);
+    line-height: 1.4;
 }
 
 .dropdown-search-wrap {

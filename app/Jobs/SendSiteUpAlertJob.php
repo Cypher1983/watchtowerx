@@ -40,8 +40,7 @@ class SendSiteUpAlertJob implements ShouldQueue
             return;
         }
 
-        $message = "✅ *Site Back Online*\n\n" .
-            "*Update*: The monitored site \"" . $telegram->escapeMarkdownV2($this->site->name) . "\" is now back online\\.\n\n" .
+        $message = ">──────────────────────\n>✅ *Site Back Online*\n>──────────────────────\n\n" .
             "*Site Details:*\n" .
             "*Site Name*: " . $telegram->escapeMarkdownV2($this->site->name) . "\n" .
             "*URL*: " . $telegram->escapeMarkdownV2($this->site->url) . "\n" .

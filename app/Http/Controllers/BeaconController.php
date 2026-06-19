@@ -262,7 +262,7 @@ class BeaconController extends Controller
                 "\\(threshold: " . $telegramService->escapeMarkdownV2((string) $crossing['threshold']) . "%\\)";
         }
 
-        $message = "⚠️ *Resource Usage Alert*\n\n" .
+        $message = ">──────────────────────\n>⚠️ *Resource Usage Alert*\n>──────────────────────\n\n" .
             "*Server*: " . $telegramService->escapeMarkdownV2($server->name) . "\n" .
             "*Threshold Crossings:*\n" .
             implode("\n", $metricLines) . "\n" .

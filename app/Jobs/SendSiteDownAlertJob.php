@@ -42,8 +42,8 @@ class SendSiteDownAlertJob implements ShouldQueue
         $lastError = $this->site->errors()->latest('occurred_at')->first();
 
         $message = $this->isReminder
-            ? "⏰ *Site Still Down Reminder*\n\n*Reminder*: The monitored site \"" . $telegram->escapeMarkdownV2($this->site->name) . "\" is still offline\\.\n\n"
-            : "🚨 *Site Down Alert*\n\n*Alert*: The monitored site \"" . $telegram->escapeMarkdownV2($this->site->name) . "\" appears to be offline\\.\n\n";
+            ? ">──────────────────────\n>⏰ *Site Still Down Reminder*\n>──────────────────────\n\n"
+            : ">──────────────────────\n>🚨 *Site Down Alert*\n>──────────────────────\n\n";
 
         $message .= "*Site Details:*\n" .
             "*Site Name*: " . $telegram->escapeMarkdownV2($this->site->name) . "\n" .
@@ -55,10 +55,10 @@ class SendSiteDownAlertJob implements ShouldQueue
 
         if ($lastError) {
             $message .= "\n\n" .
-                "*Last Error*: " . $telegram->escapeMarkdownV2($lastError->error_message) . "\n" .
-                "*Error Type*: " . $telegram->escapeMarkdownV2($lastError->error_type) . "\n" .
-                "*Error Code*: " . $telegram->escapeMarkdownV2($lastError->error_code) . "\n" .
-                "*Error Time*: " . $telegram->escapeMarkdownV2(TimezoneService::formatForTelegram($lastError->occurred_at));
+                ">*Last Error*: " . $telegram->escapeMarkdownV2($lastError->error_message) . "\n" .
+                ">*Error Type*: " . $telegram->escapeMarkdownV2($lastError->error_type) . "\n" .
+                ">*Error Code*: " . $telegram->escapeMarkdownV2($lastError->error_code) . "\n" .
+                ">*Error Time*: " . $telegram->escapeMarkdownV2(TimezoneService::formatForTelegram($lastError->occurred_at));
         }
 
         $message .= "\n\n_Please investigate this issue as soon as possible\\._";
