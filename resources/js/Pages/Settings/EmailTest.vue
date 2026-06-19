@@ -134,10 +134,9 @@
 
                             <div class="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-white/5 transition-colors"
                                 @click="toggleSystem(system.id)">
-                                <input type="checkbox"
+                                <Checkbox
                                     :checked="serverState[system.id]?.enabled"
-                                    @click.stop="toggleSystem(system.id)"
-                                    class="rounded border-white/20 bg-dark-card text-primary focus:ring-primary" />
+                                    @click.stop="toggleSystem(system.id)" />
                                 <div class="flex-1 min-w-0">
                                     <p class="text-sm font-medium text-light truncate">{{ system.name }}</p>
                                     <p v-if="system.url" class="text-xs text-muted truncate">{{ system.url }}</p>
@@ -159,10 +158,7 @@
                                     class="flex flex-wrap items-center gap-3 px-4 py-3">
 
                                     <label class="flex items-center gap-2 min-w-[110px] cursor-pointer">
-                                        <input type="checkbox"
-                                            :checked="serverState[system.id].metrics[metric.key].enabled"
-                                            @change="serverState[system.id].metrics[metric.key].enabled = !serverState[system.id].metrics[metric.key].enabled"
-                                            class="rounded border-white/20 bg-dark-card text-primary focus:ring-primary" />
+                                        <Checkbox v-model:checked="serverState[system.id].metrics[metric.key].enabled" />
                                         <span class="text-sm text-light">{{ metric.label }}</span>
                                     </label>
 
@@ -324,6 +320,7 @@
 import { ref, computed, reactive } from 'vue';
 import { Head, useForm, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import Checkbox from '@/Components/Checkbox.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';

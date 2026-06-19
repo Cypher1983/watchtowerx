@@ -510,11 +510,7 @@ function destroyContact(contact) {
                             </div>
                             <div class="flex items-center gap-4">
                                 <label class="flex items-center gap-2 text-sm text-light cursor-pointer select-none">
-                                    <input
-                                        v-model="contactForm.is_active"
-                                        type="checkbox"
-                                        class="w-4 h-4 rounded border-white/20 bg-dark-input text-blue-500 focus:ring-blue-500"
-                                    />
+                                    <Checkbox v-model:checked="contactForm.is_active" />
                                     Active
                                 </label>
                                 <button

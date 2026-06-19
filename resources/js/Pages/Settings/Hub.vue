@@ -250,7 +250,7 @@
                                     <p class="text-muted text-xs uppercase tracking-wide">Select servers and configure metrics to include</p>
                                     <div v-for="system in systems" :key="system.id" class="border border-white/10 rounded-lg overflow-hidden">
                                         <div class="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-white/5 transition-colors" @click="toggleSystem(system.id)">
-                                            <input type="checkbox" :checked="serverState[system.id]?.enabled" @click.stop="toggleSystem(system.id)" class="rounded border-white/20 bg-dark-card text-primary focus:ring-primary" />
+                                            <Checkbox :checked="serverState[system.id]?.enabled" @click.stop="toggleSystem(system.id)" />
                                             <div class="flex-1 min-w-0">
                                                 <p class="text-sm font-medium text-light truncate">{{ system.name }}</p>
                                                 <p v-if="system.url" class="text-xs text-muted truncate">{{ system.url }}</p>
@@ -261,7 +261,7 @@
                                         <div v-if="serverState[system.id]?.enabled" class="border-t border-white/10 divide-y divide-white/5">
                                             <div v-for="metric in metrics" :key="metric.key" class="flex flex-wrap items-center gap-3 px-4 py-3">
                                                 <label class="flex items-center gap-2 min-w-[110px] cursor-pointer">
-                                                    <input type="checkbox" :checked="serverState[system.id].metrics[metric.key].enabled" @change="serverState[system.id].metrics[metric.key].enabled = !serverState[system.id].metrics[metric.key].enabled" class="rounded border-white/20 bg-dark-card text-primary focus:ring-primary" />
+                                                    <Checkbox v-model:checked="serverState[system.id].metrics[metric.key].enabled" />
                                                     <span class="text-sm text-light">{{ metric.label }}</span>
                                                 </label>
                                                 <template v-if="serverState[system.id].metrics[metric.key].enabled">
@@ -456,7 +456,7 @@
                                         <input v-model="taskSearch" type="text" placeholder="Search tasks…" class="form-input pl-9 w-full" />
                                     </div>
                                     <label class="flex items-center gap-2 text-sm text-muted cursor-pointer select-none whitespace-nowrap">
-                                        <input type="checkbox" v-model="taskShowDeleted" class="rounded border-white/20 bg-dark-card text-primary focus:ring-primary" />
+                                        <Checkbox v-model:checked="taskShowDeleted" />
                                         Show deleted
                                     </label>
                                     <span class="text-xs text-muted hidden sm:inline">{{ filteredTasks.length }} of {{ tasks.length }}</span>
@@ -795,14 +795,14 @@
                 <div class="space-y-3">
                     <p class="text-sm font-medium text-light">Task Options</p>
                     <label class="flex items-start gap-3 cursor-pointer">
-                        <input type="checkbox" v-model="taskForm.options.withoutOverlapping" class="mt-0.5 rounded border-white/20 bg-dark-card text-primary focus:ring-primary" />
+                        <Checkbox v-model:checked="taskForm.options.withoutOverlapping" class="mt-0.5" />
                         <div>
                             <p class="text-sm text-light">Prevent overlapping</p>
                             <p class="text-xs text-muted">Skip execution if a previous run is still active.</p>
                         </div>
                     </label>
                     <label class="flex items-start gap-3 cursor-pointer">
-                        <input type="checkbox" v-model="taskForm.options.runInBackground" class="mt-0.5 rounded border-white/20 bg-dark-card text-primary focus:ring-primary" />
+                        <Checkbox v-model:checked="taskForm.options.runInBackground" class="mt-0.5" />
                         <div>
                             <p class="text-sm text-light">Run in background</p>
                             <p class="text-xs text-muted">Allow other tasks to run concurrently.</p>
@@ -879,6 +879,7 @@ import { ref, computed, reactive, onMounted, h } from 'vue';
 import { Head, router, Link, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import IconButton from '@/Components/IconButton.vue';
 import MultiSelectCombobox from '@/Components/MultiSelectCombobox.vue';

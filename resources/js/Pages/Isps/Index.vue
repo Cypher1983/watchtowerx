@@ -7,6 +7,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import TextInput from '@/Components/TextInput.vue';
+import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 
 // Simple debounce function
@@ -162,11 +163,7 @@ const formatDate = (dateString) => {
                             </div>
                             <div class="flex items-center gap-4">
                                 <label class="flex items-center">
-                                    <input
-                                        type="checkbox"
-                                        v-model="showDeleted"
-                                        class="rounded border border-white/10 bg-dark-card text-primary shadow-sm focus:ring-primary focus:ring-1 transition-colors"
-                                    />
+                                    <Checkbox v-model:checked="showDeleted" />
                                     <span class="ml-2 text-sm text-muted">Show deleted ISPs</span>
                                 </label>
                                 <div class="text-sm text-muted">

@@ -9,6 +9,7 @@ import DangerButton from '@/Components/DangerButton.vue';
 import Modal from '@/Components/Modal.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import TextInput from '@/Components/TextInput.vue';
+import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 
 const props = defineProps({
@@ -166,11 +167,7 @@ function closeExecuteModal() {
                             </div>
                             <div class="flex items-center gap-4">
                                 <label class="flex items-center">
-                                    <input
-                                        type="checkbox"
-                                        v-model="showDeleted"
-                                        class="rounded border-gray-300 text-primary shadow-sm focus:ring-primary"
-                                    />
+                                    <Checkbox v-model:checked="showDeleted" />
                                     <span class="ml-2 text-sm text-muted">Show deleted tasks</span>
                                 </label>
                                 <div class="text-sm text-muted">

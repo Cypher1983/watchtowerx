@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
+import Checkbox from '@/Components/Checkbox.vue';
 import IconButton from '@/Components/IconButton.vue';
 
 const props = defineProps({
@@ -107,11 +108,7 @@ function destroy(contact) {
                                 </div>
                                 <div class="flex items-center gap-4">
                                     <label class="flex items-center gap-2 text-sm text-light cursor-pointer select-none">
-                                        <input
-                                            v-model="form.is_active"
-                                            type="checkbox"
-                                            class="w-4 h-4 rounded border-white/20 bg-dark-input text-blue-500 focus:ring-blue-500"
-                                        />
+                                        <Checkbox v-model:checked="form.is_active" />
                                         Active
                                     </label>
                                     <button
