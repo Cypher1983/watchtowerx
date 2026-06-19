@@ -36,6 +36,8 @@ const form = useForm({
     notes: props.site.notes || '',
     is_active: props.site.is_active,
     verify_ssl: props.site.verify_ssl ?? true,
+    enable_cron_monitoring: props.site.enable_cron_monitoring ?? true,
+    enable_beaconx_monitoring: props.site.enable_beaconx_monitoring ?? false,
     http_checks_enabled: props.site.http_checks_enabled ?? true,
     beacon_alerts_enabled: props.site.beacon_alerts_enabled ?? true,
     isp_id: props.site.isp_id || '',
@@ -72,6 +74,14 @@ const removeThreshold = (val) => {
 const toggleThresholdsEnabled = () => {
     thresholdsEnabled.value = !thresholdsEnabled.value;
     form.resource_alert_thresholds = thresholdsEnabled.value ? [50, 75, 90] : null;
+};
+
+const onCronMonitoringChange = (checked) => {
+    if (checked) form.enable_beaconx_monitoring = false;
+};
+
+const onBeaconxMonitoringChange = (checked) => {
+    if (checked) form.enable_cron_monitoring = false;
 };
 
 const submit = () => {
@@ -290,6 +300,19 @@ function destroyContact(contact) {
                             <div class="space-y-3">
                                 <div class="flex items-center">
                                     <Checkbox
+                                        id="enable_cron_monitoring"
+                                        v-model:checked="form.enable_cron_monitoring"
+                                        class="mr-3"
+                                        @change="onCronMonitoringChange(form.enable_cron_monitoring)"
+                                    />
+                                    <div>
+                                        <InputLabel for="enable_cron_monitoring" value="Cron Monitoring" class="!mb-0" />
+                                        <p class="text-xs text-muted">Run scheduled HTTP checks and uptime tracking for this site</p>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center">
+                                    <Checkbox
                                         id="http_checks_enabled"
                                         v-model:checked="form.http_checks_enabled"
                                         class="mr-3"
@@ -297,6 +320,19 @@ function destroyContact(contact) {
                                     <div>
                                         <InputLabel for="http_checks_enabled" value="HTTP Checks" class="!mb-0" />
                                         <p class="text-xs text-muted">Disable for on-prem / VPN-only servers where the URL is not reachable externally</p>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center">
+                                    <Checkbox
+                                        id="enable_beaconx_monitoring"
+                                        v-model:checked="form.enable_beaconx_monitoring"
+                                        class="mr-3"
+                                        @change="onBeaconxMonitoringChange(form.enable_beaconx_monitoring)"
+                                    />
+                                    <div>
+                                        <InputLabel for="enable_beaconx_monitoring" value="BeaconX Monitoring" class="!mb-0" />
+                                        <p class="text-xs text-muted">Accept and process BeaconX agent reports (CPU, RAM, disk, jobs) for this site</p>
                                     </div>
                                 </div>
 

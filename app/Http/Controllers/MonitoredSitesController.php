@@ -371,6 +371,8 @@ class MonitoredSitesController extends Controller
             'isp_id' => $validated['isp_id'],
             'env_type' => $validated['type'] ?? null,
             'verify_ssl' => $validated['verify_ssl'] ?? true,
+            'enable_cron_monitoring' => $validated['enable_cron_monitoring'] ?? true,
+            'enable_beaconx_monitoring' => $validated['enable_beaconx_monitoring'] ?? false,
             'http_checks_enabled' => $validated['http_checks_enabled'] ?? true,
             'beacon_alerts_enabled' => $validated['beacon_alerts_enabled'] ?? true,
             'resource_alert_thresholds' => $thresholds,
