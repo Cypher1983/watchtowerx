@@ -50,6 +50,7 @@ class UrlMonitorService
         MonitoredSystem::where('is_active', 1)
             ->where('type', 'Website')
             ->where('enable_cron_monitoring', 1)
+            ->where('http_checks_enabled', true)
             ->each(function ($site) use (&$results) {
                 $results[] = $this->monitorSite($site);
             });
@@ -443,7 +444,16 @@ class UrlMonitorService
         $this->calculateAndUpdateUptime($server);
         $server->save();
 
-        $this->handleSiteOffline($server, 'No beacon received in the last 5 minutes');
+        // Always track offline state regardless of alert preference.
+        $server->markOffline();
+
+        Log::warning("Beacon silent: {$server->name} — no beacon received in the last 5 minutes");
+
+        if (!$server->beacon_alerts_enabled) {
+            return;
+        }
+
+        $this->sendDownAlert($server);
     }
 
     /**

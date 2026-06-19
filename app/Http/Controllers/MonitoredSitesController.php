@@ -371,6 +371,8 @@ class MonitoredSitesController extends Controller
             'isp_id' => $validated['isp_id'],
             'env_type' => $validated['type'] ?? null,
             'verify_ssl' => $validated['verify_ssl'] ?? true,
+            'http_checks_enabled' => $validated['http_checks_enabled'] ?? true,
+            'beacon_alerts_enabled' => $validated['beacon_alerts_enabled'] ?? true,
             'resource_alert_thresholds' => $thresholds,
             'db_type' => $validated['db_type'] ?? null,
         ]);

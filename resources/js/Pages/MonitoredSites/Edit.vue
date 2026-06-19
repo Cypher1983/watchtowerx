@@ -36,6 +36,8 @@ const form = useForm({
     notes: props.site.notes || '',
     is_active: props.site.is_active,
     verify_ssl: props.site.verify_ssl ?? true,
+    http_checks_enabled: props.site.http_checks_enabled ?? true,
+    beacon_alerts_enabled: props.site.beacon_alerts_enabled ?? true,
     isp_id: props.site.isp_id || '',
     resource_alert_thresholds: props.site.resource_alert_thresholds
         ? [...props.site.resource_alert_thresholds].sort((a, b) => a - b)
@@ -278,6 +280,37 @@ function destroyContact(contact) {
                             <div>
                                 <InputLabel for="verify_ssl" value="Verify SSL Certificate" class="!mb-0" />
                                 <p class="text-xs text-muted">Uncheck for internal sites with self-signed certificates</p>
+                            </div>
+                        </div>
+
+                        <!-- Monitoring Toggles -->
+                        <div class="pt-2 border-t border-white/10">
+                            <p class="text-xs font-medium text-muted uppercase tracking-wider mb-3">Monitoring Behaviour</p>
+
+                            <div class="space-y-3">
+                                <div class="flex items-center">
+                                    <Checkbox
+                                        id="http_checks_enabled"
+                                        v-model:checked="form.http_checks_enabled"
+                                        class="mr-3"
+                                    />
+                                    <div>
+                                        <InputLabel for="http_checks_enabled" value="HTTP Checks" class="!mb-0" />
+                                        <p class="text-xs text-muted">Disable for on-prem / VPN-only servers where the URL is not reachable externally</p>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center">
+                                    <Checkbox
+                                        id="beacon_alerts_enabled"
+                                        v-model:checked="form.beacon_alerts_enabled"
+                                        class="mr-3"
+                                    />
+                                    <div>
+                                        <InputLabel for="beacon_alerts_enabled" value="Alert on Missing Beacon" class="!mb-0" />
+                                        <p class="text-xs text-muted">Send an alert (and reminders every 30 min) when no BeaconX signal is received for 5 minutes</p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
