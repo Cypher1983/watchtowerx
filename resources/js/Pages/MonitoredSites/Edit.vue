@@ -20,6 +20,25 @@ const props = defineProps({
 const page = usePage();
 const newApiToken = ref(page.props.flash?.newApiToken ?? null);
 const tokenCopied = ref(false);
+const activeTab = ref('general');
+
+const tabs = [
+    {
+        id: 'general',
+        label: 'General',
+        icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>`,
+    },
+    {
+        id: 'monitoring',
+        label: 'Monitoring',
+        icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>`,
+    },
+    {
+        id: 'beaconx',
+        label: 'BeaconX',
+        icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/>`,
+    },
+];
 
 const dismissToken = () => { newApiToken.value = null; };
 
@@ -85,19 +104,18 @@ const onBeaconxMonitoringChange = (checked) => {
 };
 
 const submit = () => {
-    form.patch(route('monitored-sites.update', props.site.id), {
-        onSuccess: () => {
-            // Form will redirect on success
-        },
-    });
+    form.patch(route('monitored-sites.update', props.site.id));
 };
 
 const regenerateToken = () => {
     router.post(route('monitored-sites.regenerate-api-token', props.site.id));
 };
 
+const tokenDisplayCopied = ref(false);
 const copyToken = () => {
     navigator.clipboard.writeText(props.site.api_token);
+    tokenDisplayCopied.value = true;
+    setTimeout(() => { tokenDisplayCopied.value = false; }, 2000);
 };
 
 const types = [
@@ -124,12 +142,23 @@ function destroyContact(contact) {
     if (!confirm(`Remove ${contact.name} (${contact.email})?`)) return;
     router.delete(route('monitored-sites.contacts.destroy', { monitoredSite: props.site.id, alertContact: contact.id }), { preserveScroll: true });
 }
+
+const hasTabErrors = (tabId) => {
+    const errorKeys = Object.keys(form.errors);
+    if (!errorKeys.length) return false;
+    const tabFields = {
+        general: ['name', 'url', 'isp_id', 'type', 'notes'],
+        monitoring: ['resource_alert_thresholds'],
+        beaconx: ['db_type'],
+    };
+    return (tabFields[tabId] ?? []).some(f => form.errors[f]);
+};
 </script>
 
 <template>
     <Head :title="`Edit ${site.name}`" />
 
-    <!-- One-time API token modal — shown only immediately after regeneration -->
+    <!-- One-time API token modal -->
     <Teleport to="body">
         <div v-if="newApiToken" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 max-w-md w-full mx-4">
@@ -189,321 +218,380 @@ function destroyContact(contact) {
 
         <div class="py-12">
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    <!-- Form Section -->
-                    <div class="bg-dark-card rounded-lg border border-white/10 p-6">
-                        <form @submit.prevent="submit" class="space-y-6">
-                        <!-- Site Name -->
-                        <div>
-                            <InputLabel for="name" value="Site Name" />
-                            <TextInput
-                                id="name"
-                                v-model="form.name"
-                                type="text"
-                                class="mt-1 block w-full"
-                                required
-                                autofocus
-                                placeholder="e.g., My Company Website"
-                            />
-                            <InputError class="mt-2" :message="form.errors.name" />
-                            <p class="mt-1 text-xs text-muted">A descriptive name for this monitored site</p>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+                    <!-- Tabbed Form (2/3 width) -->
+                    <div class="lg:col-span-2 bg-dark-card rounded-lg border border-white/10 overflow-hidden">
+
+                        <!-- Tab Bar -->
+                        <div class="flex border-b border-white/10">
+                            <button
+                                v-for="tab in tabs"
+                                :key="tab.id"
+                                type="button"
+                                @click="activeTab = tab.id"
+                                :class="[
+                                    'relative flex items-center gap-2 px-5 py-4 text-sm font-medium transition-colors focus:outline-none',
+                                    activeTab === tab.id
+                                        ? 'text-light'
+                                        : 'text-muted hover:text-light',
+                                ]"
+                            >
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" v-html="tab.icon" />
+                                {{ tab.label }}
+                                <!-- Error dot -->
+                                <span
+                                    v-if="hasTabErrors(tab.id)"
+                                    class="absolute top-3 right-3 w-1.5 h-1.5 rounded-full bg-red-400"
+                                />
+                                <!-- Active indicator -->
+                                <span
+                                    v-if="activeTab === tab.id"
+                                    class="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-500"
+                                />
+                            </button>
                         </div>
 
-                        <!-- URL -->
-                        <div>
-                            <InputLabel for="url" value="URL" />
-                            <TextInput
-                                id="url"
-                                v-model="form.url"
-                                type="url"
-                                class="mt-1 block w-full"
-                                required
-                                placeholder="https://example.com"
-                            />
-                            <InputError class="mt-2" :message="form.errors.url" />
-                            <p class="mt-1 text-xs text-muted">The full URL to monitor (must start with http:// or https://)</p>
-                        </div>
+                        <form @submit.prevent="submit">
+                            <div class="p-6 space-y-6">
 
-                        <!-- ISP -->
-                        <div>
-                            <InputLabel for="isp_id" value="ISP" />
-                            <SelectInput
-                                id="isp_id"
-                                v-model="form.isp_id"
-                                :options="isps.map(isp => ({ value: isp.id, label: isp.name }))"
-                                placeholder="Select an ISP..."
-                                class="mt-1 block w-full"
-                                required
-                            />
-                            <InputError class="mt-2" :message="form.errors.isp_id" />
-                            <p class="mt-1 text-xs text-muted">The ISP that hosts this monitored site</p>
-                        </div> 
-
-                        <!-- Type -->
-                        <div>
-                            <InputLabel for="type" value="Type" />
-                            <SelectInput
-                                id="type"
-                                v-model="form.type"
-                                :options="types"
-                                placeholder="Select a type..."
-                                class="mt-1 block w-full"
-                            />
-                            <InputError class="mt-2" :message="form.errors.type" />
-                            <p class="mt-1 text-xs text-muted">Select the type of service being monitored</p>
-                        </div>
-
-                        <!-- Notes -->
-                        <div>
-                            <InputLabel for="notes" value="Notes (Optional)" />
-                            <Textarea
-                                id="notes"
-                                v-model="form.notes"
-                                class="mt-1 block w-full"
-                                rows="3"
-                                placeholder="Additional notes about this site..."
-                            />
-                            <InputError class="mt-2" :message="form.errors.notes" />
-                            <p class="mt-1 text-xs text-muted">Optional notes or description for this monitored site</p>
-                        </div>
-
-                        <!-- Active Status -->
-                        <div class="flex items-center">
-                            <Checkbox
-                                id="is_active"
-                                v-model:checked="form.is_active"
-                                class="mr-3"
-                            />
-                            <div>
-                                <InputLabel for="is_active" value="Active" class="!mb-0" />
-                                <p class="text-xs text-muted">Enable or disable monitoring for this site</p>
-                            </div>
-                        </div>
-
-                        <!-- SSL Verification -->
-                        <div class="flex items-center">
-                            <Checkbox
-                                id="verify_ssl"
-                                v-model:checked="form.verify_ssl"
-                                class="mr-3"
-                            />
-                            <div>
-                                <InputLabel for="verify_ssl" value="Verify SSL Certificate" class="!mb-0" />
-                                <p class="text-xs text-muted">Uncheck for internal sites with self-signed certificates</p>
-                            </div>
-                        </div>
-
-                        <!-- Monitoring Toggles -->
-                        <div class="pt-2 border-t border-white/10">
-                            <p class="text-xs font-medium text-muted uppercase tracking-wider mb-3">Monitoring Behaviour</p>
-
-                            <div class="space-y-3">
-                                <div class="flex items-center">
-                                    <Checkbox
-                                        id="enable_cron_monitoring"
-                                        v-model:checked="form.enable_cron_monitoring"
-                                        class="mr-3"
-                                        @change="onCronMonitoringChange(form.enable_cron_monitoring)"
-                                    />
+                                <!-- ── General Tab ── -->
+                                <template v-if="activeTab === 'general'">
                                     <div>
-                                        <InputLabel for="enable_cron_monitoring" value="Cron Monitoring" class="!mb-0" />
-                                        <p class="text-xs text-muted">Run scheduled HTTP checks and uptime tracking for this site</p>
+                                        <InputLabel for="name" value="Site Name" />
+                                        <TextInput
+                                            id="name"
+                                            v-model="form.name"
+                                            type="text"
+                                            class="mt-1 block w-full"
+                                            required
+                                            autofocus
+                                            placeholder="e.g., My Company Website"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.name" />
+                                        <p class="mt-1 text-xs text-muted">A descriptive name for this monitored site</p>
                                     </div>
-                                </div>
 
-                                <div class="flex items-center">
-                                    <Checkbox
-                                        id="http_checks_enabled"
-                                        v-model:checked="form.http_checks_enabled"
-                                        class="mr-3"
-                                    />
                                     <div>
-                                        <InputLabel for="http_checks_enabled" value="HTTP Checks" class="!mb-0" />
-                                        <p class="text-xs text-muted">Disable for on-prem / VPN-only servers where the URL is not reachable externally</p>
+                                        <InputLabel for="url" value="URL" />
+                                        <TextInput
+                                            id="url"
+                                            v-model="form.url"
+                                            type="url"
+                                            class="mt-1 block w-full"
+                                            required
+                                            placeholder="https://example.com"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.url" />
+                                        <p class="mt-1 text-xs text-muted">The full URL to monitor (must start with http:// or https://)</p>
                                     </div>
-                                </div>
 
-                                <div class="flex items-center">
-                                    <Checkbox
-                                        id="enable_beaconx_monitoring"
-                                        v-model:checked="form.enable_beaconx_monitoring"
-                                        class="mr-3"
-                                        @change="onBeaconxMonitoringChange(form.enable_beaconx_monitoring)"
-                                    />
                                     <div>
-                                        <InputLabel for="enable_beaconx_monitoring" value="BeaconX Monitoring" class="!mb-0" />
-                                        <p class="text-xs text-muted">Accept and process BeaconX agent reports (CPU, RAM, disk, jobs) for this site</p>
+                                        <InputLabel for="isp_id" value="ISP" />
+                                        <SelectInput
+                                            id="isp_id"
+                                            v-model="form.isp_id"
+                                            :options="isps.map(isp => ({ value: isp.id, label: isp.name }))"
+                                            placeholder="Select an ISP..."
+                                            class="mt-1 block w-full"
+                                            required
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.isp_id" />
+                                        <p class="mt-1 text-xs text-muted">The ISP that hosts this monitored site</p>
                                     </div>
-                                </div>
 
-                                <div class="flex items-center">
-                                    <Checkbox
-                                        id="beacon_alerts_enabled"
-                                        v-model:checked="form.beacon_alerts_enabled"
-                                        class="mr-3"
-                                    />
                                     <div>
-                                        <InputLabel for="beacon_alerts_enabled" value="Alert on Missing Beacon" class="!mb-0" />
-                                        <p class="text-xs text-muted">Send an alert (and reminders every 30 min) when no BeaconX signal is received for 5 minutes</p>
+                                        <InputLabel for="type" value="Environment Type" />
+                                        <SelectInput
+                                            id="type"
+                                            v-model="form.type"
+                                            :options="types"
+                                            placeholder="Select a type..."
+                                            class="mt-1 block w-full"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.type" />
+                                        <p class="mt-1 text-xs text-muted">Select the type of service being monitored</p>
                                     </div>
-                                </div>
+
+                                    <div>
+                                        <InputLabel for="notes" value="Notes (Optional)" />
+                                        <Textarea
+                                            id="notes"
+                                            v-model="form.notes"
+                                            class="mt-1 block w-full"
+                                            rows="3"
+                                            placeholder="Additional notes about this site..."
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.notes" />
+                                        <p class="mt-1 text-xs text-muted">Optional notes or description for this monitored site</p>
+                                    </div>
+
+                                    <div class="pt-2 border-t border-white/10 space-y-3">
+                                        <p class="text-xs font-medium text-muted uppercase tracking-wider">Status</p>
+
+                                        <div class="flex items-center">
+                                            <Checkbox id="is_active" v-model:checked="form.is_active" class="mr-3" />
+                                            <div>
+                                                <InputLabel for="is_active" value="Active" class="!mb-0" />
+                                                <p class="text-xs text-muted">Enable or disable monitoring for this site</p>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex items-center">
+                                            <Checkbox id="verify_ssl" v-model:checked="form.verify_ssl" class="mr-3" />
+                                            <div>
+                                                <InputLabel for="verify_ssl" value="Verify SSL Certificate" class="!mb-0" />
+                                                <p class="text-xs text-muted">Uncheck for internal sites with self-signed certificates</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- ── Monitoring Tab ── -->
+                                <template v-if="activeTab === 'monitoring'">
+                                    <div class="space-y-4">
+                                        <p class="text-xs font-medium text-muted uppercase tracking-wider">Monitoring Behaviour</p>
+
+                                        <!-- Cron -->
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                            <Checkbox
+                                                id="enable_cron_monitoring"
+                                                v-model:checked="form.enable_cron_monitoring"
+                                                class="mt-0.5 shrink-0"
+                                                @change="onCronMonitoringChange(form.enable_cron_monitoring)"
+                                            />
+                                            <div>
+                                                <InputLabel for="enable_cron_monitoring" value="Cron Monitoring" class="!mb-0" />
+                                                <p class="text-xs text-muted mt-0.5">Run scheduled HTTP checks and uptime tracking for this site</p>
+                                            </div>
+                                        </div>
+
+                                        <!-- HTTP Checks -->
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                            <Checkbox
+                                                id="http_checks_enabled"
+                                                v-model:checked="form.http_checks_enabled"
+                                                class="mt-0.5 shrink-0"
+                                            />
+                                            <div>
+                                                <InputLabel for="http_checks_enabled" value="HTTP Checks" class="!mb-0" />
+                                                <p class="text-xs text-muted mt-0.5">Disable for on-prem / VPN-only servers where the URL is not reachable externally</p>
+                                            </div>
+                                        </div>
+
+                                        <!-- BeaconX Monitoring -->
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                            <Checkbox
+                                                id="enable_beaconx_monitoring"
+                                                v-model:checked="form.enable_beaconx_monitoring"
+                                                class="mt-0.5 shrink-0"
+                                                @change="onBeaconxMonitoringChange(form.enable_beaconx_monitoring)"
+                                            />
+                                            <div>
+                                                <InputLabel for="enable_beaconx_monitoring" value="BeaconX Monitoring" class="!mb-0" />
+                                                <p class="text-xs text-muted mt-0.5">Accept and process BeaconX agent reports (CPU, RAM, disk, jobs) for this site</p>
+                                            </div>
+                                        </div>
+
+                                        <!-- Beacon Alerts -->
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                            <Checkbox
+                                                id="beacon_alerts_enabled"
+                                                v-model:checked="form.beacon_alerts_enabled"
+                                                class="mt-0.5 shrink-0"
+                                            />
+                                            <div>
+                                                <InputLabel for="beacon_alerts_enabled" value="Alert on Missing Beacon" class="!mb-0" />
+                                                <p class="text-xs text-muted mt-0.5">Send an alert (and reminders every 30 min) when no BeaconX signal is received for 5 minutes</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Resource Alert Thresholds -->
+                                    <div class="pt-2 border-t border-white/10">
+                                        <div class="flex items-center justify-between mb-2">
+                                            <div>
+                                                <InputLabel value="Resource Alert Thresholds (%)" />
+                                                <p class="text-xs text-muted mt-0.5">
+                                                    Override global thresholds for CPU/RAM/Disk alerts on this server. Leave disabled to use the global default.
+                                                </p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                @click="toggleThresholdsEnabled"
+                                                :class="thresholdsEnabled
+                                                    ? 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400'
+                                                    : 'bg-white/5 border-white/10 text-muted'"
+                                                class="ml-4 shrink-0 px-3 py-1 text-xs rounded-full border transition-colors"
+                                            >
+                                                {{ thresholdsEnabled ? 'Override on' : 'Use global' }}
+                                            </button>
+                                        </div>
+
+                                        <div v-if="thresholdsEnabled" class="mt-3 space-y-3">
+                                            <div class="flex flex-wrap gap-2">
+                                                <span
+                                                    v-for="t in (form.resource_alert_thresholds ?? [])"
+                                                    :key="t"
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-medium"
+                                                >
+                                                    {{ t }}%
+                                                    <button
+                                                        type="button"
+                                                        @click="removeThreshold(t)"
+                                                        class="opacity-60 hover:opacity-100 transition-opacity leading-none"
+                                                        aria-label="Remove threshold"
+                                                    >×</button>
+                                                </span>
+                                                <span v-if="!form.resource_alert_thresholds?.length" class="text-xs text-muted italic">
+                                                    No thresholds set — add at least one.
+                                                </span>
+                                            </div>
+
+                                            <div class="flex items-center gap-2">
+                                                <input
+                                                    v-model.number="newThreshold"
+                                                    type="number"
+                                                    min="1"
+                                                    max="99"
+                                                    step="1"
+                                                    placeholder="e.g. 85"
+                                                    class="w-24 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-light placeholder-muted focus:outline-none focus:border-emerald-500/50"
+                                                    @keydown.enter.prevent="addThreshold"
+                                                >
+                                                <button
+                                                    type="button"
+                                                    @click="addThreshold"
+                                                    :disabled="!newThreshold"
+                                                    class="px-3 py-1.5 text-xs border border-white/10 text-muted hover:text-light rounded-lg transition-colors disabled:opacity-40"
+                                                >Add</button>
+                                            </div>
+                                            <InputError class="mt-1" :message="form.errors.resource_alert_thresholds" />
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- ── BeaconX Tab ── -->
+                                <template v-if="activeTab === 'beaconx'">
+                                    <div>
+                                        <InputLabel for="db_type" value="Database Type" />
+                                        <SelectInput
+                                            id="db_type"
+                                            v-model="form.db_type"
+                                            :options="dbTypes"
+                                            placeholder="Auto-detect from beacon..."
+                                            class="mt-1 block w-full"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.db_type" />
+                                        <p class="mt-1 text-xs text-muted">
+                                            Sets which driver-specific metrics are shown on the dashboard. Leave blank to auto-detect from the beacon payload.
+                                        </p>
+                                    </div>
+
+                                    <!-- API Token -->
+                                    <div class="pt-4 border-t border-white/10">
+                                        <h4 class="text-sm font-medium text-light mb-1">API Token</h4>
+                                        <p class="text-xs text-muted mb-3">
+                                            Used by the BeaconX agent to authenticate reports. Keep it secure — it grants write access to this site's metrics.
+                                        </p>
+                                        <div class="flex gap-2">
+                                            <TextInput
+                                                :model-value="site.api_token"
+                                                readonly
+                                                class="flex-1 font-mono text-xs"
+                                                placeholder="No token generated"
+                                            />
+                                            <SecondaryButton @click="copyToken" :disabled="!site.api_token" type="button">
+                                                <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                                </svg>
+                                                {{ tokenDisplayCopied ? 'Copied!' : 'Copy' }}
+                                            </SecondaryButton>
+                                            <SecondaryButton @click="regenerateToken" type="button">
+                                                <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                                </svg>
+                                                Regenerate
+                                            </SecondaryButton>
+                                        </div>
+                                        <p class="mt-2 text-xs text-muted">
+                                            Send as <code class="px-1 py-0.5 rounded bg-white/5 text-blue-300 font-mono">X-Beacon-Token</code> header in your agent requests.
+                                        </p>
+                                    </div>
+                                </template>
+
                             </div>
-                        </div>
 
-                        <!-- Resource Alert Thresholds -->
-                        <div class="pt-2">
-                            <div class="flex items-center justify-between mb-2">
-                                <div>
-                                    <InputLabel value="Resource Alert Thresholds (%)" />
-                                    <p class="text-xs text-muted mt-0.5">
-                                        Override global thresholds for CPU/RAM/Disk alerts on this server. Leave disabled to use the global default.
-                                    </p>
-                                </div>
-                                <button
-                                    type="button"
-                                    @click="toggleThresholdsEnabled"
-                                    :class="thresholdsEnabled
-                                        ? 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400'
-                                        : 'bg-white/5 border-white/10 text-muted'"
-                                    class="ml-4 shrink-0 px-3 py-1 text-xs rounded-full border transition-colors"
-                                >
-                                    {{ thresholdsEnabled ? 'Override on' : 'Use global' }}
-                                </button>
+                            <!-- Submit Footer -->
+                            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-white/10 bg-white/[0.02]">
+                                <Link :href="route('monitored-sites.index')">
+                                    <SecondaryButton type="button">Cancel</SecondaryButton>
+                                </Link>
+                                <PrimaryButton :disabled="form.processing">
+                                    <svg v-if="form.processing" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
+                                    </svg>
+                                    {{ form.processing ? 'Updating...' : 'Update Site' }}
+                                </PrimaryButton>
                             </div>
-
-                            <div v-if="thresholdsEnabled" class="mt-3 space-y-3">
-                                <div class="flex flex-wrap gap-2">
-                                    <span
-                                        v-for="t in (form.resource_alert_thresholds ?? [])"
-                                        :key="t"
-                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-medium"
-                                    >
-                                        {{ t }}%
-                                        <button
-                                            type="button"
-                                            @click="removeThreshold(t)"
-                                            class="opacity-60 hover:opacity-100 transition-opacity leading-none"
-                                            aria-label="Remove threshold"
-                                        >×</button>
-                                    </span>
-                                    <span v-if="!form.resource_alert_thresholds?.length" class="text-xs text-muted italic">
-                                        No thresholds set — add at least one.
-                                    </span>
-                                </div>
-
-                                <div class="flex items-center gap-2">
-                                    <input
-                                        v-model.number="newThreshold"
-                                        type="number"
-                                        min="1"
-                                        max="99"
-                                        step="1"
-                                        placeholder="e.g. 85"
-                                        class="w-24 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-light placeholder-muted focus:outline-none focus:border-emerald-500/50"
-                                        @keydown.enter.prevent="addThreshold"
-                                    >
-                                    <button
-                                        type="button"
-                                        @click="addThreshold"
-                                        :disabled="!newThreshold"
-                                        class="px-3 py-1.5 text-xs border border-white/10 text-muted hover:text-light rounded-lg transition-colors disabled:opacity-40"
-                                    >Add</button>
-                                </div>
-                                <InputError class="mt-1" :message="form.errors.resource_alert_thresholds" />
-                            </div>
-                        </div>
-
-                        <!-- BeaconX Database Type -->
-                        <div>
-                            <InputLabel for="db_type" value="BeaconX Database Type" />
-                            <SelectInput
-                                id="db_type"
-                                v-model="form.db_type"
-                                :options="dbTypes"
-                                placeholder="Auto-detect from beacon..."
-                                class="mt-1 block w-full"
-                            />
-                            <InputError class="mt-2" :message="form.errors.db_type" />
-                            <p class="mt-1 text-xs text-muted">
-                                Sets which driver-specific metrics are shown on the dashboard. Leave blank to auto-detect from the beacon payload.
-                            </p>
-                        </div>
-
-                        <!-- Submit Buttons -->
-                        <div class="flex items-center justify-end space-x-4 pt-6 border-t border-white/10">
-                            <Link :href="route('monitored-sites.index')">
-                                <SecondaryButton type="button">Cancel</SecondaryButton>
-                            </Link>
-                            <PrimaryButton :disabled="form.processing">
-                                <svg v-if="form.processing" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                                {{ form.processing ? 'Updating...' : 'Update Site' }}
-                            </PrimaryButton>
-                        </div>
                         </form>
                     </div>
 
-                    <!-- Site Information -->
-                    <div class="bg-dark-card rounded-lg border border-white/10 p-6">
-                        <h3 class="text-lg font-medium text-light mb-4">Site Information</h3>
-                        <dl class="grid grid-cols-1 gap-4 text-sm">
-                            <div>
-                                <dt class="font-medium text-light">Created</dt>
-                                <dd class="text-muted">{{ new Date(site.created_at).toLocaleString() }}</dd>
-                            </div>
-                            <div>
-                                <dt class="font-medium text-light">Last Updated</dt>
-                                <dd class="text-muted">{{ new Date(site.updated_at).toLocaleString() }}</dd>
-                            </div>
-                            <div v-if="site.last_checked_at">
-                                <dt class="font-medium text-light">Last Checked</dt>
-                                <dd class="text-muted">{{ new Date(site.last_checked_at).toLocaleString() }}</dd>
-                            </div>
-                            <div v-if="site.last_downtime_at">
-                                <dt class="font-medium text-light">Last Downtime</dt>
-                                <dd class="text-muted">{{ new Date(site.last_downtime_at).toLocaleString() }}</dd>
-                            </div>
-                            <div>
-                                <dt class="font-medium text-light">Consecutive Failures</dt>
-                                <dd class="text-muted">{{ site.consecutive_failures }}</dd>
-                            </div>
-                            <div v-if="site.uptime_30d">
-                                <dt class="font-medium text-light">30-Day Uptime</dt>
-                                <dd class="text-muted">{{ parseFloat(site.uptime_30d).toFixed(2) }}%</dd>
-                            </div>
-                        </dl>
+                    <!-- Right: Site Information (persistent) -->
+                    <div class="space-y-6">
+                        <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                            <h3 class="text-sm font-medium text-muted uppercase tracking-wider mb-4">Site Information</h3>
+                            <dl class="space-y-3 text-sm">
+                                <div>
+                                    <dt class="text-xs text-muted">Created</dt>
+                                    <dd class="text-light mt-0.5">{{ new Date(site.created_at).toLocaleString() }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-xs text-muted">Last Updated</dt>
+                                    <dd class="text-light mt-0.5">{{ new Date(site.updated_at).toLocaleString() }}</dd>
+                                </div>
+                                <div v-if="site.last_checked_at">
+                                    <dt class="text-xs text-muted">Last Checked</dt>
+                                    <dd class="text-light mt-0.5">{{ new Date(site.last_checked_at).toLocaleString() }}</dd>
+                                </div>
+                                <div v-if="site.last_downtime_at">
+                                    <dt class="text-xs text-muted">Last Downtime</dt>
+                                    <dd class="text-light mt-0.5">{{ new Date(site.last_downtime_at).toLocaleString() }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-xs text-muted">Consecutive Failures</dt>
+                                    <dd class="text-light mt-0.5">{{ site.consecutive_failures }}</dd>
+                                </div>
+                                <div v-if="site.uptime_30d">
+                                    <dt class="text-xs text-muted">30-Day Uptime</dt>
+                                    <dd class="text-light mt-0.5">{{ parseFloat(site.uptime_30d).toFixed(2) }}%</dd>
+                                </div>
+                            </dl>
+                        </div>
 
-                        <!-- API Token Section -->
-                        <div class="mt-6 pt-4 border-t border-white/10">
-                            <h4 class="text-md font-medium text-light mb-3">API Token</h4>
-                            <p class="text-xs text-muted mb-3">This token is used for BeaconX monitoring. Keep it secure.</p>
-                            <div class="flex space-x-2">
-                                <TextInput
-                                    v-model="site.api_token"
-                                    readonly
-                                    class="flex-1"
-                                    placeholder="No token generated"
-                                />
-                                <SecondaryButton @click="copyToken" :disabled="!site.api_token">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-                                    </svg>
-                                    Copy
-                                </SecondaryButton>
-                                <SecondaryButton @click="regenerateToken">
-                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-                                    </svg>
-                                    Regenerate
-                                </SecondaryButton>
-                            </div>
+                        <!-- Quick nav hint -->
+                        <div class="bg-dark-card rounded-lg border border-white/10 p-4">
+                            <p class="text-xs text-muted mb-3 font-medium uppercase tracking-wider">Tab Guide</p>
+                            <ul class="space-y-2 text-xs text-muted">
+                                <li class="flex items-start gap-2">
+                                    <span class="text-light font-medium shrink-0">General</span>
+                                    <span>Name, URL, ISP, type, notes, and status flags</span>
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <span class="text-light font-medium shrink-0">Monitoring</span>
+                                    <span>Cron, HTTP, BeaconX toggles and resource thresholds</span>
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <span class="text-light font-medium shrink-0">BeaconX</span>
+                                    <span>Database type and API token for the agent</span>
+                                </li>
+                            </ul>
                         </div>
                     </div>
                 </div>
 
-                <!-- Site-level Alert Contacts -->
+                <!-- Alert Contacts (full width) -->
                 <div class="mt-8 bg-dark-card rounded-lg border border-white/10 p-6">
                     <div class="flex items-center justify-between mb-6">
                         <div>
@@ -520,7 +608,6 @@ function destroyContact(contact) {
                         </SecondaryButton>
                     </div>
 
-                    <!-- Add contact form -->
                     <div v-if="showContactForm" class="mb-6 p-4 border border-white/10 rounded-lg bg-white/5">
                         <h4 class="text-sm font-medium text-light mb-4">New Site Contact</h4>
                         <form @submit.prevent="submitContact" class="flex flex-col sm:flex-row gap-3">
@@ -567,7 +654,6 @@ function destroyContact(contact) {
                         </form>
                     </div>
 
-                    <!-- Contacts table -->
                     <div class="overflow-x-auto">
                         <table class="w-full">
                             <thead class="bg-white/5 border-b border-white/10">
