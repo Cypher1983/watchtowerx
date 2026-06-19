@@ -15,6 +15,7 @@ const props = defineProps({
     site: Object,
     isps: Array,
     siteContacts: { type: Array, default: () => [] },
+    telegramConfigs: { type: Array, default: () => [] },
 });
 
 const page = usePage();
@@ -60,6 +61,7 @@ const form = useForm({
     http_checks_enabled: props.site.http_checks_enabled ?? true,
     beacon_alerts_enabled: props.site.beacon_alerts_enabled ?? true,
     isp_id: props.site.isp_id || '',
+    telegram_config_id: props.site.telegram_config_id || '',
     resource_alert_thresholds: props.site.resource_alert_thresholds
         ? [...props.site.resource_alert_thresholds].sort((a, b) => a - b)
         : null,
@@ -148,7 +150,7 @@ const hasTabErrors = (tabId) => {
     if (!errorKeys.length) return false;
     const tabFields = {
         general: ['name', 'url', 'isp_id', 'type', 'notes'],
-        monitoring: ['resource_alert_thresholds'],
+        monitoring: ['resource_alert_thresholds', 'telegram_config_id'],
         beaconx: ['db_type'],
     };
     return (tabFields[tabId] ?? []).some(f => form.errors[f]);
@@ -405,6 +407,22 @@ const hasTabErrors = (tabId) => {
                                                 <p class="text-xs text-muted mt-0.5">Send an alert (and reminders every 30 min) when no BeaconX signal is received for 5 minutes</p>
                                             </div>
                                         </div>
+                                    </div>
+
+                                    <!-- Telegram Channel -->
+                                    <div class="pt-2 border-t border-white/10">
+                                        <InputLabel for="telegram_config_id" value="Telegram Channel" />
+                                        <SelectInput
+                                            id="telegram_config_id"
+                                            v-model="form.telegram_config_id"
+                                            :options="telegramConfigs.map(c => ({ value: c.id, label: c.name + (c.description ? ' — ' + c.description : '') }))"
+                                            placeholder="Use default (support)..."
+                                            class="mt-1 block w-full"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.telegram_config_id" />
+                                        <p class="mt-1 text-xs text-muted">
+                                            Override which Telegram channel receives alerts for this site. Leave blank to use the global default.
+                                        </p>
                                     </div>
 
                                     <!-- Resource Alert Thresholds -->

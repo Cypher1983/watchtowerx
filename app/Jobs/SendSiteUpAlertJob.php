@@ -50,7 +50,9 @@ class SendSiteUpAlertJob implements ShouldQueue
             "*Status Code*: " . $telegram->escapeMarkdownV2((string) $this->statusCode) . "\n\n" .
             "_No further action required\\._";
 
-        $result = $telegram->sendDefaultMessage($message);
+        $telegramConfigName = $this->site->telegramConfig?->name ?? 'support';
+
+        $result = $telegram->sendMessageByConfig($telegramConfigName, $message);
 
         if (!$result['success']) {
             Log::error('SendSiteUpAlertJob: Telegram send failed', [
@@ -62,7 +64,7 @@ class SendSiteUpAlertJob implements ShouldQueue
         $screenshotPath = $screenshots->capture($this->site->url);
 
         if ($screenshotPath) {
-            $telegram->sendDefaultPhoto($screenshotPath);
+            $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath);
             @unlink($screenshotPath);
         }
     }

@@ -123,8 +123,13 @@ class TelegramService
 
     public function sendDefaultPhoto(string $filePath): array
     {
-        $botToken = \App\Services\SystemServices\TelegramConfigService::getToken('support');
-        $chatId   = \App\Services\SystemServices\TelegramConfigService::getChatId('support');
+        return $this->sendPhotoByConfig('support', $filePath);
+    }
+
+    public function sendPhotoByConfig(string $configName, string $filePath): array
+    {
+        $botToken = \App\Services\SystemServices\TelegramConfigService::getToken($configName);
+        $chatId   = \App\Services\SystemServices\TelegramConfigService::getChatId($configName);
 
         if (empty($botToken) || empty($chatId)) {
             return ['success' => false, 'error' => 'Telegram configuration missing'];

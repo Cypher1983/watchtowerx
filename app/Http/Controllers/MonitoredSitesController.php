@@ -14,6 +14,7 @@ use App\Http\Requests\UpdateMonitoredSiteRequest;
 use App\Models\EmailProcessing;
 use App\Models\Alert;
 use App\Models\Error;
+use App\Models\TelegramConfig;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -337,11 +338,13 @@ class MonitoredSitesController extends Controller
         $this->authorize('update', $monitoredSite);
 
         $isps = \App\Models\Isp::active()->orderBy('name')->get(['id', 'name', 'code']);
+        $telegramConfigs = TelegramConfig::active()->orderBy('name')->get(['id', 'name', 'description']);
 
         return Inertia::render('MonitoredSites/Edit', [
             'site'             => $monitoredSite,
             'isps'             => $isps,
             'siteContacts'     => $this->contactService->getContactsForSystem($monitoredSite),
+            'telegramConfigs'  => $telegramConfigs,
         ]);
     }
 
@@ -377,6 +380,7 @@ class MonitoredSitesController extends Controller
             'beacon_alerts_enabled' => $validated['beacon_alerts_enabled'] ?? true,
             'resource_alert_thresholds' => $thresholds,
             'db_type' => $validated['db_type'] ?? null,
+            'telegram_config_id' => $validated['telegram_config_id'] ?? null,
         ]);
 
         return redirect()->route('monitored-sites.index')

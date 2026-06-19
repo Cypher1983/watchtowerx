@@ -63,7 +63,9 @@ class SendSiteDownAlertJob implements ShouldQueue
 
         $message .= "\n\n_Please investigate this issue as soon as possible\\._";
 
-        $result = $telegram->sendDefaultMessage($message);
+        $telegramConfigName = $this->site->telegramConfig?->name ?? 'support';
+
+        $result = $telegram->sendMessageByConfig($telegramConfigName, $message);
 
         if (!$result['success']) {
             Log::error('SendSiteDownAlertJob: Telegram send failed', [
@@ -75,7 +77,7 @@ class SendSiteDownAlertJob implements ShouldQueue
         $screenshotPath = $screenshots->capture($this->site->url);
 
         if ($screenshotPath) {
-            $telegram->sendDefaultPhoto($screenshotPath);
+            $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath);
             @unlink($screenshotPath);
         }
     }

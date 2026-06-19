@@ -5,7 +5,6 @@ namespace App\Http\Requests;
 use App\Models\MonitoredSystem;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
 class UpdateMonitoredSiteRequest extends FormRequest
 {
@@ -43,29 +42,8 @@ class UpdateMonitoredSiteRequest extends FormRequest
             'resource_alert_thresholds'   => 'nullable|array|max:10',
             'resource_alert_thresholds.*' => 'integer|min:1|max:99',
             'db_type' => 'nullable|string|in:mysql,mariadb,pgsql,sqlsrv',
+            'telegram_config_id' => 'nullable|exists:telegram_configs,id',
         ];
-    }
-
-    public function withValidator(Validator $validator): void
-    {
-        $validator->after(function (Validator $v) {
-            $url = $this->input('url');
-            if ($url && $this->resolvesToPrivateHost($url)) {
-                $v->errors()->add('url', 'The URL must not point to a private or reserved IP address.');
-            }
-        });
-    }
-
-    private function resolvesToPrivateHost(string $url): bool
-    {
-        $host = parse_url($url, PHP_URL_HOST);
-        if (!$host) {
-            return true;
-        }
-
-        $ip = filter_var($host, FILTER_VALIDATE_IP) ? $host : @gethostbyname($host);
-
-        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
     }
 
     /**

@@ -38,6 +38,7 @@ class MonitoredSystem extends Model
         'last_beacon_at',
         'resource_alert_thresholds',
         'db_type',
+        'telegram_config_id',
     ];
 
     protected $casts = [
@@ -99,6 +100,11 @@ class MonitoredSystem extends Model
     public function isp()
     {
         return $this->belongsTo(Isp::class);
+    }
+
+    public function telegramConfig()
+    {
+        return $this->belongsTo(TelegramConfig::class);
     }
 
     /**
