@@ -27,17 +27,20 @@ A comprehensive site and server monitoring platform built with Laravel 12, Vue 3
 - Global alert contacts (system-wide) and per-site alert contacts
 - Email alerts for site down, site up, and resource threshold events
 - Telegram integration with multiple bot configurations
+- Per-site Telegram channel override — assign a specific Telegram config to a site rather than using the global one
+- Granular alert toggles: HTTP check alerts and BeaconX threshold alerts can each be enabled/disabled independently
 - Alert reminders every 30 minutes for persistent outages
 - Active/inactive toggle per contact
 
 ### Dashboard & Analytics
 - System-wide dashboard: recent alerts and Telegram activity feed
+- Per-site detail view with tabbed layout: Overview, Monitoring, BeaconX, and Stats tabs
 - Per-site dashboard: uptime chart, incident history, health log trends (CPU/RAM/Disk)
 - Error and incident counts per day
 - ISP information tracking
 
 ### Admin
-- User management with role-based access control (Spatie Laravel Permission)
+- User management with role-based access control (custom `App\Models\Role`)
 - Role and permission management
 - Global settings: theme, email toggle, notification toggle, URL monitor timeout
 - CSV export of monitored sites
@@ -219,7 +222,7 @@ VITE_APP_NAME=WatchTowerX
 
 | Model | Key Fields |
 |---|---|
-| `MonitoredSystem` | name, url, type, status, is_active, is_online, consecutive_failures, uptime_30d, api_token, verify_ssl, enable_cron_monitoring, enable_beaconx_monitoring, db_type, resource_alert_thresholds |
+| `MonitoredSystem` | name, url, type, status, is_active, is_online, consecutive_failures, uptime_30d, api_token, verify_ssl, enable_cron_monitoring, http_checks_enabled, enable_beaconx_monitoring, beacon_alerts_enabled, telegram_config_id, db_type, resource_alert_thresholds |
 | `AlertContact` | name, email, monitored_system_id (nullable = global), is_active |
 | `HealthLog` | monitored_system_id, cpu_usage, ram_usage, disk_usage, meta_data (JSON) |
 | `MonitoredSystemStatusLog` | monitored_system_id, status, response_time, status_code, checked_at |
