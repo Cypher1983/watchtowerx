@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Mail\SiteUpAlert;
+use App\Models\MonitoredSystem;
+use App\Services\ScreenshotService;
+use App\Services\TelegramService;
+use App\Services\SystemServices\TimezoneService;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+
+class SendSiteUpAlertJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public int $tries   = 3;
+    public int $timeout = 120;
+    public int $backoff = 30;
+
+    public function __construct(
+        private readonly MonitoredSystem $site,
+        private readonly float $responseTime,
+        private readonly int $statusCode,
+        private readonly array $recipients,
+    ) {}
+
+    public function handle(TelegramService $telegram, ScreenshotService $screenshots): void
+    {
+        if (is_feature_enabled('send_monitored_site_email') && !empty($this->recipients)) {
+            Mail::to($this->recipients)->send(new SiteUpAlert($this->site));
+        }
+
+        if (!is_feature_enabled('send_monitored_site_notifications')) {
+            return;
+        }
+
+        $message = ">──────────────────────\n>✅ *Site Back Online*\n>──────────────────────\n\n" .
+            "*Site Details:*\n" .
+            "*Site Name*: " . $telegram->escapeMarkdownV2($this->site->name) . "\n" .
+            "*URL*: " . $telegram->escapeMarkdownV2($this->site->url) . "\n" .
+            "*ISP*: " . $telegram->escapeMarkdownV2($this->site->isp?->name ?? 'N/A') . "\n" .
+            "*Checked At*: " . $telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
+            "*Response Time*: " . $telegram->escapeMarkdownV2((string) round($this->responseTime, 2)) . " ms\n" .
+            "*Status Code*: " . $telegram->escapeMarkdownV2((string) $this->statusCode) . "\n\n" .
+            "_No further action required\\._";
+
+        $result = $telegram->sendDefaultMessage($message);
+
+        if (!$result['success']) {
+            Log::error('SendSiteUpAlertJob: Telegram send failed', [
+                'site_id' => $this->site->id,
+                'error'   => $result['error'] ?? 'Unknown error',
+            ]);
+        }
+
+        $screenshotPath = $screenshots->capture($this->site->url);
+
+        if ($screenshotPath) {
+            $telegram->sendDefaultPhoto($screenshotPath);
+            @unlink($screenshotPath);
+        }
+    }
+}

@@ -1,0 +1,160 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Authoritative Rule Documents
+
+Read `claudecode_rules.md` before writing or reviewing any code — it is the canonical source for architectural, database, notification, and formatting rules. Also cross-reference `storage/app/documentation/architecture_map.md` for the full route/table map.
+
+---
+
+## Development Commands
+
+This project runs under **Laravel Herd** on Windows. Use the Herd PHP 8.4 binary for all Artisan commands:
+
+```powershell
+# All-in-one dev (Laravel server + queue worker + log tail + Vite HMR)
+composer dev
+
+# Individual services
+php artisan serve
+npm run dev
+php artisan queue:listen --tries=1
+php artisan pail
+```
+
+### Testing
+```powershell
+composer test                                   # Full PestPHP suite
+./vendor/bin/pest --filter=TestName             # Single test class
+./vendor/bin/pest tests/Feature/SomeTest.php    # Single file
+```
+
+### Linting & Building
+```powershell
+./vendor/bin/pint          # Format with Laravel Pint (run before committing)
+./vendor/bin/pint --check  # Check only
+npm run build              # Production Vite build
+```
+
+### Database
+```powershell
+php artisan migrate
+php artisan db:seed
+php artisan migrate:fresh --seed   # Full reset
+```
+
+> On Windows with Herd, the Bash shell uses PHP 8.2 (system). If artisan commands fail with a platform version error, prefix with the Herd binary: `"C:\Users\<you>\.config\herd\bin\php84\php.exe" artisan <command>`
+
+---
+
+## Architecture Overview
+
+WatchTowerX is a **Laravel 12 + Vue 3 + Inertia.js** site/server monitoring platform. The app monitors website uptime (HTTP probes) and server health (BeaconX agent metrics), dispatches alerts via Telegram and email, and provides analytics dashboards.
+
+### Request Flow
+
+```
+Browser ──► Web Route (routes/web.php)
+              ──► Controller (thin: validate → call service → Inertia::render)
+                    ──► Service (business logic)
+                          ──► Model (Eloquent only)
+                          ──► Job (async side-effects: email, Telegram, screenshots)
+
+POST /v1/report ──► AuthenticateBeacon middleware ──► BeaconController ──► HealthLog
+```
+
+### Directory Map
+
+```
+app/
+  Http/Controllers/      ← thin; validate, call service, return Inertia::render()
+  Services/              ← all business logic (UrlMonitorService, TelegramService, ConfigService…)
+  Jobs/                  ← async side-effects (SendSiteDownAlertJob, SendSiteUpAlertJob)
+  Models/                ← Eloquent + simple domain methods (markOnline, generateApiToken)
+  Console/Commands/      ← one-responsibility Artisan commands; ≤20 lines in handle()
+  Helpers/               ← autoloaded globals: is_feature_enabled(), app_config()
+  Policies/              ← all extend BasePolicy (admin bypass in before())
+
+resources/js/
+  Pages/                 ← Inertia page components
+  Components/            ← reusable Vue components; Dashboard/ for chart widgets
+  Layouts/               ← AuthenticatedLayout (nav, hamburger, permission-reactive links)
+  composables/           ← Vue 3 composables
+  services/              ← frontend API clients
+
+routes/
+  web.php                ← Inertia responses (auth-guarded)
+  api.php                ← JSON API (auth:sanctum)
+  console.php            ← DB-driven scheduler (loads tasks from scheduled_tasks table)
+  auth.php               ← Breeze login/register/password reset
+```
+
+### Key Models & Relationships
+
+```
+MonitoredSystem          ← central resource; soft-deleted
+  → MonitoredSystemStatusLog   (HTTP check results)
+  → MonitoredSystemActiveLog   (status change events)
+  → HealthLog                  (BeaconX CPU/RAM/disk metrics)
+  → Alert, Error, UptimeLog
+  → AlertContact (many-to-many)
+
+configs (singleton row)  ← feature flags; never query directly — use is_feature_enabled() / app_config()
+scheduled_tasks          ← DB-driven cron; never hardcode Schedule::command() for user-facing tasks
+```
+
+### BeaconX API
+
+`POST /v1/report` — token-authenticated via `X-Beacon-Token` header (`ms_{id}_{64chars}`). Accepts JSON payload with `system` (cpu/ram/disk), `workload` (failed/pending jobs), `logs`, `database`, `cache`, `performance`. Returns `{"status":"signal_received"}` on success.
+
+### Inertia + Vue Patterns
+
+- Controllers always return `Inertia::render('PageComponent', [...props])` — never `view()` on auth routes.
+- Permission-reactive UI: `$page.props.auth.user.can?.permissionName` (shared by `SharePermissions` middleware).
+- Named routes in Vue via Ziggy: `route('monitored-sites.index')`.
+- Dropdown portals use `<Teleport to="body">` to avoid z-index clipping with sticky headers.
+- Chart.js charts use dynamic imports and `maintainAspectRatio: false`.
+
+### Scheduler
+
+Tasks are stored in `scheduled_tasks` (with cron expression + JSON options). `routes/console.php` loads them dynamically. Do not add `Schedule::command()` for tasks that users should manage via the UI.
+
+### Authorization
+
+All policies extend `BasePolicy` (admin bypass via `before()`). Use `Gate::allows()` / `$user->can()` / `$this->authorize()` in controllers. Never check `hasRole()` in controller logic. The custom `App\Models\Role` (not Spatie's) must always be used — it's registered in `AppServiceProvider`.
+
+---
+
+## Critical Rules (summary — see claudecode_rules.md for full detail)
+
+- **Eloquent only** — no `DB::select()`, raw SQL, or stored procedures.
+- **`$fillable` and `$casts` required** on every model; boolean/datetime/JSON/decimal columns need explicit casts.
+- **SoftDeletes by default** on resource models; hard-delete only via explicit `forceDelete()`.
+- **Multi-table writes** → wrap in `DB::transaction()`; HTTP side-effects go outside the transaction.
+- **Feature flags before every alert** — check `is_feature_enabled()` before sending Telegram or email.
+- **Telegram MarkdownV2** — all dynamic values must go through `escapeMarkdownV2()`.
+- **`declare(strict_types=1)`** at the top of every new PHP file.
+- **Constructor property promotion** with `readonly` for all injected dependencies.
+- **Return types mandatory** on all public and protected methods.
+- **No magic numbers** — use `private const` for thresholds, timeouts, retry counts.
+- **Services are injected**, never instantiated with `new`.
+- New async side-effects (email, Telegram) → queued Job, not inline in controller.
+
+---
+
+## Security Rules
+
+### CSRF
+- **Never bypass CSRF for named routes** — do not add login or any other route to `VerifyCsrfToken::$except` or skip CSRF in `handle()` based on `Origin`/`Referer` headers. Those headers are attacker-controlled.
+- CORS and CSRF are orthogonal. `HandleCors` middleware manages cross-origin headers; `VerifyCsrfToken` must remain unconditional for all state-mutating web routes.
+- The session cookie is `SameSite=none` (required for iframe embedding) — this means there is no browser-level CSRF mitigation; the token is the only defence.
+
+### Artisan / Scheduled Tasks
+- **Never call `Artisan::call()` with a raw DB-sourced or user-supplied string.** Always validate against an explicit `private const ALLOWED_COMMANDS = [...]` allowlist before dispatching.
+- Enforce the same allowlist in both the `execute()` method and the `store()`/`update()` validation rules (`Rule::in(self::ALLOWED_COMMANDS)`).
+- `php artisan tinker --execute="..."` is a registered command and provides full RCE — any unrestricted `Artisan::call()` path is a critical vulnerability.
+
+### URL / SSRF
+- Re-validate URLs against the private-IP blocklist immediately before each HTTP probe in `UrlMonitorService`, not only at form-submission time. DNS can change between validation and probe.
+- Never pass a user-supplied URL to `Http::get()` without a same-tick DNS resolution check.

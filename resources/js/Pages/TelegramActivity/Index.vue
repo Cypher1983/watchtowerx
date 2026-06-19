@@ -62,7 +62,7 @@ const formatDate = (dateString) => {
         </template>
 
         <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <!-- Search and filters -->
                 <div class="mb-6">
                     <div class="bg-dark-card rounded-lg p-4 border border-white/10">

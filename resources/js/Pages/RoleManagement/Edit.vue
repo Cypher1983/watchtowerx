@@ -31,7 +31,7 @@
         </template>
 
         <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <div class="bg-dark-card rounded-lg border border-white/10 p-6">
                     <form @submit.prevent="submitForm">
                         <!-- Role Name -->

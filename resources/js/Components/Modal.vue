@@ -112,7 +112,7 @@ const maxWidthClass = computed(() => {
             >
                 <div
                     v-show="show"
-                    class="relative transform overflow-hidden rounded-lg bg-dark-card border border-white/10 p-4 shadow-xl transition-all w-full text-light"
+                    class="modal-panel relative transform overflow-hidden rounded-lg p-4 shadow-xl transition-all w-full"
                     :class="maxWidthClass"
                 >
                     <slot v-if="showSlot" />
@@ -123,11 +123,9 @@ const maxWidthClass = computed(() => {
 </template>
 
 <style scoped>
-.bg-dark-card {
-    background: linear-gradient(180deg, #071021 0%, #071829 100%);
-    opacity: 1 !important;
-}
-.text-light {
-    color: #e6eef6 !important;
+.modal-panel {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
+    color: var(--text-primary);
 }
 </style>

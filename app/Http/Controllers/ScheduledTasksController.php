@@ -45,12 +45,10 @@ class ScheduledTasksController extends Controller
             'output' => $output,
         ]);
 
-        return Inertia::render('ScheduledTasks/Index', [
-            'tasks' => ScheduledTask::withTrashed()->orderBy('task_name')->get(),
-            'output' => $output,
-            'success' => $exitCode === 0,
-            'exit_code' => $exitCode,
-        ]);
+        return redirect()->route('settings.index', ['tab' => 'scheduled-tasks'])
+            ->with('task_output', $output ?: '(no output)')
+            ->with('task_success', $exitCode === 0)
+            ->with('task_name', $scheduledTask->task_name);
     }
     /**
      * Display a listing of scheduled tasks.
@@ -61,7 +59,7 @@ class ScheduledTasksController extends Controller
 
         $tasks = ScheduledTask::withTrashed()->orderBy('task_name')->get();
 
-        return Inertia::render('ScheduledTasks/Index', [
+        return Inertia::render('Settings/ScheduledTasks/Index', [
             'tasks' => $tasks
         ]);
     }
@@ -73,7 +71,7 @@ class ScheduledTasksController extends Controller
     {
         $this->authorize('create', ScheduledTask::class);
 
-        return Inertia::render('ScheduledTasks/Create');
+        return Inertia::render('Settings/ScheduledTasks/Create');
     }
 
     /**
@@ -93,7 +91,7 @@ class ScheduledTasksController extends Controller
 
         ScheduledTask::create($validated);
         Artisan::call('schedule:clear-cache');
-        return redirect()->route('scheduled-tasks.index')
+        return redirect()->route('settings.index', ['tab' => 'scheduled-tasks'])
             ->with('success', 'Scheduled task created successfully.');
     }
 
@@ -104,7 +102,7 @@ class ScheduledTasksController extends Controller
     {
         $this->authorize('view', $scheduledTask);
 
-        return Inertia::render('ScheduledTasks/Show', [
+        return Inertia::render('Settings/ScheduledTasks/Show', [
             'task' => $scheduledTask
         ]);
     }
@@ -116,7 +114,7 @@ class ScheduledTasksController extends Controller
     {
         $this->authorize('update', $scheduledTask);
 
-        return Inertia::render('ScheduledTasks/Edit', [
+        return Inertia::render('Settings/ScheduledTasks/Edit', [
             'task' => $scheduledTask
         ]);
     }
@@ -139,7 +137,7 @@ class ScheduledTasksController extends Controller
         $scheduledTask->update($validated);
         Artisan::call('schedule:clear-cache');
 
-        return redirect()->route('scheduled-tasks.index')
+        return redirect()->route('settings.index', ['tab' => 'scheduled-tasks'])
             ->with('success', 'Scheduled task updated successfully.');
     }
 
@@ -152,7 +150,7 @@ class ScheduledTasksController extends Controller
 
         $scheduledTask->delete();
 
-        return redirect()->route('scheduled-tasks.index')
+        return redirect()->route('settings.index', ['tab' => 'scheduled-tasks'])
             ->with('success', 'Scheduled task deleted successfully.');
     }
 
@@ -167,7 +165,7 @@ class ScheduledTasksController extends Controller
             'is_enabled' => !$scheduledTask->is_enabled
         ]);
 
-        return redirect()->route('scheduled-tasks.index')
+        return redirect()->back()
             ->with('success', 'Scheduled task ' . ($scheduledTask->is_enabled ? 'enabled' : 'disabled') . ' successfully.');
     }
 
@@ -185,7 +183,7 @@ class ScheduledTasksController extends Controller
         $scheduledTask->restore();
         Artisan::call('schedule:clear-cache');
 
-        return redirect()->route('scheduled-tasks.index')
+        return redirect()->route('settings.index', ['tab' => 'scheduled-tasks'])
             ->with('success', 'Scheduled task restored successfully.');
     }
 
@@ -203,7 +201,7 @@ class ScheduledTasksController extends Controller
         $scheduledTask->forceDelete();
         Artisan::call('schedule:clear-cache');
 
-        return redirect()->route('scheduled-tasks.index')
+        return redirect()->route('settings.index', ['tab' => 'scheduled-tasks'])
             ->with('success', 'Scheduled task permanently deleted successfully.');
     }
 }

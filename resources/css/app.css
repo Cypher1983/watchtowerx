@@ -3,6 +3,40 @@
 @tailwind utilities;
 
 @layer base {
+    /* Z-index scale */
+    :root {
+        --z-base: 0;
+        --z-sticky: 40;
+        --z-nav: 50;
+        --z-dropdown: 9998;
+        --z-dropdown-panel: 9999;
+        --z-modal-backdrop: 10001;
+        --z-modal: 10002;
+        --z-toast: 10003;
+    }
+
+    /* Spacing / border-radius scale */
+    :root {
+        --radius-xs: 4px;
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --radius-lg: 12px;
+        --radius-xl: 16px;
+        --radius-full: 9999px;
+    }
+
+    /* Typographic scale */
+    :root {
+        --text-2xs: 0.6875rem;   /* 11px */
+        --text-xs:  0.75rem;     /* 12px */
+        --text-sm:  0.875rem;    /* 14px */
+        --text-base: 1rem;       /* 16px */
+        --text-lg:  1.125rem;    /* 18px */
+        --text-xl:  1.25rem;     /* 20px */
+        --text-2xl: 1.5rem;      /* 24px */
+        --text-3xl: 1.75rem;     /* 28px */
+    }
+
     /* Theme CSS Variables - Dark Theme (Default) */
     :root,
     .theme-dark,
@@ -12,24 +46,40 @@
         --bg-secondary: rgba(11, 18, 32, 0.95);
         --bg-card: rgba(11, 18, 32, 0.8);
         --bg-hover: rgba(255, 255, 255, 0.05);
-        
+
         /* Text colors */
         --text-primary: #e6eef6;
         --text-secondary: #9aa4b2;
         --text-accent: #6ee7b7;
         --text-muted: #64748b;
-        
+
         /* Border colors */
         --border-primary: rgba(255, 255, 255, 0.1);
         --border-secondary: rgba(255, 255, 255, 0.05);
-        
+
         /* Status colors */
         --status-success: #10b981;
         --status-error: #ef4444;
         --status-warning: #f59e0b;
         --status-info: #3b82f6;
+
+        /* Button tokens */
+        --btn-primary-bg: #059669;
+        --btn-primary-hover: #10b981;
+        --btn-primary-text: #ecfdf5;
+        --btn-default-bg: rgba(255, 255, 255, 0.07);
+        --btn-default-border: rgba(255, 255, 255, 0.15);
+        --btn-default-hover: rgba(255, 255, 255, 0.12);
+        --btn-default-text: #e6eef6;
+        --btn-danger-bg: #ef4444;
+        --btn-danger-hover: #dc2626;
+
+        /* Link & nav tokens */
+        --link-color: #6ee7b7;
+        --link-hover: #a7f3d0;
+        --nav-active-indicator: #6ee7b7;
     }
-    
+
     /* Light Theme */
     .theme-light {
         /* Background colors */
@@ -37,52 +87,93 @@
         --bg-secondary: rgba(255, 255, 255, 0.95);
         --bg-card: rgba(255, 255, 255, 0.9);
         --bg-hover: rgba(0, 0, 0, 0.05);
-        
+
         /* Text colors */
         --text-primary: #1e293b;
         --text-secondary: #64748b;
         --text-accent: #059669;
         --text-muted: #94a3b8;
-        
+
         /* Border colors */
         --border-primary: rgba(0, 0, 0, 0.1);
         --border-secondary: rgba(0, 0, 0, 0.05);
-        
+
         /* Status colors */
         --status-success: #059669;
         --status-error: #dc2626;
         --status-warning: #d97706;
         --status-info: #2563eb;
+
+        /* Button tokens */
+        --btn-primary-bg: #1f883d;
+        --btn-primary-hover: #1a7f37;
+        --btn-primary-text: #ffffff;
+        --btn-default-bg: #f6f8fa;
+        --btn-default-border: #d0d7de;
+        --btn-default-hover: #eaeef2;
+        --btn-default-text: #24292f;
+        --btn-danger-bg: #cf222e;
+        --btn-danger-hover: #a40e26;
+
+        /* Link & nav tokens */
+        --link-color: #0969da;
+        --link-hover: #0550ae;
+        --nav-active-indicator: #fd8c73;
     }
-    
-    /* Grey Theme */
+
+    /* Grey Theme — GitHub Dimmed Dark */
     .theme-grey {
-        /* Background colors - GitHub dimmed dark theme */
+        /* Background colors */
         --bg-primary: linear-gradient(180deg, #22272e 0%, #1c2128 100%);
         --bg-secondary: rgba(34, 39, 46, 0.95);
         --bg-card: rgba(42, 48, 55, 0.9);
-        --bg-hover: rgba(65, 132, 228, 0.15);
+        --bg-hover: rgba(65, 132, 228, 0.1);
         --header-bg: #2d333b;
         --card-bg: #22272e;
-        
-        /* Text colors - GitHub dimmed palette */
+
+        /* Text colors */
         --text-primary: #adbac7;
         --text-secondary: #768390;
         --text-accent: #539bf5;
         --text-muted: #636e7b;
         --text-inverse: #22272e;
-        
-        /* Border colors - GitHub dimmed style */
+
+        /* Border colors */
         --border-primary: #444c56;
         --border-secondary: #373e47;
-        
-        /* Status colors - GitHub dimmed badges */
+
+        /* Status colors */
         --status-success: #57ab5a;
         --status-error: #e5534b;
-        --status-warning: #c69026;
-        --status-info: #539bf5;
         --status-warning: #d29922;
         --status-info: #58a6ff;
+
+        /* Button tokens — GitHub Dimmed values */
+        --btn-primary-bg: #347d39;
+        --btn-primary-hover: #46954a;
+        --btn-primary-text: #cdd9e5;
+        --btn-default-bg: #373e47;
+        --btn-default-border: #444c56;
+        --btn-default-hover: #444c56;
+        --btn-default-text: #adbac7;
+        --btn-danger-bg: #c93c37;
+        --btn-danger-hover: #b62324;
+
+        /* Link & nav tokens */
+        --link-color: #539bf5;
+        --link-hover: #58a6ff;
+        --nav-active-indicator: #e3b341;
+    }
+
+    /* Global link colour */
+    a:not([class]) {
+        color: var(--link-color);
+        text-decoration: none;
+    }
+
+    a:not([class]):hover {
+        color: var(--link-hover);
+        text-decoration: underline;
     }
 
     /* Global scrollbar styling (includes browser window) */

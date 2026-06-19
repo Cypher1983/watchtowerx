@@ -1,94 +1,103 @@
-<!DOCTYPE html>
-<html>
+@extends('emails.layouts.base')
 
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome to WatchTowerX</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            line-height: 1.6;
-            color: #333;
-        }
+@section('title', 'Welcome to WatchTowerX')
+@section('preheader', 'Your WatchTowerX account has been created. Find your login credentials inside.')
 
-        .container {
-            max-width: 600px;
-            margin: 0 auto;
-            padding: 20px;
-        }
+@section('status-banner')
+<table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+    <tr>
+        <td style="background-color:#223530; border-bottom:1px solid #28503f; padding:22px 32px;">
+            <h1 style="margin:0; font-size:19px; font-weight:700; color:#6ee7b7; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif; line-height:1.3;">
+                Welcome, {{ $user->name }}!
+            </h1>
+            <p style="margin:4px 0 0; font-size:13px; color:#768390; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                Your account has been created successfully
+            </p>
+        </td>
+    </tr>
+</table>
+@endsection
 
-        .welcome {
-            background: #d4edda;
-            border: 1px solid #c3e6cb;
-            border-radius: 5px;
-            padding: 15px;
-            margin: 20px 0;
-        }
+@section('content')
+{{-- Welcome callout --}}
+<table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="margin:0;">
+    <tr>
+        <td style="background-color:#253631; border:1px solid #2c5a3a; color:#6ee7b7; border-radius:6px; padding:14px 18px; font-size:14px; line-height:1.6; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+            You now have access to the <strong style="color:#e6edf3;">WatchTowerX</strong> monitoring dashboard. Use the credentials below to sign in for the first time.
+        </td>
+    </tr>
+</table>
+<br />
+<br />
 
-        .credentials {
-            background: #f8f9fa;
-            border-radius: 5px;
-            padding: 15px;
-            margin: 20px 0;
-            border-left: 4px solid #007bff;
-        }
+{{-- Account Details Card --}}
+<table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="margin:0 0 20px; border:1px solid #30363d; border-radius:6px; border-collapse:separate;">
+    <tr>
+        <td style="background-color:#161b22; padding:10px 16px; border-bottom:1px solid #30363d; border-radius:6px 6px 0 0;">
+            <h3 style="margin:0; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.6px; color:#8b949e; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                Account Details
+            </h3>
+        </td>
+    </tr>
+    <tr>
+        <td style="background-color:#2a3037; padding:0; border-radius:0 0 6px 6px;">
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+                <tr>
+                    <td style="padding:10px 16px; border-bottom:1px solid #30363d;">
+                        <span style="display:inline-block; min-width:150px; color:#768390; font-size:12px; font-weight:500; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">Name</span>
+                        <span style="color:#e6edf3; font-size:14px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">{{ $user->name }}</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:10px 16px; border-bottom:1px solid #30363d;">
+                        <span style="display:inline-block; min-width:150px; color:#768390; font-size:12px; font-weight:500; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">Email Address</span>
+                        <span style="color:#79c0ff; font-size:14px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">{{ $user->email }}</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:10px 16px; border-bottom:1px solid #30363d;">
+                        <span style="display:block; color:#768390; font-size:12px; font-weight:500; margin-bottom:8px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+                            Temporary Password
+                        </span>
+                        <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+                            <tr>
+                                <td style="background-color:#161b22; border:1px solid #30363d; border-radius:6px; padding:12px 16px; font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace; font-size:15px; color:#6ee7b7; word-break:break-all; letter-spacing:0.5px;">
+                                    {{ $password }}
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:10px 16px;">
+                        <span style="display:inline-block; min-width:150px; color:#768390; font-size:12px; font-weight:500; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">Dashboard URL</span>
+                        <span style="color:#79c0ff; font-size:14px; word-break:break-all; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">{{ config('app.url') }}</span>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+<br />
 
-        .password {
-            background: #fff3cd;
-            border: 1px solid #ffeaa7;
-            border-radius: 3px;
-            padding: 10px;
-            margin: 10px 0;
-            font-family: monospace;
-            font-size: 14px;
-            word-break: break-all;
-        }
+{{-- Security warning --}}
+<table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="margin:0;">
+    <tr>
+        <td style="background-color:#32302a; border:1px solid #564a26; border-radius:6px; padding:14px 18px; font-size:13px; line-height:1.6; color:#e3b341; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+            <strong style="color:#f0c24b;">⚠️ Security Notice:</strong>
+            This is a temporary password. Please change it immediately after your first login to keep your account secure.
+        </td>
+    </tr>
+</table>
+<br />
 
-        .footer {
-            margin-top: 30px;
-            padding-top: 20px;
-            border-top: 1px solid #dee2e6;
-            font-size: 12px;
-            color: #666;
-        }
+<p style="color:#adbac7; font-size:14px; line-height:1.7; margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+    If you have any questions or need assistance, please contact your system administrator.
+</p>
+@endsection
 
-        h1 {
-            color: #28a745;
-        }
-
-        .important {
-            color: #856404;
-            font-weight: bold;
-        }
-    </style>
-</head>
-
-<body>
-    <div class="container">
-        <h1>Welcome to WatchTowerX!</h1>
-
-        <div class="welcome">
-            <strong>Welcome {{ $user->name }}!</strong> Your account has been created successfully.
-        </div>
-
-        <div class="credentials">
-            <h3>Your Account Details:</h3>
-            <p><strong>Email:</strong> {{ $user->email }}</p>
-            <p><strong>Temporary Password:</strong></p>
-            <div class="password">{{ $password }}</div>
-            <p class="important">⚠️ Please change your password after your first login for security reasons.</p>
-        </div>
-
-        <p>You can now access the WatchTowerX monitoring dashboard at {{ config('app.url') }}.</p>
-
-        <p>If you have any questions or need assistance, please don't hesitate to contact your system administrator.</p>
-
-        <div class="footer">
-            <p>This account was created on {{ $user->created_at->format('Y-m-d H:i:s T') }}</p>
-            <p>WatchTowerX - Website Monitoring & Alert System</p>
-        </div>
-    </div>
-</body>
-
-</html>
+@section('footer-extra')
+<p style="color:#768390; font-size:11px; line-height:1.7; margin:0 0 3px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+    Account created on {{ $user->created_at->format('Y-m-d H:i:s T') }}
+</p>
+@endsection

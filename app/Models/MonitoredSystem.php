@@ -31,8 +31,11 @@ class MonitoredSystem extends Model
         'last_alert_sent_at',
         'enable_cron_monitoring',
         'enable_beaconx_monitoring',
+        'verify_ssl',
         'api_token',
-        'last_beacon_at'
+        'last_beacon_at',
+        'resource_alert_thresholds',
+        'db_type',
     ];
 
     protected $casts = [
@@ -46,7 +49,9 @@ class MonitoredSystem extends Model
         'deleted_at' => 'datetime',
         'enable_cron_monitoring' => 'boolean',
         'enable_beaconx_monitoring' => 'boolean',
+        'verify_ssl' => 'boolean',
         'last_beacon_at' => 'datetime',
+        'resource_alert_thresholds' => 'array',
     ];
 
     public function uptimeLogs()
@@ -77,6 +82,11 @@ class MonitoredSystem extends Model
     public function healthLogs()
     {
         return $this->hasMany(HealthLog::class);
+    }
+
+    public function alertContacts()
+    {
+        return $this->belongsToMany(AlertContact::class);
     }
 
     /**

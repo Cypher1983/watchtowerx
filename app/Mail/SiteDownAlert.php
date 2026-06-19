@@ -20,18 +20,24 @@ class SiteDownAlert extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "🚨 Site Down Alert: {$this->site->name}",
+            subject: "Site Down Alert: {$this->site->name}",
         );
     }
 
     public function content(): Content
     {
+        $latestError = $this->site->errors()->latest()->first();
+
         return new Content(
             view: 'emails.site-down-alert',
             with: [
-                'site' => $this->site,
-                'downtime' => $this->site->last_downtime_at ? 
-                    $this->site->last_downtime_at->diffForHumans() : 'Unknown',
+                'site'         => $this->site,
+                'downtime'     => $this->site->last_downtime_at
+                    ? $this->site->last_downtime_at->diffForHumans()
+                    : 'Unknown',
+                'errorCode'    => $latestError?->error_code,
+                'errorType'    => $latestError?->error_type,
+                'errorMessage' => $latestError?->error_message,
             ]
         );
     }

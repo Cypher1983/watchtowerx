@@ -2,22 +2,26 @@
 
 namespace App\Services\MonitoredSystemServices;
 
+use App\Jobs\SendSiteDownAlertJob;
+use App\Jobs\SendSiteUpAlertJob;
 use App\Models\MonitoredSystem;
-use App\Mail\SiteDownAlert;
-use App\Mail\SiteUpAlert;
-use App\Services\TelegramService;
-use App\Services\SystemServices\TimezoneService;
 use App\Models\MonitoredSystemStatusLog;
 use App\Models\Error;
+use App\Services\AlertContactService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 
 class UrlMonitorService
 {
     protected int $timeoutSeconds = 15;
-    protected array $validStatusCodes = [200, 201, 202, 204, 301, 302, 304, 307, 308];
+    // 1xx–3xx: server is responding. 400/401/403/405/406/410/429: server is up, content-level issue only.
+    // Redirect codes (301/302/307/308) are included for documentation; Laravel follows redirects by default.
+    protected array $validStatusCodes = [
+        200, 201, 202, 203, 204, 205, 206,
+        301, 302, 303, 304, 307, 308,
+        400, 401, 403, 405, 406, 410, 429,
+    ];
     protected int $failureThreshold = 2;
     protected int $maxAttempts = 3;
     protected array $retryDelaySeconds = [1, 2];
@@ -25,8 +29,7 @@ class UrlMonitorService
     private const UPTIME_BASELINE_MIN_SECONDS = 86400;
 
     public function __construct(
-        protected string $alertEmail = 'rasupport@consulteaze.com',
-        protected TelegramService $telegramService = new TelegramService()
+        protected AlertContactService $contactService = new AlertContactService(),
     ) {
         // Load timeout from DB-backed app config with safe fallback.
         try {
@@ -149,6 +152,15 @@ class UrlMonitorService
                 ];
             }
         } catch (\Exception $e) {
+            try {
+                MonitoredSystemStatusLog::create([
+                    'monitored_system_id' => $site->id,
+                    'status' => 'Down',
+                    'checked_at' => now(),
+                    'response_time' => null,
+                    'status_code' => null,
+                ]);
+            } catch (\Throwable) {}
             $site->status = 'Down';
             $this->calculateAndUpdateUptime($site);
             $site->save();
@@ -184,7 +196,9 @@ class UrlMonitorService
             $attemptStart = microtime(true);
 
             try {
-                $response = Http::timeout($this->timeoutSeconds)->get($site->url);
+                $response = Http::timeout($this->timeoutSeconds)
+                    ->when(!($site->verify_ssl ?? true), fn ($h) => $h->withoutVerifying())
+                    ->get($site->url);
                 $responseTime = (microtime(true) - $attemptStart) * 1000;
                 $statusCode = $response->status();
 
@@ -330,13 +344,8 @@ class UrlMonitorService
 
         if ($wasOffline && $site->consecutive_failures >= 2) {
             Log::info("Site back online: {$site->name} ({$site->url})");
-            // Send "site back up" email
-
             $this->sendUpAlert($site, $responseTime, $statusCode);
-
-            // Reset alert tracking since site is back up
-            $site->last_alert_sent_at = null;
-            $site->save();
+            $site->last_alert_sent_at = null; // picked up by markOnline's save below
         }
 
         $site->markOnline($responseTime);
@@ -380,136 +389,61 @@ class UrlMonitorService
         $this->sendDownAlert($site);
     }
 
-    /**
-     * Send down alert email
-     */
     protected function sendDownAlert(MonitoredSystem $site): void
     {
-        try {
-            // Determine if we should send an alert (initial or reminder)
-            $shouldSendAlert = false;
-            $isReminder = false;
+        $shouldSendAlert = false;
+        $isReminder = false;
 
-            if ($site->consecutive_failures === $this->failureThreshold) {
-                $shouldSendAlert = true;
-                $isReminder = false;
-            } elseif ($site->last_alert_sent_at && $site->last_alert_sent_at->addMinutes(30)->isPast()) {
-                $shouldSendAlert = true;
-                $isReminder = true;
-            }
-
-            if (!$shouldSendAlert) {
-                Log::info("Skipping down alert until failure threshold/reminder window is met for: {$site->name}", [
-                    'consecutive_failures' => $site->consecutive_failures,
-                ]);
-                return;
-            }
-
-            // Send email alert only if email notifications are enabled
-            if (is_feature_enabled('send_monitored_site_email')) {
-                Mail::to($this->alertEmail)
-                    ->send(new SiteDownAlert($site));
-                Log::info("Down email alert sent for: {$site->name}");
-            } else {
-                Log::info("Email notifications disabled - skipping email alert for: {$site->name}");
-            }
-
-            // Send Telegram notification only if Telegram notifications are enabled
-            if (is_feature_enabled('send_monitored_site_notifications')) {
-                $lastError = $site->errors()->latest('occurred_at')->first();
-
-                // Compile message for telegram
-
-                if ($isReminder) {
-                    $message = "⏰ *Site Still Down Reminder*\n\n" .
-                        "*Reminder*: The monitored site \"" . $this->telegramService->escapeMarkdownV2($site->name) . "\" is still offline\\.\n\n";
-                } else {
-                    $message = "🚨 *Site Down Alert*\n\n" .
-                        "*Alert*: The monitored site \"" . $this->telegramService->escapeMarkdownV2($site->name) . "\" appears to be offline\\.\n\n";
-                }
-
-                $message .= "*Site Details:*\n" .
-                    "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
-                    "*URL*: " . $this->telegramService->escapeMarkdownV2($site->url) . "\n" .
-                    "*ISP*: " . $this->telegramService->escapeMarkdownV2($site->isp?->name ?? 'N/A') . "\n" .
-                    "*Last Checked*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
-                    "*Last Downtime*: " . $this->telegramService->escapeMarkdownV2(optional($site->last_downtime_at)->diffForHumans()) . "\n" .
-                    "*Consecutive Failures*: " . $this->telegramService->escapeMarkdownV2((string)$site->consecutive_failures);
-
-                // Add last error information if available
-                if ($lastError) {
-                    $message .= "\n\n" .
-                        "*Last Error*: " . $this->telegramService->escapeMarkdownV2($lastError->error_message) . "\n" .
-                        "*Error Type*: " . $this->telegramService->escapeMarkdownV2($lastError->error_type) . "\n" .
-                        "*Error Code*: " . $this->telegramService->escapeMarkdownV2($lastError->error_code) . "\n" .
-                        "*Error Time*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram($lastError->occurred_at));
-                }
-
-                $message .= "\n\n" .
-                    "_Please investigate this issue as soon as possible\\._";
-
-                // Send to Telegram using TelegramService
-                $result = $this->telegramService->sendDefaultMessage($message);
-
-                if (!$result['success']) {
-                    Log::error("Failed to send Telegram message: " . ($result['error'] ?? 'Unknown error'));
-                } else {
-                    Log::info(($isReminder ? "Reminder" : "Down") . " Telegram alert sent for: {$site->name}");
-                }
-
-                // Update last alert sent time
-                $site->last_alert_sent_at = now();
-                $site->save();
-            } else {
-                Log::info("Telegram notifications disabled - skipping Telegram alert for: {$site->name}");
-            }
-        } catch (\Exception $e) {
-            Log::error("Failed to send down alert for {$site->name}: {$e->getMessage()}");
+        if ($site->consecutive_failures === $this->failureThreshold) {
+            $shouldSendAlert = true;
+        } elseif ($site->last_alert_sent_at && $site->last_alert_sent_at->addMinutes(30)->isPast()) {
+            $shouldSendAlert = true;
+            $isReminder = true;
         }
+
+        if (!$shouldSendAlert) {
+            Log::info("Skipping down alert until threshold/reminder window is met for: {$site->name}", [
+                'consecutive_failures' => $site->consecutive_failures,
+            ]);
+            return;
+        }
+
+        // Stamp before dispatch so the cron-loop reminder timing is unaffected by queue latency.
+        $site->last_alert_sent_at = now();
+        $site->save();
+
+        $recipients = $this->contactService->getRecipientsForSystem($site)->all();
+        SendSiteDownAlertJob::dispatch($site, $isReminder, $recipients);
+    }
+
+    protected function sendUpAlert(MonitoredSystem $site, float $responseTime, int $statusCode): void
+    {
+        $recipients = $this->contactService->getRecipientsForSystem($site)->all();
+        SendSiteUpAlertJob::dispatch($site, $responseTime, $statusCode, $recipients);
     }
 
     /**
-     * Send up alert email
+     * Handle a server that has gone silent on its beacon (no HTTP check possible).
+     * Marks the server offline, logs a status entry, and fires down alerts per the
+     * same threshold/reminder rules used for URL-monitored sites.
      */
-    protected function sendUpAlert(MonitoredSystem $site, float $responseTime, int $statusCode): void
+    public function handleHeartbeatSilent(MonitoredSystem $server): void
     {
         try {
-            // Send email alert only if email notifications are enabled
-            if (is_feature_enabled('send_monitored_site_email')) {
-                Mail::to($this->alertEmail)
-                    ->send(new SiteUpAlert($site));
-                Log::info("Up email alert sent for: {$site->name}");
-            } else {
-                Log::info("Email notifications disabled - skipping email alert for: {$site->name}");
-            }
+            MonitoredSystemStatusLog::create([
+                'monitored_system_id' => $server->id,
+                'status' => 'Down',
+                'checked_at' => now(),
+                'response_time' => null,
+                'status_code' => null,
+            ]);
+        } catch (\Throwable) {}
 
-            // Send Telegram notification only if Telegram notifications are enabled
-            if (is_feature_enabled('send_monitored_site_notifications')) {
-                $message = "✅ *Site Back Online*\n\n" .
-                    "*Update*: The monitored site \"" . $this->telegramService->escapeMarkdownV2($site->name) . "\" is now back online\\.\n\n" .
-                    "*Site Details:*\n" .
-                    "*Site Name*: " . $this->telegramService->escapeMarkdownV2($site->name) . "\n" .
-                    "*URL*: " . $this->telegramService->escapeMarkdownV2($site->url) . "\n" .
-                    "*ISP*: " . $this->telegramService->escapeMarkdownV2($site->isp?->name ?? 'N/A') . "\n" .
-                    "*Checked At*: " . $this->telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
-                    "*Response Time*: " . $this->telegramService->escapeMarkdownV2(round($responseTime, 2)) . " ms\n" .
-                    "*Status Code*: " . $this->telegramService->escapeMarkdownV2($statusCode) . "\n\n" .
-                    "_No further action required\\._";
+        $server->status = 'Down';
+        $this->calculateAndUpdateUptime($server);
+        $server->save();
 
-                // Send to Telegram using TelegramService
-                $result = $this->telegramService->sendDefaultMessage($message);
-
-                if (!$result['success']) {
-                    Log::error("Failed to send Telegram message: " . ($result['error'] ?? 'Unknown error'));
-                } else {
-                    Log::info("Up Telegram alert sent for: {$site->name}");
-                }
-            } else {
-                Log::info("Telegram notifications disabled - skipping Telegram alert for: {$site->name}");
-            }
-        } catch (\Exception $e) {
-            Log::error("Failed to send up alert for {$site->name}: {$e->getMessage()}");
-        }
+        $this->handleSiteOffline($server, 'No beacon received in the last 5 minutes');
     }
 
     /**

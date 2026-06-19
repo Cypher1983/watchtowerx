@@ -22,7 +22,30 @@ const form = useForm({
     notes: '',
     is_active: true,
     isp_id: '',
+    resource_alert_thresholds: null,
 });
+
+const newThreshold = ref(null);
+const thresholdsEnabled = ref(false);
+
+const addThreshold = () => {
+    const val = Number(newThreshold.value);
+    if (!Number.isInteger(val) || val < 1 || val > 99) return;
+    const current = form.resource_alert_thresholds ?? [];
+    if (!current.includes(val)) {
+        form.resource_alert_thresholds = [...current, val].sort((a, b) => a - b);
+    }
+    newThreshold.value = null;
+};
+
+const removeThreshold = (val) => {
+    form.resource_alert_thresholds = (form.resource_alert_thresholds ?? []).filter(t => t !== val);
+};
+
+const toggleThresholdsEnabled = () => {
+    thresholdsEnabled.value = !thresholdsEnabled.value;
+    form.resource_alert_thresholds = thresholdsEnabled.value ? [50, 75, 90] : null;
+};
 
 const submit = () => {
     form.post(route('monitored-sites.store'), {
@@ -61,7 +84,7 @@ const types = [
         </template>
 
         <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     <!-- Form Section -->
                     <div class="bg-dark-card rounded-lg border border-white/10 p-6">
@@ -150,6 +173,69 @@ const types = [
                             <div>
                                 <InputLabel for="is_active" value="Active" class="!mb-0" />
                                 <p class="text-xs text-muted">Enable monitoring for this site immediately</p>
+                            </div>
+                        </div>
+
+                        <!-- Resource Alert Thresholds -->
+                        <div class="pt-2">
+                            <div class="flex items-center justify-between mb-2">
+                                <div>
+                                    <InputLabel value="Resource Alert Thresholds (%)" />
+                                    <p class="text-xs text-muted mt-0.5">
+                                        Override global thresholds for CPU/RAM/Disk alerts on this server. Leave disabled to use the global default.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    @click="toggleThresholdsEnabled"
+                                    :class="thresholdsEnabled
+                                        ? 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400'
+                                        : 'bg-white/5 border-white/10 text-muted'"
+                                    class="ml-4 shrink-0 px-3 py-1 text-xs rounded-full border transition-colors"
+                                >
+                                    {{ thresholdsEnabled ? 'Override on' : 'Use global' }}
+                                </button>
+                            </div>
+
+                            <div v-if="thresholdsEnabled" class="mt-3 space-y-3">
+                                <div class="flex flex-wrap gap-2">
+                                    <span
+                                        v-for="t in (form.resource_alert_thresholds ?? [])"
+                                        :key="t"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-medium"
+                                    >
+                                        {{ t }}%
+                                        <button
+                                            type="button"
+                                            @click="removeThreshold(t)"
+                                            class="opacity-60 hover:opacity-100 transition-opacity leading-none"
+                                            aria-label="Remove threshold"
+                                        >×</button>
+                                    </span>
+                                    <span v-if="!form.resource_alert_thresholds?.length" class="text-xs text-muted italic">
+                                        No thresholds set — add at least one.
+                                    </span>
+                                </div>
+
+                                <div class="flex items-center gap-2">
+                                    <input
+                                        v-model.number="newThreshold"
+                                        type="number"
+                                        min="1"
+                                        max="99"
+                                        step="1"
+                                        placeholder="e.g. 85"
+                                        class="w-24 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-light placeholder-muted focus:outline-none focus:border-emerald-500/50"
+                                        @keydown.enter.prevent="addThreshold"
+                                    >
+                                    <button
+                                        type="button"
+                                        @click="addThreshold"
+                                        :disabled="!newThreshold"
+                                        class="px-3 py-1.5 text-xs border border-white/10 text-muted hover:text-light rounded-lg transition-colors disabled:opacity-40"
+                                    >Add</button>
+                                </div>
+                                <InputError class="mt-1" :message="form.errors.resource_alert_thresholds" />
                             </div>
                         </div>
 

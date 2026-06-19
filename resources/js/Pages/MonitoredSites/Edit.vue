@@ -1,5 +1,6 @@
 <script setup>
-import { Head, Link, useForm, router } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import { Head, Link, useForm, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -13,7 +14,20 @@ import SelectInput from '@/Components/SelectInput.vue';
 const props = defineProps({
     site: Object,
     isps: Array,
+    siteContacts: { type: Array, default: () => [] },
 });
+
+const page = usePage();
+const newApiToken = ref(page.props.flash?.newApiToken ?? null);
+const tokenCopied = ref(false);
+
+const dismissToken = () => { newApiToken.value = null; };
+
+const copyNewToken = async () => {
+    await navigator.clipboard.writeText(newApiToken.value);
+    tokenCopied.value = true;
+    setTimeout(() => { tokenCopied.value = false; }, 2000);
+};
 
 const form = useForm({
     name: props.site.name,
@@ -21,8 +35,42 @@ const form = useForm({
     type: props.site.env_type,
     notes: props.site.notes || '',
     is_active: props.site.is_active,
+    verify_ssl: props.site.verify_ssl ?? true,
     isp_id: props.site.isp_id || '',
+    resource_alert_thresholds: props.site.resource_alert_thresholds
+        ? [...props.site.resource_alert_thresholds].sort((a, b) => a - b)
+        : null,
+    db_type: props.site.db_type || '',
 });
+
+const dbTypes = [
+    { value: 'mysql',   label: 'MySQL' },
+    { value: 'mariadb', label: 'MariaDB' },
+    { value: 'pgsql',   label: 'PostgreSQL' },
+    { value: 'sqlsrv',  label: 'SQL Server (MSSQL)' },
+];
+
+const newThreshold = ref(null);
+const thresholdsEnabled = ref(props.site.resource_alert_thresholds !== null && props.site.resource_alert_thresholds !== undefined);
+
+const addThreshold = () => {
+    const val = Number(newThreshold.value);
+    if (!Number.isInteger(val) || val < 1 || val > 99) return;
+    const current = form.resource_alert_thresholds ?? [];
+    if (!current.includes(val)) {
+        form.resource_alert_thresholds = [...current, val].sort((a, b) => a - b);
+    }
+    newThreshold.value = null;
+};
+
+const removeThreshold = (val) => {
+    form.resource_alert_thresholds = (form.resource_alert_thresholds ?? []).filter(t => t !== val);
+};
+
+const toggleThresholdsEnabled = () => {
+    thresholdsEnabled.value = !thresholdsEnabled.value;
+    form.resource_alert_thresholds = thresholdsEnabled.value ? [50, 75, 90] : null;
+};
 
 const submit = () => {
     form.patch(route('monitored-sites.update', props.site.id), {
@@ -38,7 +86,6 @@ const regenerateToken = () => {
 
 const copyToken = () => {
     navigator.clipboard.writeText(props.site.api_token);
-    // Optional: show a toast or alert
 };
 
 const types = [
@@ -46,10 +93,58 @@ const types = [
     { value: 'Staging', label: 'Staging' },
     { value: 'Development', label: 'Development' },
 ];
+
+const showContactForm = ref(false);
+const contactForm = useForm({ name: '', email: '', is_active: true });
+
+function submitContact() {
+    contactForm.post(route('monitored-sites.contacts.store', props.site.id), {
+        preserveScroll: true,
+        onSuccess: () => { contactForm.reset(); showContactForm.value = false; },
+    });
+}
+
+function toggleContactActive(contact) {
+    router.patch(route('monitored-sites.contacts.toggle-active', { monitoredSite: props.site.id, alertContact: contact.id }), {}, { preserveScroll: true });
+}
+
+function destroyContact(contact) {
+    if (!confirm(`Remove ${contact.name} (${contact.email})?`)) return;
+    router.delete(route('monitored-sites.contacts.destroy', { monitoredSite: props.site.id, alertContact: contact.id }), { preserveScroll: true });
+}
 </script>
 
 <template>
     <Head :title="`Edit ${site.name}`" />
+
+    <!-- One-time API token modal — shown only immediately after regeneration -->
+    <Teleport to="body">
+        <div v-if="newApiToken" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 max-w-md w-full mx-4">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">New API Token</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                    Copy this token now — it will not be shown again.
+                </p>
+                <div class="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 rounded px-3 py-2 mb-4 break-all font-mono text-sm">
+                    <span class="flex-1 select-all">{{ newApiToken }}</span>
+                </div>
+                <div class="flex gap-3">
+                    <button
+                        @click="copyNewToken"
+                        class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded px-4 py-2 transition"
+                    >
+                        {{ tokenCopied ? 'Copied!' : 'Copy Token' }}
+                    </button>
+                    <button
+                        @click="dismissToken"
+                        class="flex-1 bg-gray-200 hover:bg-gray-300 dark:bg-gray-600 dark:hover:bg-gray-500 text-gray-800 dark:text-gray-100 text-sm font-medium rounded px-4 py-2 transition"
+                    >
+                        I've copied it
+                    </button>
+                </div>
+            </div>
+        </div>
+    </Teleport>
 
     <AuthenticatedLayout>
         <template #header>
@@ -81,7 +176,7 @@ const types = [
         </template>
 
         <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     <!-- Form Section -->
                     <div class="bg-dark-card rounded-lg border border-white/10 p-6">
@@ -173,6 +268,98 @@ const types = [
                             </div>
                         </div>
 
+                        <!-- SSL Verification -->
+                        <div class="flex items-center">
+                            <Checkbox
+                                id="verify_ssl"
+                                v-model:checked="form.verify_ssl"
+                                class="mr-3"
+                            />
+                            <div>
+                                <InputLabel for="verify_ssl" value="Verify SSL Certificate" class="!mb-0" />
+                                <p class="text-xs text-muted">Uncheck for internal sites with self-signed certificates</p>
+                            </div>
+                        </div>
+
+                        <!-- Resource Alert Thresholds -->
+                        <div class="pt-2">
+                            <div class="flex items-center justify-between mb-2">
+                                <div>
+                                    <InputLabel value="Resource Alert Thresholds (%)" />
+                                    <p class="text-xs text-muted mt-0.5">
+                                        Override global thresholds for CPU/RAM/Disk alerts on this server. Leave disabled to use the global default.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    @click="toggleThresholdsEnabled"
+                                    :class="thresholdsEnabled
+                                        ? 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400'
+                                        : 'bg-white/5 border-white/10 text-muted'"
+                                    class="ml-4 shrink-0 px-3 py-1 text-xs rounded-full border transition-colors"
+                                >
+                                    {{ thresholdsEnabled ? 'Override on' : 'Use global' }}
+                                </button>
+                            </div>
+
+                            <div v-if="thresholdsEnabled" class="mt-3 space-y-3">
+                                <div class="flex flex-wrap gap-2">
+                                    <span
+                                        v-for="t in (form.resource_alert_thresholds ?? [])"
+                                        :key="t"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-medium"
+                                    >
+                                        {{ t }}%
+                                        <button
+                                            type="button"
+                                            @click="removeThreshold(t)"
+                                            class="opacity-60 hover:opacity-100 transition-opacity leading-none"
+                                            aria-label="Remove threshold"
+                                        >×</button>
+                                    </span>
+                                    <span v-if="!form.resource_alert_thresholds?.length" class="text-xs text-muted italic">
+                                        No thresholds set — add at least one.
+                                    </span>
+                                </div>
+
+                                <div class="flex items-center gap-2">
+                                    <input
+                                        v-model.number="newThreshold"
+                                        type="number"
+                                        min="1"
+                                        max="99"
+                                        step="1"
+                                        placeholder="e.g. 85"
+                                        class="w-24 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-light placeholder-muted focus:outline-none focus:border-emerald-500/50"
+                                        @keydown.enter.prevent="addThreshold"
+                                    >
+                                    <button
+                                        type="button"
+                                        @click="addThreshold"
+                                        :disabled="!newThreshold"
+                                        class="px-3 py-1.5 text-xs border border-white/10 text-muted hover:text-light rounded-lg transition-colors disabled:opacity-40"
+                                    >Add</button>
+                                </div>
+                                <InputError class="mt-1" :message="form.errors.resource_alert_thresholds" />
+                            </div>
+                        </div>
+
+                        <!-- BeaconX Database Type -->
+                        <div>
+                            <InputLabel for="db_type" value="BeaconX Database Type" />
+                            <SelectInput
+                                id="db_type"
+                                v-model="form.db_type"
+                                :options="dbTypes"
+                                placeholder="Auto-detect from beacon..."
+                                class="mt-1 block w-full"
+                            />
+                            <InputError class="mt-2" :message="form.errors.db_type" />
+                            <p class="mt-1 text-xs text-muted">
+                                Sets which driver-specific metrics are shown on the dashboard. Leave blank to auto-detect from the beacon payload.
+                            </p>
+                        </div>
+
                         <!-- Submit Buttons -->
                         <div class="flex items-center justify-end space-x-4 pt-6 border-t border-white/10">
                             <Link :href="route('monitored-sites.index')">
@@ -244,6 +431,126 @@ const types = [
                                 </SecondaryButton>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Site-level Alert Contacts -->
+                <div class="mt-8 bg-dark-card rounded-lg border border-white/10 p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-lg font-medium text-light">Alert Contacts</h3>
+                            <p class="text-muted text-sm mt-1">
+                                These contacts receive alert emails specifically for this site, in addition to any global contacts.
+                            </p>
+                        </div>
+                        <SecondaryButton @click="showContactForm = !showContactForm">
+                            <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                            Add Contact
+                        </SecondaryButton>
+                    </div>
+
+                    <!-- Add contact form -->
+                    <div v-if="showContactForm" class="mb-6 p-4 border border-white/10 rounded-lg bg-white/5">
+                        <h4 class="text-sm font-medium text-light mb-4">New Site Contact</h4>
+                        <form @submit.prevent="submitContact" class="flex flex-col sm:flex-row gap-3">
+                            <div class="flex-1">
+                                <input
+                                    v-model="contactForm.name"
+                                    type="text"
+                                    placeholder="Full name"
+                                    required
+                                    class="w-full bg-dark-input border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-none focus:border-blue-500"
+                                />
+                                <p v-if="contactForm.errors.name" class="text-red-400 text-xs mt-1">{{ contactForm.errors.name }}</p>
+                            </div>
+                            <div class="flex-1">
+                                <input
+                                    v-model="contactForm.email"
+                                    type="email"
+                                    placeholder="email@example.com"
+                                    required
+                                    class="w-full bg-dark-input border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-none focus:border-blue-500"
+                                />
+                                <p v-if="contactForm.errors.email" class="text-red-400 text-xs mt-1">{{ contactForm.errors.email }}</p>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <label class="flex items-center gap-2 text-sm text-light cursor-pointer select-none">
+                                    <input
+                                        v-model="contactForm.is_active"
+                                        type="checkbox"
+                                        class="w-4 h-4 rounded border-white/20 bg-dark-input text-blue-500 focus:ring-blue-500"
+                                    />
+                                    Active
+                                </label>
+                                <button
+                                    type="submit"
+                                    :disabled="contactForm.processing"
+                                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg transition-colors disabled:opacity-50"
+                                >
+                                    Save
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="showContactForm = false; contactForm.reset()"
+                                    class="px-4 py-2 border border-white/10 text-muted hover:text-light text-sm rounded-lg transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Contacts table -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-white/5 border-b border-white/10">
+                                <tr>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">Name</th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">Email</th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">Active</th>
+                                    <th class="px-6 py-4 text-right text-xs font-medium text-muted uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/10">
+                                <tr v-if="siteContacts.length === 0">
+                                    <td colspan="4" class="px-6 py-8 text-center text-muted text-sm">
+                                        No site-specific contacts yet. Add one above.
+                                    </td>
+                                </tr>
+                                <tr
+                                    v-for="contact in siteContacts"
+                                    :key="contact.id"
+                                    class="hover:bg-white/5 transition-colors"
+                                >
+                                    <td class="px-6 py-4 text-sm text-light font-medium">{{ contact.name }}</td>
+                                    <td class="px-6 py-4 text-sm text-muted">{{ contact.email }}</td>
+                                    <td class="px-6 py-4">
+                                        <button
+                                            @click="toggleContactActive(contact)"
+                                            :class="contact.is_active
+                                                ? 'bg-green-500/20 text-green-400 border-green-500/30'
+                                                : 'bg-gray-500/20 text-gray-400 border-gray-500/30'"
+                                            class="px-2 py-1 text-xs rounded border transition-colors hover:opacity-80"
+                                        >
+                                            {{ contact.is_active ? 'Active' : 'Inactive' }}
+                                        </button>
+                                    </td>
+                                    <td class="px-6 py-4 text-right">
+                                        <button
+                                            @click="destroyContact(contact)"
+                                            class="p-1.5 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded transition-colors"
+                                            title="Remove contact"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                            </svg>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>

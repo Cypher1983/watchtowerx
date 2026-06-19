@@ -103,6 +103,36 @@ class TelegramService
         return $this->sendMessage($botToken, $chatId, $message, $parseMode);
     }
 
+    public function sendPhotoFile(string $botToken, string $chatId, string $filePath): array
+    {
+        try {
+            $response = Http::attach('photo', file_get_contents($filePath), 'screenshot.png')
+                ->post("https://api.telegram.org/bot{$botToken}/sendPhoto", [
+                    'chat_id' => $chatId,
+                ]);
+
+            if ($response->successful()) {
+                return ['success' => true, 'response' => $response->json()];
+            }
+
+            return ['success' => false, 'error' => $response->body()];
+        } catch (\Exception $e) {
+            return ['success' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    public function sendDefaultPhoto(string $filePath): array
+    {
+        $botToken = \App\Services\SystemServices\TelegramConfigService::getToken('support');
+        $chatId   = \App\Services\SystemServices\TelegramConfigService::getChatId('support');
+
+        if (empty($botToken) || empty($chatId)) {
+            return ['success' => false, 'error' => 'Telegram configuration missing'];
+        }
+
+        return $this->sendPhotoFile($botToken, $chatId, $filePath);
+    }
+
     /**
      * Escape text for MarkdownV2 format
      *

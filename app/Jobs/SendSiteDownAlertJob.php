@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Mail\SiteDownAlert;
+use App\Models\MonitoredSystem;
+use App\Services\ScreenshotService;
+use App\Services\TelegramService;
+use App\Services\SystemServices\TimezoneService;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+
+class SendSiteDownAlertJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public int $tries   = 3;
+    public int $timeout = 120;
+    public int $backoff = 30;
+
+    public function __construct(
+        private readonly MonitoredSystem $site,
+        private readonly bool $isReminder,
+        private readonly array $recipients,
+    ) {}
+
+    public function handle(TelegramService $telegram, ScreenshotService $screenshots): void
+    {
+        if (is_feature_enabled('send_monitored_site_email') && !empty($this->recipients)) {
+            Mail::to($this->recipients)->send(new SiteDownAlert($this->site));
+        }
+
+        if (!is_feature_enabled('send_monitored_site_notifications')) {
+            return;
+        }
+
+        $lastError = $this->site->errors()->latest('occurred_at')->first();
+
+        $message = $this->isReminder
+            ? ">──────────────────────\n>⏰ *Site Still Down Reminder*\n>──────────────────────\n\n"
+            : ">──────────────────────\n>🚨 *Site Down Alert*\n>──────────────────────\n\n";
+
+        $message .= "*Site Details:*\n" .
+            "*Site Name*: " . $telegram->escapeMarkdownV2($this->site->name) . "\n" .
+            "*URL*: " . $telegram->escapeMarkdownV2($this->site->url) . "\n" .
+            "*ISP*: " . $telegram->escapeMarkdownV2($this->site->isp?->name ?? 'N/A') . "\n" .
+            "*Last Checked*: " . $telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
+            "*Last Downtime*: " . $telegram->escapeMarkdownV2(optional($this->site->last_downtime_at)->diffForHumans()) . "\n" .
+            "*Consecutive Failures*: " . $telegram->escapeMarkdownV2((string) $this->site->consecutive_failures);
+
+        if ($lastError) {
+            $message .= "\n\n" .
+                ">*Last Error*: " . $telegram->escapeMarkdownV2($lastError->error_message) . "\n" .
+                ">*Error Type*: " . $telegram->escapeMarkdownV2($lastError->error_type) . "\n" .
+                ">*Error Code*: " . $telegram->escapeMarkdownV2($lastError->error_code) . "\n" .
+                ">*Error Time*: " . $telegram->escapeMarkdownV2(TimezoneService::formatForTelegram($lastError->occurred_at));
+        }
+
+        $message .= "\n\n_Please investigate this issue as soon as possible\\._";
+
+        $result = $telegram->sendDefaultMessage($message);
+
+        if (!$result['success']) {
+            Log::error('SendSiteDownAlertJob: Telegram send failed', [
+                'site_id' => $this->site->id,
+                'error'   => $result['error'] ?? 'Unknown error',
+            ]);
+        }
+
+        $screenshotPath = $screenshots->capture($this->site->url);
+
+        if ($screenshotPath) {
+            $telegram->sendDefaultPhoto($screenshotPath);
+            @unlink($screenshotPath);
+        }
+    }
+}

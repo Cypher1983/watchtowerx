@@ -245,15 +245,17 @@ const safeUptimeChartData = computed(() => {
         datasets: props.uptimeChartData.datasets?.map(dataset => ({
             label: dataset.label || 'Uptime %',
             data: [...(dataset.data || [])],
-            fill: dataset.fill !== undefined ? dataset.fill : true,
+            fill: dataset.fill !== undefined ? dataset.fill : 'start',
             tension: dataset.tension !== undefined ? dataset.tension : 0.3,
             pointRadius: dataset.pointRadius !== undefined ? dataset.pointRadius : 2,
+            backgroundColor: dataset.backgroundColor || 'rgba(96, 165, 250, 0.35)',
         })) || [{
             label: 'Uptime %',
             data: [],
-            fill: true,
+            fill: 'start',
             tension: 0.3,
             pointRadius: 2,
+            backgroundColor: 'rgba(96, 165, 250, 0.35)',
         }]
     };
 });
@@ -526,7 +528,7 @@ const formatDate = (dateString) => {
                                 <div class="dropdown-list" @click.stop>
                                     <button type="button" class="dropdown-item dropdown-item-button" @click="selectMonitoredSite('all'); close()">
                                         <div class="flex items-center justify-between">
-                                            <span class="text-sm text-muted font-semibold">All Sites</span>
+                                            <span class="dropdown-item-label font-semibold">All Sites</span>
                                             <span class="status-dot all"></span>
                                         </div>
                                     </button>
@@ -539,7 +541,7 @@ const formatDate = (dateString) => {
                                         @click="selectMonitoredSite(system.id); close()"
                                     >
                                         <div class="flex items-center justify-between">
-                                            <span class="text-sm text-muted">{{ system.name }}</span>
+                                            <span class="dropdown-item-label">{{ system.name }}</span>
                                             <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
                                         </div>
                                     </button>
@@ -602,7 +604,7 @@ const formatDate = (dateString) => {
                                         scales: {
                                             y: {
                                                 beginAtZero: false,
-                                                min: props.uptimeChartData?.minUptime || 0,
+                                                min: Math.max(0, (props.uptimeChartData?.minUptime ?? 0) - 1),
                                                 max: props.uptimeChartData?.maxUptime || 100,
                                                 ticks: {
                                                     callback: function(value) {
@@ -804,6 +806,12 @@ const formatDate = (dateString) => {
     border-top: none;
 }
 
+.dropdown-item-label {
+    font-size: 0.875rem;
+    color: var(--text-primary);
+    line-height: 1.4;
+}
+
 .dropdown-search-wrap {
     padding: 10px 12px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -906,7 +914,7 @@ const formatDate = (dateString) => {
 }
 
 .dashboard-content {
-    max-width: 1280px;
+    max-width: 1600px;
     margin: 0 auto;
     padding: 20px;
     background: transparent;

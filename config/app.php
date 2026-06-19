@@ -123,4 +123,8 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'features' => [
+        'alert_screenshots' => env('TELEGRAM_ALERT_SCREENSHOTS_ENABLED', false),
+    ],
+
 ];

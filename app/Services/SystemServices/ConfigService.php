@@ -28,8 +28,7 @@ class ConfigService
                 'send_monitored_site_notifications' => $config->send_monitored_site_notifications,
                 'telegram_disabled' => $config->telegram_disabled,
                 'url_monitor_timeout_seconds' => $config->url_monitor_timeout_seconds,
-                // Future configs can be added here automatically
-                // Add any additional computed or derived config values
+                'resource_alert_thresholds' => $config->resource_alert_thresholds ?? [50, 75, 90],
             ];
         });
     }
@@ -150,7 +149,12 @@ class ConfigService
                 'type' => 'integer',
                 'category' => 'monitoring'
             ],
-            // Future config metadata can be added here
+            'resource_alert_thresholds' => [
+                'title' => 'Resource Alert Thresholds (%)',
+                'description' => 'CPU/RAM/Disk percentage levels that trigger alerts when crossed (global default; can be overridden per server)',
+                'type' => 'array',
+                'category' => 'monitoring'
+            ],
         ];
     }
 }

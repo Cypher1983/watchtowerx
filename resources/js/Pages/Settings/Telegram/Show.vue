@@ -30,7 +30,7 @@
         </template>
 
         <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <!-- Status Message -->
                 <div v-if="status" class="mb-6">
                     <div class="bg-green-400/10 border border-green-400/20 text-green-400 px-4 py-3 rounded-lg">

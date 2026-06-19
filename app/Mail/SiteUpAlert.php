@@ -20,7 +20,7 @@ class SiteUpAlert extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "✅ Site Recovery Alert: {$this->site->name}",
+            subject: "Site Recovery Alert: {$this->site->name}",
         );
     }
 
@@ -30,7 +30,7 @@ class SiteUpAlert extends Mailable
             view: 'emails.site-up-alert',
             with: [
                 'site' => $this->site,
-                'downtime_duration' => $this->site->last_downtime_at ? 
+                'downtime_duration' => $this->site->last_downtime_at ?
                     $this->site->last_downtime_at->diffForHumans($this->site->last_checked_at, true) : 'Unknown',
                 'average_response_time' => round($this->site->averageResponseTime(), 2),
             ]

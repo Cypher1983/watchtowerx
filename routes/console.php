@@ -32,6 +32,11 @@ Artisan::command('inspire', function () {
 */
 // Dynamically schedule tasks from the database, but only if the table exists
 
+// Schedule::command('monitor:urls')->everyMinute()->withoutOverlapping()->runInBackground();
+// Schedule::command('app:check-heartbeats')->everyMinute()->withoutOverlapping()->runInBackground();
+// Schedule::command('email:monitor-ra-support-email')->everyMinute()->withoutOverlapping()->runInBackground();
+// Schedule::command('email:monitor-sanral-email')->everyMinute()->withoutOverlapping()->runInBackground();
+
 if (Schema::hasTable('scheduled_tasks')) {
     foreach (ScheduledTask::withTrashed()->where('is_enabled', true)->get() as $task) {
         $schedule = Schedule::command($task->command);

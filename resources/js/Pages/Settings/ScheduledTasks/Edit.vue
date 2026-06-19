@@ -7,21 +7,40 @@ import Textarea from '@/Components/Textarea.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
+import Modal from '@/Components/Modal.vue';
+import { ref } from 'vue';
 
-const form = useForm({
-    task_name: '',
-    command: '',
-    cron_expression: '*/5 * * * *',
-    is_enabled: true,
-    options: {
-        withoutOverlapping: true,
-        runInBackground: false,
-        appendOutputTo: ''
+const props = defineProps({
+    task: {
+        type: Object,
+        required: true
     }
 });
 
+const showDeleteModal = ref(false);
+
+const form = useForm({
+    task_name: props.task.task_name,
+    command: props.task.command,
+    cron_expression: props.task.cron_expression,
+    is_enabled: props.task.is_enabled,
+    options: {
+        withoutOverlapping: props.task.options?.withoutOverlapping || false,
+        runInBackground: props.task.options?.runInBackground || false,
+        appendOutputTo: props.task.options?.appendOutputTo || ''
+    }
+});
+
+const deleteForm = useForm({});
+
 const submit = () => {
-    form.post(route('scheduled-tasks.store'));
+    form.put(route('scheduled-tasks.update', props.task.id));
+};
+
+const deleteTask = () => {
+    deleteForm.delete(route('scheduled-tasks.destroy', props.task.id), {
+        onSuccess: () => showDeleteModal.value = false
+    });
 };
 
 const cronExamples = [
@@ -34,28 +53,36 @@ const cronExamples = [
 </script>
 
 <template>
-    <Head title="Create Scheduled Task" />
+    <Head title="Edit Scheduled Task" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-xl font-semibold text-light">Create Scheduled Task</h2>
-                    <p class="text-sm text-muted mt-1">Set up a new automated background task</p>
+                    <h2 class="text-xl font-semibold text-light">Edit Scheduled Task</h2>
+                    <p class="text-sm text-muted mt-1">Modify the configuration of "{{ task.task_name }}"</p>
                 </div>
-                <Link :href="route('scheduled-tasks.index')">
-                    <SecondaryButton>
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                        </svg>
-                        Back
-                    </SecondaryButton>
-                </Link>
+                <div class="flex items-center space-x-3">
+                    <button
+                        @click="showDeleteModal = true"
+                        class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-md transition-colors"
+                    >
+                        Delete Task
+                    </button>
+                    <Link :href="route('scheduled-tasks.index')">
+                        <SecondaryButton>
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                            </svg>
+                            Back
+                        </SecondaryButton>
+                    </Link>
+                </div>
             </div>
         </template>
 
         <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     <!-- Form Section -->
                     <div class="bg-dark-card rounded-lg border border-white/10 p-6">
@@ -170,6 +197,21 @@ const cronExamples = [
                             </div>
                         </div>
 
+                        <!-- Task Info -->
+                        <div class="bg-white/5 rounded-lg p-4">
+                            <h4 class="text-sm font-medium text-light mb-2">Task Information</h4>
+                            <div class="grid grid-cols-2 gap-4 text-xs">
+                                <div>
+                                    <span class="text-muted">Created:</span>
+                                    <span class="text-light ml-2">{{ new Date(task.created_at).toLocaleString() }}</span>
+                                </div>
+                                <div>
+                                    <span class="text-muted">Last Updated:</span>
+                                    <span class="text-light ml-2">{{ new Date(task.updated_at).toLocaleString() }}</span>
+                                </div>
+                            </div>
+                        </div>
+
                             <!-- Submit Button -->
                             <div class="flex items-center justify-end space-x-4 pt-6 border-t border-white/10">
                                 <Link :href="route('scheduled-tasks.index')">
@@ -180,7 +222,7 @@ const cronExamples = [
                                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                     </svg>
-                                    {{ form.processing ? 'Creating...' : 'Create Task' }}
+                                    {{ form.processing ? 'Updating...' : 'Update Task' }}
                                 </PrimaryButton>
                             </div>
                         </form>
@@ -191,8 +233,8 @@ const cronExamples = [
                         <h3 class="text-lg font-medium text-light mb-4">Task Information</h3>
                         <div class="space-y-4 text-sm text-muted">
                             <div>
-                                <h4 class="font-medium text-light mb-2">Scheduled Task Monitoring</h4>
-                                <p>Scheduled tasks run automated commands at specific intervals. They help maintain your application by performing routine operations like monitoring, cleanup, and data processing.</p>
+                                <h4 class="font-medium text-light mb-2">Current Task Status</h4>
+                                <p>This task is currently <span class="font-medium" :class="task.is_enabled ? 'text-green-400' : 'text-red-400'">{{ task.is_enabled ? 'enabled' : 'disabled' }}</span> and was last updated on {{ new Date(task.updated_at).toLocaleDateString() }}.</p>
                             </div>
                             <div>
                                 <h4 class="font-medium text-light mb-2">Cron Expression Format</h4>
@@ -217,6 +259,34 @@ const cronExamples = [
                 </div>
             </div>
         </div>
+
+        <!-- Delete Confirmation Modal -->
+        <Modal :show="showDeleteModal" @close="showDeleteModal = false">
+            <div class="p-6">
+                <h2 class="text-lg font-medium text-gray-900 mb-4">
+                    Delete Scheduled Task
+                </h2>
+
+                <p class="text-sm text-gray-600 mb-6">
+                    Are you sure you want to delete the task "{{ task.task_name }}"? 
+                    This action cannot be undone and the task will no longer run automatically.
+                </p>
+
+                <div class="flex items-center justify-end space-x-4">
+                    <SecondaryButton @click="showDeleteModal = false" :disabled="deleteForm.processing">
+                        Cancel
+                    </SecondaryButton>
+                    <button
+                        @click="deleteTask"
+                        :disabled="deleteForm.processing"
+                        class="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-medium rounded-md transition-colors"
+                    >
+                        <span v-if="deleteForm.processing">Deleting...</span>
+                        <span v-else>Delete Task</span>
+                    </button>
+                </div>
+            </div>
+        </Modal>
     </AuthenticatedLayout>
 </template>
 

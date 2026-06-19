@@ -5,6 +5,7 @@
         :class="isActive ? 'bg-[var(--status-success)] focus:ring-[var(--status-success)]' : 'bg-gray-600 focus:ring-gray-500'"
         :style="{'--tw-ring-offset-color': 'var(--bg-card)'}"
         :disabled="disabled"
+        :title="tooltip || undefined"
     >
         <span
             class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
@@ -22,6 +23,10 @@ defineProps({
     disabled: {
         type: Boolean,
         default: false
+    },
+    tooltip: {
+        type: String,
+        default: null
     }
 });
 

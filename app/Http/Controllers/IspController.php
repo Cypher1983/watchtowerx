@@ -249,9 +249,7 @@ class IspController extends Controller
      */
     public function export(Request $request)
     {
-        if (!auth()->user()->hasPermissionTo('export isps')) {
-            abort(403);
-        }
+        $this->authorize('export', Isp::class);
 
         $search = $request->get('search');
 
