@@ -283,7 +283,8 @@ class BeaconController extends Controller
             implode("\n", $metricLines) . "\n" .
             "*Reported At*: " . $telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now()));
 
-        $result = $telegramService->sendDefaultMessage($message);
+        $telegramConfigName = $server->telegramConfig?->name ?? 'support';
+        $result = $telegramService->sendMessageByConfig($telegramConfigName, $message);
 
         if (!$result['success']) {
             Log::error('Failed to send beacon resource threshold Telegram alert', [
