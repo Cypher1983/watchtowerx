@@ -62,6 +62,14 @@ const form = useForm({
     beacon_alerts_enabled: props.site.beacon_alerts_enabled ?? true,
     isp_id: props.site.isp_id || '',
     telegram_config_id: props.site.telegram_config_id || '',
+    maintenance_starts_at: props.site.maintenance_starts_at
+        ? new Date(props.site.maintenance_starts_at).toISOString().slice(0, 16)
+        : '',
+    maintenance_ends_at: props.site.maintenance_ends_at
+        ? new Date(props.site.maintenance_ends_at).toISOString().slice(0, 16)
+        : '',
+    maintenance_suppress_alerts: props.site.maintenance_suppress_alerts ?? true,
+    maintenance_suppress_status_flips: props.site.maintenance_suppress_status_flips ?? false,
     resource_alert_thresholds: props.site.resource_alert_thresholds
         ? [...props.site.resource_alert_thresholds].sort((a, b) => a - b)
         : null,
@@ -150,7 +158,7 @@ const hasTabErrors = (tabId) => {
     if (!errorKeys.length) return false;
     const tabFields = {
         general: ['name', 'url', 'isp_id', 'type', 'notes'],
-        monitoring: ['resource_alert_thresholds', 'telegram_config_id'],
+        monitoring: ['resource_alert_thresholds', 'telegram_config_id', 'maintenance_starts_at', 'maintenance_ends_at'],
         beaconx: ['db_type'],
     };
     return (tabFields[tabId] ?? []).some(f => form.errors[f]);
@@ -485,6 +493,67 @@ const hasTabErrors = (tabId) => {
                                                 >Add</button>
                                             </div>
                                             <InputError class="mt-1" :message="form.errors.resource_alert_thresholds" />
+                                        </div>
+                                    </div>
+                                    <!-- Maintenance Window -->
+                                    <div class="pt-2 border-t border-white/10">
+                                        <div class="flex items-center gap-2 mb-3">
+                                            <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                            </svg>
+                                            <span class="text-sm font-medium text-light">Maintenance Window</span>
+                                        </div>
+                                        <p class="text-xs text-muted mb-4">
+                                            During the window, monitoring continues but selected behaviors are suppressed to avoid alert fatigue.
+                                        </p>
+
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                                            <div>
+                                                <InputLabel for="maintenance_starts_at" value="Starts At" />
+                                                <input
+                                                    id="maintenance_starts_at"
+                                                    v-model="form.maintenance_starts_at"
+                                                    type="datetime-local"
+                                                    class="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
+                                                />
+                                                <InputError class="mt-1" :message="form.errors.maintenance_starts_at" />
+                                            </div>
+                                            <div>
+                                                <InputLabel for="maintenance_ends_at" value="Ends At" />
+                                                <input
+                                                    id="maintenance_ends_at"
+                                                    v-model="form.maintenance_ends_at"
+                                                    type="datetime-local"
+                                                    class="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
+                                                />
+                                                <InputError class="mt-1" :message="form.errors.maintenance_ends_at" />
+                                            </div>
+                                        </div>
+
+                                        <div class="space-y-3">
+                                            <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                                <Checkbox
+                                                    id="maintenance_suppress_alerts"
+                                                    v-model:checked="form.maintenance_suppress_alerts"
+                                                    class="mt-0.5 shrink-0"
+                                                />
+                                                <div>
+                                                    <InputLabel for="maintenance_suppress_alerts" value="Suppress Alerts" class="!mb-0" />
+                                                    <p class="text-xs text-muted mt-0.5">Do not send down alerts or reminders while the maintenance window is active</p>
+                                                </div>
+                                            </div>
+
+                                            <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                                <Checkbox
+                                                    id="maintenance_suppress_status_flips"
+                                                    v-model:checked="form.maintenance_suppress_status_flips"
+                                                    class="mt-0.5 shrink-0"
+                                                />
+                                                <div>
+                                                    <InputLabel for="maintenance_suppress_status_flips" value="Suppress Status Flips" class="!mb-0" />
+                                                    <p class="text-xs text-muted mt-0.5">Keep the site showing as Online in the dashboard — expected downtime won't flip the status indicator</p>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </template>

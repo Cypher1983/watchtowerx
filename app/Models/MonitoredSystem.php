@@ -39,6 +39,10 @@ class MonitoredSystem extends Model
         'resource_alert_thresholds',
         'db_type',
         'telegram_config_id',
+        'maintenance_starts_at',
+        'maintenance_ends_at',
+        'maintenance_suppress_alerts',
+        'maintenance_suppress_status_flips',
     ];
 
     protected $casts = [
@@ -57,6 +61,10 @@ class MonitoredSystem extends Model
         'verify_ssl' => 'boolean',
         'last_beacon_at' => 'datetime',
         'resource_alert_thresholds' => 'array',
+        'maintenance_starts_at' => 'datetime',
+        'maintenance_ends_at' => 'datetime',
+        'maintenance_suppress_alerts' => 'boolean',
+        'maintenance_suppress_status_flips' => 'boolean',
     ];
 
     public function uptimeLogs()
@@ -259,5 +267,14 @@ class MonitoredSystem extends Model
     public function hasValidToken(string $token): bool
     {
         return $this->api_token === $token;
+    }
+
+    public function isInMaintenance(): bool
+    {
+        if (!$this->maintenance_starts_at || !$this->maintenance_ends_at) {
+            return false;
+        }
+
+        return now()->between($this->maintenance_starts_at, $this->maintenance_ends_at);
     }
 }

@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Models\MonitoredSystem;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -43,6 +42,10 @@ class UpdateMonitoredSiteRequest extends FormRequest
             'resource_alert_thresholds.*' => 'integer|min:1|max:99',
             'db_type' => 'nullable|string|in:mysql,mariadb,pgsql,sqlsrv',
             'telegram_config_id' => 'nullable|exists:telegram_configs,id',
+            'maintenance_starts_at' => 'nullable|date',
+            'maintenance_ends_at' => 'nullable|date|after_or_equal:maintenance_starts_at',
+            'maintenance_suppress_alerts' => 'boolean',
+            'maintenance_suppress_status_flips' => 'boolean',
         ];
     }
 

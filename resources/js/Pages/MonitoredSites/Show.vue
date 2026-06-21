@@ -138,6 +138,25 @@ const dbTypeLabels = {
 
                             <!-- ── Overview Tab ── -->
                             <template v-if="activeTab === 'overview'">
+
+                                <!-- Maintenance window banner -->
+                                <div
+                                    v-if="site.maintenance_starts_at && site.maintenance_ends_at && new Date() >= new Date(site.maintenance_starts_at) && new Date() <= new Date(site.maintenance_ends_at)"
+                                    class="mb-5 flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm"
+                                >
+                                    <svg class="w-4 h-4 mt-0.5 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                    </svg>
+                                    <div>
+                                        <p class="font-medium text-amber-300">Maintenance window active</p>
+                                        <p class="text-xs text-amber-400/80 mt-0.5">
+                                            Until {{ new Date(site.maintenance_ends_at).toLocaleString() }}
+                                            <span v-if="site.maintenance_suppress_alerts"> · Alerts suppressed</span>
+                                            <span v-if="site.maintenance_suppress_status_flips"> · Status flips suppressed</span>
+                                        </p>
+                                    </div>
+                                </div>
+
                                 <dl class="space-y-4 text-sm">
                                     <div>
                                         <dt class="text-xs text-muted">Name</dt>

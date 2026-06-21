@@ -116,9 +116,15 @@ class UrlMonitorService
                     'status_code' => $statusCode,
                 ]);
 
-                // Update status field first
-                $site->status = $newStatus;
-                $site->notes = $error ?? null;
+                // Suppress the status flip in the DB when inside a maintenance window.
+                $suppressFlip = $newStatus === 'Down'
+                    && $site->isInMaintenance()
+                    && $site->maintenance_suppress_status_flips;
+
+                if (!$suppressFlip) {
+                    $site->status = $newStatus;
+                    $site->notes = $error ?? null;
+                }
 
                 // Calculate uptime_30d
                 $this->calculateAndUpdateUptime($site);
@@ -361,7 +367,9 @@ class UrlMonitorService
     {
         $wasOnline = $site->is_online;
 
-        $site->markOffline();
+        if (!($site->isInMaintenance() && $site->maintenance_suppress_status_flips)) {
+            $site->markOffline();
+        }
         // try {
         //     MonitoredSystemStatusLog::create([
         //         'monitored_system_id' => $site->id,
@@ -392,6 +400,13 @@ class UrlMonitorService
 
     protected function sendDownAlert(MonitoredSystem $site): void
     {
+        if ($site->isInMaintenance() && $site->maintenance_suppress_alerts) {
+            Log::info("Maintenance window: suppressing down alert for {$site->name}", [
+                'ends_at' => $site->maintenance_ends_at,
+            ]);
+            return;
+        }
+
         $shouldSendAlert = false;
         $isReminder = false;
 
@@ -440,12 +455,12 @@ class UrlMonitorService
             ]);
         } catch (\Throwable) {}
 
-        $server->status = 'Down';
-        $this->calculateAndUpdateUptime($server);
-        $server->save();
-
-        // Always track offline state regardless of alert preference.
-        $server->markOffline();
+        if (!($server->isInMaintenance() && $server->maintenance_suppress_status_flips)) {
+            $server->status = 'Down';
+            $this->calculateAndUpdateUptime($server);
+            $server->save();
+            $server->markOffline();
+        }
 
         Log::warning("Beacon silent: {$server->name} — no beacon received in the last 5 minutes");
 
