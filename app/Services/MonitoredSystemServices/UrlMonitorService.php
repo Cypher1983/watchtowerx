@@ -412,7 +412,7 @@ class UrlMonitorService
 
         if ($site->consecutive_failures === $this->failureThreshold) {
             $shouldSendAlert = true;
-        } elseif ($site->last_alert_sent_at && $site->last_alert_sent_at->addMinutes(30)->isPast()) {
+        } elseif ($site->consecutive_failures >= $this->failureThreshold && $site->last_alert_sent_at && $site->last_alert_sent_at->addMinutes(30)->isPast()) {
             $shouldSendAlert = true;
             $isReminder = true;
         }

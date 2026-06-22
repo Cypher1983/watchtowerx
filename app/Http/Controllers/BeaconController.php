@@ -179,6 +179,7 @@ class BeaconController extends Controller
                     'status' => 'Up',
                     'is_online' => true,
                     'consecutive_failures' => 0,
+                    'last_alert_sent_at' => null,
                     'last_checked_at' => $checkedAt,
                     'last_beacon_at' => $checkedAt,
                 ]);

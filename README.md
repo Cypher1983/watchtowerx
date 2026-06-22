@@ -4,6 +4,35 @@ A comprehensive site and server monitoring platform built with Laravel 12, Vue 3
 
 ---
 
+## Table of Contents
+
+- [Features](#features)
+  - [Website Monitoring](#website-monitoring)
+  - [BeaconX Agent Monitoring](#beaconx-agent-monitoring)
+  - [Alert System](#alert-system)
+  - [Maintenance Windows](#maintenance-windows)
+  - [Dashboard & Analytics](#dashboard--analytics)
+  - [Admin](#admin)
+- [Tech Stack](#tech-stack)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Environment Variables](#environment-variables)
+- [Key Routes](#key-routes)
+- [Data Models](#data-models)
+- [Service Layer](#service-layer)
+- [Alert Contacts](#alert-contacts)
+- [BeaconX Integration](#beaconx-integration)
+- [Telegram Setup](#telegram-setup)
+  - [1. Create a Bot](#1-create-a-bot)
+  - [2. Get a Chat ID](#2-get-a-chat-id)
+  - [3. Add the Config in WatchTowerX](#3-add-the-config-in-watchtowerx)
+  - [4. Per-site Channel Override](#4-per-site-channel-override)
+  - [5. Enable Telegram Notifications](#5-enable-telegram-notifications)
+  - [Troubleshooting](#troubleshooting)
+- [License](#license)
+
+---
+
 ## Features
 
 ### Website Monitoring
@@ -31,6 +60,13 @@ A comprehensive site and server monitoring platform built with Laravel 12, Vue 3
 - Granular alert toggles: HTTP check alerts and BeaconX threshold alerts can each be enabled/disabled independently
 - Alert reminders every 30 minutes for persistent outages
 - Active/inactive toggle per contact
+
+### Maintenance Windows
+- Schedule planned downtime windows with a start and end time per monitored system
+- During an active window, status flips (online → offline) can be suppressed — the system stays marked "Up" in the DB
+- Down alerts can be independently suppressed during the window so contacts are not notified for expected outages
+- Both suppression options are configurable per site: `maintenance_suppress_status_flips` and `maintenance_suppress_alerts`
+- BeaconX heartbeat silence detection also respects the active maintenance window
 
 ### Dashboard & Analytics
 - System-wide dashboard: recent alerts and Telegram activity feed
@@ -222,7 +258,7 @@ VITE_APP_NAME=WatchTowerX
 
 | Model | Key Fields |
 |---|---|
-| `MonitoredSystem` | name, url, type, status, is_active, is_online, consecutive_failures, uptime_30d, api_token, verify_ssl, enable_cron_monitoring, http_checks_enabled, enable_beaconx_monitoring, beacon_alerts_enabled, telegram_config_id, db_type, resource_alert_thresholds |
+| `MonitoredSystem` | name, url, type, status, is_active, is_online, consecutive_failures, uptime_30d, api_token, verify_ssl, enable_cron_monitoring, http_checks_enabled, enable_beaconx_monitoring, beacon_alerts_enabled, telegram_config_id, db_type, resource_alert_thresholds, maintenance_starts_at, maintenance_ends_at, maintenance_suppress_alerts, maintenance_suppress_status_flips |
 | `AlertContact` | name, email, monitored_system_id (nullable = global), is_active |
 | `HealthLog` | monitored_system_id, cpu_usage, ram_usage, disk_usage, meta_data (JSON) |
 | `MonitoredSystemStatusLog` | monitored_system_id, status, response_time, status_code, checked_at |
@@ -290,6 +326,120 @@ External servers report their health metrics by sending a `POST` request to `/v1
 **`database.driver`** must be one of: `mysql`, `mariadb`, `pgsql`, `sqlsrv`.
 
 The API token is generated from the site's edit page and can be regenerated at any time. Inactive sites (`is_active = false`) accept the request and return `signal_received` without storing data.
+
+---
+
+## Telegram Setup
+
+WatchTowerX sends alerts to Telegram via the Bot API. You can configure multiple bots (e.g. one per team or per environment) and assign a specific bot to each monitored site.
+
+### 1. Create a Bot
+
+1. Open Telegram and search for **@BotFather**.
+2. Send `/newbot` and follow the prompts — provide a display name and a username (must end in `bot`).
+3. BotFather replies with your **bot token** in the format:
+
+   ```
+   123456789:ABCDefGhIJKlmNoPQRsTUVwxyZ
+   ```
+
+   Copy it — you will need it in step 3.
+
+> Keep the token secret. Anyone who holds it can send messages as your bot.
+
+### 2. Get a Chat ID
+
+The chat ID tells the bot where to deliver messages. The method depends on the destination.
+
+#### Private chat or direct message
+
+1. Start a conversation with your bot — send it any message (e.g. `/start`).
+2. Open this URL in your browser, replacing `<TOKEN>` with your bot token:
+
+   ```
+   https://api.telegram.org/bot<TOKEN>/getUpdates
+   ```
+
+3. In the JSON response, find `result[0].message.chat.id`. That integer is your chat ID.
+
+   ```json
+   {
+     "result": [{
+       "message": {
+         "chat": { "id": 123456789 }
+       }
+     }]
+   }
+   ```
+
+#### Group or channel
+
+1. Add your bot to the group/channel and give it **Send Messages** permission.
+2. Send a message in the group (or forward one from the channel).
+3. Fetch `getUpdates` as above. Group IDs are negative integers (e.g. `-1001234567890`).
+
+   Alternatively, forward any message from the group to **@userinfobot** — it will echo the chat ID.
+
+#### Supergroup / channel (if getUpdates returns nothing)
+
+Some groups suppress the update feed. Use **@RawDataBot** instead: add it to the group, send `/id`, and it will reply with the chat ID. Remove the bot when done.
+
+### 3. Add the Config in WatchTowerX
+
+1. Navigate to **Settings → Telegram Configurations**.
+2. Click **Add Configuration** and fill in:
+
+   | Field | Notes |
+   |-------|-------|
+   | **Name** | Internal identifier used to route alerts — e.g. `support`, `devops`, `client-a`. The name `support` is the system default. |
+   | **Bot Token** | Pasted from BotFather. Stored encrypted at rest (`Crypt::encryptString`). |
+   | **Chat ID** | The integer (or negative integer for groups) from step 2. |
+   | **Description** | Optional free-text label. |
+   | **Active** | Must be enabled for the bot to receive messages. |
+
+3. Save. WatchTowerX will use this config whenever an alert targets that name.
+
+### 4. Per-site Channel Override
+
+By default every alert is routed through the config named `support`. To send a specific site's alerts to a different bot/channel:
+
+1. Open the monitored site's **Edit** page.
+2. Under **Telegram Configuration**, select the named config you want.
+3. Save — down/up and resource-threshold alerts for that site will now use that config's bot token and chat ID.
+
+If no override is set, the site falls back to `support`.
+
+### 5. Enable Telegram Notifications
+
+Telegram alerts are gated by two feature flags in **Settings → General**:
+
+| Flag | Controls |
+|------|----------|
+| **Send monitored site notifications** (`send_monitored_site_notifications`) | Down/up alerts and resource threshold alerts |
+| **Send monitored site email** (`send_monitored_site_email`) | Email alerts (separate toggle) |
+
+Both can also be toggled at the per-site level:
+- **HTTP checks enabled** — enables/disables cron-based HTTP alert dispatch for a site.
+- **BeaconX alerts enabled** (`beacon_alerts_enabled`) — enables/disables resource-threshold and heartbeat-silence alerts for a site.
+
+Screenshot attachments are opt-in via the environment variable:
+
+```env
+TELEGRAM_ALERT_SCREENSHOTS_ENABLED=true
+```
+
+Requires Puppeteer/Chromium to be installed (see [Requirements](#requirements)).
+
+### Troubleshooting
+
+| Symptom | Likely cause |
+|---------|-------------|
+| `Bot token or chat ID not configured for 'support'` | No active config with the name `support` exists — add one or rename an existing config. |
+| `Telegram messaging is disabled` | The `telegram_disabled` config flag is `true` — toggle it off in Settings. |
+| `400 Bad Request: chat not found` | The bot has never been started by the user, or has been removed from the group. Re-add the bot and send a message before retrying. |
+| `403 Forbidden: bot was kicked` | The bot was removed from the group. Re-add and grant Send Messages permission. |
+| Messages arrive but contain `\` escapes | Dynamic content was not passed through `escapeMarkdownV2()`. All user-supplied strings must be escaped before interpolation into a MarkdownV2 message. |
+| `getUpdates` returns an empty result array | The bot has already consumed its updates. Send another test message to the bot/group, then re-fetch. |
 
 ---
 
