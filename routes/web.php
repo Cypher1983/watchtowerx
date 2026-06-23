@@ -307,5 +307,24 @@ if (app()->environment('local')) {
     });
 }
 // ─────────────────────────────────────────────────────────────────────────────
+// Email Mailboxes
+Route::middleware(['auth', 'verified'])->prefix('settings/email-mailboxes')->name('settings.email-mailboxes.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Settings\EmailMailboxesController::class, 'index'])->name('index');
+    Route::get('/create', [\App\Http\Controllers\Settings\EmailMailboxesController::class, 'create'])->name('create');
+    Route::post('/', [\App\Http\Controllers\Settings\EmailMailboxesController::class, 'store'])->name('store');
+    Route::get('/{emailMailbox}', [\App\Http\Controllers\Settings\EmailMailboxesController::class, 'show'])->name('show');
+    Route::get('/{emailMailbox}/edit', [\App\Http\Controllers\Settings\EmailMailboxesController::class, 'edit'])->name('edit');
+    Route::put('/{emailMailbox}', [\App\Http\Controllers\Settings\EmailMailboxesController::class, 'update'])->name('update');
+    Route::delete('/{emailMailbox}', [\App\Http\Controllers\Settings\EmailMailboxesController::class, 'destroy'])->name('destroy');
+    Route::patch('/{id}/restore', [\App\Http\Controllers\Settings\EmailMailboxesController::class, 'restore'])->name('restore');
+    Route::delete('/{id}/force', [\App\Http\Controllers\Settings\EmailMailboxesController::class, 'forceDelete'])->name('force-delete');
+    Route::patch('/{emailMailbox}/toggle-active', [\App\Http\Controllers\Settings\EmailMailboxesController::class, 'toggleActive'])->name('toggle-active');
+    Route::post('/{emailMailbox}/test-connection', [\App\Http\Controllers\Settings\EmailMailboxesController::class, 'testConnection'])->name('test-connection');
+    // Routing rules nested under mailbox
+    Route::post('/{emailMailbox}/rules', [\App\Http\Controllers\Settings\EmailRoutingRulesController::class, 'store'])->name('rules.store');
+    Route::put('/{emailMailbox}/rules/{rule}', [\App\Http\Controllers\Settings\EmailRoutingRulesController::class, 'update'])->name('rules.update');
+    Route::delete('/{emailMailbox}/rules/{rule}', [\App\Http\Controllers\Settings\EmailRoutingRulesController::class, 'destroy'])->name('rules.destroy');
+    Route::patch('/{emailMailbox}/rules/reorder', [\App\Http\Controllers\Settings\EmailRoutingRulesController::class, 'reorder'])->name('rules.reorder');
+});
 
 require __DIR__ . '/auth.php';

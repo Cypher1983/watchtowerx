@@ -544,6 +544,37 @@
                     </div>
                 </div>
 
+                <!-- ── Email Monitors Tab ─────────────────────────────────── -->
+                <div v-show="activeTab === 'email-mailboxes'">
+                    <div class="settings-card">
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <h4 class="settings-card-title">Email Mailboxes</h4>
+                                <p class="settings-card-desc">Configure IMAP mailboxes and dynamic routing rules with field extraction</p>
+                            </div>
+                            <Link :href="route('settings.email-mailboxes.index')">
+                                <PrimaryButton>
+                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                    </svg>
+                                    Manage Email Mailboxes
+                                </PrimaryButton>
+                            </Link>
+                        </div>
+                        <p class="text-sm text-muted">
+                            Email monitoring is now fully database-driven. Add IMAP mailboxes and configure routing rules with per-rule field extractions (XPath, regex, CSS selector) to route email content to Telegram channels — no code changes required.
+                        </p>
+                        <ul class="mt-4 space-y-1 text-sm text-muted list-disc list-inside">
+                            <li>Multiple IMAP mailboxes, each independently active/inactive</li>
+                            <li>Per-mailbox routing rules with subject, sender, and regex matching</li>
+                            <li>Field extractions: XPath (HTML tables), regex, CSS selectors, full text, first link</li>
+                            <li>Message templates with <code class="text-light">{field_name}</code> placeholders</li>
+                            <li>Per-rule Telegram channel selection</li>
+                            <li>Single command: <code class="text-light">email:monitor-mailboxes</code></li>
+                        </ul>
+                    </div>
+                </div>
+
             </div>
         </div>
     </AuthenticatedLayout>
@@ -927,10 +958,11 @@ const IconClock = {
 };
 
 const tabs = [
-    { id: 'general',         label: 'General',         icon: IconGear     },
-    { id: 'email',           label: 'Email',           icon: IconEnvelope },
-    { id: 'telegram',        label: 'Telegram',        icon: IconSend     },
-    { id: 'scheduled-tasks', label: 'Scheduled Tasks', icon: IconClock    },
+    { id: 'general',          label: 'General',          icon: IconGear     },
+    { id: 'email',            label: 'Email',            icon: IconEnvelope },
+    { id: 'telegram',         label: 'Telegram',         icon: IconSend     },
+    { id: 'scheduled-tasks',  label: 'Scheduled Tasks',  icon: IconClock    },
+    { id: 'email-mailboxes',  label: 'Email Monitors',   icon: IconEnvelope },
 ];
 
 const VALID_TABS = tabs.map(t => t.id);
