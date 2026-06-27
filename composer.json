@@ -13,6 +13,7 @@
         "laravel/tinker": "^2.10.1",
         "spatie/browsershot": "^5.4",
         "spatie/laravel-permission": "^6.21",
+        "symfony/dom-crawler": "^8.1",
         "tightenco/ziggy": "^2.0",
         "webklex/laravel-imap": "^6.2"
     },

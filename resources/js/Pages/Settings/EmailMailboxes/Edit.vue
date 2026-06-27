@@ -91,8 +91,9 @@ const BLANK_RULE = () => ({
     telegram_config_id: null,
     header_text:      '',
     message_template: '',
-    stop_processing:  true,
-    is_active:        true,
+    stop_processing:      true,
+    is_active:            true,
+    disable_link_preview: false,
     field_extractions: [],
 });
 
@@ -439,7 +440,7 @@ function moveRule(index, direction) {
                     <pre class="text-xs text-light whitespace-pre-wrap font-mono">{{ templatePreview }}</pre>
                 </div>
 
-                <div class="flex items-center gap-6">
+                <div class="flex items-center gap-6 flex-wrap">
                     <div class="flex items-center gap-2">
                         <ToggleSwitch :is-active="ruleForm.stop_processing" @toggle="ruleForm.stop_processing = !ruleForm.stop_processing" />
                         <span class="text-sm text-light">Stop after this rule matches</span>
@@ -447,6 +448,10 @@ function moveRule(index, direction) {
                     <div class="flex items-center gap-2">
                         <ToggleSwitch :is-active="ruleForm.is_active" @toggle="ruleForm.is_active = !ruleForm.is_active" />
                         <span class="text-sm text-light">Active</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <ToggleSwitch :is-active="ruleForm.disable_link_preview" @toggle="ruleForm.disable_link_preview = !ruleForm.disable_link_preview" />
+                        <span class="text-sm text-light">Disable link preview</span>
                     </div>
                 </div>
 

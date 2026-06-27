@@ -93,8 +93,12 @@ class EmailMonitorService
             $fromName = trim($from->personal ?? '');
         }
 
+        Log::debug('[matchRule] subject=' . $subject . ' fromEmail=' . $fromEmail . ' fromName=' . $fromName);
+
         foreach ($rules as $rule) {
-            if ($this->ruleMatches($rule, $subject, $fromEmail, $fromName)) {
+            $matched = $this->ruleMatches($rule, $subject, $fromEmail, $fromName);
+            Log::debug('[matchRule] rule="' . $rule->name . '" matched=' . ($matched ? 'YES' : 'NO'));
+            if ($matched) {
                 return $rule;
             }
         }
@@ -107,21 +111,29 @@ class EmailMonitorService
         $conditions = [];
 
         if ($rule->subject_contains !== null && $rule->subject_contains !== '') {
-            $conditions[] = stripos($subject, $rule->subject_contains) !== false;
+            $r = stripos($subject, $rule->subject_contains) !== false;
+            Log::debug('[ruleMatches] subject_contains="' . $rule->subject_contains . '" => ' . ($r ? 'T' : 'F'));
+            $conditions[] = $r;
         }
 
         if ($rule->subject_regex !== null && $rule->subject_regex !== '') {
-            $conditions[] = (bool) @preg_match($rule->subject_regex, $subject);
+            $r = (bool) @preg_match($rule->subject_regex, $subject);
+            Log::debug('[ruleMatches] subject_regex="' . $rule->subject_regex . '" => ' . ($r ? 'T' : 'F'));
+            $conditions[] = $r;
         }
 
         if ($rule->from_contains !== null && $rule->from_contains !== '') {
             $needle = strtolower($rule->from_contains);
-            $conditions[] = str_contains(strtolower($fromEmail), $needle)
+            $r = str_contains(strtolower($fromEmail), $needle)
                 || str_contains(strtolower($fromName), $needle);
+            Log::debug('[ruleMatches] from_contains="' . $rule->from_contains . '" => ' . ($r ? 'T' : 'F'));
+            $conditions[] = $r;
         }
 
         if ($rule->from_regex !== null && $rule->from_regex !== '') {
-            $conditions[] = (bool) @preg_match($rule->from_regex, $fromEmail);
+            $r = (bool) @preg_match($rule->from_regex, $fromEmail);
+            Log::debug('[ruleMatches] from_regex="' . $rule->from_regex . '" => ' . ($r ? 'T' : 'F'));
+            $conditions[] = $r;
         }
 
         // No conditions = match everything (catch-all rule)
@@ -178,7 +190,7 @@ class EmailMonitorService
         $rendered = mb_substr($rendered, 0, self::TELEGRAM_MAX_LENGTH);
 
         if ($rule->telegramConfig !== null) {
-            $this->telegramService->sendMessageByConfig($rule->telegramConfig->name, $rendered);
+            $this->telegramService->sendMessageByConfig($rule->telegramConfig->name, $rendered, 'MarkdownV2', (bool) $rule->disable_link_preview);
         }
     }
 
@@ -301,7 +313,7 @@ class EmailMonitorService
         $regex = $pattern ?: '/https?:\/\/\S+/i';
         $matches = [];
         if (@preg_match($regex, $source, $matches)) {
-            return trim($matches[0]);
+            return trim($matches[1] ?? $matches[0]);
         }
 
         return '';

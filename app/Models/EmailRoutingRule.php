@@ -27,12 +27,14 @@ class EmailRoutingRule extends Model
         'message_template',
         'stop_processing',
         'is_active',
+        'disable_link_preview',
     ];
 
     protected $casts = [
         'priority' => 'integer',
         'stop_processing' => 'boolean',
         'is_active' => 'boolean',
+        'disable_link_preview' => 'boolean',
     ];
 
     public function scopeActive($query): mixed
