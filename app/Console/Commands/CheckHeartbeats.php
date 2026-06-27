@@ -1,49 +1,57 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\UrlMonitorService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 
 class CheckHeartbeats extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
     protected $signature = 'app:check-heartbeats';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
     protected $description = 'Check and update server heartbeats';
 
-    /**
-     * Execute the console command.
-     */
-    public function handle(UrlMonitorService $urlMonitorService)
+    public function handle(UrlMonitorService $urlMonitorService): int
     {
-        // $this->info('Starting heartbeat check...');
+        // Load candidates then apply per-system silence threshold in PHP to avoid raw SQL.
+        // Resolution order: per-system column → global configs row → hardcoded safety net (5 min).
+        $globalThreshold = (int) app_config('beacon_silence_threshold_minutes', 5);
 
-        // Find servers with BeaconX monitoring enabled that haven't pinged in 5 minutes
-        $silentServers = MonitoredSystem::where('is_active', true)
+        $candidates = MonitoredSystem::where('is_active', true)
             ->where('enable_beaconx_monitoring', true)
-            ->where(function ($query) {
-                $query->whereNull('last_beacon_at')
-                    ->orWhere('last_beacon_at', '<', now()->subMinutes(5));
-            })
             ->get();
 
+        Log::info('Heartbeat check started', [
+            'candidates'       => $candidates->count(),
+            'global_threshold' => $globalThreshold,
+        ]);
+
+        $silentServers = $candidates->filter(function (MonitoredSystem $server) use ($globalThreshold) {
+            $threshold = $server->beacon_silence_threshold_minutes ?? $globalThreshold;
+            return is_null($server->last_beacon_at)
+                || $server->last_beacon_at->lessThan(now()->subMinutes($threshold));
+        });
+
         if ($silentServers->isEmpty()) {
-            // $this->info('No silent servers found. All heartbeats are current.');
+            Log::info('Heartbeat check completed — all beacons current', [
+                'candidates' => $candidates->count(),
+            ]);
             return 0;
         }
 
-        // $this->info("Found {$silentServers->count()} server(s) with missed heartbeats.");
+        Log::warning('Silent beacons detected', [
+            'count'   => $silentServers->count(),
+            'servers' => $silentServers->map(fn (MonitoredSystem $s) => [
+                'id'             => $s->id,
+                'name'           => $s->name,
+                'last_beacon_at' => $s->last_beacon_at?->toISOString(),
+                'threshold_min'  => $s->beacon_silence_threshold_minutes ?? $globalThreshold,
+            ])->values()->all(),
+        ]);
 
         foreach ($silentServers as $server) {
             // Beacon silence is the failure signal — skip HTTP verification.
@@ -51,7 +59,10 @@ class CheckHeartbeats extends Command
             $urlMonitorService->handleHeartbeatSilent($server);
         }
 
-        // $this->info('Heartbeat check completed.');
+        Log::info('Heartbeat check completed', [
+            'silent_processed' => $silentServers->count(),
+        ]);
+
         return 0;
     }
 }

@@ -38,13 +38,17 @@ Artisan::command('inspire', function () {
 // Schedule::command('email:monitor-sanral-email')->everyMinute()->withoutOverlapping()->runInBackground();
 
 if (Schema::hasTable('scheduled_tasks')) {
-    foreach (ScheduledTask::withTrashed()->where('is_enabled', true)->get() as $task) {
+    $tasks = ScheduledTask::withTrashed()->where('is_enabled', true)->get();
+
+    Log::info('Scheduler bootstrapped from database', ['task_count' => $tasks->count()]);
+
+    foreach ($tasks as $task) {
         $schedule = Schedule::command($task->command);
-        // Parse cron expression
+
         if ($task->cron_expression) {
             $schedule->cron($task->cron_expression);
         }
-        // Optional: handle options (e.g., withoutOverlapping, runInBackground, appendOutputTo)
+
         $options = $task->options ?? [];
         if (!empty($options['withoutOverlapping'])) {
             $schedule->withoutOverlapping();
@@ -55,5 +59,15 @@ if (Schema::hasTable('scheduled_tasks')) {
         if (!empty($options['appendOutputTo'])) {
             $schedule->appendOutputTo($options['appendOutputTo']);
         }
+
+        Log::debug('Scheduled task registered', [
+            'id'         => $task->id,
+            'name'       => $task->task_name,
+            'command'    => $task->command,
+            'cron'       => $task->cron_expression,
+            'options'    => $options,
+        ]);
     }
+} else {
+    Log::warning('Scheduler skipped — scheduled_tasks table does not exist');
 }

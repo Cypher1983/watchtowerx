@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Mail\SiteDownAlert;
+use App\Models\Alert;
 use App\Models\MonitoredSystem;
 use App\Services\ScreenshotService;
 use App\Services\TelegramService;
@@ -67,12 +68,22 @@ class SendSiteDownAlertJob implements ShouldQueue
 
         $result = $telegram->sendMessageByConfig($telegramConfigName, $message);
 
-        if (!$result['success']) {
+        $delivered = $result['success'];
+
+        if (!$delivered) {
             Log::error('SendSiteDownAlertJob: Telegram send failed', [
                 'site_id' => $this->site->id,
                 'error'   => $result['error'] ?? 'Unknown error',
             ]);
         }
+
+        Alert::create([
+            'system_id'  => $this->site->id,
+            'alert_type' => 'Critical',
+            'message'    => ($this->isReminder ? '[Reminder] ' : '') .
+                "Site down — consecutive failures: {$this->site->consecutive_failures}" .
+                ($delivered ? '' : ' [Telegram delivery failed]'),
+        ]);
 
         $screenshotPath = $screenshots->capture($this->site->url);
 

@@ -17,7 +17,7 @@ class TelegramService
      * @param string $parseMode
      * @return array
      */
-    public function sendMessage(string $botToken, string $chatId, string $message, string $parseMode = 'MarkdownV2'): array
+    public function sendMessage(string $botToken, string $chatId, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false): array
     {
         if (\App\Services\SystemServices\ConfigService::get('telegram_disabled', false)) {
             $this->logActivity($message);
@@ -28,11 +28,15 @@ class TelegramService
             ];
         } else {
             try {
-                $response = Http::post("https://api.telegram.org/bot{$botToken}/sendMessage", [
+                $payload = [
                     'chat_id' => $chatId,
                     'text' => $message,
                     'parse_mode' => $parseMode,
-                ]);
+                ];
+                if ($disableLinkPreview) {
+                    $payload['link_preview_options'] = ['is_disabled' => true];
+                }
+                $response = Http::post("https://api.telegram.org/bot{$botToken}/sendMessage", $payload);
 
                 if ($response->successful()) {
                     Log::info("Message sent to Telegram successfully");
@@ -86,7 +90,7 @@ class TelegramService
      * @param string $parseMode
      * @return array
      */
-    public function sendMessageByConfig(string $configName, string $message, string $parseMode = 'MarkdownV2'): array
+    public function sendMessageByConfig(string $configName, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false): array
     {
         $botToken = \App\Services\SystemServices\TelegramConfigService::getToken($configName);
         $chatId = \App\Services\SystemServices\TelegramConfigService::getChatId($configName);
@@ -100,7 +104,7 @@ class TelegramService
             ];
         }
 
-        return $this->sendMessage($botToken, $chatId, $message, $parseMode);
+        return $this->sendMessage($botToken, $chatId, $message, $parseMode, $disableLinkPreview);
     }
 
     public function sendPhotoFile(string $botToken, string $chatId, string $filePath): array

@@ -42,17 +42,23 @@ class EnsureAdminPermissions extends Command
             'manage monitored systems',
             'view scheduled tasks',
             'manage scheduled tasks',
+            'view email mailboxes',
+            'create email mailboxes',
+            'update email mailboxes',
+            'delete email mailboxes',
         ];
 
         // Create permissions if they don't exist
         foreach ($permissions as $permissionName) {
-            $permission = Permission::firstOrCreate(['name' => $permissionName]);
+            Permission::firstOrCreate(['name' => $permissionName]);
             $this->line("Ensured permission: {$permissionName}");
         }
 
-        // Assign all permissions to admin role
-        $adminRole->syncPermissions($permissions);
-        $this->info("All permissions assigned to admin role.");
+        // Assign ALL permissions in the database to admin role (not just the ones above)
+        // Using all() ensures existing permissions are never accidentally removed when
+        // this list is extended in future changes.
+        $adminRole->syncPermissions(Permission::all());
+        $this->info('All permissions assigned to admin role.');
 
         // Ensure all admin users have the admin role
         $adminUsers = User::role('admin')->get();

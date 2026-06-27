@@ -1,0 +1,362 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Helpers\EmailBodyHelper;
+use App\Models\EmailFieldExtraction;
+use App\Models\EmailMailbox;
+use App\Models\EmailRoutingRule;
+use DOMDocument;
+use DOMXPath;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\DomCrawler\Crawler;
+use Webklex\IMAP\Facades\Client;
+
+class EmailMonitorService
+{
+    private const MAX_BODY_PREVIEW_LENGTH = 500;
+
+    private const TELEGRAM_MAX_LENGTH = 4096;
+
+    public function __construct(
+        private readonly TelegramService $telegramService,
+        private readonly EmailProcessedService $emailProcessedService,
+    ) {}
+
+    public function processMailbox(EmailMailbox $mailbox): int
+    {
+        $client = Client::make([
+            'host' => $mailbox->host,
+            'port' => $mailbox->port,
+            'encryption' => $mailbox->encryption === 'none' ? false : $mailbox->encryption,
+            'validate_cert' => true,
+            'username' => $mailbox->username,
+            'password' => $mailbox->password,
+            'protocol' => 'imap',
+        ]);
+
+        $client->connect();
+        $folder = $client->getFolder($mailbox->folder);
+        $messages = $folder->query()->unseen()->get();
+
+        $rules = $mailbox->routingRules()->with('fieldExtractions', 'telegramConfig')->active()->get();
+        $processedCount = 0;
+
+        foreach ($messages as $message) {
+            $rule = $this->matchRule($message, $rules);
+
+            if ($rule === null) {
+                if ($mailbox->mark_as_seen) {
+                    $message->setFlag('Seen');
+                }
+
+                continue;
+            }
+
+            try {
+                $this->processMessage($message, $rule, $mailbox->name);
+                $processedCount++;
+            } catch (\Throwable $e) {
+                Log::error('EmailMonitorService: failed to process message', [
+                    'mailbox' => $mailbox->name,
+                    'rule' => $rule->name,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+
+            if ($mailbox->mark_as_seen) {
+                $message->setFlag('Seen');
+            }
+
+            if ($rule->stop_processing) {
+                // Message handled; no further rules needed for this message
+            }
+        }
+
+        $mailbox->update(['last_checked_at' => now()]);
+
+        return $processedCount;
+    }
+
+    private function matchRule($message, $rules): ?EmailRoutingRule
+    {
+        $subject = (string) $message->getSubject();
+        $fromList = $message->getFrom();
+        $fromEmail = '';
+        $fromName = '';
+
+        if (! empty($fromList)) {
+            $from = $fromList[0];
+            $fromEmail = trim(($from->mailbox ?? '').'@'.($from->host ?? ''));
+            $fromName = trim($from->personal ?? '');
+        }
+
+        Log::debug('[matchRule] subject=' . $subject . ' fromEmail=' . $fromEmail . ' fromName=' . $fromName);
+
+        foreach ($rules as $rule) {
+            $matched = $this->ruleMatches($rule, $subject, $fromEmail, $fromName);
+            Log::debug('[matchRule] rule="' . $rule->name . '" matched=' . ($matched ? 'YES' : 'NO'));
+            if ($matched) {
+                return $rule;
+            }
+        }
+
+        return null;
+    }
+
+    private function ruleMatches(EmailRoutingRule $rule, string $subject, string $fromEmail, string $fromName): bool
+    {
+        $conditions = [];
+
+        if ($rule->subject_contains !== null && $rule->subject_contains !== '') {
+            $r = stripos($subject, $rule->subject_contains) !== false;
+            Log::debug('[ruleMatches] subject_contains="' . $rule->subject_contains . '" => ' . ($r ? 'T' : 'F'));
+            $conditions[] = $r;
+        }
+
+        if ($rule->subject_regex !== null && $rule->subject_regex !== '') {
+            $r = (bool) @preg_match($rule->subject_regex, $subject);
+            Log::debug('[ruleMatches] subject_regex="' . $rule->subject_regex . '" => ' . ($r ? 'T' : 'F'));
+            $conditions[] = $r;
+        }
+
+        if ($rule->from_contains !== null && $rule->from_contains !== '') {
+            $needle = strtolower($rule->from_contains);
+            $r = str_contains(strtolower($fromEmail), $needle)
+                || str_contains(strtolower($fromName), $needle);
+            Log::debug('[ruleMatches] from_contains="' . $rule->from_contains . '" => ' . ($r ? 'T' : 'F'));
+            $conditions[] = $r;
+        }
+
+        if ($rule->from_regex !== null && $rule->from_regex !== '') {
+            $r = (bool) @preg_match($rule->from_regex, $fromEmail);
+            Log::debug('[ruleMatches] from_regex="' . $rule->from_regex . '" => ' . ($r ? 'T' : 'F'));
+            $conditions[] = $r;
+        }
+
+        // No conditions = match everything (catch-all rule)
+        if (empty($conditions)) {
+            return true;
+        }
+
+        return $rule->match_mode === 'any'
+            ? in_array(true, $conditions, true)
+            : ! in_array(false, $conditions, true);
+    }
+
+    private function processMessage($message, EmailRoutingRule $rule, string $mailboxName): void
+    {
+        $fromList = $message->getFrom();
+        $fromEmail = '';
+        $fromName = '';
+
+        if (! empty($fromList)) {
+            $from = $fromList[0];
+            $fromEmail = trim(($from->mailbox ?? '').'@'.($from->host ?? ''));
+            $fromName = trim($from->personal ?? $fromEmail);
+        }
+
+        // Built-in context fields (always available without extraction rules)
+        $context = [
+            'subject' => (string) $message->getSubject(),
+            'from_email' => $fromEmail,
+            'from_name' => $fromName ?: $fromEmail,
+            'received_at' => now()->format('d M Y H:i'),
+            'mailbox_name' => $mailboxName,
+            'body_text' => $this->buildBodyPreview($message),
+        ];
+
+        // Run each configured field extraction
+        foreach ($rule->fieldExtractions as $extraction) {
+            $context[$extraction->field_name] = $this->extractField($message, $extraction);
+        }
+
+        // Render template: replace {key} with escapeMarkdownV2(value)
+        $rendered = $rule->message_template;
+        foreach ($context as $key => $value) {
+            $escaped = $this->telegramService->escapeMarkdownV2((string) $value);
+            $rendered = str_replace('{'.$key.'}', $escaped, $rendered);
+        }
+
+        // Prepend optional bold header
+        if ($rule->header_text !== null && $rule->header_text !== '') {
+            $escapedHeader = $this->telegramService->escapeMarkdownV2($rule->header_text);
+            $rendered = "*{$escapedHeader}*\n\n".$rendered;
+        }
+
+        // Enforce Telegram hard limit
+        $rendered = mb_substr($rendered, 0, self::TELEGRAM_MAX_LENGTH);
+
+        if ($rule->telegramConfig !== null) {
+            $this->telegramService->sendMessageByConfig($rule->telegramConfig->name, $rendered, 'MarkdownV2', (bool) $rule->disable_link_preview);
+        }
+    }
+
+    private function extractField($message, EmailFieldExtraction $extraction): string
+    {
+        $source = $this->resolveSource($message, $extraction->source);
+
+        $result = match ($extraction->extraction_type) {
+            'xpath' => $this->extractXpath($source, $extraction->pattern, $extraction->source),
+            'regex' => $this->extractRegex($source, $extraction->pattern),
+            'css_selector' => $this->extractCss($source, $extraction->pattern, $extraction->attribute),
+            'full_text' => $this->extractFullText($source),
+            'first_link' => $this->extractFirstLink($source, $extraction->pattern),
+            default => '',
+        };
+
+        // Fallback if empty
+        if ($result === '' || $result === null) {
+            $result = $extraction->fallback;
+        }
+
+        // Truncate if max_length is set
+        if ($extraction->max_length !== null && mb_strlen($result) > $extraction->max_length) {
+            $result = mb_substr($result, 0, $extraction->max_length);
+        }
+
+        return (string) $result;
+    }
+
+    private function resolveSource($message, string $source): string
+    {
+        return match ($source) {
+            'html_body' => (string) ($message->getHTMLBody() ?? ''),
+            'text_body' => (string) ($message->getTextBody() ?? ''),
+            'subject' => (string) $message->getSubject(),
+            'from_email' => $this->buildFromEmail($message),
+            'headers' => $this->buildHeadersString($message),
+            default => '',
+        };
+    }
+
+    private function extractXpath(string $html, ?string $pattern, string $source): string
+    {
+        if ($pattern === null || $pattern === '') {
+            return '';
+        }
+
+        // For xpath, source must be HTML
+        $content = $html;
+        if ($source === 'text_body') {
+            // XPath on text body makes no sense; return empty
+            return '';
+        }
+
+        $parsedBody = EmailBodyHelper::extractBodyPart($content);
+        $content = $parsedBody['content'];
+
+        $doc = new DOMDocument;
+        libxml_use_internal_errors(true);
+        @$doc->loadHTML('<?xml encoding="UTF-8">'.$content);
+        libxml_clear_errors();
+
+        $xpath = new DOMXPath($doc);
+        $nodes = $xpath->query($pattern);
+
+        if ($nodes === false || $nodes->length === 0) {
+            return '';
+        }
+
+        return $this->cleanNodeText($nodes->item(0));
+    }
+
+    private function extractRegex(string $source, ?string $pattern): string
+    {
+        if ($pattern === null || $pattern === '') {
+            return '';
+        }
+
+        $matches = [];
+        if (@preg_match($pattern, $source, $matches)) {
+            return trim($matches[1] ?? $matches[0] ?? '');
+        }
+
+        return '';
+    }
+
+    private function extractCss(string $html, ?string $pattern, ?string $attribute): string
+    {
+        if ($pattern === null || $pattern === '') {
+            return '';
+        }
+
+        try {
+            $crawler = new Crawler($html);
+            $node = $crawler->filter($pattern)->first();
+
+            if ($node->count() === 0) {
+                return '';
+            }
+
+            if ($attribute !== null && $attribute !== '') {
+                return trim($node->attr($attribute) ?? '');
+            }
+
+            return trim($node->text(''));
+        } catch (\Throwable) {
+            return '';
+        }
+    }
+
+    private function extractFullText(string $html): string
+    {
+        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return trim((string) preg_replace('/\s+/', ' ', $text));
+    }
+
+    private function extractFirstLink(string $source, ?string $pattern): string
+    {
+        $regex = $pattern ?: '/https?:\/\/\S+/i';
+        $matches = [];
+        if (@preg_match($regex, $source, $matches)) {
+            return trim($matches[1] ?? $matches[0]);
+        }
+
+        return '';
+    }
+
+    private function cleanNodeText(\DOMNode $node): string
+    {
+        $doc = new DOMDocument;
+        foreach ($node->childNodes as $child) {
+            $doc->appendChild($doc->importNode($child, true));
+        }
+        $html = $doc->saveHTML() ?: $node->nodeValue;
+        $text = html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = strip_tags($text);
+
+        return trim((string) preg_replace('/\s+/', ' ', $text));
+    }
+
+    private function buildBodyPreview($message): string
+    {
+        $text = $message->getTextBody() ?: strip_tags((string) ($message->getHTMLBody() ?? ''));
+        $text = trim((string) preg_replace('/\s+/', ' ', (string) $text));
+
+        return mb_substr($text, 0, self::MAX_BODY_PREVIEW_LENGTH);
+    }
+
+    private function buildFromEmail($message): string
+    {
+        $fromList = $message->getFrom();
+        if (empty($fromList)) {
+            return '';
+        }
+        $from = $fromList[0];
+
+        return trim(($from->mailbox ?? '').'@'.($from->host ?? ''));
+    }
+
+    private function buildHeadersString($message): string
+    {
+        try {
+            return (string) $message->getHeader()->raw;
+        } catch (\Throwable) {
+            return '';
+        }
+    }
+}

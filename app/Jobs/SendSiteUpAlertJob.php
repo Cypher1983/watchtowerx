@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Mail\SiteUpAlert;
+use App\Models\Alert;
 use App\Models\MonitoredSystem;
 use App\Services\ScreenshotService;
 use App\Services\TelegramService;
@@ -54,12 +55,21 @@ class SendSiteUpAlertJob implements ShouldQueue
 
         $result = $telegram->sendMessageByConfig($telegramConfigName, $message);
 
-        if (!$result['success']) {
+        $delivered = $result['success'];
+
+        if (!$delivered) {
             Log::error('SendSiteUpAlertJob: Telegram send failed', [
                 'site_id' => $this->site->id,
                 'error'   => $result['error'] ?? 'Unknown error',
             ]);
         }
+
+        Alert::create([
+            'system_id'  => $this->site->id,
+            'alert_type' => 'Info',
+            'message'    => "Site back online — response {$this->responseTime}ms HTTP {$this->statusCode}" .
+                ($delivered ? '' : ' [Telegram delivery failed]'),
+        ]);
 
         $screenshotPath = $screenshots->capture($this->site->url);
 
