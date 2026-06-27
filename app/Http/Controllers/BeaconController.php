@@ -97,6 +97,10 @@ class BeaconController extends Controller
         }
 
         if (!$server->is_active) {
+            Log::info('Beacon signal ignored — system is inactive', [
+                'server_id'   => $server->id,
+                'server_name' => $server->name,
+            ]);
             return response()->json(['status' => 'signal_received']);
         }
 
@@ -209,6 +213,11 @@ class BeaconController extends Controller
             // Dispatch recovery alert when a server comes back after a confirmed outage.
             // Mirrors handleSiteOnline() for URL-monitored sites.
             if ($wasOffline && $priorFailures >= 2) {
+                Log::info('Beacon recovery detected — dispatching up alert', [
+                    'server_id'      => $server->id,
+                    'server_name'    => $server->name,
+                    'prior_failures' => $priorFailures,
+                ]);
                 $recipients = app(AlertContactService::class)->getRecipientsForSystem($server)->all();
                 SendSiteUpAlertJob::dispatch($server, 0, 200, $recipients);
                 Alert::create([
@@ -224,6 +233,15 @@ class BeaconController extends Controller
                 'ram'  => $ramUsage,
                 'disk' => $diskUsage,
             ], $previousMetrics);
+
+            Log::info('Beacon signal received', [
+                'server_id'   => $server->id,
+                'server_name' => $server->name,
+                'cpu'         => $cpuUsage,
+                'ram'         => $ramUsage,
+                'disk'        => $diskUsage,
+                'recovered'   => $wasOffline && $priorFailures >= 2,
+            ]);
 
             return response()->json(['status' => 'signal_received']);
         } catch (Exception $e) {
