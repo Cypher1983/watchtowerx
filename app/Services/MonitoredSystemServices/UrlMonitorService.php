@@ -445,15 +445,23 @@ class UrlMonitorService
      */
     public function handleHeartbeatSilent(MonitoredSystem $server): void
     {
-        try {
-            MonitoredSystemStatusLog::create([
-                'monitored_system_id' => $server->id,
-                'status' => 'Down',
-                'checked_at' => now(),
-                'response_time' => null,
-                'status_code' => null,
-            ]);
-        } catch (\Throwable) {}
+        // Skip writing a duplicate Down log if one already exists within the last 2 minutes.
+        // CheckHeartbeats runs every 2 min but external processes may also write to this table.
+        $hasRecentLog = MonitoredSystemStatusLog::where('monitored_system_id', $server->id)
+            ->where('checked_at', '>=', now()->subMinutes(2))
+            ->exists();
+
+        if (!$hasRecentLog) {
+            try {
+                MonitoredSystemStatusLog::create([
+                    'monitored_system_id' => $server->id,
+                    'status'              => 'Down',
+                    'checked_at'          => now(),
+                    'response_time'       => null,
+                    'status_code'         => null,
+                ]);
+            } catch (\Throwable) {}
+        }
 
         if (!($server->isInMaintenance() && $server->maintenance_suppress_status_flips)) {
             $server->status = 'Down';

@@ -29,14 +29,16 @@ class CheckHeartbeats extends Command
     {
         // $this->info('Starting heartbeat check...');
 
-        // Find servers with BeaconX monitoring enabled that haven't pinged in 5 minutes
+        // Load candidates then apply per-system silence threshold in PHP to avoid raw SQL.
+        // Null beacon_silence_threshold_minutes falls back to 5 minutes (global default).
         $silentServers = MonitoredSystem::where('is_active', true)
             ->where('enable_beaconx_monitoring', true)
-            ->where(function ($query) {
-                $query->whereNull('last_beacon_at')
-                    ->orWhere('last_beacon_at', '<', now()->subMinutes(5));
-            })
-            ->get();
+            ->get()
+            ->filter(function (MonitoredSystem $server) {
+                $threshold = $server->beacon_silence_threshold_minutes ?? 5;
+                return is_null($server->last_beacon_at)
+                    || $server->last_beacon_at->lessThan(now()->subMinutes($threshold));
+            });
 
         if ($silentServers->isEmpty()) {
             // $this->info('No silent servers found. All heartbeats are current.');

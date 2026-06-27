@@ -43,6 +43,7 @@ class MonitoredSystem extends Model
         'maintenance_ends_at',
         'maintenance_suppress_alerts',
         'maintenance_suppress_status_flips',
+        'beacon_silence_threshold_minutes',
     ];
 
     protected $casts = [
@@ -65,6 +66,7 @@ class MonitoredSystem extends Model
         'maintenance_ends_at' => 'datetime',
         'maintenance_suppress_alerts' => 'boolean',
         'maintenance_suppress_status_flips' => 'boolean',
+        'beacon_silence_threshold_minutes' => 'integer',
     ];
 
     public function uptimeLogs()

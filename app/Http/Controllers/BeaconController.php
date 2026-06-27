@@ -2,23 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\ResourceThresholdAlert;
-use App\Models\Config;
+use App\Jobs\SendResourceThresholdAlertJob;
+use App\Jobs\SendSiteUpAlertJob;
+use App\Models\Alert;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemStatusLog;
 use App\Services\AlertContactService;
-use App\Services\SystemServices\TimezoneService;
-use App\Services\TelegramService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Exception;
 
 class BeaconController extends Controller
 {
-    private const RESOURCE_ALERT_THRESHOLDS = [50, 75, 90];
 
     /**
      * Store beacon health data from external monitoring systems.
@@ -103,6 +100,10 @@ class BeaconController extends Controller
             return response()->json(['status' => 'signal_received']);
         }
 
+        // Capture state before any writes so recovery detection is accurate.
+        $wasOffline      = !$server->is_online;
+        $priorFailures   = $server->consecutive_failures;
+
         // Validate the incoming data
         try {
             $request->validate([
@@ -175,14 +176,21 @@ class BeaconController extends Controller
                     ],
                 ]);
 
-                $server->update([
-                    'status' => 'Up',
-                    'is_online' => true,
+                $update = [
+                    'status'               => 'Up',
+                    'is_online'            => true,
                     'consecutive_failures' => 0,
-                    'last_alert_sent_at' => null,
-                    'last_checked_at' => $checkedAt,
-                    'last_beacon_at' => $checkedAt,
-                ]);
+                    'last_checked_at'      => $checkedAt,
+                    'last_beacon_at'       => $checkedAt,
+                ];
+
+                // Only wipe last_alert_sent_at when recovering from a real outage,
+                // not on every heartbeat — preserves the audit timestamp during normal operation.
+                if ($wasOffline) {
+                    $update['last_alert_sent_at'] = null;
+                }
+
+                $server->update($update);
 
                 // Record beacon-confirmed availability without triggering a second network probe.
                 MonitoredSystemStatusLog::create([
@@ -198,11 +206,22 @@ class BeaconController extends Controller
                 $server->updateUptimeCache();
             });
 
-            // External HTTP call — must remain outside the transaction so a Telegram
-            // failure does not roll back the health log writes above.
-            $this->sendResourceThresholdAlerts($server, [
-                'cpu' => $cpuUsage,
-                'ram' => $ramUsage,
+            // Dispatch recovery alert when a server comes back after a confirmed outage.
+            // Mirrors handleSiteOnline() for URL-monitored sites.
+            if ($wasOffline && $priorFailures >= 2) {
+                $recipients = app(AlertContactService::class)->getRecipientsForSystem($server)->all();
+                SendSiteUpAlertJob::dispatch($server, 0, 200, $recipients);
+                Alert::create([
+                    'system_id'  => $server->id,
+                    'alert_type' => 'Info',
+                    'message'    => "Beacon recovered after {$priorFailures} missed heartbeats.",
+                ]);
+            }
+
+            // Queue resource-threshold checks so slow Telegram calls cannot block the beacon response.
+            SendResourceThresholdAlertJob::dispatch($server, [
+                'cpu'  => $cpuUsage,
+                'ram'  => $ramUsage,
                 'disk' => $diskUsage,
             ], $previousMetrics);
 
@@ -222,111 +241,4 @@ class BeaconController extends Controller
         }
     }
 
-    private function sendResourceThresholdAlerts(MonitoredSystem $server, array $currentMetrics, array $previousMetrics): void
-    {
-        $telegramEnabled = is_feature_enabled('send_monitored_site_notifications');
-        $emailEnabled    = is_feature_enabled('send_monitored_site_email');
-
-        if (!$telegramEnabled && !$emailEnabled) {
-            return;
-        }
-
-        if (!$server->is_active) {
-            return;
-        }
-
-        $labels = ['cpu' => 'CPU', 'ram' => 'RAM', 'disk' => 'Disk'];
-        $allCrossings = [];
-
-        foreach ($labels as $metricKey => $metricLabel) {
-            $currentValue  = (float) ($currentMetrics[$metricKey] ?? 0);
-            $previousValue = (float) ($previousMetrics[$metricKey] ?? 0);
-
-            foreach ($this->resolveThresholds($server) as $threshold) {
-                if ($currentValue > $threshold && $previousValue <= $threshold) {
-                    $allCrossings[] = [
-                        'label'     => $metricLabel,
-                        'value'     => $currentValue,
-                        'threshold' => $threshold,
-                    ];
-                }
-            }
-        }
-
-        if (empty($allCrossings)) {
-            return;
-        }
-
-        if ($telegramEnabled) {
-            $this->sendCombinedTelegramAlert($server, $allCrossings);
-        }
-
-        if ($emailEnabled) {
-            $this->sendCombinedEmailAlert($server, $allCrossings);
-        }
-    }
-
-    private function sendCombinedTelegramAlert(MonitoredSystem $server, array $allCrossings): void
-    {
-        $telegramService = app(TelegramService::class);
-        $metricLines = [];
-
-        foreach ($allCrossings as $crossing) {
-            $metricLines[] = "• " .
-                $telegramService->escapeMarkdownV2($crossing['label']) . ": " .
-                $telegramService->escapeMarkdownV2((string) round($crossing['value'], 2)) . "% " .
-                "\\(threshold: " . $telegramService->escapeMarkdownV2((string) $crossing['threshold']) . "%\\)";
-        }
-
-        $message = ">──────────────────────\n>⚠️ *Resource Usage Alert*\n>──────────────────────\n\n" .
-            "*Server*: " . $telegramService->escapeMarkdownV2($server->name) . "\n" .
-            "*Threshold Crossings:*\n" .
-            implode("\n", $metricLines) . "\n" .
-            "*Reported At*: " . $telegramService->escapeMarkdownV2(TimezoneService::formatForTelegram(now()));
-
-        $telegramConfigName = $server->telegramConfig?->name ?? 'support';
-        $result = $telegramService->sendMessageByConfig($telegramConfigName, $message);
-
-        if (!$result['success']) {
-            Log::error('Failed to send beacon resource threshold Telegram alert', [
-                'server_id' => $server->id,
-                'crossings' => $allCrossings,
-                'error'     => $result['error'] ?? 'Unknown error',
-            ]);
-        }
-    }
-
-    private function sendCombinedEmailAlert(MonitoredSystem $server, array $allCrossings): void
-    {
-        $recipients = app(AlertContactService::class)
-            ->getRecipientsForSystem($server)
-            ->all();
-
-        if (empty($recipients)) {
-            return;
-        }
-
-        try {
-            Mail::to($recipients)->send(new ResourceThresholdAlert([
-                ['server' => $server, 'crossings' => $allCrossings],
-            ]));
-        } catch (Exception $e) {
-            Log::error('Failed to send beacon resource threshold email alert', [
-                'server_id' => $server->id,
-                'crossings' => $allCrossings,
-                'error'     => $e->getMessage(),
-            ]);
-        }
-    }
-
-    private function resolveThresholds(MonitoredSystem $server): array
-    {
-        if (!empty($server->resource_alert_thresholds)) {
-            return $server->resource_alert_thresholds;
-        }
-
-        $global = Config::getValue('resource_alert_thresholds');
-
-        return !empty($global) ? $global : self::RESOURCE_ALERT_THRESHOLDS;
-    }
 }
