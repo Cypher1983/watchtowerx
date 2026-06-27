@@ -30,12 +30,14 @@ class CheckHeartbeats extends Command
         // $this->info('Starting heartbeat check...');
 
         // Load candidates then apply per-system silence threshold in PHP to avoid raw SQL.
-        // Null beacon_silence_threshold_minutes falls back to 5 minutes (global default).
+        // Resolution order: per-system column → global configs row → hardcoded safety net (5 min).
+        $globalThreshold = (int) app_config('beacon_silence_threshold_minutes', 5);
+
         $silentServers = MonitoredSystem::where('is_active', true)
             ->where('enable_beaconx_monitoring', true)
             ->get()
-            ->filter(function (MonitoredSystem $server) {
-                $threshold = $server->beacon_silence_threshold_minutes ?? 5;
+            ->filter(function (MonitoredSystem $server) use ($globalThreshold) {
+                $threshold = $server->beacon_silence_threshold_minutes ?? $globalThreshold;
                 return is_null($server->last_beacon_at)
                     || $server->last_beacon_at->lessThan(now()->subMinutes($threshold));
             });

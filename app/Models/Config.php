@@ -14,6 +14,7 @@ class Config extends Model
         'send_monitored_site_notifications',
         'telegram_disabled',
         'url_monitor_timeout_seconds',
+        'beacon_silence_threshold_minutes',
         'resource_alert_thresholds',
     ];
 
@@ -22,6 +23,7 @@ class Config extends Model
         'send_monitored_site_notifications' => 'boolean',
         'telegram_disabled' => 'boolean',
         'url_monitor_timeout_seconds' => 'integer',
+        'beacon_silence_threshold_minutes' => 'integer',
         'resource_alert_thresholds' => 'array',
     ];
 
