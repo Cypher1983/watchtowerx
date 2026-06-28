@@ -12,7 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('email_routing_rules', function (Blueprint $table) {
-            $table->boolean('disable_link_preview')->default(false)->after('is_active');
+            if (!Schema::hasColumn('email_routing_rules', 'disable_link_preview')) {
+                $table->boolean('disable_link_preview')->default(false)->after('is_active');
+            }
         });
     }
 
