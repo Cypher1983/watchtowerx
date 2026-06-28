@@ -565,13 +565,11 @@
                                 <h4 class="settings-card-title">Email Mailboxes</h4>
                                 <p class="settings-card-desc">Configure IMAP mailboxes and dynamic routing rules with field extraction</p>
                             </div>
-                            <Link :href="route('settings.email-mailboxes.index')">
-                                <PrimaryButton>
-                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                                    </svg>
-                                    Manage Email Mailboxes
-                                </PrimaryButton>
+                            <Link :href="route('settings.email-mailboxes.index')" class="save-btn inline-flex items-center gap-2">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                </svg>
+                                Manage Email Mailboxes
                             </Link>
                         </div>
                         <p class="text-sm text-muted">
