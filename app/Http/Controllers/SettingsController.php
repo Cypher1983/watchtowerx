@@ -131,6 +131,28 @@ class SettingsController extends Controller
     }
 
     /**
+     * Update global beacon silence threshold.
+     */
+    public function updateBeaconSilenceThreshold(Request $request)
+    {
+        if (!auth()->user()->hasPermissionTo('update system settings')) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'beacon_silence_threshold_minutes' => 'required|integer|min:1|max:60',
+        ]);
+
+        $success = ConfigService::set('beacon_silence_threshold_minutes', (int) $validated['beacon_silence_threshold_minutes']);
+
+        if (!$success) {
+            return redirect()->back()->withErrors(['beacon_silence_threshold_minutes' => 'Failed to update beacon silence threshold.']);
+        }
+
+        return redirect()->back()->with('status', 'Beacon silence threshold updated.');
+    }
+
+    /**
      * Toggle telegram disabled setting
      */
     public function toggleTelegramDisabled()

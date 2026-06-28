@@ -74,6 +74,7 @@ const form = useForm({
         ? [...props.site.resource_alert_thresholds].sort((a, b) => a - b)
         : null,
     db_type: props.site.db_type || '',
+    beacon_silence_threshold_minutes: props.site.beacon_silence_threshold_minutes ?? '',
 });
 
 const dbTypes = [
@@ -159,7 +160,7 @@ const hasTabErrors = (tabId) => {
     const tabFields = {
         general: ['name', 'url', 'isp_id', 'type', 'notes'],
         monitoring: ['resource_alert_thresholds', 'telegram_config_id', 'maintenance_starts_at', 'maintenance_ends_at'],
-        beaconx: ['db_type'],
+        beaconx: ['db_type', 'beacon_silence_threshold_minutes'],
     };
     return (tabFields[tabId] ?? []).some(f => form.errors[f]);
 };
@@ -572,6 +573,25 @@ const hasTabErrors = (tabId) => {
                                         <InputError class="mt-2" :message="form.errors.db_type" />
                                         <p class="mt-1 text-xs text-muted">
                                             Sets which driver-specific metrics are shown on the dashboard. Leave blank to auto-detect from the beacon payload.
+                                        </p>
+                                    </div>
+
+                                    <!-- Beacon Silence Threshold -->
+                                    <div class="pt-4 border-t border-white/10">
+                                        <InputLabel for="beacon_silence_threshold_minutes" value="Beacon Silence Threshold (minutes)" />
+                                        <TextInput
+                                            id="beacon_silence_threshold_minutes"
+                                            v-model.number="form.beacon_silence_threshold_minutes"
+                                            type="number"
+                                            min="1"
+                                            max="60"
+                                            step="1"
+                                            class="mt-1 block w-32"
+                                            placeholder="Use global"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.beacon_silence_threshold_minutes" />
+                                        <p class="mt-1 text-xs text-muted">
+                                            Minutes of silence before a missing-beacon alert fires. Leave blank to use the global default.
                                         </p>
                                     </div>
 

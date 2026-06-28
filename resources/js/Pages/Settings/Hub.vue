@@ -82,6 +82,16 @@
                                         <button type="submit" class="save-btn" :disabled="isSavingUrlMonitorTimeout">{{ isSavingUrlMonitorTimeout ? 'Saving...' : 'Save' }}</button>
                                     </form>
                                 </div>
+                                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3 border-b border-white/5">
+                                    <div class="flex-1">
+                                        <h5 class="text-sm font-medium text-light">Beacon Silence Threshold (Minutes)</h5>
+                                        <p class="text-xs text-muted mt-1">Minutes without a beacon signal before a missing-beacon alert fires. Global default — can be overridden per server.</p>
+                                    </div>
+                                    <form class="flex items-center gap-2" @submit.prevent="saveBeaconSilenceThreshold">
+                                        <input v-model.number="beaconSilenceThresholdMinutes" type="number" min="1" max="60" step="1" class="timeout-input" :disabled="isSavingBeaconSilenceThreshold" aria-label="Beacon silence threshold in minutes">
+                                        <button type="submit" class="save-btn" :disabled="isSavingBeaconSilenceThreshold">{{ isSavingBeaconSilenceThreshold ? 'Saving...' : 'Save' }}</button>
+                                    </form>
+                                </div>
                                 <div class="flex flex-col gap-3 py-3">
                                     <div>
                                         <h5 class="text-sm font-medium text-light">Resource Alert Thresholds (%)</h5>
@@ -1065,6 +1075,21 @@ const saveUrlMonitorTimeout = () => {
     router.patch(route('settings.update-url-monitor-timeout'), { url_monitor_timeout_seconds: val }, {
         onSuccess: () => { localConfig.url_monitor_timeout_seconds = val; isSavingUrlMonitorTimeout.value = false; },
         onError:   () => { isSavingUrlMonitorTimeout.value = false; },
+        preserveState: true, preserveScroll: true,
+    });
+};
+
+const beaconSilenceThresholdMinutes = ref(Number(getConfig('beacon_silence_threshold_minutes', 5)));
+const isSavingBeaconSilenceThreshold = ref(false);
+
+const saveBeaconSilenceThreshold = () => {
+    if (isSavingBeaconSilenceThreshold.value) return;
+    const val = Number(beaconSilenceThresholdMinutes.value);
+    if (!Number.isInteger(val) || val < 1 || val > 60) return;
+    isSavingBeaconSilenceThreshold.value = true;
+    router.patch(route('settings.update-beacon-silence-threshold'), { beacon_silence_threshold_minutes: val }, {
+        onSuccess: () => { localConfig.beacon_silence_threshold_minutes = val; isSavingBeaconSilenceThreshold.value = false; },
+        onError:   () => { isSavingBeaconSilenceThreshold.value = false; },
         preserveState: true, preserveScroll: true,
     });
 };

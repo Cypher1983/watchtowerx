@@ -41,6 +41,7 @@ class UpdateMonitoredSiteRequest extends FormRequest
             'resource_alert_thresholds'   => 'nullable|array|max:10',
             'resource_alert_thresholds.*' => 'integer|min:1|max:99',
             'db_type' => 'nullable|string|in:mysql,mariadb,pgsql,sqlsrv',
+            'beacon_silence_threshold_minutes' => 'nullable|integer|min:1|max:60',
             'telegram_config_id' => 'nullable|exists:telegram_configs,id',
             'maintenance_starts_at' => 'nullable|date',
             'maintenance_ends_at' => 'nullable|date|after_or_equal:maintenance_starts_at',
