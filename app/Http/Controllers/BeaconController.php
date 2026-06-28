@@ -156,7 +156,7 @@ class BeaconController extends Controller
         try {
             $checkedAt = now();
 
-            DB::transaction(function () use ($server, $cpuUsage, $ramUsage, $diskUsage, $data, $checkedAt) {
+            DB::transaction(function () use ($server, $cpuUsage, $ramUsage, $diskUsage, $data, $checkedAt, $wasOffline) {
                 $server->healthLogs()->create([
                     'cpu_usage'  => $cpuUsage,
                     'ram_usage'  => $ramUsage,

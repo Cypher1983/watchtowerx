@@ -1,0 +1,134 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Jobs;
+
+use App\Mail\SiteDownAlert;
+use App\Models\Alert;
+use App\Models\MonitoredSystem;
+use App\Services\TelegramService;
+use App\Services\SystemServices\TimezoneService;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+
+/**
+ * Alert for beacon-monitored servers that stop reporting.
+ *
+ * Deliberately separate from SendSiteDownAlertJob to avoid showing stale HTTP
+ * error data (last cURL error, error type, DNS failures) that are irrelevant
+ * when the issue is a silent beacon agent, not an HTTP probe failure.
+ *
+ * When http_checks_enabled=true the job performs a quick HTTP probe and
+ * includes the result so the operator knows whether the web service is still
+ * accessible or whether both the agent and the site are down.
+ */
+class SendBeaconSilentAlertJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public int $tries     = 3;
+    public int $timeout   = 120;
+    public array $backoff = [30, 60, 120];
+
+    private const HTTP_PROBE_TIMEOUT = 10;
+
+    public function __construct(
+        private readonly MonitoredSystem $server,
+        private readonly bool $isReminder,
+        private readonly array $recipients,
+    ) {}
+
+    public function handle(TelegramService $telegram): void
+    {
+        if (is_feature_enabled('send_monitored_site_email') && !empty($this->recipients)) {
+            Mail::to($this->recipients)->send(new SiteDownAlert($this->server));
+        }
+
+        if (!is_feature_enabled('send_monitored_site_notifications')) {
+            return;
+        }
+
+        $httpStatus = $this->probeHttp();
+
+        $header = $this->isReminder
+            ? ">──────────────────────\n>⏰ *Beacon Still Silent — Reminder*\n>──────────────────────\n\n"
+            : ">──────────────────────\n>📡 *Beacon Agent Silent*\n>──────────────────────\n\n";
+
+        $silentSince = $this->server->last_beacon_at
+            ? $telegram->escapeMarkdownV2($this->server->last_beacon_at->diffForHumans())
+            : $telegram->escapeMarkdownV2('never recorded');
+
+        $message = $header .
+            "*Server Details:*\n" .
+            "*Server Name*: " . $telegram->escapeMarkdownV2($this->server->name) . "\n" .
+            "*ISP*: " . $telegram->escapeMarkdownV2($this->server->isp?->name ?? 'N/A') . "\n" .
+            "*Last Beacon*: " . $telegram->escapeMarkdownV2(
+                $this->server->last_beacon_at
+                    ? TimezoneService::formatForTelegram($this->server->last_beacon_at)
+                    : 'Never'
+            ) . "\n" .
+            "*Silent Since*: " . $silentSince . "\n" .
+            "*Missed Heartbeats*: " . $telegram->escapeMarkdownV2((string) $this->server->consecutive_failures);
+
+        if ($httpStatus !== null) {
+            $message .= "\n*Web Service*: " . $telegram->escapeMarkdownV2($httpStatus);
+        }
+
+        $message .= "\n\n_The BeaconX agent on this server has stopped reporting\\._";
+
+        $telegramConfigName = $this->server->telegramConfig?->name ?? 'support';
+
+        $result = $telegram->sendMessageByConfig($telegramConfigName, $message);
+
+        $delivered = $result['success'];
+
+        if (!$delivered) {
+            Log::error('SendBeaconSilentAlertJob: Telegram send failed', [
+                'server_id' => $this->server->id,
+                'error'     => $result['error'] ?? 'Unknown error',
+            ]);
+        }
+
+        Alert::create([
+            'system_id'  => $this->server->id,
+            'alert_type' => 'Critical',
+            'message'    => ($this->isReminder ? '[Reminder] ' : '') .
+                "Beacon silent — {$this->server->consecutive_failures} missed heartbeats" .
+                ($httpStatus !== null ? " | HTTP: {$httpStatus}" : '') .
+                ($delivered ? '' : ' [Telegram delivery failed]'),
+        ]);
+    }
+
+    /**
+     * Quick HTTP probe run inside the job (not during the cron command) so it
+     * doesn't block CheckHeartbeats. Returns a human-readable status string, or
+     * null when the server has no URL or http_checks_enabled=false.
+     */
+    private function probeHttp(): ?string
+    {
+        if (!$this->server->http_checks_enabled || empty($this->server->url)) {
+            return null;
+        }
+
+        try {
+            $response = Http::timeout(self::HTTP_PROBE_TIMEOUT)
+                ->withoutVerifying()
+                ->get($this->server->url);
+
+            $code = $response->status();
+
+            return $code >= 200 && $code < 400
+                ? "✅ Accessible (HTTP {$code})"
+                : "⚠️ Returned HTTP {$code}";
+        } catch (\Throwable $e) {
+            return '❌ Not reachable (' . class_basename($e) . ')';
+        }
+    }
+}

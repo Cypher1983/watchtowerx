@@ -2,6 +2,7 @@
 
 namespace App\Services\MonitoredSystemServices;
 
+use App\Jobs\SendBeaconSilentAlertJob;
 use App\Jobs\SendSiteDownAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
 use App\Models\MonitoredSystem;
@@ -463,20 +464,86 @@ class UrlMonitorService
             } catch (\Throwable) {}
         }
 
-        if (!($server->isInMaintenance() && $server->maintenance_suppress_status_flips)) {
+        // Guard: skip model flip when already marked Down to avoid overwriting a concurrent recovery.
+        if ($server->is_online && !($server->isInMaintenance() && $server->maintenance_suppress_status_flips)) {
             $server->status = 'Down';
             $this->calculateAndUpdateUptime($server);
             $server->save();
             $server->markOffline();
         }
 
-        Log::warning("Beacon silent: {$server->name} — no beacon received in the last 5 minutes");
+        Log::warning("Beacon silent: {$server->name}", [
+            'last_beacon_at'       => $server->last_beacon_at?->toISOString(),
+            'consecutive_failures' => $server->consecutive_failures,
+        ]);
 
         if (!$server->beacon_alerts_enabled) {
             return;
         }
 
-        $this->sendDownAlert($server);
+        if ($server->isInMaintenance() && $server->maintenance_suppress_alerts) {
+            return;
+        }
+
+        $isReminder = false;
+
+        if ($server->consecutive_failures === $this->failureThreshold) {
+            // First alert — threshold just crossed.
+        } elseif ($server->consecutive_failures >= $this->failureThreshold
+            && $server->last_alert_sent_at
+            && $server->last_alert_sent_at->addMinutes(30)->isPast()) {
+            $isReminder = true;
+        } else {
+            return;
+        }
+
+        $server->last_alert_sent_at = now();
+        $server->save();
+
+        $recipients = $this->contactService->getRecipientsForSystem($server)->all();
+        SendBeaconSilentAlertJob::dispatch($server, $isReminder, $recipients);
+    }
+
+    /**
+     * Handle a beacon server that has recovered after a period of silence.
+     * Called by CheckHeartbeats when it detects is_online=false but last_beacon_at
+     * is within the silence threshold — meaning BeaconController already wrote the
+     * recovery to the DB but the model state was not yet flipped (e.g. a missed cycle).
+     */
+    public function handleBeaconRecovery(MonitoredSystem $server): void
+    {
+        $priorFailures = $server->consecutive_failures;
+
+        $server->update([
+            'status'               => 'Up',
+            'is_online'            => true,
+            'consecutive_failures' => 0,
+            'last_alert_sent_at'   => null,
+            'last_checked_at'      => now(),
+        ]);
+
+        try {
+            MonitoredSystemStatusLog::create([
+                'monitored_system_id' => $server->id,
+                'status'              => 'Up',
+                'checked_at'          => now(),
+                'response_time'       => null,
+                'status_code'         => null,
+            ]);
+        } catch (\Throwable) {}
+
+        $server->updateUptimeCache();
+
+        Log::info("Beacon recovered: {$server->name}", [
+            'prior_failures' => $priorFailures,
+        ]);
+
+        if (!$server->beacon_alerts_enabled || $priorFailures < 2) {
+            return;
+        }
+
+        $recipients = $this->contactService->getRecipientsForSystem($server)->all();
+        SendSiteUpAlertJob::dispatch($server, 0, 200, $recipients);
     }
 
     /**

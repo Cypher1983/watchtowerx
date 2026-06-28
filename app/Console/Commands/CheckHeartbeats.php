@@ -30,37 +30,66 @@ class CheckHeartbeats extends Command
             'global_threshold' => $globalThreshold,
         ]);
 
-        $silentServers = $candidates->filter(function (MonitoredSystem $server) use ($globalThreshold) {
+        $now = now();
+
+        $silentServers = $candidates->filter(function (MonitoredSystem $server) use ($globalThreshold, $now) {
             $threshold = $server->beacon_silence_threshold_minutes ?? $globalThreshold;
             return is_null($server->last_beacon_at)
-                || $server->last_beacon_at->lessThan(now()->subMinutes($threshold));
+                || $server->last_beacon_at->lessThan($now->copy()->subMinutes($threshold));
         });
 
-        if ($silentServers->isEmpty()) {
+        // Servers that were marked Down but the beacon is now current — they recovered.
+        $recoveredServers = $candidates->filter(function (MonitoredSystem $server) use ($globalThreshold, $now, $silentServers) {
+            if ($server->is_online) {
+                return false; // already Up
+            }
+            if ($silentServers->contains($server)) {
+                return false; // still silent
+            }
+            return !is_null($server->last_beacon_at);
+        });
+
+        if ($silentServers->isEmpty() && $recoveredServers->isEmpty()) {
             Log::info('Heartbeat check completed — all beacons current', [
                 'candidates' => $candidates->count(),
             ]);
             return 0;
         }
 
-        Log::warning('Silent beacons detected', [
-            'count'   => $silentServers->count(),
-            'servers' => $silentServers->map(fn (MonitoredSystem $s) => [
-                'id'             => $s->id,
-                'name'           => $s->name,
-                'last_beacon_at' => $s->last_beacon_at?->toISOString(),
-                'threshold_min'  => $s->beacon_silence_threshold_minutes ?? $globalThreshold,
-            ])->values()->all(),
-        ]);
+        if ($silentServers->isNotEmpty()) {
+            Log::warning('Silent beacons detected', [
+                'count'   => $silentServers->count(),
+                'servers' => $silentServers->map(fn (MonitoredSystem $s) => [
+                    'id'             => $s->id,
+                    'name'           => $s->name,
+                    'last_beacon_at' => $s->last_beacon_at?->toISOString(),
+                    'threshold_min'  => $s->beacon_silence_threshold_minutes ?? $globalThreshold,
+                ])->values()->all(),
+            ]);
 
-        foreach ($silentServers as $server) {
-            // Beacon silence is the failure signal — skip HTTP verification.
-            // A site can respond to HTTP while the beacon agent is dead.
-            $urlMonitorService->handleHeartbeatSilent($server);
+            foreach ($silentServers as $server) {
+                $urlMonitorService->handleHeartbeatSilent($server);
+            }
+        }
+
+        if ($recoveredServers->isNotEmpty()) {
+            Log::info('Beacon recoveries detected', [
+                'count'   => $recoveredServers->count(),
+                'servers' => $recoveredServers->map(fn (MonitoredSystem $s) => [
+                    'id'             => $s->id,
+                    'name'           => $s->name,
+                    'last_beacon_at' => $s->last_beacon_at?->toISOString(),
+                ])->values()->all(),
+            ]);
+
+            foreach ($recoveredServers as $server) {
+                $urlMonitorService->handleBeaconRecovery($server);
+            }
         }
 
         Log::info('Heartbeat check completed', [
-            'silent_processed' => $silentServers->count(),
+            'silent_processed'    => $silentServers->count(),
+            'recovered_processed' => $recoveredServers->count(),
         ]);
 
         return 0;
