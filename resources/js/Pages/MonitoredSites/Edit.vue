@@ -579,15 +579,15 @@ const hasTabErrors = (tabId) => {
                                     <!-- Beacon Silence Threshold -->
                                     <div class="pt-4 border-t border-white/10">
                                         <InputLabel for="beacon_silence_threshold_minutes" value="Beacon Silence Threshold (minutes)" />
-                                        <TextInput
+                                        <input
                                             id="beacon_silence_threshold_minutes"
                                             v-model.number="form.beacon_silence_threshold_minutes"
                                             type="number"
                                             min="1"
                                             max="60"
                                             step="1"
-                                            class="mt-1 block w-32"
                                             placeholder="Use global"
+                                            class="mt-1 block w-32 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
                                         />
                                         <InputError class="mt-2" :message="form.errors.beacon_silence_threshold_minutes" />
                                         <p class="mt-1 text-xs text-muted">
