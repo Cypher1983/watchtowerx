@@ -10,6 +10,9 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('email_field_extractions')) {
+            return;
+        }
         Schema::create('email_field_extractions', function (Blueprint $table) {
             $table->id();
             $table->foreignId('email_routing_rule_id')->constrained()->cascadeOnDelete();
