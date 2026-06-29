@@ -11,6 +11,7 @@ A comprehensive site and server monitoring platform built with Laravel 12, Vue 3
   - [BeaconX Agent Monitoring](#beaconx-agent-monitoring)
   - [Alert System](#alert-system)
   - [Maintenance Windows](#maintenance-windows)
+  - [Email Mailboxes & Routing](#email-mailboxes--routing)
   - [Dashboard & Analytics](#dashboard--analytics)
   - [Admin](#admin)
 - [Tech Stack](#tech-stack)
@@ -51,6 +52,8 @@ A comprehensive site and server monitoring platform built with Laravel 12, Vue 3
 - Security and runtime data passthrough (stored in `meta_data` JSON)
 - Resource threshold alerts fire at configurable crossings (default: 50%, 75%, 90%)
 - Per-site custom thresholds override global defaults
+- Configurable beacon silence threshold — alerts when an agent stops reporting for longer than the set interval
+- Heartbeat recovery alerts — notifies when a previously silent agent resumes reporting
 
 ### Alert System
 - Global alert contacts (system-wide) and per-site alert contacts
@@ -68,11 +71,18 @@ A comprehensive site and server monitoring platform built with Laravel 12, Vue 3
 - Both suppression options are configurable per site: `maintenance_suppress_status_flips` and `maintenance_suppress_alerts`
 - BeaconX heartbeat silence detection also respects the active maintenance window
 
+### Email Mailboxes & Routing
+- Manage IMAP mailboxes directly from the UI (Settings → Email Mailboxes)
+- Define email routing rules that map inbound messages to monitored systems
+- Optional **Disable Link Preview** flag per routing rule to suppress Telegram link previews for forwarded email alerts
+- Routing rule list and mailbox list accessible from the Settings tab with improved link styling
+
 ### Dashboard & Analytics
 - System-wide dashboard: recent alerts and Telegram activity feed
 - Per-site detail view with tabbed layout: Overview, Monitoring, BeaconX, and Stats tabs
 - Per-site dashboard: uptime chart, incident history, health log trends (CPU/RAM/Disk)
 - Error and incident counts per day
+- Error log viewer with toggle between table and raw log views
 - ISP information tracking
 
 ### Admin
@@ -81,6 +91,7 @@ A comprehensive site and server monitoring platform built with Laravel 12, Vue 3
 - Global settings: theme, email toggle, notification toggle, URL monitor timeout
 - CSV export of monitored sites
 - Scheduled task management
+- Artisan command to prune old `monitored_system_status_logs` records (`logs:cleanup-status-logs`)
 
 ---
 
@@ -258,13 +269,15 @@ VITE_APP_NAME=WatchTowerX
 
 | Model | Key Fields |
 |---|---|
-| `MonitoredSystem` | name, url, type, status, is_active, is_online, consecutive_failures, uptime_30d, api_token, verify_ssl, enable_cron_monitoring, http_checks_enabled, enable_beaconx_monitoring, beacon_alerts_enabled, telegram_config_id, db_type, resource_alert_thresholds, maintenance_starts_at, maintenance_ends_at, maintenance_suppress_alerts, maintenance_suppress_status_flips |
+| `MonitoredSystem` | name, url, type, status, is_active, is_online, consecutive_failures, uptime_30d, api_token, verify_ssl, enable_cron_monitoring, http_checks_enabled, enable_beaconx_monitoring, beacon_alerts_enabled, beacon_silence_threshold, telegram_config_id, db_type, resource_alert_thresholds, maintenance_starts_at, maintenance_ends_at, maintenance_suppress_alerts, maintenance_suppress_status_flips |
 | `AlertContact` | name, email, monitored_system_id (nullable = global), is_active |
 | `HealthLog` | monitored_system_id, cpu_usage, ram_usage, disk_usage, meta_data (JSON) |
 | `MonitoredSystemStatusLog` | monitored_system_id, status, response_time, status_code, checked_at |
 | `Error` | system_id, error_code, error_type, error_message, occurred_at |
 | `Isp` | name, code, support_phone, support_email, website |
 | `TelegramConfig` | name, bot_token, chat_id, is_active |
+| `EmailMailbox` | name, host, port, encryption, username, password, is_active |
+| `EmailRoutingRule` | mailbox_id, subject_pattern, monitored_system_id, disable_link_preview, is_active |
 
 ---
 
