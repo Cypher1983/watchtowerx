@@ -82,10 +82,16 @@ class SendResourceThresholdAlertJob implements ShouldQueue
             $current  = (float) ($this->currentMetrics[$key]  ?? 0);
             $previous = (float) ($this->previousMetrics[$key] ?? 0);
 
+            $highestCrossed = null;
+
             foreach ($this->resolveThresholds() as $threshold) {
                 if ($current > $threshold && $previous <= $threshold) {
-                    $crossings[] = ['label' => $label, 'value' => $current, 'threshold' => $threshold];
+                    $highestCrossed = $threshold;
                 }
+            }
+
+            if ($highestCrossed !== null) {
+                $crossings[] = ['label' => $label, 'value' => $current, 'threshold' => $highestCrossed];
             }
         }
 
