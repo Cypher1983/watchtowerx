@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Api\ApiMonitoredSystemController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -28,32 +27,6 @@ Route::middleware(['auth:sanctum'])->group(function () {
                 'permissions' => $user->getAllPermissions()->pluck('name'),
                 'roles' => $user->getRoleNames(),
             ]
-        ]);
-    });
-
-    // Monitored Systems API
-    Route::apiResource('monitored-systems', ApiMonitoredSystemController::class);
-
-    // Toggle active status for monitored systems
-    Route::patch('/monitored-systems/{monitoredSystem}/toggle-active', function ($monitoredSystem, Request $request) {
-        // Manual route model binding resolution
-        if (is_numeric($monitoredSystem)) {
-            $monitoredSystem = \App\Models\MonitoredSystem::findOrFail($monitoredSystem);
-        }
-
-        // Check authorization
-        if (!$request->user()->can('update', $monitoredSystem)) {
-            return response()->json(['message' => 'Forbidden'], 403);
-        }
-
-        $monitoredSystem->update([
-            'is_active' => !$monitoredSystem->is_active,
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'data' => $monitoredSystem,
-            'message' => 'Monitored system status toggled successfully'
         ]);
     });
 
