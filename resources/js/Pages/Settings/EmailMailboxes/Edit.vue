@@ -213,16 +213,14 @@ function moveRule(index, direction) {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center gap-3">
-                <Link :href="route('settings.email-mailboxes.index')" class="text-muted hover:text-light transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                    </svg>
-                </Link>
+            <div class="flex items-center justify-between">
                 <div>
                     <h2 class="text-xl font-semibold text-light">{{ mailbox.name }}</h2>
                     <p class="text-sm text-muted mt-1">Edit mailbox settings and routing rules</p>
                 </div>
+                <Link :href="route('settings.email-mailboxes.index')">
+                    <SecondaryButton>Back to Mailboxes</SecondaryButton>
+                </Link>
             </div>
         </template>
 
