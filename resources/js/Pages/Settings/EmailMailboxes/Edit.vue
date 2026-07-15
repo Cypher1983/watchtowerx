@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, computed } from 'vue';
+import { ref, reactive, computed, nextTick } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -153,8 +153,15 @@ function closeRuleModal() {
     editingRule.value = null;
 }
 
+const extractionRefs = ref([]);
+
 function addExtraction() {
     ruleForm.field_extractions.push(BLANK_EXTRACTION());
+
+    nextTick(() => {
+        const cards = extractionRefs.value;
+        cards[cards.length - 1]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
 }
 
 function removeExtraction(idx) {
@@ -373,7 +380,7 @@ function moveRule(index, direction) {
         <!-- ── Rule modal ─────────────────────────────────────────────────── -->
         <Modal :show="showRuleModal" @close="closeRuleModal" max-width="4xl">
             <div class="flex flex-col max-h-[90vh]">
-            <h3 class="text-base font-semibold text-light px-6 pt-6 pb-4 border-b border-white/10 flex-shrink-0">{{ editingRule ? 'Edit Rule' : 'New Routing Rule' }}</h3>
+            <h3 class="text-base font-semibold text-light px-6 pt-6 pb-4 flex-shrink-0">{{ editingRule ? 'Edit Rule' : 'New Routing Rule' }}</h3>
             <div class="p-6 space-y-5 overflow-y-auto">
                 <!-- Match conditions -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -465,6 +472,7 @@ function moveRule(index, direction) {
                         <div
                             v-for="(fe, idx) in ruleForm.field_extractions"
                             :key="idx"
+                            ref="extractionRefs"
                             class="border border-white/10 rounded-lg p-4 space-y-3"
                         >
                             <div class="flex items-center justify-between">
@@ -516,7 +524,7 @@ function moveRule(index, direction) {
                 </div>
             </div>
 
-            <div class="flex items-center justify-between gap-3 px-6 py-4 border-t border-white/10 flex-shrink-0">
+            <div class="flex items-center justify-between gap-3 px-6 py-4 flex-shrink-0">
                 <SecondaryButton @click="addExtraction" type="button">+ Add Field</SecondaryButton>
                 <div class="flex items-center gap-3">
                     <SecondaryButton type="button" @click="closeRuleModal">Cancel</SecondaryButton>
