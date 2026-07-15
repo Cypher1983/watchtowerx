@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import IconButton from '@/Components/IconButton.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
@@ -84,14 +85,19 @@ function confirmForceDelete() {
                     <h2 class="text-xl font-semibold text-light">Email Mailboxes</h2>
                     <p class="text-sm text-muted mt-1">Manage IMAP mailboxes and their routing rules</p>
                 </div>
-                <Link :href="route('settings.email-mailboxes.create')">
-                    <PrimaryButton>
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                        </svg>
-                        Add Mailbox
-                    </PrimaryButton>
-                </Link>
+                <div class="flex items-center gap-3">
+                    <Link :href="route('settings.index')">
+                        <SecondaryButton>Back to Settings</SecondaryButton>
+                    </Link>
+                    <Link :href="route('settings.email-mailboxes.create')">
+                        <PrimaryButton>
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                            </svg>
+                            Add Mailbox
+                        </PrimaryButton>
+                    </Link>
+                </div>
             </div>
         </template>
 
