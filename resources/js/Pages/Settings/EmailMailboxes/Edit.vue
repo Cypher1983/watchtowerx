@@ -372,9 +372,9 @@ function moveRule(index, direction) {
 
         <!-- ── Rule modal ─────────────────────────────────────────────────── -->
         <Modal :show="showRuleModal" @close="closeRuleModal" max-width="4xl">
-            <div class="p-6 space-y-5 max-h-[90vh] overflow-y-auto">
-                <h3 class="text-base font-semibold text-light">{{ editingRule ? 'Edit Rule' : 'New Routing Rule' }}</h3>
-
+            <div class="flex flex-col max-h-[90vh]">
+            <h3 class="text-base font-semibold text-light px-6 pt-6 pb-4 border-b border-white/10 flex-shrink-0">{{ editingRule ? 'Edit Rule' : 'New Routing Rule' }}</h3>
+            <div class="p-6 space-y-5 overflow-y-auto">
                 <!-- Match conditions -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -457,7 +457,6 @@ function moveRule(index, direction) {
                 <div>
                     <div class="flex items-center justify-between mb-3">
                         <h4 class="text-sm font-semibold text-light">Field Extractions</h4>
-                        <SecondaryButton @click="addExtraction" type="button">+ Add Field</SecondaryButton>
                     </div>
                     <div v-if="ruleForm.field_extractions.length === 0" class="text-sm text-muted text-center py-4 border border-white/10 rounded-lg">
                         No fields defined. Built-in fields ({subject}, {from_email}, etc.) are always available without extractions.
@@ -515,13 +514,17 @@ function moveRule(index, direction) {
                         </div>
                     </div>
                 </div>
+            </div>
 
-                <div class="flex items-center gap-3 pt-2">
+            <div class="flex items-center justify-between gap-3 px-6 py-4 border-t border-white/10 flex-shrink-0">
+                <SecondaryButton @click="addExtraction" type="button">+ Add Field</SecondaryButton>
+                <div class="flex items-center gap-3">
+                    <SecondaryButton type="button" @click="closeRuleModal">Cancel</SecondaryButton>
                     <PrimaryButton type="button" :disabled="ruleSaving" @click="saveRule">
                         {{ ruleSaving ? 'Saving…' : 'Save Rule' }}
                     </PrimaryButton>
-                    <SecondaryButton type="button" @click="closeRuleModal">Cancel</SecondaryButton>
                 </div>
+            </div>
             </div>
         </Modal>
 
