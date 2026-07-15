@@ -58,6 +58,8 @@ const props = defineProps({
     }
 });
 
+const emit = defineEmits(['point-click']);
+
 const chartRef = ref(null);
 const { getDefaultChartOptions, getDefaultDataset, primaryColors, textColors, gridColors } = useChartTheme();
 
@@ -137,6 +139,24 @@ onMounted(async () => {
         type: props.type,
         data: chartData.value,
         options: { ...defaultOptions, ...props.options }
+    });
+
+    canvas.addEventListener('click', (event) => {
+        const points = chartRef.value.getElementsAtEventForMode(event, 'index', { intersect: false }, true);
+
+        if (!points.length) {
+            return;
+        }
+
+        const { index, datasetIndex } = points[0];
+
+        emit('point-click', {
+            index,
+            datasetIndex,
+            label: chartRef.value.data.labels?.[index],
+            datasetLabel: chartRef.value.data.datasets?.[datasetIndex]?.label,
+            value: chartRef.value.data.datasets?.[datasetIndex]?.data?.[index]
+        });
     });
 });
 

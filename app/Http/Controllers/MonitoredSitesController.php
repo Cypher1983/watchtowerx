@@ -94,7 +94,7 @@ class MonitoredSitesController extends Controller
         $healthLogs = $this->sampleHealthLogs($healthLogsInWindow, self::HEALTH_LOG_LIMIT)
             ->reverse()
             ->values()
-            ->map(function ($log) {
+            ->map(function ($log) use ($system) {
                 return [
                     'id' => $log->id,
                     'cpu_usage' => $log->cpu_usage,
@@ -102,7 +102,7 @@ class MonitoredSitesController extends Controller
                     'disk_usage' => $log->disk_usage,
                     'status' => $log->status,
                     'timestamp' => $log->created_at->format('H:i'),
-                    'meta_data' => $log->meta_data,
+                    'metrics' => $this->buildHealthMetrics($log, $system),
                 ];
             });
 
@@ -112,54 +112,7 @@ class MonitoredSitesController extends Controller
             ->first();
 
         // Process log files and database metrics from meta_data
-        $systemMetrics = null;
-        if ($latestHealth && isset($latestHealth->meta_data)) {
-            $metaData = $latestHealth->meta_data;
-
-            // Extract and format log files
-            $logs = isset($metaData['logs']) ? $metaData['logs'] : [];
-            $totalLogSize = array_sum($logs);
-
-            // Format log files for frontend
-            $formattedLogs = [];
-            foreach ($logs as $filename => $size) {
-                $formattedLogs[] = [
-                    'filename' => $filename,
-                    'size' => $size,
-                    'size_formatted' => $this->formatBytes($size),
-                ];
-            }
-
-            // Sort logs by size descending
-            usort($formattedLogs, function ($a, $b) {
-                return $b['size'] - $a['size'];
-            });
-
-            $systemMetrics = [
-                'logs' => $formattedLogs,
-                'total_log_size' => $totalLogSize,
-                'total_log_size_formatted' => $this->formatBytes($totalLogSize),
-                'failed_jobs' => $metaData['failed_jobs'] ?? 0,
-                'pending_jobs' => $metaData['pending_jobs'] ?? 0,
-                'processed_jobs_today' => $metaData['processed_jobs_today'] ?? 0,
-                'sessions' => $metaData['sessions'] ?? 0,
-                'database' => isset($metaData['database'])
-                    ? array_merge($metaData['database'], [
-                        'driver' => $metaData['database']['driver'] ?? $system->db_type ?? null,
-                        'latency_ms' => isset($metaData['database']['latency_ms'])
-                            ? round((float) $metaData['database']['latency_ms'], 2)
-                            : null,
-                    ])
-                    : null,
-                'cache' => isset($metaData['cache']) ? [
-                    'driver' => $metaData['cache']['driver'] ?? 'unknown',
-                    'size' => $metaData['cache']['size'] ?? 0,
-                    'hits' => $metaData['cache']['hits'] ?? 0,
-                    'misses' => $metaData['cache']['misses'] ?? 0,
-                ] : null,
-                'timestamp' => $metaData['timestamp'] ?? $latestHealth->created_at,
-            ];
-        }
+        $systemMetrics = $latestHealth ? $this->buildHealthMetrics($latestHealth, $system) : null;
 
         // Get site-specific error data for the specified date range (incidents per day)
         $incidentsPerDay = $this->incidentCounting->countOutagesPerDayForSystem($system_id, $startDate, $endDate);
@@ -615,6 +568,59 @@ class MonitoredSitesController extends Controller
     /**
      * Format bytes to human-readable format.
      */
+    /**
+     * Build the database/cache/sessions/logs metrics payload for a single health log entry.
+     */
+    private function buildHealthMetrics($healthLog, MonitoredSystem $system): ?array
+    {
+        if (! isset($healthLog->meta_data)) {
+            return null;
+        }
+
+        $metaData = $healthLog->meta_data;
+
+        $logs = $metaData['logs'] ?? [];
+        $totalLogSize = array_sum($logs);
+
+        $formattedLogs = [];
+        foreach ($logs as $filename => $size) {
+            $formattedLogs[] = [
+                'filename' => $filename,
+                'size' => $size,
+                'size_formatted' => $this->formatBytes($size),
+            ];
+        }
+
+        usort($formattedLogs, function ($a, $b) {
+            return $b['size'] - $a['size'];
+        });
+
+        return [
+            'logs' => $formattedLogs,
+            'total_log_size' => $totalLogSize,
+            'total_log_size_formatted' => $this->formatBytes($totalLogSize),
+            'failed_jobs' => $metaData['failed_jobs'] ?? 0,
+            'pending_jobs' => $metaData['pending_jobs'] ?? 0,
+            'processed_jobs_today' => $metaData['processed_jobs_today'] ?? 0,
+            'sessions' => $metaData['sessions'] ?? 0,
+            'database' => isset($metaData['database'])
+                ? array_merge($metaData['database'], [
+                    'driver' => $metaData['database']['driver'] ?? $system->db_type ?? null,
+                    'latency_ms' => isset($metaData['database']['latency_ms'])
+                        ? round((float) $metaData['database']['latency_ms'], 2)
+                        : null,
+                ])
+                : null,
+            'cache' => isset($metaData['cache']) ? [
+                'driver' => $metaData['cache']['driver'] ?? 'unknown',
+                'size' => $metaData['cache']['size'] ?? 0,
+                'hits' => $metaData['cache']['hits'] ?? 0,
+                'misses' => $metaData['cache']['misses'] ?? 0,
+            ] : null,
+            'timestamp' => $metaData['timestamp'] ?? $healthLog->created_at,
+        ];
+    }
+
     private function formatBytes($bytes, $precision = 2)
     {
         if ($bytes === 0) return '0 B';
