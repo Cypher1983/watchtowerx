@@ -81,29 +81,31 @@
                     <h3 class="health-point-modal-title">Health Snapshot — {{ selectedHealthLog.timestamp }}</h3>
                     <button type="button" class="health-point-modal-close" @click="closeHealthPointModal">&times;</button>
                 </div>
-                <div class="health-point-modal-grid">
-                    <div class="health-point-row">
-                        <span class="health-point-label">CPU Usage</span>
-                        <span class="health-point-value" :class="getUsageClass(selectedHealthLog.cpu_usage)">
-                            {{ selectedHealthLog.cpu_usage.toFixed(1) }}%
-                        </span>
+                <div class="health-point-modal-body">
+                    <div class="health-point-modal-grid">
+                        <div class="health-point-row">
+                            <span class="health-point-label">CPU Usage</span>
+                            <span class="health-point-value" :class="getUsageClass(selectedHealthLog.cpu_usage)">
+                                {{ selectedHealthLog.cpu_usage.toFixed(1) }}%
+                            </span>
+                        </div>
+                        <div class="health-point-row">
+                            <span class="health-point-label">RAM Usage</span>
+                            <span class="health-point-value" :class="getUsageClass(selectedHealthLog.ram_usage)">
+                                {{ selectedHealthLog.ram_usage.toFixed(1) }}%
+                            </span>
+                        </div>
+                        <div class="health-point-row">
+                            <span class="health-point-label">Disk Usage</span>
+                            <span class="health-point-value" :class="getUsageClass(selectedHealthLog.disk_usage)">
+                                {{ selectedHealthLog.disk_usage.toFixed(1) }}%
+                            </span>
+                        </div>
                     </div>
-                    <div class="health-point-row">
-                        <span class="health-point-label">RAM Usage</span>
-                        <span class="health-point-value" :class="getUsageClass(selectedHealthLog.ram_usage)">
-                            {{ selectedHealthLog.ram_usage.toFixed(1) }}%
-                        </span>
-                    </div>
-                    <div class="health-point-row">
-                        <span class="health-point-label">Disk Usage</span>
-                        <span class="health-point-value" :class="getUsageClass(selectedHealthLog.disk_usage)">
-                            {{ selectedHealthLog.disk_usage.toFixed(1) }}%
-                        </span>
-                    </div>
-                </div>
 
-                <SystemMetricsPanel v-if="selectedHealthLog.metrics" :metrics="selectedHealthLog.metrics" title="" />
-                <p v-else class="health-point-no-metrics">No database/cache/session diagnostics were recorded for this snapshot.</p>
+                    <SystemMetricsPanel v-if="selectedHealthLog.metrics" :metrics="selectedHealthLog.metrics" title="" />
+                    <p v-else class="health-point-no-metrics">No database/cache/session diagnostics were recorded for this snapshot.</p>
+                </div>
             </div>
         </Modal>
     </div>
@@ -338,16 +340,23 @@ const healthChartOptions = {
 
 /* Health Point Detail Modal */
 .health-point-modal {
-    padding: 4px;
+    display: flex;
+    flex-direction: column;
     max-height: 80vh;
-    overflow-y: auto;
 }
 
 .health-point-modal-header {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 16px;
+    padding: 4px 4px 16px;
+    background: var(--bg-secondary);
+}
+
+.health-point-modal-body {
+    overflow-y: auto;
+    padding: 0 4px 4px;
 }
 
 .health-point-modal-title {

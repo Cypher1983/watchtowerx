@@ -16,42 +16,42 @@
                 <div class="metric-details">
                     <!-- Universal rows -->
                     <div class="metric-row">
-                        <span class="metric-row-label">Status</span>
+                        <span class="metric-row-label" title="Overall database connectivity health as reported by the beacon agent.">Status</span>
                         <span class="metric-row-value status-badge" :class="getDatabaseStatusClass(metrics.database.status)">
                             {{ metrics.database.status }}
                         </span>
                     </div>
                     <div class="metric-row">
-                        <span class="metric-row-label">Latency</span>
+                        <span class="metric-row-label" title="Round-trip time for a simple query against the database.">Latency</span>
                         <span class="metric-row-value">{{ metrics.database.latency_ms ?? 'N/A' }}ms</span>
                     </div>
                     <div class="metric-row" v-if="metrics.database.locks != null">
-                        <span class="metric-row-label">Locks</span>
+                        <span class="metric-row-label" title="Number of active row/table locks currently held on the database.">Locks</span>
                         <span class="metric-row-value" :class="{ 'usage--warning': metrics.database.locks > 50, 'usage--error': metrics.database.locks > 100 }">
                             {{ metrics.database.locks }}
                         </span>
                     </div>
                     <div class="metric-row" v-if="metrics.database.connections_active != null">
-                        <span class="metric-row-label">Connections</span>
+                        <span class="metric-row-label" title="Active database connections out of the configured maximum.">Connections</span>
                         <span class="metric-row-value" :class="{ 'usage--warning': metrics.database.connections_used_pct > 70, 'usage--error': metrics.database.connections_used_pct > 90 }">
                             {{ metrics.database.connections_active }}
                             <span v-if="metrics.database.connections_max" class="metric-row-sub"> / {{ metrics.database.connections_max }} ({{ metrics.database.connections_used_pct }}%)</span>
                         </span>
                     </div>
                     <div class="metric-row" v-if="metrics.database.long_running_queries != null">
-                        <span class="metric-row-label">Long-running queries</span>
+                        <span class="metric-row-label" title="Queries that have been executing longer than the configured threshold.">Long-running queries</span>
                         <span class="metric-row-value" :class="{ 'usage--warning': metrics.database.long_running_queries > 0 }">
                             {{ metrics.database.long_running_queries }}
                         </span>
                     </div>
                     <div class="metric-row" v-if="metrics.database.waiting_queries != null">
-                        <span class="metric-row-label">Waiting queries</span>
+                        <span class="metric-row-label" title="Queries currently blocked, waiting on a lock or resource held by another query.">Waiting queries</span>
                         <span class="metric-row-value" :class="{ 'usage--warning': metrics.database.waiting_queries > 0 }">
                             {{ metrics.database.waiting_queries }}
                         </span>
                     </div>
                     <div class="metric-row" v-if="metrics.database.size_mb != null">
-                        <span class="metric-row-label">DB Size</span>
+                        <span class="metric-row-label" title="Total on-disk size of the database.">DB Size</span>
                         <span class="metric-row-value">{{ metrics.database.size_mb }} MB</span>
                     </div>
 
@@ -59,37 +59,37 @@
                     <template v-if="isMysql">
                         <div class="db-section-divider">MySQL / MariaDB</div>
                         <div class="metric-row" v-if="metrics.database.buffer_pool_hit_ratio != null">
-                            <span class="metric-row-label">Buffer pool hit</span>
+                            <span class="metric-row-label" title="Percentage of data reads served from the InnoDB buffer pool instead of disk. Lower values mean more disk I/O.">Buffer pool hit</span>
                             <span class="metric-row-value" :class="{ 'usage--warning': metrics.database.buffer_pool_hit_ratio < 95, 'usage--error': metrics.database.buffer_pool_hit_ratio < 90 }">
                                 {{ metrics.database.buffer_pool_hit_ratio }}%
                             </span>
                         </div>
                         <div class="metric-row" v-if="metrics.database.slow_queries != null">
-                            <span class="metric-row-label">Slow queries</span>
+                            <span class="metric-row-label" title="Queries that exceeded the configured slow query log threshold.">Slow queries</span>
                             <span class="metric-row-value" :class="{ 'usage--warning': metrics.database.slow_queries > 0 }">
                                 {{ metrics.database.slow_queries }}
                             </span>
                         </div>
                         <div class="metric-row" v-if="metrics.database.deadlocks != null">
-                            <span class="metric-row-label">Deadlocks</span>
+                            <span class="metric-row-label" title="Number of deadlocks detected since the last check.">Deadlocks</span>
                             <span class="metric-row-value" :class="{ 'usage--error': metrics.database.deadlocks > 0 }">
                                 {{ metrics.database.deadlocks }}
                             </span>
                         </div>
                         <div class="metric-row" v-if="metrics.database.undo_history_length != null">
-                            <span class="metric-row-label">Undo history</span>
+                            <span class="metric-row-label" title="Length of the InnoDB undo history list. High values usually indicate a long-running transaction preventing purge.">Undo history</span>
                             <span class="metric-row-value" :class="{ 'usage--warning': metrics.database.undo_history_length > 1000 }">
                                 {{ metrics.database.undo_history_length }}
                             </span>
                         </div>
                         <div class="metric-row" v-if="metrics.database.table_fragmentation_mb != null">
-                            <span class="metric-row-label">Fragmentation</span>
+                            <span class="metric-row-label" title="Estimated wasted space from fragmented tables and indexes that could be reclaimed by an OPTIMIZE TABLE.">Fragmentation</span>
                             <span class="metric-row-value" :class="{ 'usage--warning': metrics.database.table_fragmentation_mb > 100 }">
                                 {{ metrics.database.table_fragmentation_mb }} MB
                             </span>
                         </div>
                         <div class="metric-row" v-if="metrics.database.binlog_disk_usage_mb != null">
-                            <span class="metric-row-label">Binlog disk</span>
+                            <span class="metric-row-label" title="Disk space currently used by binary logs (used for replication and point-in-time recovery).">Binlog disk</span>
                             <span class="metric-row-value">{{ metrics.database.binlog_disk_usage_mb }} MB</span>
                         </div>
                     </template>
@@ -98,37 +98,37 @@
                     <template v-if="isPgsql">
                         <div class="db-section-divider">PostgreSQL</div>
                         <div class="metric-row" v-if="metrics.database.dead_tuples != null">
-                            <span class="metric-row-label">Dead tuples</span>
+                            <span class="metric-row-label" title="Rows marked as deleted/updated that are awaiting cleanup by vacuum.">Dead tuples</span>
                             <span class="metric-row-value" :class="{ 'usage--warning': metrics.database.dead_tuples > 10000 }">
                                 {{ metrics.database.dead_tuples.toLocaleString() }}
                             </span>
                         </div>
                         <div class="metric-row" v-if="metrics.database.autovacuum_max_staleness_seconds != null">
-                            <span class="metric-row-label">Autovacuum age</span>
+                            <span class="metric-row-label" title="Time since the most stale table was last processed by autovacuum.">Autovacuum age</span>
                             <span class="metric-row-value" :class="{ 'usage--warning': metrics.database.autovacuum_max_staleness_seconds > 86400 }">
                                 {{ formatSeconds(metrics.database.autovacuum_max_staleness_seconds) }}
                             </span>
                         </div>
                         <div class="metric-row" v-if="metrics.database.idle_in_transaction_connections != null">
-                            <span class="metric-row-label">Idle-in-txn conns</span>
+                            <span class="metric-row-label" title="Connections left idle inside an open transaction. These can block vacuum and hold locks indefinitely.">Idle-in-txn conns</span>
                             <span class="metric-row-value" :class="{ 'usage--warning': metrics.database.idle_in_transaction_connections > 0 }">
                                 {{ metrics.database.idle_in_transaction_connections }}
                             </span>
                         </div>
                         <div class="metric-row" v-if="metrics.database.unused_indexes != null">
-                            <span class="metric-row-label">Unused indexes</span>
+                            <span class="metric-row-label" title="Indexes that have not been used by any query scans and may be candidates for removal.">Unused indexes</span>
                             <span class="metric-row-value" :class="{ 'usage--warning': metrics.database.unused_indexes > 5 }">
                                 {{ metrics.database.unused_indexes }}
                             </span>
                         </div>
                         <div class="metric-row" v-if="metrics.database.forced_checkpoint_ratio != null">
-                            <span class="metric-row-label">Forced checkpoints</span>
+                            <span class="metric-row-label" title="Percentage of checkpoints triggered by exceeding the WAL size limit rather than the scheduled timeout. High values suggest increasing max_wal_size.">Forced checkpoints</span>
                             <span class="metric-row-value" :class="{ 'usage--warning': metrics.database.forced_checkpoint_ratio > 20 }">
                                 {{ metrics.database.forced_checkpoint_ratio }}%
                             </span>
                         </div>
                         <div class="metric-row" v-if="metrics.database.replication_lag_seconds != null">
-                            <span class="metric-row-label">Replication lag</span>
+                            <span class="metric-row-label" title="Delay between the primary and its replica.">Replication lag</span>
                             <span class="metric-row-value" :class="{ 'usage--warning': metrics.database.replication_lag_seconds > 30 }">
                                 {{ metrics.database.replication_lag_seconds }}s
                             </span>
@@ -139,23 +139,23 @@
                     <template v-if="isMssql">
                         <div class="db-section-divider">SQL Server</div>
                         <div class="metric-row" v-if="metrics.database.page_life_expectancy != null">
-                            <span class="metric-row-label">Page life expectancy</span>
+                            <span class="metric-row-label" title="Estimated seconds a data page stays in the buffer cache before being evicted. Lower values mean more memory pressure.">Page life expectancy</span>
                             <span class="metric-row-value" :class="{ 'usage--error': metrics.database.page_life_expectancy < 300 }">
                                 {{ metrics.database.page_life_expectancy }}s
                             </span>
                         </div>
                         <div class="metric-row" v-if="metrics.database.mssql_buffer_cache_hit_ratio != null">
-                            <span class="metric-row-label">Buffer cache hit</span>
+                            <span class="metric-row-label" title="Percentage of page requests satisfied from the buffer cache instead of disk.">Buffer cache hit</span>
                             <span class="metric-row-value" :class="{ 'usage--warning': metrics.database.mssql_buffer_cache_hit_ratio < 95 }">
                                 {{ metrics.database.mssql_buffer_cache_hit_ratio }}%
                             </span>
                         </div>
                         <div class="metric-row" v-if="metrics.database.mssql_tempdb_used_mb != null">
-                            <span class="metric-row-label">TempDB used</span>
+                            <span class="metric-row-label" title="Space currently used in tempdb, shared across all databases on the instance.">TempDB used</span>
                             <span class="metric-row-value">{{ metrics.database.mssql_tempdb_used_mb }} MB</span>
                         </div>
                         <div class="metric-row" v-if="metrics.database.mssql_batch_requests_per_sec != null">
-                            <span class="metric-row-label">Batch requests/s</span>
+                            <span class="metric-row-label" title="Number of SQL batches the server is processing per second, a general throughput indicator.">Batch requests/s</span>
                             <span class="metric-row-value">{{ metrics.database.mssql_batch_requests_per_sec }}</span>
                         </div>
                     </template>
@@ -172,17 +172,17 @@
                 </div>
                 <div class="metric-details">
                     <div class="metric-row">
-                        <span class="metric-row-label">Failed</span>
+                        <span class="metric-row-label" title="Jobs that failed permanently and are sitting in the failed_jobs table.">Failed</span>
                         <span class="metric-row-value" :class="{ 'usage--error': metrics.failed_jobs > 0 }">
                             {{ metrics.failed_jobs }}
                         </span>
                     </div>
                     <div class="metric-row">
-                        <span class="metric-row-label">Pending</span>
+                        <span class="metric-row-label" title="Jobs currently queued and waiting to be processed by a worker.">Pending</span>
                         <span class="metric-row-value">{{ metrics.pending_jobs }}</span>
                     </div>
                     <div class="metric-row">
-                        <span class="metric-row-label">Processed Today</span>
+                        <span class="metric-row-label" title="Jobs successfully processed since midnight.">Processed Today</span>
                         <span class="metric-row-value">{{ metrics.processed_jobs_today }}</span>
                     </div>
                 </div>
@@ -198,15 +198,15 @@
                 </div>
                 <div class="metric-details">
                     <div class="metric-row">
-                        <span class="metric-row-label">Driver</span>
+                        <span class="metric-row-label" title="Cache backend currently configured for this application (file, redis, memcached, etc.).">Driver</span>
                         <span class="metric-row-value">{{ metrics.cache.driver }}</span>
                     </div>
                     <div class="metric-row">
-                        <span class="metric-row-label">Hits</span>
+                        <span class="metric-row-label" title="Cache reads that found a valid cached value, avoiding a trip to the original data source.">Hits</span>
                         <span class="metric-row-value usage--success">{{ metrics.cache.hits }}</span>
                     </div>
                     <div class="metric-row">
-                        <span class="metric-row-label">Misses</span>
+                        <span class="metric-row-label" title="Cache reads that had no cached value and fell through to the original data source.">Misses</span>
                         <span class="metric-row-value">{{ metrics.cache.misses }}</span>
                     </div>
                 </div>
@@ -222,7 +222,7 @@
                 </div>
                 <div class="metric-details">
                     <div class="metric-row">
-                        <span class="metric-row-label">Active Sessions</span>
+                        <span class="metric-row-label" title="Number of active user sessions currently stored by the application.">Active Sessions</span>
                         <span class="metric-row-value">{{ metrics.sessions }}</span>
                     </div>
                 </div>
@@ -415,6 +415,8 @@ const getSizeBadgeClass = (size) => {
 .metric-row-label {
     font-size: var(--text-xs);
     color: var(--text-secondary);
+    cursor: help;
+    border-bottom: 1px dotted var(--text-secondary);
 }
 
 .metric-row-value {
