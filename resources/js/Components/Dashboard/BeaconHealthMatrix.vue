@@ -495,6 +495,12 @@ const healthChartOptions = {
         }
     },
     scales: {
+        x: {
+            ticks: {
+                autoSkip: true,
+                maxTicksLimit: 12
+            }
+        },
         y: {
             beginAtZero: true,
             max: 100,

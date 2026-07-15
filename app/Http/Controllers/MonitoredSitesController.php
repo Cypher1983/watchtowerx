@@ -20,6 +20,9 @@ use Illuminate\Support\Facades\DB;
 
 class MonitoredSitesController extends Controller
 {
+    private const HEALTH_LOG_WINDOW_HOURS = 24;
+    private const HEALTH_LOG_LIMIT = 120;
+
     public function __construct(
         private readonly IncidentCountingService $incidentCounting,
         private readonly DashboardAnalyticsService $analytics,
@@ -82,12 +85,15 @@ class MonitoredSitesController extends Controller
         // Get site-specific alerts and telegram activities
         $alerts = $system->alerts;
 
-        // Get recent health logs for the system (last 24 hours)
-        $healthLogs = $system->healthLogs()
-            ->where('created_at', '>=', $now->copy()->subDay())
-            ->orderBy('created_at', 'desc')
-            ->take(20)
-            ->get()
+        // Get health logs for the system, evenly sampled across the last 24 hours
+        $healthLogsInWindow = $system->healthLogs()
+            ->where('created_at', '>=', $now->copy()->subHours(self::HEALTH_LOG_WINDOW_HOURS))
+            ->orderBy('created_at', 'asc')
+            ->get();
+
+        $healthLogs = $this->sampleHealthLogs($healthLogsInWindow, self::HEALTH_LOG_LIMIT)
+            ->reverse()
+            ->values()
             ->map(function ($log) {
                 return [
                     'id' => $log->id,
@@ -621,5 +627,23 @@ class MonitoredSitesController extends Controller
         $bytes /= pow(1024, $pow);
 
         return round($bytes, $precision) . ' ' . $units[$pow];
+    }
+
+    /**
+     * Evenly sample a chronologically-ordered collection down to at most $limit items,
+     * preserving spread across the full range rather than truncating to the most recent.
+     */
+    private function sampleHealthLogs($logs, int $limit)
+    {
+        $total = $logs->count();
+
+        if ($total <= $limit) {
+            return $logs;
+        }
+
+        $step = $total / $limit;
+
+        return collect(range(0, $limit - 1))
+            ->map(fn ($i) => $logs[(int) floor($i * $step)]);
     }
 }
