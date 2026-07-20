@@ -553,8 +553,18 @@ class DashboardAnalyticsService
         $knownTotalSeconds = $totalSeconds;
 
         if ($logs->isEmpty()) {
-            if ($previousLog && $previousLog->status === 'Up') {
-                $upSeconds = $totalSeconds;
+            if ($previousLog) {
+                if ($previousLog->status === 'Up') {
+                    $upSeconds = $totalSeconds;
+                }
+            } else {
+                // No status-log history at all (e.g. a BeaconX system that has never
+                // flipped Down/Up — CheckHeartbeats only logs on state transitions).
+                // Fall back to the system's live status instead of assuming 0% uptime.
+                $system = MonitoredSystem::find($systemId);
+                if ($system && $system->is_online) {
+                    $upSeconds = $totalSeconds;
+                }
             }
         } else {
             $firstLog = $logs->first();
