@@ -42,10 +42,10 @@
                     </div>
                 </div>
 
-                <div class="health-metric">
+                <div v-if="latestHealth.avg_response_time" class="health-metric">
                     <div class="metric-label">Avg Response Time</div>
                     <div class="metric-value">
-                        {{ latestHealth.avg_response_time ? latestHealth.avg_response_time + 'ms' : 'N/A' }}
+                        {{ latestHealth.avg_response_time }}ms
                     </div>
                 </div>
             </div>

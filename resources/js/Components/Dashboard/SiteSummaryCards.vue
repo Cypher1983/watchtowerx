@@ -54,7 +54,7 @@
         </div>
 
         <!-- Response Time Card -->
-        <div class="summary-card">
+        <div v-if="data.responseTimeAvg !== 'N/A'" class="summary-card">
             <div class="sum-title">Avg Response Time</div>
             <div class="sum-value">{{ data.responseTimeAvg }}</div>
             <div class="sum-delta">

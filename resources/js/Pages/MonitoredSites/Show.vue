@@ -436,7 +436,7 @@ const dbTypeLabels = {
                         </div>
 
                         <!-- Avg response time -->
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                        <div v-if="averageResponseTime !== 'N/A'" class="bg-dark-card rounded-lg border border-white/10 p-5">
                             <div class="flex items-center gap-4">
                                 <div class="w-9 h-9 bg-purple-400/10 rounded-full flex items-center justify-center shrink-0">
                                     <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

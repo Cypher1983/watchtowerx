@@ -196,6 +196,11 @@ class BeaconController extends Controller
 
                 $server->update($update);
 
+                if (isset($data['performance']['avg_response_time'])) {
+                    $server->addResponseTime((float) $data['performance']['avg_response_time']);
+                    $server->save();
+                }
+
                 // Record beacon-confirmed availability without triggering a second network probe.
                 MonitoredSystemStatusLog::create([
                     'monitored_system_id' => $server->id,
