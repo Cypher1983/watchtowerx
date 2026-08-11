@@ -13,14 +13,16 @@
             </div>
         </div>
 
-        <!-- Uptime Card -->
+        <!-- Uptime / Missed Beacons Card -->
         <div class="summary-card">
             <div class="sum-title">
-                <span>Uptime (30 days)</span>
+                <span>{{ data.isBeaconOnly ? 'Missed Beacons (30 days)' : 'Uptime (30 days)' }}</span>
                 <button
                     class="info-icon"
                     type="button"
-                    title="30-day uptime is calculated from known status windows only. If there is no status before the range starts, unknown time before the first check is excluded instead of treated as downtime."
+                    :title="data.isBeaconOnly
+                        ? 'This site is monitored only via BeaconX heartbeats, so an uptime% cannot be derived. Shown instead: how many separate times it went silent in the last 30 days.'
+                        : '30-day uptime is calculated from known status windows only. If there is no status before the range starts, unknown time before the first check is excluded instead of treated as downtime.'"
                 >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -34,7 +36,7 @@
         </div>
 
         <!-- Current Uptime Card -->
-        <div class="summary-card">
+        <div v-if="!data.isBeaconOnly" class="summary-card">
             <div class="sum-title">
                 <span>Current Uptime (Today)</span>
                 <button
@@ -94,6 +96,7 @@ const props = defineProps({
             siteName: 'Unknown Site',
             siteUrl: '',
             siteStatus: 'Unknown',
+            isBeaconOnly: false,
             siteUptime: '0%',
             currentUptime: '0%',
             lastChecked: 'Never',

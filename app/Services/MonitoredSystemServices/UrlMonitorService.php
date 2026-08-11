@@ -5,9 +5,10 @@ namespace App\Services\MonitoredSystemServices;
 use App\Jobs\SendBeaconSilentAlertJob;
 use App\Jobs\SendSiteDownAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
-use App\Models\MonitoredSystem;
-use App\Models\MonitoredSystemStatusLog;
 use App\Models\Error;
+use App\Models\MonitoredSystem;
+use App\Models\MonitoredSystemBeaconError;
+use App\Models\MonitoredSystemStatusLog;
 use App\Services\AlertContactService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Log;
 class UrlMonitorService
 {
     protected int $timeoutSeconds = 15;
+
     // 1xx–3xx: server is responding. 400/401/403/405/406/410/429: server is up, content-level issue only.
     // Redirect codes (301/302/307/308) are included for documentation; Laravel follows redirects by default.
     protected array $validStatusCodes = [
@@ -23,14 +25,16 @@ class UrlMonitorService
         301, 302, 303, 304, 307, 308,
         400, 401, 403, 405, 406, 410, 429,
     ];
+
     protected int $failureThreshold = 2;
+
     protected int $maxAttempts = 3;
+
     protected array $retryDelaySeconds = [1, 2];
-    private const UPTIME_BASELINE_MIN_CHECKS = 12;
-    private const UPTIME_BASELINE_MIN_SECONDS = 86400;
 
     public function __construct(
-        protected AlertContactService $contactService = new AlertContactService(),
+        protected AlertContactService $contactService = new AlertContactService,
+        protected UptimeCalculatorService $uptimeCalculator = new UptimeCalculatorService,
     ) {
         // Load timeout from DB-backed app config with safe fallback.
         try {
@@ -55,6 +59,7 @@ class UrlMonitorService
             ->each(function ($site) use (&$results) {
                 $results[] = $this->monitorSite($site);
             });
+
         return $results;
     }
 
@@ -115,6 +120,7 @@ class UrlMonitorService
                     'checked_at' => now(),
                     'response_time' => $responseTime ? round($responseTime, 2) : null,
                     'status_code' => $statusCode,
+                    'source' => 'http',
                 ]);
 
                 // Suppress the status flip in the DB when inside a maintenance window.
@@ -122,7 +128,7 @@ class UrlMonitorService
                     && $site->isInMaintenance()
                     && $site->maintenance_suppress_status_flips;
 
-                if (!$suppressFlip) {
+                if (! $suppressFlip) {
                     $site->status = $newStatus;
                     $site->notes = $error ?? null;
                 }
@@ -136,6 +142,7 @@ class UrlMonitorService
 
             if ($newStatus === 'Up') {
                 $this->handleSiteOnline($site, $responseTime ?? 0, $statusCode ?? 200);
+
                 return [
                     'site' => $site->name,
                     'url' => $site->url,
@@ -148,6 +155,7 @@ class UrlMonitorService
                 ];
             } else {
                 $this->handleSiteOffline($site, $error ?? 'Unknown error');
+
                 return [
                     'site' => $site->name,
                     'url' => $site->url,
@@ -167,12 +175,15 @@ class UrlMonitorService
                     'checked_at' => now(),
                     'response_time' => null,
                     'status_code' => null,
+                    'source' => 'http',
                 ]);
-            } catch (\Throwable) {}
+            } catch (\Throwable) {
+            }
             $site->status = 'Down';
             $this->calculateAndUpdateUptime($site);
             $site->save();
             $this->handleSiteOffline($site, $e->getMessage());
+
             return [
                 'site' => $site->name,
                 'url' => $site->url,
@@ -205,7 +216,7 @@ class UrlMonitorService
 
             try {
                 $response = Http::timeout($this->timeoutSeconds)
-                    ->when(!($site->verify_ssl ?? true), fn ($h) => $h->withoutVerifying())
+                    ->when(! ($site->verify_ssl ?? true), fn ($h) => $h->withoutVerifying())
                     ->get($site->url);
                 $responseTime = (microtime(true) - $attemptStart) * 1000;
                 $statusCode = $response->status();
@@ -227,6 +238,7 @@ class UrlMonitorService
                 $shouldRetry = $statusCode >= 500;
                 if ($shouldRetry && $attempt < $this->maxAttempts) {
                     $this->sleepBeforeRetry($attempt);
+
                     continue;
                 }
 
@@ -237,6 +249,7 @@ class UrlMonitorService
 
                 if ($attempt < $this->maxAttempts) {
                     $this->sleepBeforeRetry($attempt);
+
                     continue;
                 }
             }
@@ -305,9 +318,9 @@ class UrlMonitorService
             $normalizedMessage = 'Connection refused by server';
         } else {
             $statusCode = 0;
-            $error = 'Connection error: ' . $errorMessage;
+            $error = 'Connection error: '.$errorMessage;
             $errorType = 'ConnectionError';
-            $normalizedMessage = 'Connection error: ' . $errorMessage;
+            $normalizedMessage = 'Connection error: '.$errorMessage;
         }
 
         return [
@@ -347,8 +360,7 @@ class UrlMonitorService
      */
     protected function handleSiteOnline(MonitoredSystem $site, float $responseTime, int $statusCode): void
     {
-        $wasOffline = !$site->is_online;
-
+        $wasOffline = ! $site->is_online;
 
         if ($wasOffline && $site->consecutive_failures >= 2) {
             Log::info("Site back online: {$site->name} ({$site->url})");
@@ -368,7 +380,7 @@ class UrlMonitorService
     {
         $wasOnline = $site->is_online;
 
-        if (!($site->isInMaintenance() && $site->maintenance_suppress_status_flips)) {
+        if (! ($site->isInMaintenance() && $site->maintenance_suppress_status_flips)) {
             $site->markOffline();
         }
         // try {
@@ -405,6 +417,7 @@ class UrlMonitorService
             Log::info("Maintenance window: suppressing down alert for {$site->name}", [
                 'ends_at' => $site->maintenance_ends_at,
             ]);
+
             return;
         }
 
@@ -418,10 +431,11 @@ class UrlMonitorService
             $isReminder = true;
         }
 
-        if (!$shouldSendAlert) {
+        if (! $shouldSendAlert) {
             Log::info("Skipping down alert until threshold/reminder window is met for: {$site->name}", [
                 'consecutive_failures' => $site->consecutive_failures,
             ]);
+
             return;
         }
 
@@ -446,26 +460,28 @@ class UrlMonitorService
      */
     public function handleHeartbeatSilent(MonitoredSystem $server): void
     {
-        // Skip writing a duplicate Down log if one already exists within the last 2 minutes.
-        // CheckHeartbeats runs every 2 min but external processes may also write to this table.
-        $hasRecentLog = MonitoredSystemStatusLog::where('monitored_system_id', $server->id)
-            ->where('checked_at', '>=', now()->subMinutes(2))
-            ->exists();
+        // Keep a single open silence record per system; just refresh its failure count
+        // while the silence continues, rather than creating a row per check cycle.
+        $openSilence = MonitoredSystemBeaconError::where('monitored_system_id', $server->id)
+            ->where('type', 'silence')
+            ->whereNull('resolved_at')
+            ->latest('occurred_at')
+            ->first();
 
-        if (!$hasRecentLog) {
-            try {
-                MonitoredSystemStatusLog::create([
-                    'monitored_system_id' => $server->id,
-                    'status'              => 'Down',
-                    'checked_at'          => now(),
-                    'response_time'       => null,
-                    'status_code'         => null,
-                ]);
-            } catch (\Throwable) {}
+        if ($openSilence) {
+            $openSilence->update(['consecutive_failures' => $server->consecutive_failures]);
+        } else {
+            MonitoredSystemBeaconError::create([
+                'monitored_system_id' => $server->id,
+                'type' => 'silence',
+                'message' => "No beacon heartbeat received since {$server->last_beacon_at?->toISOString()}",
+                'consecutive_failures' => $server->consecutive_failures,
+                'occurred_at' => now(),
+            ]);
         }
 
         // Guard: skip model flip when already marked Down to avoid overwriting a concurrent recovery.
-        if ($server->is_online && !($server->isInMaintenance() && $server->maintenance_suppress_status_flips)) {
+        if ($server->is_online && ! ($server->isInMaintenance() && $server->maintenance_suppress_status_flips)) {
             $server->status = 'Down';
             $this->calculateAndUpdateUptime($server);
             $server->save();
@@ -473,11 +489,11 @@ class UrlMonitorService
         }
 
         Log::warning("Beacon silent: {$server->name}", [
-            'last_beacon_at'       => $server->last_beacon_at?->toISOString(),
+            'last_beacon_at' => $server->last_beacon_at?->toISOString(),
             'consecutive_failures' => $server->consecutive_failures,
         ]);
 
-        if (!$server->beacon_alerts_enabled) {
+        if (! $server->beacon_alerts_enabled) {
             return;
         }
 
@@ -515,22 +531,19 @@ class UrlMonitorService
         $priorFailures = $server->consecutive_failures;
 
         $server->update([
-            'status'               => 'Up',
-            'is_online'            => true,
+            'status' => 'Up',
+            'is_online' => true,
             'consecutive_failures' => 0,
-            'last_alert_sent_at'   => null,
-            'last_checked_at'      => now(),
+            'last_alert_sent_at' => null,
+            'last_checked_at' => now(),
         ]);
 
-        try {
-            MonitoredSystemStatusLog::create([
-                'monitored_system_id' => $server->id,
-                'status'              => 'Up',
-                'checked_at'          => now(),
-                'response_time'       => null,
-                'status_code'         => null,
-            ]);
-        } catch (\Throwable) {}
+        MonitoredSystemBeaconError::where('monitored_system_id', $server->id)
+            ->where('type', 'silence')
+            ->whereNull('resolved_at')
+            ->latest('occurred_at')
+            ->first()
+            ?->update(['resolved_at' => now()]);
 
         $server->updateUptimeCache();
 
@@ -538,7 +551,7 @@ class UrlMonitorService
             'prior_failures' => $priorFailures,
         ]);
 
-        if (!$server->beacon_alerts_enabled || $priorFailures < 2) {
+        if (! $server->beacon_alerts_enabled || $priorFailures < 2) {
             return;
         }
 
@@ -551,11 +564,6 @@ class UrlMonitorService
      */
     /**
      * Add a new system to monitor
-     * @param string $name
-     * @param string $url
-     * @param string $type
-     * @param string|null $notes
-     * @return MonitoredSystem
      */
     public function addSite(string $name, string $url, string $type = 'Website', ?string $notes = null): MonitoredSystem
     {
@@ -575,55 +583,7 @@ class UrlMonitorService
      */
     protected function calculateAndUpdateUptime(MonitoredSystem $site): void
     {
-        $thirtyDaysAgo = now()->subDays(30);
-        $logs = MonitoredSystemStatusLog::where('monitored_system_id', $site->id)
-            ->where('checked_at', '>=', $thirtyDaysAgo)
-            ->orderBy('checked_at')
-            ->get(['status', 'checked_at']);
-
-        if ($logs->isEmpty()) {
-            $site->uptime_30d = null;
-            return;
-        }
-
-        $firstLog = $logs->first();
-        $lastLog = $logs->last();
-        $observedSeconds = $firstLog->checked_at->diffInSeconds($lastLog->checked_at);
-
-        if ($logs->count() < self::UPTIME_BASELINE_MIN_CHECKS || $observedSeconds < self::UPTIME_BASELINE_MIN_SECONDS) {
-            $site->uptime_30d = null;
-            return;
-        }
-
-        $totalTime = 30 * 24 * 60 * 60; // 30 days in seconds
-        $upTime = 0;
-
-        // If the first log is after 30 days ago, assume the site was in that state from 30 days ago
-        if ($firstLog->checked_at->isAfter($thirtyDaysAgo)) {
-            $initialPeriod = $thirtyDaysAgo->diffInSeconds($firstLog->checked_at);
-            if ($firstLog->status === 'Up') {
-                $upTime += $initialPeriod;
-            }
-        }
-
-        // Calculate time spent in each status between consecutive checks
-        for ($i = 0; $i < $logs->count() - 1; $i++) {
-            $current = $logs[$i];
-            $next = $logs[$i + 1];
-            $interval = $current->checked_at->diffInSeconds($next->checked_at);
-            if ($current->status === 'Up') {
-                $upTime += $interval;
-            }
-        }
-
-        // Add time from last check to now
-        $lastCheck = $lastLog;
-        $lastInterval = $lastCheck->checked_at->diffInSeconds(now());
-        if ($lastCheck->status === 'Up') {
-            $upTime += $lastInterval;
-        }
-
-        $site->uptime_30d = round(($upTime / $totalTime) * 100, 2);
+        $site->uptime_30d = $this->uptimeCalculator->calculate($site);
     }
 
     /**
@@ -631,8 +591,8 @@ class UrlMonitorService
      */
     protected function normalizeUrl(string $url): string
     {
-        if (!preg_match('/^https?:\/\//', $url)) {
-            $url = 'https://' . $url;
+        if (! preg_match('/^https?:\/\//', $url)) {
+            $url = 'https://'.$url;
         }
 
         return rtrim($url, '/');

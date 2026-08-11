@@ -670,7 +670,11 @@ const hasTabErrors = (tabId) => {
                                     <dt class="text-xs text-muted">Consecutive Failures</dt>
                                     <dd class="text-light mt-0.5">{{ site.consecutive_failures }}</dd>
                                 </div>
-                                <div v-if="site.uptime_30d">
+                                <div v-if="site.is_beacon_only">
+                                    <dt class="text-xs text-muted">Missed Beacons (30d)</dt>
+                                    <dd class="text-light mt-0.5">{{ site.missed_beacons_30d ?? 0 }}</dd>
+                                </div>
+                                <div v-else-if="site.uptime_30d">
                                     <dt class="text-xs text-muted">30-Day Uptime</dt>
                                     <dd class="text-light mt-0.5">{{ parseFloat(site.uptime_30d).toFixed(2) }}%</dd>
                                 </div>

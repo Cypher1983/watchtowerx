@@ -2,16 +2,17 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Services\MonitoredSystemServices\UptimeCalculatorService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class MonitoredSystem extends Model
 {
     use HasFactory, SoftDeletes;
 
-    private const UPTIME_BASELINE_MIN_CHECKS = 12;
-    private const UPTIME_BASELINE_MIN_SECONDS = 86400;
+    protected $appends = ['is_beacon_only'];
 
     protected $fillable = [
         'name',
@@ -97,6 +98,24 @@ class MonitoredSystem extends Model
     public function healthLogs()
     {
         return $this->hasMany(HealthLog::class);
+    }
+
+    public function beaconErrors()
+    {
+        return $this->hasMany(MonitoredSystemBeaconError::class);
+    }
+
+    /**
+     * True when this system is monitored only via BeaconX heartbeats,
+     * with no HTTP check to derive an uptime percentage from. Uptime is
+     * still calculated whenever http_checks_enabled is on, even if the
+     * periodic cron loop is currently off.
+     */
+    public function getIsBeaconOnlyAttribute(): bool
+    {
+        return (bool) $this->enable_beaconx_monitoring
+            && ! $this->enable_cron_monitoring
+            && ! $this->http_checks_enabled;
     }
 
     public function alertContacts()
@@ -191,57 +210,7 @@ class MonitoredSystem extends Model
      */
     public function updateUptimeCache(): void
     {
-        $thirtyDaysAgo = now()->subDays(30);
-        $logs = $this->statusLogs()
-            ->where('checked_at', '>=', $thirtyDaysAgo)
-            ->orderBy('checked_at')
-            ->get(['status', 'checked_at']);
-
-        if ($logs->isEmpty()) {
-            $this->uptime_30d = null;
-            $this->save();
-            return;
-        }
-
-        $firstLog = $logs->first();
-        $lastLog = $logs->last();
-        $observedSeconds = $firstLog->checked_at->diffInSeconds($lastLog->checked_at);
-
-        if ($logs->count() < self::UPTIME_BASELINE_MIN_CHECKS || $observedSeconds < self::UPTIME_BASELINE_MIN_SECONDS) {
-            $this->uptime_30d = null;
-            $this->save();
-            return;
-        }
-
-        $totalTime = 30 * 24 * 60 * 60; // 30 days in seconds
-        $upTime = 0;
-
-        // If the first log is after 30 days ago, assume the site was in that state from 30 days ago
-        if ($firstLog->checked_at->isAfter($thirtyDaysAgo)) {
-            $initialPeriod = $thirtyDaysAgo->diffInSeconds($firstLog->checked_at);
-            if ($firstLog->status === 'Up') {
-                $upTime += $initialPeriod;
-            }
-        }
-
-        // Calculate time spent in each status between consecutive checks
-        for ($i = 0; $i < $logs->count() - 1; $i++) {
-            $current = $logs[$i];
-            $next = $logs[$i + 1];
-            $interval = $current->checked_at->diffInSeconds($next->checked_at);
-            if ($current->status === 'Up') {
-                $upTime += $interval;
-            }
-        }
-
-        // Add time from last check to now
-        $lastCheck = $lastLog;
-        $lastInterval = $lastCheck->checked_at->diffInSeconds(now());
-        if ($lastCheck->status === 'Up') {
-            $upTime += $lastInterval;
-        }
-
-        $this->uptime_30d = round(($upTime / $totalTime) * 100, 2);
+        $this->uptime_30d = app(UptimeCalculatorService::class)->calculate($this);
         $this->save();
     }
 
@@ -250,8 +219,9 @@ class MonitoredSystem extends Model
      */
     public function generateApiToken(): string
     {
-        $token = 'ms_' . $this->id . '_' . \Illuminate\Support\Str::random(64);
+        $token = 'ms_'.$this->id.'_'.Str::random(64);
         $this->update(['api_token' => $token]);
+
         return $token;
     }
 
@@ -273,7 +243,7 @@ class MonitoredSystem extends Model
 
     public function isInMaintenance(): bool
     {
-        if (!$this->maintenance_starts_at || !$this->maintenance_ends_at) {
+        if (! $this->maintenance_starts_at || ! $this->maintenance_ends_at) {
             return false;
         }
 

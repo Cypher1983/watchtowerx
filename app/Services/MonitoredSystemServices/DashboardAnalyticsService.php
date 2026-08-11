@@ -14,7 +14,7 @@ class DashboardAnalyticsService
 
     public function getErrorsPerIspChartData(Carbon $startDate, Carbon $endDate): array
     {
-        $cacheKey = 'dashboard_isp_errors_' . $startDate->format('Y-m-d') . '_' . $endDate->format('Y-m-d');
+        $cacheKey = 'dashboard_isp_errors_'.$startDate->format('Y-m-d').'_'.$endDate->format('Y-m-d');
 
         return cache()->remember($cacheKey, 300, function () use ($startDate, $endDate) {
             $systems = MonitoredSystem::where('is_active', true)
@@ -30,7 +30,7 @@ class DashboardAnalyticsService
 
             $ispIncidents = [];
             foreach ($systemsByIsp as $ispCode => $ispSystems) {
-                $totalIncidents = $ispSystems->sum(fn($s) => $outagesBySystem[$s->id] ?? 0);
+                $totalIncidents = $ispSystems->sum(fn ($s) => $outagesBySystem[$s->id]['total'] ?? 0);
                 $ispIncidents[] = [
                     'isp_code' => $ispCode,
                     'isp_name' => $ispSystems->first()->isp->name,
@@ -38,7 +38,7 @@ class DashboardAnalyticsService
                 ];
             }
 
-            usort($ispIncidents, fn($a, $b) => $b['incident_count'] <=> $a['incident_count']);
+            usort($ispIncidents, fn ($a, $b) => $b['incident_count'] <=> $a['incident_count']);
 
             $labels = [];
             $data = [];
@@ -65,7 +65,7 @@ class DashboardAnalyticsService
 
     public function calculateCurrentUptime(): float
     {
-        $cacheKey = 'dashboard_current_uptime_' . Carbon::today()->format('Y-m-d');
+        $cacheKey = 'dashboard_current_uptime_'.Carbon::today()->format('Y-m-d');
 
         return cache()->remember($cacheKey, 60, function () {
             return $this->computeCurrentUptime();
@@ -150,7 +150,7 @@ class DashboardAnalyticsService
 
     public function calculateAverageUptimeForDateRange(Carbon $startDate, Carbon $endDate): float
     {
-        $cacheKey = 'dashboard_avg_uptime_' . $startDate->format('Y-m-d') . '_' . $endDate->format('Y-m-d');
+        $cacheKey = 'dashboard_avg_uptime_'.$startDate->format('Y-m-d').'_'.$endDate->format('Y-m-d');
 
         return cache()->remember($cacheKey, 900, function () use ($startDate, $endDate) {
             $systems = MonitoredSystem::where('is_active', 1)->pluck('id');
@@ -250,7 +250,7 @@ class DashboardAnalyticsService
 
     public function getUptimeChartData(Carbon $startDate, Carbon $endDate): array
     {
-        $cacheKey = 'dashboard_uptime_chart_' . $startDate->format('Y-m-d') . '_' . $endDate->format('Y-m-d');
+        $cacheKey = 'dashboard_uptime_chart_'.$startDate->format('Y-m-d').'_'.$endDate->format('Y-m-d');
 
         return cache()->remember($cacheKey, 900, function () use ($startDate, $endDate) {
             $labels = [];
@@ -310,7 +310,7 @@ class DashboardAnalyticsService
                 })->values();
 
                 // Pre-group by date to avoid O(n) filter per day
-                $logsByDay = $parsedLogs->groupBy(fn($log) => $log['checked_at']->format('Y-m-d'));
+                $logsByDay = $parsedLogs->groupBy(fn ($log) => $log['checked_at']->format('Y-m-d'));
 
                 for ($date = $startDate->copy()->startOfDay(); $date->format('Y-m-d') <= $endDate->format('Y-m-d'); $date->addDay()) {
                     $dateStr = $date->format('Y-m-d');
@@ -325,7 +325,7 @@ class DashboardAnalyticsService
                     $knownTotalSeconds = $totalSeconds;
 
                     if ($dayLogs->isEmpty()) {
-                        if (!$hasPriorState) {
+                        if (! $hasPriorState) {
                             continue;
                         }
                         if ($isToday || $previousStatus === 'Up') {
@@ -379,7 +379,7 @@ class DashboardAnalyticsService
             }
 
             foreach ($dailyUptimes as $dateStr => $systemUptimes) {
-                if (!empty($systemUptimes)) {
+                if (! empty($systemUptimes)) {
                     $weightedSum = 0;
                     $weightSum = 0;
                     foreach ($systemUptimes as $point) {
@@ -392,8 +392,8 @@ class DashboardAnalyticsService
                 }
             }
 
-            $validData = array_filter($data, fn($v) => $v !== null);
-            $minUptime = !empty($validData) ? max(0, min($validData) - 2) : 0;
+            $validData = array_filter($data, fn ($v) => $v !== null);
+            $minUptime = ! empty($validData) ? max(0, min($validData) - 2) : 0;
 
             return [
                 'labels' => $labels,
@@ -459,8 +459,9 @@ class DashboardAnalyticsService
             $knownTotalSeconds = $totalSeconds;
 
             if ($dayLogs->isEmpty()) {
-                if (!$hasPriorState) {
+                if (! $hasPriorState) {
                     $data[] = null;
+
                     continue;
                 }
                 if ($previousStatus === 'Up') {
@@ -473,6 +474,7 @@ class DashboardAnalyticsService
 
                 if ($knownTotalSeconds <= 0) {
                     $data[] = null;
+
                     continue;
                 }
 
@@ -506,8 +508,8 @@ class DashboardAnalyticsService
             $data[] = round($uptimePercent, 2);
         }
 
-        $validData = array_filter($data, fn($v) => $v !== null);
-        $minUptime = !empty($validData) ? max(0, min($validData) - 2) : 0;
+        $validData = array_filter($data, fn ($v) => $v !== null);
+        $minUptime = ! empty($validData) ? max(0, min($validData) - 2) : 0;
 
         return [
             'labels' => $labels,
@@ -570,7 +572,7 @@ class DashboardAnalyticsService
             $firstLog = $logs->first();
             $firstCheckTime = Carbon::parse($firstLog->checked_at);
 
-            if (!$previousLog) {
+            if (! $previousLog) {
                 $knownTotalSeconds = $firstCheckTime->diffInSeconds($now);
             }
 

@@ -5,18 +5,17 @@ namespace App\Http\Controllers;
 use App\Jobs\SendResourceThresholdAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
 use App\Models\Alert;
-use App\Models\MonitoredSystem;
-use App\Models\MonitoredSystemStatusLog;
+use App\Models\MonitoredSystemBeaconError;
 use App\Services\AlertContactService;
+use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
-use Exception;
 
 class BeaconController extends Controller
 {
-
     /**
      * Store beacon health data from external monitoring systems.
      *
@@ -24,15 +23,19 @@ class BeaconController extends Controller
      * The request must include a valid X-Beacon-Token header that matches
      * an enabled monitored system's API token.
      *
-     * @param Request $request The incoming HTTP request
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request  The incoming HTTP request
+     * @return JsonResponse
      *
      * @api {post} /v1/report Beacon Health Report
+     *
      * @apiName StoreBeaconData
+     *
      * @apiGroup Beacon
+     *
      * @apiVersion 1.0.0
      *
      * @apiHeader {String} X-Beacon-Token API token for authentication
+     *
      * @apiHeaderExample {json} Header-Example:
      *     {
      *       "X-Beacon-Token": "your-api-token-here"
@@ -58,6 +61,7 @@ class BeaconController extends Controller
      *     }
      *
      * @apiSuccess {String} status Response status message
+     *
      * @apiSuccessExample {json} Success-Response:
      *     HTTP/1.1 200 OK
      *     {
@@ -66,6 +70,7 @@ class BeaconController extends Controller
      *
      * @apiError {String} message Error message
      * @apiError {Object} errors Validation errors (422 only)
+     *
      * @apiErrorExample {json} Validation-Error:
      *     HTTP/1.1 422 Unprocessable Entity
      *     {
@@ -74,13 +79,11 @@ class BeaconController extends Controller
      *         "system.ram": ["The system.ram field is required."]
      *       }
      *     }
-     *
      * @apiErrorExample {json} Authentication-Error:
      *     HTTP/1.1 401 Unauthorized
      *     {
      *       "message": "Beacon not recognized"
      *     }
-     *
      * @apiErrorExample {json} Server-Error:
      *     HTTP/1.1 500 Internal Server Error
      *     {
@@ -92,21 +95,22 @@ class BeaconController extends Controller
     {
         $server = $request->attributes->get('beacon_server');
 
-        if (!$server) {
+        if (! $server) {
             return response()->json(['message' => 'Beacon server not found'], 404);
         }
 
-        if (!$server->is_active) {
+        if (! $server->is_active) {
             Log::info('Beacon signal ignored — system is inactive', [
-                'server_id'   => $server->id,
+                'server_id' => $server->id,
                 'server_name' => $server->name,
             ]);
+
             return response()->json(['status' => 'signal_received']);
         }
 
         // Capture state before any writes so recovery detection is accurate.
-        $wasOffline      = !$server->is_online;
-        $priorFailures   = $server->consecutive_failures;
+        $wasOffline = ! $server->is_online;
+        $priorFailures = $server->consecutive_failures;
 
         // Validate the incoming data
         try {
@@ -134,9 +138,17 @@ class BeaconController extends Controller
                 'runtime' => 'nullable|array',
             ]);
         } catch (ValidationException $e) {
+            MonitoredSystemBeaconError::create([
+                'monitored_system_id' => $server->id,
+                'type' => 'validation_failure',
+                'message' => $e->getMessage(),
+                'payload' => $request->all(),
+                'occurred_at' => now(),
+            ]);
+
             return response()->json([
                 'message' => 'Invalid data format',
-                'errors' => $e->errors()
+                'errors' => $e->errors(),
             ], 422);
         }
 
@@ -158,11 +170,11 @@ class BeaconController extends Controller
 
             DB::transaction(function () use ($server, $cpuUsage, $ramUsage, $diskUsage, $data, $checkedAt, $wasOffline) {
                 $server->healthLogs()->create([
-                    'cpu_usage'  => $cpuUsage,
-                    'ram_usage'  => $ramUsage,
+                    'cpu_usage' => $cpuUsage,
+                    'ram_usage' => $ramUsage,
                     'disk_usage' => $diskUsage,
-                    'status'     => 'healthy',
-                    'meta_data'  => [
+                    'status' => 'healthy',
+                    'meta_data' => [
                         'failed_jobs' => $data['workload']['failed_jobs'] ?? 0,
                         'pending_jobs' => $data['workload']['pending_jobs'] ?? 0,
                         'processed_jobs_today' => $data['workload']['processed_today'] ?? 0,
@@ -181,11 +193,11 @@ class BeaconController extends Controller
                 ]);
 
                 $update = [
-                    'status'               => 'Up',
-                    'is_online'            => true,
+                    'status' => 'Up',
+                    'is_online' => true,
                     'consecutive_failures' => 0,
-                    'last_checked_at'      => $checkedAt,
-                    'last_beacon_at'       => $checkedAt,
+                    'last_checked_at' => $checkedAt,
+                    'last_beacon_at' => $checkedAt,
                 ];
 
                 // Only wipe last_alert_sent_at when recovering from a real outage,
@@ -201,16 +213,14 @@ class BeaconController extends Controller
                     $server->save();
                 }
 
-                // Record beacon-confirmed availability without triggering a second network probe.
-                MonitoredSystemStatusLog::create([
-                    'monitored_system_id' => $server->id,
-                    'status' => 'Up',
-                    'checked_at' => $checkedAt,
-                    'response_time' => isset($data['performance']['avg_response_time'])
-                        ? (int) round($data['performance']['avg_response_time'])
-                        : null,
-                    'status_code' => null,
-                ]);
+                if ($wasOffline) {
+                    MonitoredSystemBeaconError::where('monitored_system_id', $server->id)
+                        ->where('type', 'silence')
+                        ->whereNull('resolved_at')
+                        ->latest('occurred_at')
+                        ->first()
+                        ?->update(['resolved_at' => $checkedAt]);
+                }
 
                 $server->updateUptimeCache();
             });
@@ -219,33 +229,33 @@ class BeaconController extends Controller
             // Mirrors handleSiteOnline() for URL-monitored sites.
             if ($wasOffline && $priorFailures >= 2) {
                 Log::info('Beacon recovery detected — dispatching up alert', [
-                    'server_id'      => $server->id,
-                    'server_name'    => $server->name,
+                    'server_id' => $server->id,
+                    'server_name' => $server->name,
                     'prior_failures' => $priorFailures,
                 ]);
                 $recipients = app(AlertContactService::class)->getRecipientsForSystem($server)->all();
                 SendSiteUpAlertJob::dispatch($server, 0, 200, $recipients);
                 Alert::create([
-                    'system_id'  => $server->id,
+                    'system_id' => $server->id,
                     'alert_type' => 'Info',
-                    'message'    => "Beacon recovered after {$priorFailures} missed heartbeats.",
+                    'message' => "Beacon recovered after {$priorFailures} missed heartbeats.",
                 ]);
             }
 
             // Queue resource-threshold checks so slow Telegram calls cannot block the beacon response.
             SendResourceThresholdAlertJob::dispatch($server, [
-                'cpu'  => $cpuUsage,
-                'ram'  => $ramUsage,
+                'cpu' => $cpuUsage,
+                'ram' => $ramUsage,
                 'disk' => $diskUsage,
             ], $previousMetrics);
 
             Log::info('Beacon signal received', [
-                'server_id'   => $server->id,
+                'server_id' => $server->id,
                 'server_name' => $server->name,
-                'cpu'         => $cpuUsage,
-                'ram'         => $ramUsage,
-                'disk'        => $diskUsage,
-                'recovered'   => $wasOffline && $priorFailures >= 2,
+                'cpu' => $cpuUsage,
+                'ram' => $ramUsage,
+                'disk' => $diskUsage,
+                'recovered' => $wasOffline && $priorFailures >= 2,
             ]);
 
             return response()->json(['status' => 'signal_received']);
@@ -254,14 +264,21 @@ class BeaconController extends Controller
             Log::error('Beacon data processing failed', [
                 'server_id' => $server->id,
                 'error' => $e->getMessage(),
-                'data' => $data
+                'data' => $data,
+            ]);
+
+            MonitoredSystemBeaconError::create([
+                'monitored_system_id' => $server->id,
+                'type' => 'ingestion_failure',
+                'message' => $e->getMessage(),
+                'payload' => $data,
+                'occurred_at' => now(),
             ]);
 
             return response()->json([
                 'message' => 'Failed to process beacon data',
-                'error' => 'Internal server error'
+                'error' => 'Internal server error',
             ], 500);
         }
     }
-
 }

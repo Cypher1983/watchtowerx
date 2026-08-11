@@ -214,6 +214,11 @@ const formatUptime = (uptime) => {
     return `${parseFloat(uptime).toFixed(2)}%`;
 };
 
+const formatMissedBeacons = (count) => {
+    const value = count ?? 0;
+    return `${value} missed beacon${value === 1 ? '' : 's'}`;
+};
+
 const formatDate = (dateString) => {
     if (!dateString) return 'Never';
     return new Date(dateString).toLocaleString();
@@ -232,6 +237,22 @@ const getErrorBadgeColor = (errorCount) => {
 const getErrorMessage = (errorCount) => {
     if (errorCount === 0) return 'No errors';
     return errorCount === 1 ? '1 error' : `${errorCount} errors`;
+};
+
+const getErrorTooltip = (site) => {
+    const http = site.errors_24h_http || 0;
+    const beacon = site.errors_24h_beacon || 0;
+    const total = site.errors_24h || 0;
+
+    if (total === 0) return 'No errors in the last 24 hours';
+
+    const parts = [];
+    if (http > 0) parts.push(`${http} HTTP outage${http === 1 ? '' : 's'}`);
+    if (beacon > 0) parts.push(`${beacon} BeaconX silence blip${beacon === 1 ? '' : 's'}`);
+
+    return parts.length
+        ? `${getErrorMessage(total)} in the last 24 hours (${parts.join(', ')})`
+        : `${getErrorMessage(total)} in the last 24 hours`;
 };
 </script>
 
@@ -389,13 +410,31 @@ const getErrorMessage = (errorCount) => {
                                         >{{ site.env_type ?? 'N/A' }}</span>
                                     </td>
                                     <td class="px-6 py-4">
-                                        <span class="text-sm text-light">{{ formatUptime(site.uptime_30d) }}</span>
+                                        <span v-if="site.is_beacon_only" class="text-sm text-light" title="BeaconX-only site — uptime% isn't tracked; showing missed heartbeats instead.">{{ formatMissedBeacons(site.missed_beacons_30d) }}</span>
+                                        <span v-else class="text-sm text-light">{{ formatUptime(site.uptime_30d) }}</span>
                                     </td>
                                     <td class="px-6 py-4 text-center">
-                                        <span 
+                                        <div v-if="(site.errors_24h_http || 0) > 0 || (site.errors_24h_beacon || 0) > 0"
+                                            class="inline-flex items-center gap-1 cursor-help"
+                                            :title="getErrorTooltip(site)"
+                                        >
+                                            <span v-if="(site.errors_24h_http || 0) > 0"
+                                                class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-full border"
+                                                :class="getErrorBadgeColor(site.errors_24h_http)"
+                                            >
+                                                <span class="text-[10px] uppercase tracking-wide opacity-75">HTTP</span>{{ site.errors_24h_http }}
+                                            </span>
+                                            <span v-if="(site.errors_24h_beacon || 0) > 0"
+                                                class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-full border"
+                                                :class="getErrorBadgeColor(site.errors_24h_beacon)"
+                                            >
+                                                <span class="text-[10px] uppercase tracking-wide opacity-75">Beacon</span>{{ site.errors_24h_beacon }}
+                                            </span>
+                                        </div>
+                                        <span v-else
                                             class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"
                                             :class="getErrorBadgeColor(site.errors_24h || 0)"
-                                            :title="getErrorMessage(site.errors_24h || 0) + ' in the last 24 hours'"
+                                            :title="getErrorTooltip(site)"
                                         >
                                             {{ site.errors_24h || 0 }}
                                         </span>

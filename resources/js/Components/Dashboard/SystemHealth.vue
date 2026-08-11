@@ -36,7 +36,8 @@
                                 :title="system.env_type"
                             >{{ system.env_type ?? 'N/A' }}</span></td>
                         <td>{{ system.last_checked }}</td>
-                        <td>{{ formatUptime(system.uptime_30d) }}</td>
+                        <td v-if="system.is_beacon_only" :title="'BeaconX-only site — uptime% isn\'t tracked; showing missed heartbeats instead.'">{{ formatMissedBeacons(system.missed_beacons_30d) }}</td>
+                        <td v-else>{{ formatUptime(system.uptime_30d) }}</td>
                         <td class="text-center">
                             <span 
                                 class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"
@@ -111,6 +112,11 @@ const getErrorMessage = (errorCount) => {
 const formatUptime = (uptime) => {
     if (uptime === null || uptime === undefined || uptime === '') return 'N/A';
     return `${parseFloat(uptime).toFixed(2)}%`;
+};
+
+const formatMissedBeacons = (count) => {
+    const value = count ?? 0;
+    return `${value} missed beacon${value === 1 ? '' : 's'}`;
 };
 </script>
 

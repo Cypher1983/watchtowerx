@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\TimezoneService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -15,6 +16,7 @@ class MonitoredSystemStatusLog extends Model
         'checked_at',
         'response_time',
         'status_code',
+        'source',
     ];
 
     protected $casts = [
@@ -26,8 +28,8 @@ class MonitoredSystemStatusLog extends Model
      */
     public function getCheckedAtFormattedAttribute(): string
     {
-        return $this->checked_at ? 
-            \App\Services\TimezoneService::formatForDisplay($this->checked_at) : '';
+        return $this->checked_at ?
+            TimezoneService::formatForDisplay($this->checked_at) : '';
     }
 
     public function monitoredSystem()

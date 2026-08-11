@@ -3,14 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Alert;
-use Illuminate\Http\Request;
 use App\Models\EmailProcessing;
+use App\Models\Error;
 use App\Models\MonitoredSystem;
 use App\Models\TelegramActivity;
 use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
-use App\Models\Error;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -26,8 +26,9 @@ class DashboardsController extends Controller
         $this->authorize('viewAny', Alert::class);
 
         $alerts = Alert::latest()->take(20)->get();
+
         return Inertia::render('RecentAlerts', [
-            'alerts' => $alerts
+            'alerts' => $alerts,
         ]);
     }
 
@@ -48,6 +49,7 @@ class DashboardsController extends Controller
 
         $telegram->getCollection()->transform(function ($t) {
             $t->time = $t->sent_at->diffForHumans();
+
             return $t;
         });
 
@@ -71,7 +73,7 @@ class DashboardsController extends Controller
                 'sent_at' => $telegramActivity->sent_at,
                 'formatted_sent_at' => $telegramActivity->sent_at->format('M j, Y \a\t g:i A'),
                 'time_ago' => $telegramActivity->sent_at->diffForHumans(),
-            ]
+            ],
         ]);
     }
 
@@ -80,7 +82,7 @@ class DashboardsController extends Controller
         set_time_limit(120);
 
         // Check if user can view dashboard
-        if (!auth()->user()->hasPermissionTo('view dashboard')) {
+        if (! auth()->user()->hasPermissionTo('view dashboard')) {
             abort(403);
         }
 
@@ -97,6 +99,7 @@ class DashboardsController extends Controller
                 $t->last_checked = $t->last_checked_at
                     ? Carbon::parse($t->last_checked_at)->format('d M Y H:i')
                     : 'Never';
+
                 return $t;
             });
 
@@ -108,9 +111,16 @@ class DashboardsController extends Controller
             $start24h,
             $end24h
         );
+        $missedBeaconsBySystem = $this->incidentCounting->countMissedBeaconsForSystemsBulk(
+            $systems->pluck('id')->all(),
+            now()->subDays(30),
+            now()
+        );
+
         $totalIncidents = 0;
         foreach ($systems as $system) {
-            $system->status_logs_count_24h = $outagesBySystem[$system->id] ?? 0;
+            $system->status_logs_count_24h = $outagesBySystem[$system->id]['total'] ?? 0;
+            $system->missed_beacons_30d = $missedBeaconsBySystem[$system->id] ?? 0;
             $totalIncidents += $system->status_logs_count_24h;
         }
 
@@ -124,6 +134,7 @@ class DashboardsController extends Controller
         $alerts = Alert::latest()->take(5)->get();
         $telegram = TelegramActivity::orderBy('sent_at', 'desc')->take(5)->get()->map(function ($t) {
             $t->time = $t->sent_at->diffForHumans();
+
             return $t;
         });
         $errorData = Error::latest('occurred_at')->limit(100)->get();

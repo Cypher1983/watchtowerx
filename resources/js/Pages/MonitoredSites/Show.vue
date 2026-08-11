@@ -52,6 +52,11 @@ const formatUptime = (uptime) => {
     return `${parseFloat(uptime).toFixed(2)}%`;
 };
 
+const formatMissedBeacons = (count) => {
+    const value = count ?? 0;
+    return `${value} missed beacon${value === 1 ? '' : 's'}`;
+};
+
 const averageResponseTime = computed(() => {
     if (!props.site.response_times || props.site.response_times.length === 0) return 'N/A';
     const sum = props.site.response_times.reduce((a, b) => a + b, 0);
@@ -428,7 +433,11 @@ const dbTypeLabels = {
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
                                     </svg>
                                 </div>
-                                <div>
+                                <div v-if="site.is_beacon_only">
+                                    <p class="text-xs text-muted">Missed Beacons (30d)</p>
+                                    <p class="text-base font-semibold text-light">{{ formatMissedBeacons(site.missed_beacons_30d) }}</p>
+                                </div>
+                                <div v-else>
                                     <p class="text-xs text-muted">30-Day Uptime</p>
                                     <p class="text-base font-semibold text-light">{{ formatUptime(site.uptime_30d) }}</p>
                                 </div>

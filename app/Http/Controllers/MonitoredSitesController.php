@@ -2,32 +2,33 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreMonitoredSiteRequest;
+use App\Http\Requests\UpdateMonitoredSiteRequest;
+use App\Models\Error;
+use App\Models\Isp;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemActiveLog;
+use App\Models\TelegramConfig;
 use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use App\Http\Requests\StoreMonitoredSiteRequest;
-use App\Http\Requests\UpdateMonitoredSiteRequest;
-use App\Models\EmailProcessing;
-use App\Models\Alert;
-use App\Models\Error;
-use App\Models\TelegramConfig;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class MonitoredSitesController extends Controller
 {
     private const HEALTH_LOG_WINDOW_HOURS = 24;
+
     private const HEALTH_LOG_LIMIT = 120;
 
     public function __construct(
         private readonly IncidentCountingService $incidentCounting,
         private readonly DashboardAnalyticsService $analytics,
-        private readonly AlertContactService $contactService = new AlertContactService(),
+        private readonly AlertContactService $contactService = new AlertContactService,
     ) {}
+
     public function dashboard(Request $request, $system_id = null)
     {
         $this->authorize('viewAny', MonitoredSystem::class);
@@ -65,15 +66,25 @@ class MonitoredSitesController extends Controller
             $now
         );
 
-        $system->errors_24h = $outagesBySystem[$system_id] ?? 0;
+        $system->errors_24h = $outagesBySystem[$system_id]['total'] ?? 0;
+        $system->errors_24h_http = $outagesBySystem[$system_id]['http'] ?? 0;
+        $system->errors_24h_beacon = $outagesBySystem[$system_id]['beacon'] ?? 0;
+
+        $missedBeaconsBySystem = $this->incidentCounting->countMissedBeaconsForSystemsBulk(
+            $allSystems->pluck('id')->all(),
+            $now->copy()->subDays(30),
+            $now
+        );
+        $system->missed_beacons_30d = $missedBeaconsBySystem[$system_id] ?? 0;
 
         $allSystems = $allSystems->map(function ($t) use ($outagesBySystem) {
-                $t->last_checked = $t->last_checked_at
-                    ? Carbon::parse($t->last_checked_at)->format('d M Y H:i')
-                    : 'Never';
-                $t->status_logs_count_24h = $outagesBySystem[$t->id] ?? 0;
-                return $t;
-            });
+            $t->last_checked = $t->last_checked_at
+                ? Carbon::parse($t->last_checked_at)->format('d M Y H:i')
+                : 'Never';
+            $t->status_logs_count_24h = $outagesBySystem[$t->id]['total'] ?? 0;
+
+            return $t;
+        });
 
         // Get site-specific uptime data for the specified date range
         // Pass $now to ensure chart and current uptime use the same timestamp
@@ -133,6 +144,8 @@ class MonitoredSitesController extends Controller
             'site_url' => $system->url,
             'site_status' => $system->is_online ? 'Online' : 'Offline',
             'site_uptime_30d' => $system->uptime_30d,
+            'is_beacon_only' => $system->is_beacon_only,
+            'missed_beacons_30d' => $system->missed_beacons_30d,
             'last_checked' => $system->last_checked_at,
             'errors_last_24h' => $system->errors_24h,
             'total_alerts' => $system->alerts->count(),
@@ -188,11 +201,20 @@ class MonitoredSitesController extends Controller
             now()->subDay(),
             now()
         );
+        $missedBeaconsBySystem = $this->incidentCounting->countMissedBeaconsForSystemsBulk(
+            $allSites->pluck('id')->all(),
+            now()->subDays(30),
+            now()
+        );
 
-        $sites = $allSites->transform(function ($site) use ($outagesBySystem) {
-                $site->errors_24h = $outagesBySystem[$site->id] ?? 0;
-                return $site;
-            })
+        $sites = $allSites->transform(function ($site) use ($outagesBySystem, $missedBeaconsBySystem) {
+            $site->errors_24h = $outagesBySystem[$site->id]['total'] ?? 0;
+            $site->errors_24h_http = $outagesBySystem[$site->id]['http'] ?? 0;
+            $site->errors_24h_beacon = $outagesBySystem[$site->id]['beacon'] ?? 0;
+            $site->missed_beacons_30d = $missedBeaconsBySystem[$site->id] ?? 0;
+
+            return $site;
+        })
             ->sort(function ($a, $b) {
                 if ($a->errors_24h === $b->errors_24h) {
                     return strcmp($a->name, $b->name);
@@ -214,7 +236,7 @@ class MonitoredSitesController extends Controller
     {
         $this->authorize('create', MonitoredSystem::class);
 
-        $isps = \App\Models\Isp::active()->orderBy('name')->get(['id', 'name', 'code']);
+        $isps = Isp::active()->orderBy('name')->get(['id', 'name', 'code']);
 
         return Inertia::render('MonitoredSites/Create', [
             'isps' => $isps,
@@ -253,6 +275,7 @@ class MonitoredSitesController extends Controller
                 'enable_cron_monitoring' => true,
                 'enable_beaconx_monitoring' => false,
                 'resource_alert_thresholds' => $thresholds,
+                'beacon_silence_threshold_minutes' => $validated['beacon_silence_threshold_minutes'] ?? null,
             ]);
 
             $site->generateApiToken();
@@ -282,7 +305,12 @@ class MonitoredSitesController extends Controller
         }, 'isp']);
 
         $counts = $this->incidentCounting->countOutagesForSystemsBulk([$monitoredSite->id], now()->subDay(), now());
-        $monitoredSite->errors_24h = $counts[$monitoredSite->id] ?? 0;
+        $monitoredSite->errors_24h = $counts[$monitoredSite->id]['total'] ?? 0;
+        $monitoredSite->errors_24h_http = $counts[$monitoredSite->id]['http'] ?? 0;
+        $monitoredSite->errors_24h_beacon = $counts[$monitoredSite->id]['beacon'] ?? 0;
+
+        $missedBeacons = $this->incidentCounting->countMissedBeaconsForSystemsBulk([$monitoredSite->id], now()->subDays(30), now());
+        $monitoredSite->missed_beacons_30d = $missedBeacons[$monitoredSite->id] ?? 0;
 
         return Inertia::render('MonitoredSites/Show', [
             'site' => $monitoredSite,
@@ -296,14 +324,17 @@ class MonitoredSitesController extends Controller
     {
         $this->authorize('update', $monitoredSite);
 
-        $isps = \App\Models\Isp::active()->orderBy('name')->get(['id', 'name', 'code']);
+        $isps = Isp::active()->orderBy('name')->get(['id', 'name', 'code']);
         $telegramConfigs = TelegramConfig::active()->orderBy('name')->get(['id', 'name', 'description']);
 
+        $missedBeacons = $this->incidentCounting->countMissedBeaconsForSystemsBulk([$monitoredSite->id], now()->subDays(30), now());
+        $monitoredSite->missed_beacons_30d = $missedBeacons[$monitoredSite->id] ?? 0;
+
         return Inertia::render('MonitoredSites/Edit', [
-            'site'             => $monitoredSite,
-            'isps'             => $isps,
-            'siteContacts'     => $this->contactService->getContactsForSystem($monitoredSite),
-            'telegramConfigs'  => $telegramConfigs,
+            'site' => $monitoredSite,
+            'isps' => $isps,
+            'siteContacts' => $this->contactService->getContactsForSystem($monitoredSite),
+            'telegramConfigs' => $telegramConfigs,
         ]);
     }
 
@@ -339,6 +370,7 @@ class MonitoredSitesController extends Controller
             'beacon_alerts_enabled' => $validated['beacon_alerts_enabled'] ?? true,
             'resource_alert_thresholds' => $thresholds,
             'db_type' => $validated['db_type'] ?? null,
+            'beacon_silence_threshold_minutes' => $validated['beacon_silence_threshold_minutes'] ?? null,
             'telegram_config_id' => $validated['telegram_config_id'] ?? null,
             'maintenance_starts_at' => $validated['maintenance_starts_at'] ?? null,
             'maintenance_ends_at' => $validated['maintenance_ends_at'] ?? null,
@@ -401,7 +433,7 @@ class MonitoredSitesController extends Controller
     {
         $this->authorize('toggleActive', $monitoredSite);
 
-        $newState = !$monitoredSite->is_active;
+        $newState = ! $monitoredSite->is_active;
 
         DB::transaction(function () use ($monitoredSite, $newState) {
             $monitoredSite->update([
@@ -410,9 +442,9 @@ class MonitoredSitesController extends Controller
             ]);
 
             MonitoredSystemActiveLog::create([
-                'system_id'  => $monitoredSite->id,
+                'system_id' => $monitoredSite->id,
                 'changed_at' => now(),
-                'is_active'  => $newState,
+                'is_active' => $newState,
             ]);
         });
 
@@ -428,7 +460,7 @@ class MonitoredSitesController extends Controller
     {
         $this->authorize('update', $monitoredSite);
 
-        $newCronStatus = !$monitoredSite->enable_cron_monitoring;
+        $newCronStatus = ! $monitoredSite->enable_cron_monitoring;
 
         $monitoredSite->update([
             'enable_cron_monitoring' => $newCronStatus,
@@ -438,7 +470,7 @@ class MonitoredSitesController extends Controller
         $status = $newCronStatus ? 'enabled' : 'disabled';
         $message = "Cron monitoring {$status} for monitored site successfully.";
         if ($newCronStatus) {
-            $message .= " BeaconX monitoring has been disabled.";
+            $message .= ' BeaconX monitoring has been disabled.';
         }
 
         return back()->with('message', $message);
@@ -451,7 +483,7 @@ class MonitoredSitesController extends Controller
     {
         $this->authorize('update', $monitoredSite);
 
-        $newBeaconStatus = !$monitoredSite->enable_beaconx_monitoring;
+        $newBeaconStatus = ! $monitoredSite->enable_beaconx_monitoring;
 
         $monitoredSite->update([
             'enable_beaconx_monitoring' => $newBeaconStatus,
@@ -461,7 +493,7 @@ class MonitoredSitesController extends Controller
         $status = $newBeaconStatus ? 'enabled' : 'disabled';
         $message = "BeaconX monitoring {$status} for monitored site successfully.";
         if ($newBeaconStatus) {
-            $message .= " Cron monitoring has been disabled.";
+            $message .= ' Cron monitoring has been disabled.';
         }
 
         return back()->with('message', $message);
@@ -505,16 +537,25 @@ class MonitoredSitesController extends Controller
             now()->subDay(),
             now()
         );
-        $sites = $exportSites->transform(function ($site) use ($exportOutages) {
-            $site->errors_24h = $exportOutages[$site->id] ?? 0;
+        $exportMissedBeacons = $this->incidentCounting->countMissedBeaconsForSystemsBulk(
+            $exportSites->pluck('id')->all(),
+            now()->subDays(30),
+            now()
+        );
+        $sites = $exportSites->transform(function ($site) use ($exportOutages, $exportMissedBeacons) {
+            $site->errors_24h = $exportOutages[$site->id]['total'] ?? 0;
+            $site->errors_24h_http = $exportOutages[$site->id]['http'] ?? 0;
+            $site->errors_24h_beacon = $exportOutages[$site->id]['beacon'] ?? 0;
+            $site->missed_beacons_30d = $exportMissedBeacons[$site->id] ?? 0;
+
             return $site;
         });
 
-        $filename = 'monitored_sites_export_' . now()->format('Y_m_d_H_i_s') . '.csv';
+        $filename = 'monitored_sites_export_'.now()->format('Y_m_d_H_i_s').'.csv';
 
         $headers = [
             'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ];
 
         $callback = function () use ($sites) {
@@ -530,13 +571,16 @@ class MonitoredSitesController extends Controller
                 'Active',
                 'Online',
                 'Uptime (30d)',
+                'Missed Beacons (30d)',
                 'Errors (24h)',
+                'HTTP Outages (24h)',
+                'Beacon Silence (24h)',
                 'Notes',
                 'Last Checked',
                 'Last Downtime',
                 'Consecutive Failures',
                 'Average Response Time (ms)',
-                'Created At'
+                'Created At',
             ]);
 
             foreach ($sites as $site) {
@@ -548,8 +592,11 @@ class MonitoredSitesController extends Controller
                     $site->status,
                     $site->is_active ? 'Yes' : 'No',
                     $site->is_online ? 'Yes' : 'No',
-                    $site->uptime_30d ? number_format($site->uptime_30d, 2) . '%' : 'N/A',
+                    $site->is_beacon_only ? 'N/A (beacon-only)' : ($site->uptime_30d ? number_format($site->uptime_30d, 2).'%' : 'N/A'),
+                    $site->missed_beacons_30d ?? 0,
                     $site->errors_24h ?? 0,
+                    $site->errors_24h_http ?? 0,
+                    $site->errors_24h_beacon ?? 0,
                     $site->notes,
                     $site->last_checked_at ? $site->last_checked_at->format('Y-m-d H:i:s') : 'Never',
                     $site->last_downtime_at ? $site->last_downtime_at->format('Y-m-d H:i:s') : 'Never',
@@ -623,7 +670,9 @@ class MonitoredSitesController extends Controller
 
     private function formatBytes($bytes, $precision = 2)
     {
-        if ($bytes === 0) return '0 B';
+        if ($bytes === 0) {
+            return '0 B';
+        }
 
         $units = ['B', 'KB', 'MB', 'GB', 'TB'];
         $bytes = max($bytes, 0);
@@ -632,7 +681,7 @@ class MonitoredSitesController extends Controller
 
         $bytes /= pow(1024, $pow);
 
-        return round($bytes, $precision) . ' ' . $units[$pow];
+        return round($bytes, $precision).' '.$units[$pow];
     }
 
     /**

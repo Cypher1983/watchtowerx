@@ -33,6 +33,7 @@ const summaryData = computed(() => {
             siteName: 'Unknown Site',
             siteUrl: '',
             siteStatus: 'Unknown',
+            isBeaconOnly: false,
             siteUptime: '0%',
             currentUptime: '0%',
             lastChecked: 'Never',
@@ -51,21 +52,27 @@ const summaryData = computed(() => {
         };
     }
 
+    const isBeaconOnly = !!props.summary.is_beacon_only;
+
     const uptimeValue = props.summary.site_uptime_30d;
-    const uptimePercent = (uptimeValue !== null && uptimeValue !== undefined && uptimeValue !== '' && !isNaN(parseFloat(uptimeValue))) 
-        ? `${parseFloat(uptimeValue).toFixed(2)}%` 
+    const uptimePercent = (uptimeValue !== null && uptimeValue !== undefined && uptimeValue !== '' && !isNaN(parseFloat(uptimeValue)))
+        ? `${parseFloat(uptimeValue).toFixed(2)}%`
         : 'N/A';
 
+    const missedBeacons = props.summary.missed_beacons_30d ?? 0;
+    const missedBeaconsLabel = `${missedBeacons} missed beacon${missedBeacons === 1 ? '' : 's'}`;
+
     const currentUptimeValue = props.summary.current_uptime;
-    const currentUptimePercent = (currentUptimeValue !== null && currentUptimeValue !== undefined && currentUptimeValue !== '' && !isNaN(parseFloat(currentUptimeValue))) 
-        ? `${parseFloat(currentUptimeValue).toFixed(2)}%` 
+    const currentUptimePercent = (currentUptimeValue !== null && currentUptimeValue !== undefined && currentUptimeValue !== '' && !isNaN(parseFloat(currentUptimeValue)))
+        ? `${parseFloat(currentUptimeValue).toFixed(2)}%`
         : 'N/A';
 
     return {
         siteName: props.summary.site_name || 'Unknown Site',
         siteUrl: props.summary.site_url || '',
         siteStatus: props.summary.site_status || 'Unknown',
-        siteUptime: uptimePercent,
+        isBeaconOnly,
+        siteUptime: isBeaconOnly ? missedBeaconsLabel : uptimePercent,
         currentUptime: currentUptimePercent,
         lastChecked: props.summary.last_checked || 'Never',
         errors24h: props.summary.errors_last_24h || 0,

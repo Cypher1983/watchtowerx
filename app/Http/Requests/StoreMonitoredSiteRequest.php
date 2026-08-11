@@ -32,6 +32,7 @@ class StoreMonitoredSiteRequest extends FormRequest
             'is_active' => 'boolean',
             'resource_alert_thresholds'   => 'nullable|array|max:10',
             'resource_alert_thresholds.*' => 'integer|min:1|max:99',
+            'beacon_silence_threshold_minutes' => 'nullable|integer|min:1|max:60',
         ];
     }
 
