@@ -236,9 +236,11 @@ class BeaconController extends Controller
                         ->first()
                         ?->update(['resolved_at' => $checkedAt]);
                 }
-
-                $server->updateUptimeCache();
             }, self::TRANSACTION_ATTEMPTS);
+
+            // Outside the transaction: it can scan 30 days of status logs and must not
+            // hold the row lock that serialises concurrent beacons.
+            $server->updateUptimeCache();
 
             // Dispatch recovery alert when a server comes back after a confirmed outage.
             // Mirrors handleSiteOnline() for URL-monitored sites.
