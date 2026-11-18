@@ -91,6 +91,10 @@ class RoleController extends Controller
     {
         $validated = $request->validated();
 
+        if (! empty($validated['permissions'])) {
+            $this->authorize('managePermissions', new Role);
+        }
+
         $role = Role::create([
             'name' => $validated['name'],
             'guard_name' => 'web',
@@ -202,7 +206,13 @@ class RoleController extends Controller
 
         // Update permissions
         if (isset($validated['permissions'])) {
-            $role->syncPermissions($validated['permissions']);
+            $current = $role->permissions->pluck('name')->sort()->values()->all();
+            $requested = collect($validated['permissions'])->unique()->sort()->values()->all();
+
+            if ($requested !== $current) {
+                $this->authorize('managePermissions', $role);
+                $role->syncPermissions($validated['permissions']);
+            }
         }
 
         return redirect()->route('roles.index')
@@ -322,7 +332,7 @@ class RoleController extends Controller
         if (is_numeric($role)) {
             $role = Role::findOrFail($role);
         }
-        $this->authorize('update', $role);
+        $this->authorize('managePermissions', $role);
 
         $validated = $request->validate([
             'permissions' => 'array',

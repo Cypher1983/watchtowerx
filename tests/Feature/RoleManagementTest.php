@@ -271,4 +271,51 @@ class RoleManagementTest extends TestCase
         $response = $this->get('/roles');
         $response->assertRedirect('/login');
     }
+
+    public function test_updating_role_permissions_requires_manage_role_permissions()
+    {
+        $editor = User::factory()->create();
+        $editor->givePermissionTo(['view roles', 'update roles']);
+
+        $role = Role::create(['name' => 'support', 'guard_name' => 'web']);
+        $role->givePermissionTo(['view-users']);
+
+        // Renaming while sending the unchanged permission set is fine.
+        $this->actingAs($editor)
+            ->patch("/roles/{$role->id}", ['name' => 'support-desk', 'permissions' => ['view-users']])
+            ->assertRedirect('/roles');
+        $this->assertDatabaseHas('roles', ['id' => $role->id, 'name' => 'support-desk']);
+
+        // Granting anything new is refused on both endpoints.
+        $this->actingAs($editor)
+            ->patch("/roles/{$role->id}", ['name' => 'support-desk', 'permissions' => ['view-users', 'execute scheduled tasks']])
+            ->assertForbidden();
+        $this->actingAs($editor)
+            ->patch("/roles/{$role->id}/permissions", ['permissions' => ['execute scheduled tasks']])
+            ->assertForbidden();
+        $this->assertFalse($role->fresh()->hasPermissionTo('execute scheduled tasks'));
+
+        $editor->givePermissionTo('manage role permissions');
+
+        $this->actingAs($editor)
+            ->patch("/roles/{$role->id}/permissions", ['permissions' => ['execute scheduled tasks']])
+            ->assertRedirect();
+        $this->assertTrue($role->fresh()->hasPermissionTo('execute scheduled tasks'));
+    }
+
+    public function test_creating_role_with_permissions_requires_manage_role_permissions()
+    {
+        $creator = User::factory()->create();
+        $creator->givePermissionTo(['view roles', 'create roles']);
+
+        $this->actingAs($creator)
+            ->post('/roles', ['name' => 'escalated', 'permissions' => ['execute scheduled tasks']])
+            ->assertForbidden();
+        $this->assertDatabaseMissing('roles', ['name' => 'escalated']);
+
+        $this->actingAs($creator)
+            ->post('/roles', ['name' => 'empty-role', 'permissions' => []])
+            ->assertRedirect('/roles');
+        $this->assertDatabaseHas('roles', ['name' => 'empty-role']);
+    }
 }
