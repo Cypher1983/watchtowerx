@@ -2,6 +2,7 @@
 
 use App\Models\MonitoredSystem;
 use App\Models\HealthLog;
+use App\Models\MonitoredSystemBeaconError;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -232,4 +233,15 @@ it('rejects requests for servers without beacon monitoring enabled', function ()
 
     $response->assertStatus(401)
         ->assertJson(['message' => 'Beacon not recognized']);
+});
+
+it('records a validation failure as an already-resolved event', function () {
+    $this->postJson('/v1/report', ['system' => ['cpu' => 10]], [
+        'X-Beacon-Token' => $this->testServer->api_token,
+    ])->assertStatus(422);
+
+    $event = MonitoredSystemBeaconError::where('monitored_system_id', $this->testServer->id)->sole();
+
+    expect($event->type)->toBe('validation_failure')
+        ->and($event->resolved_at)->not->toBeNull();
 });

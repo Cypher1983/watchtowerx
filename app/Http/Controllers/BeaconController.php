@@ -144,6 +144,8 @@ class BeaconController extends Controller
                 'message' => $e->getMessage(),
                 'payload' => $request->all(),
                 'occurred_at' => now(),
+                // Events are instantaneous; only silences stay open until resolved.
+                'resolved_at' => now(),
             ]);
 
             return response()->json([
@@ -273,6 +275,8 @@ class BeaconController extends Controller
                 'message' => $e->getMessage(),
                 'payload' => $data,
                 'occurred_at' => now(),
+                // Events are instantaneous; only silences stay open until resolved.
+                'resolved_at' => now(),
             ]);
 
             return response()->json([
