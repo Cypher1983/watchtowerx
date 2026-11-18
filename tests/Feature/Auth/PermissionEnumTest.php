@@ -22,6 +22,17 @@ it('defines every permission name referenced as a string literal in app code', f
         ->and($missing)->toBe([]);
 });
 
+it('checks permissions through the enum instead of string literals', function () {
+    $offenders = [];
+    foreach (Finder::create()->files()->in(app_path())->name('*.php') as $file) {
+        if (preg_match("/(?:hasPermissionTo|checkPermissionTo|hasAnyPermission)\(\s*\[?\s*'/", $file->getContents())) {
+            $offenders[] = $file->getRelativePathname();
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
 it('has unique permission values', function () {
     expect(Permission::values())->toHaveCount(count(array_unique(Permission::values())));
 });
