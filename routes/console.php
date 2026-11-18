@@ -38,11 +38,21 @@ Artisan::command('inspire', function () {
 // Schedule::command('email:monitor-sanral-email')->everyMinute()->withoutOverlapping()->runInBackground();
 
 if (Schema::hasTable('scheduled_tasks')) {
-    $tasks = ScheduledTask::withTrashed()->where('is_enabled', true)->get();
+    $tasks = ScheduledTask::where('is_enabled', true)->get();
 
     Log::info('Scheduler bootstrapped from database', ['task_count' => $tasks->count()]);
 
     foreach ($tasks as $task) {
+        // Schedule::command() runs through the shell, so only exact allowlisted strings may reach it.
+        if (! ScheduledTask::isAllowedCommand($task->command)) {
+            Log::warning('Scheduled task skipped — command not allowlisted', [
+                'id'      => $task->id,
+                'command' => $task->command,
+            ]);
+
+            continue;
+        }
+
         $schedule = Schedule::command($task->command);
 
         if ($task->cron_expression) {
