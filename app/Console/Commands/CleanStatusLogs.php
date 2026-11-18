@@ -22,7 +22,8 @@ class CleanStatusLogs extends Command
     protected $signature = 'logs:clean-status
                             {--dry-run : Preview counts without modifying the DB}
                             {--retention=60 : Days of logs to keep (default 60)}
-                            {--uptime-only : Skip all log cleanup — only recalculate uptime_30d for all active systems}';
+                            {--uptime-only : Skip all log cleanup — only recalculate uptime_30d for all active systems}
+                            {--force : Required to actually delete rows (never allowed in production)}';
 
     protected $description = 'Prune and deduplicate monitored_system_status_logs';
 
@@ -39,6 +40,19 @@ class CleanStatusLogs extends Command
             $this->info('Done.');
 
             return 0;
+        }
+
+        // Status logs are monitoring history; deleting them must be a deliberate, non-production act.
+        if (! $dryRun && app()->isProduction()) {
+            $this->error('Refusing to delete status-log history in production. Use --dry-run or --uptime-only.');
+
+            return self::FAILURE;
+        }
+
+        if (! $dryRun && ! $this->option('force')) {
+            $this->error('This permanently deletes status-log history. Re-run with --force, or use --dry-run to preview.');
+
+            return self::FAILURE;
         }
 
         if ($dryRun) {
