@@ -5,6 +5,7 @@ namespace Tests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -26,8 +27,15 @@ abstract class TestCase extends BaseTestCase
         $database = $config->get('database.connections.'.$config->get('database.default').'.database');
 
         if ($database !== self::TESTING_DATABASE) {
+            // PHPUnit still runs tearDown/afterEach hooks after this throws; detach the
+            // facades and connections so those hooks cannot touch the wrong database.
+            $app['db']->purge();
+            Facade::clearResolvedInstances();
+            Facade::setFacadeApplication(null);
+
             throw new RuntimeException(
-                "Refusing to run tests against database [{$database}]; expected [".self::TESTING_DATABASE.'].'
+                "Refusing to run tests against database [{$database}]; expected [".self::TESTING_DATABASE.']. '
+                .'An OS-level DB_DATABASE or a cached config overrides phpunit.xml.'
             );
         }
 
