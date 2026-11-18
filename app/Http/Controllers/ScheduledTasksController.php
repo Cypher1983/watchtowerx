@@ -17,25 +17,31 @@ class ScheduledTasksController extends Controller
     {
         $this->authorize('execute', $scheduledTask);
 
-        // Only allow artisan commands for security and reliability
+        if (! ScheduledTask::isAllowedCommand($scheduledTask->command)) {
+            \Log::warning('Scheduled task execution refused — command not allowlisted', [
+                'task_id' => $scheduledTask->id,
+                'command' => $scheduledTask->command,
+                'user_id' => auth()->id(),
+            ]);
+
+            return redirect()->route('settings.index', ['tab' => 'scheduled-tasks'])
+                ->with('task_output', 'This command is not allowed to be executed.')
+                ->with('task_success', false)
+                ->with('task_name', $scheduledTask->task_name);
+        }
+
         $output = null;
         $exitCode = null;
-        // if (str_starts_with('artisan ' . $scheduledTask->command, 'artisan ')) {
         try {
             // Increase PHP execution time for long-running artisan commands
             set_time_limit(300); // 5 minutes
 
-            $artisanCommand = $scheduledTask->command;
-            $exitCode = Artisan::call($artisanCommand);
+            $exitCode = Artisan::call($scheduledTask->command);
             $output = Artisan::output();
         } catch (\Throwable $e) {
             $output = $e->getMessage();
             $exitCode = 1;
         }
-        // } else {
-        //     $output = 'Only artisan commands are allowed for execution.';
-        //     $exitCode = 1;
-        // }
 
         \Log::info('Scheduled task executed', [
             'task_id' => $scheduledTask->id,

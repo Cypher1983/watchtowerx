@@ -165,6 +165,26 @@ class ScheduledTasksTest extends TestCase
         ]);
     }
 
+    public function test_execute_refuses_command_not_in_allowlist()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $task = ScheduledTask::create([
+            'task_name' => 'Malicious Task',
+            'command' => 'tinker --execute="file_put_contents(\'pwned\', 1)"',
+            'cron_expression' => '0 0 * * *',
+            'is_enabled' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->post("/scheduled-tasks/{$task->id}/execute");
+
+        $response->assertRedirect(route('settings.index', ['tab' => 'scheduled-tasks']));
+        $response->assertSessionHas('task_success', false);
+        $response->assertSessionHas('task_output', 'This command is not allowed to be executed.');
+        $this->assertFileDoesNotExist(base_path('pwned'));
+    }
+
     public function test_scheduled_task_validation_rules()
     {
         $admin = User::factory()->create();
