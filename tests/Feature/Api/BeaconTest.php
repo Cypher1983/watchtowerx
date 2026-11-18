@@ -271,3 +271,14 @@ it('handles beacons statelessly without starting a session', function () {
         ->assertCookieMissing(config('session.cookie'))
         ->assertCookieMissing('XSRF-TOKEN');
 });
+
+it('rate limits beacon reports per token', function () {
+    $payload = ['system' => ['cpu' => 10, 'ram' => 20, 'disk' => 30]];
+    $headers = ['X-Beacon-Token' => $this->testServer->api_token];
+
+    for ($i = 0; $i < 60; $i++) {
+        $this->postJson('/v1/report', $payload, $headers)->assertOk();
+    }
+
+    $this->postJson('/v1/report', $payload, $headers)->assertStatus(429);
+});

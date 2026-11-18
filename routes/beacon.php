@@ -12,5 +12,5 @@ use Illuminate\Support\Facades\Route;
 | cookies, CSRF or Inertia sharing on every heartbeat.
 */
 Route::post('/v1/report', [BeaconController::class, 'store'])
-    ->middleware(AuthenticateBeacon::class)
+    ->middleware(['throttle:beacon', AuthenticateBeacon::class])
     ->name('beacon.report');
