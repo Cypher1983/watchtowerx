@@ -173,4 +173,25 @@ class UserManagementTest extends TestCase
             'email' => 'updated@example.com',
         ]);
     }
+
+    public function test_creating_user_with_roles_requires_manage_user_roles()
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+
+        $creator = User::factory()->create();
+        $creator->givePermissionTo(['view users', 'create users']);
+
+        $this->actingAs($creator)->post('/users', [
+            'name' => 'Sneaky Admin',
+            'email' => 'sneaky@example.com',
+            'roles' => ['admin'],
+        ])->assertForbidden();
+        $this->assertDatabaseMissing('users', ['email' => 'sneaky@example.com']);
+
+        $this->actingAs($creator)->post('/users', [
+            'name' => 'Plain User',
+            'email' => 'plain@example.com',
+        ])->assertRedirect('/users');
+        $this->assertDatabaseHas('users', ['email' => 'plain@example.com']);
+    }
 }

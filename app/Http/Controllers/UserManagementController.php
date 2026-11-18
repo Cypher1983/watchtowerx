@@ -87,6 +87,11 @@ class UserManagementController extends Controller
     {
         $validated = $request->validated();
 
+        // 'create users' alone must not allow minting an admin.
+        if (! empty($validated['roles'])) {
+            $this->authorize('manageRoles', new User);
+        }
+
         // Generate a random password
         $generatedPassword = Str::random(12);
 
