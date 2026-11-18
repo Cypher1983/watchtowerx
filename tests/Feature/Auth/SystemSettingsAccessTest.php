@@ -22,6 +22,20 @@ it('requires view system settings to open settings', function () {
         ->assertOk();
 });
 
+it('requires view dashboard to open the dashboard', function () {
+    $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertForbidden();
+    $this->actingAs(tap(User::factory()->create())->assignRole('viewer'))->get(route('dashboard'))->assertOk();
+});
+
+it('requires update system settings to open the email test page', function () {
+    $this->actingAs(tap(User::factory()->create())->assignRole('viewer'))
+        ->get(route('settings.email-test.index'))
+        ->assertForbidden();
+    $this->actingAs(tap(User::factory()->create())->assignRole('admin'))
+        ->get(route('settings.email-test.index'))
+        ->assertOk();
+});
+
 it('requires update system settings to change settings', function () {
     $viewer = tap(User::factory()->create())->assignRole('viewer');
 

@@ -11,6 +11,7 @@ use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -81,10 +82,7 @@ class DashboardsController extends Controller
     {
         set_time_limit(120);
 
-        // Check if user can view dashboard
-        if (! auth()->user()->hasPermissionTo('view dashboard')) {
-            abort(403);
-        }
+        Gate::authorize('view-dashboard');
 
         // Get date range from request, default to last 30 days
         $startDate = $request->get('start_date') ? Carbon::parse($request->get('start_date'))->startOfDay() : Carbon::now()->subDays(30)->startOfDay();

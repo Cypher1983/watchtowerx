@@ -11,6 +11,7 @@ use App\Models\TelegramConfig;
 use App\Models\User;
 use App\Services\TelegramService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 
@@ -182,8 +183,6 @@ class EmailTestController extends Controller
 
     private function checkPermission(): void
     {
-        if (! auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        Gate::authorize('update-system-settings');
     }
 }
