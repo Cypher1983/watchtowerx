@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Gate;
+use App\Enums\Permission;
 use App\Models\MonitoredSystem;
 use App\Models\Alert;
 use App\Models\Error;
@@ -43,16 +44,10 @@ class AuthServiceProvider extends ServiceProvider
     {
         $this->registerPolicies();
 
-        // Additional Gates can be defined here if needed
-
-        // Example: Define a gate for viewing system settings
-        Gate::define('view-system-settings', function ($user) {
-            return $user->hasPermissionTo('manage system settings');
-        });
-
-        // Example: Define a gate for exporting data
-        Gate::define('export-data', function ($user) {
-            return $user->hasAnyPermission(['export reports', 'manage system settings']);
-        });
+        // Abilities with no backing model. checkPermissionTo() denies (rather than
+        // throwing a 500) if the permission row is missing.
+        Gate::define('view-system-settings', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewSystemSettings->value));
+        Gate::define('update-system-settings', fn (User $user): bool => $user->checkPermissionTo(Permission::UpdateSystemSettings->value));
+        Gate::define('view-dashboard', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewDashboard->value));
     }
 }

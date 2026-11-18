@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use App\Models\AlertContact;
 use App\Models\MonitoredSystem;
@@ -19,9 +20,7 @@ class SettingsController extends Controller
     public function index()
     {
         // Check if user can view system settings
-        if (!auth()->user()->hasPermissionTo('view system settings')) {
-            abort(403);
-        }
+        Gate::authorize('view-system-settings');
 
         $tab    = request()->query('tab', 'general');
         $mailer = config('mail.default');
@@ -63,9 +62,7 @@ class SettingsController extends Controller
      */
     public function toggleEmail()
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        Gate::authorize('update-system-settings');
 
         return $this->toggleSetting('send_monitored_site_email', 'Email notification');
     }
@@ -75,9 +72,7 @@ class SettingsController extends Controller
      */
     public function toggleNotifications()
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        Gate::authorize('update-system-settings');
 
         return $this->toggleSetting('send_monitored_site_notifications', 'Telegram notification');
     }
@@ -87,9 +82,7 @@ class SettingsController extends Controller
      */
     public function updateUrlMonitorTimeout(Request $request)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        Gate::authorize('update-system-settings');
 
         $validated = $request->validate([
             'url_monitor_timeout_seconds' => 'required|integer|min:1|max:120',
@@ -109,9 +102,7 @@ class SettingsController extends Controller
      */
     public function updateResourceAlertThresholds(Request $request)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        Gate::authorize('update-system-settings');
 
         $validated = $request->validate([
             'resource_alert_thresholds'   => 'required|array|min:1|max:10',
@@ -135,9 +126,7 @@ class SettingsController extends Controller
      */
     public function updateBeaconSilenceThreshold(Request $request)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        Gate::authorize('update-system-settings');
 
         $validated = $request->validate([
             'beacon_silence_threshold_minutes' => 'required|integer|min:1|max:60',
@@ -157,9 +146,7 @@ class SettingsController extends Controller
      */
     public function toggleTelegramDisabled()
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        Gate::authorize('update-system-settings');
 
         return $this->toggleSetting('telegram_disabled', 'Telegram disabled');
     }
@@ -170,9 +157,7 @@ class SettingsController extends Controller
      */
     public function toggleGeneric(string $field)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        Gate::authorize('update-system-settings');
 
         // Get metadata to find the setting title
         $metadata = ConfigService::getMetadata();
@@ -189,9 +174,7 @@ class SettingsController extends Controller
      */
     public function bulkUpdate(Request $request)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        Gate::authorize('update-system-settings');
 
         $updates = $request->validate([
             'settings' => 'required|array',
@@ -221,9 +204,7 @@ class SettingsController extends Controller
      */
     public function resetToDefaults()
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        Gate::authorize('update-system-settings');
 
         // Define default values (these should match your Config model defaults)
         $defaults = [
