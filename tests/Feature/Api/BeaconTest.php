@@ -282,3 +282,18 @@ it('rate limits beacon reports per token', function () {
 
     $this->postJson('/v1/report', $payload, $headers)->assertStatus(429);
 });
+
+it('closes an open silence even when the system was never marked offline', function () {
+    // e.g. a maintenance window suppressing status flips kept is_online true.
+    $this->testServer->update(['is_online' => true, 'status' => 'Up']);
+    $silence = MonitoredSystemBeaconError::factory()->silence(3)->create([
+        'monitored_system_id' => $this->testServer->id,
+        'occurred_at' => now()->subMinutes(20),
+    ]);
+
+    $this->postJson('/v1/report', [
+        'system' => ['cpu' => 10, 'ram' => 20, 'disk' => 30],
+    ], ['X-Beacon-Token' => $this->testServer->api_token])->assertOk();
+
+    expect($silence->fresh()->resolved_at)->not->toBeNull();
+});

@@ -228,14 +228,15 @@ class BeaconController extends Controller
 
                 $server->save();
 
-                if ($wasOffline) {
-                    MonitoredSystemBeaconError::where('monitored_system_id', $server->id)
-                        ->where('type', 'silence')
-                        ->whereNull('resolved_at')
-                        ->latest('occurred_at')
-                        ->first()
-                        ?->update(['resolved_at' => $checkedAt]);
-                }
+                // Any beacon ends a silence, even if the system was never marked offline
+                // (unconfirmed miss, or a maintenance window suppressing status flips).
+                // Left open, it would count as downtime until now forever.
+                $closedSilence = MonitoredSystemBeaconError::where('monitored_system_id', $server->id)
+                    ->where('type', 'silence')
+                    ->whereNull('resolved_at')
+                    ->latest('occurred_at')
+                    ->first();
+                $closedSilence?->update(['resolved_at' => $checkedAt]);
             }, self::TRANSACTION_ATTEMPTS);
 
             // Outside the transaction: it can scan 30 days of status logs and must not
