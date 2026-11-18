@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\User;
 use App\Models\Error;
 
@@ -12,7 +13,7 @@ class ErrorPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view errors');
+        return $this->allows($user, Permission::ViewErrors);
     }
 
     /**
@@ -20,7 +21,7 @@ class ErrorPolicy extends BasePolicy
      */
     public function view(User $user, Error $error): bool
     {
-        return $user->hasPermissionTo('view errors');
+        return $this->allows($user, Permission::ViewErrors);
     }
 
     /**
@@ -28,7 +29,7 @@ class ErrorPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('create errors');
+        return $this->allows($user, Permission::CreateErrors);
     }
 
     /**
@@ -36,7 +37,7 @@ class ErrorPolicy extends BasePolicy
      */
     public function update(User $user, Error $error): bool
     {
-        return $user->hasPermissionTo('update errors');
+        return $this->allows($user, Permission::UpdateErrors);
     }
 
     /**
@@ -44,7 +45,7 @@ class ErrorPolicy extends BasePolicy
      */
     public function delete(User $user, Error $error): bool
     {
-        return $user->hasPermissionTo('delete errors');
+        return $this->allows($user, Permission::DeleteErrors);
     }
 
     /**
@@ -52,7 +53,7 @@ class ErrorPolicy extends BasePolicy
      */
     public function restore(User $user, Error $error): bool
     {
-        return $user->hasPermissionTo('delete errors');
+        return $this->allows($user, Permission::DeleteErrors);
     }
 
     /**
@@ -60,6 +61,6 @@ class ErrorPolicy extends BasePolicy
      */
     public function forceDelete(User $user, Error $error): bool
     {
-        return $user->hasPermissionTo('delete errors');
+        return $this->allows($user, Permission::DeleteErrors);
     }
 }
