@@ -5,7 +5,8 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "watch": "vite build --watch"
+        "watch": "vite build --watch",
+        "audit:prod": "npm audit --omit=dev --audit-level=high"
     },
     "devDependencies": {
         "@inertiajs/vue3": "^2.2.8",

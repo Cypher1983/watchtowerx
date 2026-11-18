@@ -67,6 +67,10 @@
         "test": [
             "@php artisan config:clear --ansi",
             "./vendor/bin/pest"
+        ],
+        "security-audit": [
+            "@composer audit",
+            "npm audit --omit=dev --audit-level=high"
         ]
     },
     "extra": {
