@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\TelegramConfig;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -13,7 +14,7 @@ class TelegramConfigPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view telegram settings');
+        return $this->allows($user, Permission::ViewTelegramSettings);
     }
 
     /**
@@ -21,7 +22,7 @@ class TelegramConfigPolicy extends BasePolicy
      */
     public function view(User $user, TelegramConfig $telegramConfig): bool
     {
-        return $user->hasPermissionTo('view telegram settings');
+        return $this->allows($user, Permission::ViewTelegramSettings);
     }
 
     /**
@@ -29,7 +30,7 @@ class TelegramConfigPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('create telegram settings');
+        return $this->allows($user, Permission::CreateTelegramSettings);
     }
 
     /**
@@ -37,7 +38,7 @@ class TelegramConfigPolicy extends BasePolicy
      */
     public function update(User $user, TelegramConfig $telegramConfig): bool
     {
-        return $user->hasPermissionTo('update telegram settings');
+        return $this->allows($user, Permission::UpdateTelegramSettings);
     }
 
     /**
@@ -45,7 +46,7 @@ class TelegramConfigPolicy extends BasePolicy
      */
     public function delete(User $user, TelegramConfig $telegramConfig): bool
     {
-        return $user->hasPermissionTo('delete telegram settings');
+        return $this->allows($user, Permission::DeleteTelegramSettings);
     }
 
     /**
@@ -53,7 +54,7 @@ class TelegramConfigPolicy extends BasePolicy
      */
     public function restore(User $user, TelegramConfig $telegramConfig): bool
     {
-        return $user->hasPermissionTo('delete telegram settings');
+        return $this->allows($user, Permission::DeleteTelegramSettings);
     }
 
     /**
@@ -61,7 +62,7 @@ class TelegramConfigPolicy extends BasePolicy
      */
     public function forceDelete(User $user, TelegramConfig $telegramConfig): bool
     {
-        return $user->hasPermissionTo('delete telegram settings');
+        return $this->allows($user, Permission::DeleteTelegramSettings);
     }
 
     /**
@@ -69,6 +70,6 @@ class TelegramConfigPolicy extends BasePolicy
      */
     public function toggleActive(User $user, TelegramConfig $telegramConfig): bool
     {
-        return $user->hasPermissionTo('toggle telegram settings');
+        return $this->allows($user, Permission::ToggleTelegramSettings);
     }
 }
