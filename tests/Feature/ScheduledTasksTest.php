@@ -67,7 +67,7 @@ class ScheduledTasksTest extends TestCase
 
         $response = $this->actingAs($admin)->post('/scheduled-tasks', $taskData);
 
-        $response->assertRedirect('/scheduled-tasks');
+        $response->assertRedirect(route('settings.index', ['tab' => 'scheduled-tasks']));
         $this->assertDatabaseHas('scheduled_tasks', [
             'task_name' => 'Test Task',
             'command' => 'app:test-command',
@@ -114,7 +114,7 @@ class ScheduledTasksTest extends TestCase
 
         $response = $this->actingAs($admin)->patch("/scheduled-tasks/{$task->id}", $updateData);
 
-        $response->assertRedirect('/scheduled-tasks');
+        $response->assertRedirect(route('settings.index', ['tab' => 'scheduled-tasks']));
         $this->assertDatabaseHas('scheduled_tasks', [
             'id' => $task->id,
             'task_name' => 'Updated Task',
@@ -138,7 +138,7 @@ class ScheduledTasksTest extends TestCase
 
         $response = $this->actingAs($admin)->delete("/scheduled-tasks/{$task->id}");
 
-        $response->assertRedirect('/scheduled-tasks');
+        $response->assertRedirect(route('settings.index', ['tab' => 'scheduled-tasks']));
         $this->assertSoftDeleted('scheduled_tasks', ['id' => $task->id]);
     }
 
@@ -154,9 +154,11 @@ class ScheduledTasksTest extends TestCase
             'is_enabled' => true,
         ]);
 
-        $response = $this->actingAs($admin)->patch("/scheduled-tasks/{$task->id}/toggle-enabled");
+        $response = $this->actingAs($admin)
+            ->from(route('settings.index', ['tab' => 'scheduled-tasks']))
+            ->patch("/scheduled-tasks/{$task->id}/toggle-enabled");
 
-        $response->assertRedirect('/scheduled-tasks');
+        $response->assertRedirect(route('settings.index', ['tab' => 'scheduled-tasks']));
         $this->assertDatabaseHas('scheduled_tasks', [
             'id' => $task->id,
             'is_enabled' => 0, // Database stores as 0/1, not boolean
@@ -209,7 +211,7 @@ class ScheduledTasksTest extends TestCase
 
         $response = $this->actingAs($admin)->post('/scheduled-tasks', $taskData);
 
-        $response->assertRedirect('/scheduled-tasks');
+        $response->assertRedirect(route('settings.index', ['tab' => 'scheduled-tasks']));
 
         $task = ScheduledTask::where('task_name', 'Task with Options')->first();
         $this->assertNotNull($task);
