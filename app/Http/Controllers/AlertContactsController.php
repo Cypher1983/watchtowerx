@@ -16,9 +16,7 @@ class AlertContactsController extends Controller
 
     public function index()
     {
-        if (!auth()->user()->hasPermissionTo('view system settings')) {
-            abort(403);
-        }
+        $this->authorize('viewAny', AlertContact::class);
 
         return Inertia::render('Settings/Contacts/Index', [
             'contacts' => $this->contactService->getGlobalContacts(),
@@ -27,9 +25,7 @@ class AlertContactsController extends Controller
 
     public function store(Request $request)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        $this->authorize('create', AlertContact::class);
 
         $validated = $request->validate([
             'name'                  => 'required|string|max:255',
@@ -52,9 +48,7 @@ class AlertContactsController extends Controller
 
     public function update(Request $request, AlertContact $alertContact)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        $this->authorize('update', $alertContact);
 
         $validated = $request->validate([
             'name'                  => 'required|string|max:255',
@@ -77,9 +71,7 @@ class AlertContactsController extends Controller
 
     public function toggleActive(AlertContact $alertContact)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        $this->authorize('toggleActive', $alertContact);
 
         $alertContact->update(['is_active' => !$alertContact->is_active]);
 
@@ -88,9 +80,7 @@ class AlertContactsController extends Controller
 
     public function destroy(AlertContact $alertContact)
     {
-        if (!auth()->user()->hasPermissionTo('update system settings')) {
-            abort(403);
-        }
+        $this->authorize('delete', $alertContact);
 
         $alertContact->delete();
 
