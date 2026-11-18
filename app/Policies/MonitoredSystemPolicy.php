@@ -73,6 +73,15 @@ class MonitoredSystemPolicy extends BasePolicy
         return $this->allows($user, Permission::ToggleMonitoredSystems);
     }
 
+    /**
+     * Rotating the token immediately cuts off the deployed BeaconX agent, so it is
+     * gated separately from ordinary edits.
+     */
+    public function regenerateApiToken(User $user, MonitoredSystem $monitoredSystem): bool
+    {
+        return $this->allows($user, Permission::RegenerateBeaconTokens);
+    }
+
     public function export(User $user): bool
     {
         return $this->allows($user, Permission::ExportMonitoredSystems);

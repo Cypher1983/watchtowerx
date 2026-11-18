@@ -335,6 +335,7 @@ class MonitoredSitesController extends Controller
             'isps' => $isps,
             'siteContacts' => $this->contactService->getContactsForSystem($monitoredSite),
             'telegramConfigs' => $telegramConfigs,
+            'canRegenerateApiToken' => request()->user()->can('regenerateApiToken', $monitoredSite),
         ]);
     }
 
@@ -515,7 +516,7 @@ class MonitoredSitesController extends Controller
      */
     public function regenerateApiToken(MonitoredSystem $monitoredSite)
     {
-        $this->authorize('update', $monitoredSite);
+        $this->authorize('regenerateApiToken', $monitoredSite);
 
         $newToken = $monitoredSite->generateApiToken();
 
