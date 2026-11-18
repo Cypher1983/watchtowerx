@@ -12,6 +12,7 @@ uses(RefreshDatabase::class);
 
 dataset('history foreign keys', [
     'status logs' => ['monitored_system_status_logs', 'monitored_system_id'],
+    'errors' => ['errors', 'system_id'],
 ]);
 
 it('restricts deleting a monitored system that has history', function (string $table, string $column) {
