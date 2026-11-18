@@ -55,8 +55,11 @@ class UptimeCalculatorService
             ? $this->downIntervalsFromStatusLogs($httpLogs, $windowStart, $windowEnd)
             : [];
 
+        // Only confirmed silences are downtime; a single late beacon never marked the
+        // system Down, so counting it would show downtime that never happened.
         $silences = MonitoredSystemBeaconError::where('monitored_system_id', $system->id)
             ->where('type', 'silence')
+            ->where('consecutive_failures', '>=', MonitoredSystemBeaconError::CONFIRMED_AFTER_MISSES)
             ->where(function ($query) use ($windowStart) {
                 $query->whereNull('resolved_at')->orWhere('resolved_at', '>=', $windowStart);
             })
