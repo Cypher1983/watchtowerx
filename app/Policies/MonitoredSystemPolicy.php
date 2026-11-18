@@ -54,7 +54,7 @@ class MonitoredSystemPolicy extends BasePolicy
      */
     public function restore(User $user, MonitoredSystem $monitoredSystem): bool
     {
-        return $this->allows($user, Permission::DeleteMonitoredSystems);
+        return $this->allows($user, Permission::RestoreMonitoredSystems);
     }
 
     /**
@@ -62,7 +62,7 @@ class MonitoredSystemPolicy extends BasePolicy
      */
     public function forceDelete(User $user, MonitoredSystem $monitoredSystem): bool
     {
-        return $this->allows($user, Permission::DeleteMonitoredSystems);
+        return $this->allows($user, Permission::ForceDeleteMonitoredSystems);
     }
 
     /**
