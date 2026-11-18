@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -13,7 +14,7 @@ class RolePolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view roles');
+        return $this->allows($user, Permission::ViewRoles);
     }
 
     /**
@@ -21,7 +22,7 @@ class RolePolicy extends BasePolicy
      */
     public function view(User $user, Role $role): bool
     {
-        return $user->hasPermissionTo('view roles');
+        return $this->allows($user, Permission::ViewRoles);
     }
 
     /**
@@ -29,7 +30,7 @@ class RolePolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('create roles');
+        return $this->allows($user, Permission::CreateRoles);
     }
 
     /**
@@ -37,7 +38,7 @@ class RolePolicy extends BasePolicy
      */
     public function update(User $user, Role $role): bool
     {
-        return $user->hasPermissionTo('update roles');
+        return $this->allows($user, Permission::UpdateRoles);
     }
 
     /**
@@ -55,7 +56,7 @@ class RolePolicy extends BasePolicy
             return false;
         }
 
-        return $user->hasPermissionTo('delete roles');
+        return $this->allows($user, Permission::DeleteRoles);
     }
 
     /**
@@ -63,7 +64,7 @@ class RolePolicy extends BasePolicy
      */
     public function restore(User $user, Role $role): bool
     {
-        return $user->hasPermissionTo('delete roles');
+        return $this->allows($user, Permission::DeleteRoles);
     }
 
     /**
@@ -80,6 +81,6 @@ class RolePolicy extends BasePolicy
      */
     public function managePermissions(User $user, Role $role): bool
     {
-        return $user->hasPermissionTo('manage role permissions');
+        return $this->allows($user, Permission::ManageRolePermissions);
     }
 }
