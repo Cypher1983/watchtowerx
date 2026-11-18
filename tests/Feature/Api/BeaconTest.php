@@ -261,3 +261,13 @@ it('marks the system up and records the reported response time in one write', fu
         ->and($fresh->last_beacon_at)->not->toBeNull()
         ->and($fresh->response_times)->toBe([125, 300]);
 });
+
+it('handles beacons statelessly without starting a session', function () {
+    $response = $this->postJson('/v1/report', [
+        'system' => ['cpu' => 10, 'ram' => 20, 'disk' => 30],
+    ], ['X-Beacon-Token' => $this->testServer->api_token]);
+
+    $response->assertOk()
+        ->assertCookieMissing(config('session.cookie'))
+        ->assertCookieMissing('XSRF-TOKEN');
+});

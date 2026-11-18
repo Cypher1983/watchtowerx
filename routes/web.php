@@ -6,10 +6,6 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ScheduledTasksController;
 use App\Http\Controllers\MonitoredSitesController;
 
-// Beacon API route (no authentication required - uses token auth)
-Route::post('/v1/report', [\App\Http\Controllers\BeaconController::class, 'store'])
-    ->middleware(\App\Http\Middleware\AuthenticateBeacon::class);
-
 Route::get('/', function () {
     return auth()->check() ? redirect('/dashboard') : redirect('/login');
 });
