@@ -297,3 +297,16 @@ it('closes an open silence even when the system was never marked offline', funct
 
     expect($silence->fresh()->resolved_at)->not->toBeNull();
 });
+
+it('acknowledges but ignores beacons from an inactive system', function () {
+    $this->testServer->update(['is_active' => false, 'is_online' => false, 'status' => 'Down']);
+
+    $this->postJson('/v1/report', [
+        'system' => ['cpu' => 10, 'ram' => 20, 'disk' => 30],
+    ], ['X-Beacon-Token' => $this->testServer->api_token])
+        ->assertOk()
+        ->assertJson(['status' => 'signal_received']);
+
+    expect(HealthLog::where('monitored_system_id', $this->testServer->id)->count())->toBe(0)
+        ->and($this->testServer->fresh()->is_online)->toBeFalse();
+});
