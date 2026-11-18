@@ -419,7 +419,18 @@ class MonitoredSitesController extends Controller
 
         $this->authorize('forceDelete', $monitoredSite);
 
-        // Force delete the monitored site (database will handle cascade deletions)
+        $history = $monitoredSite->historyCounts();
+
+        if ($history !== []) {
+            $summary = collect($history)
+                ->map(fn (int $count, string $label) => number_format($count).' '.$label)
+                ->implode(', ');
+
+            return back()->withErrors([
+                'force_delete' => "\"{$monitoredSite->name}\" cannot be permanently deleted because it has monitoring history ({$summary}). It remains soft-deleted and can be restored.",
+            ]);
+        }
+
         $monitoredSite->forceDelete();
 
         return redirect()->route('monitored-sites.index')

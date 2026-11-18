@@ -40,6 +40,7 @@ const showDeleteModal = ref(false);
 const showForceDeleteModal = ref(false);
 const siteToDelete = ref(null);
 const siteToForceDelete = ref(null);
+const forceDeleteError = ref(null);
 
 // Monitoring method confirmation modals
 const showCronToBeaconModal = ref(false);
@@ -118,8 +119,14 @@ const closeForceDeleteModal = () => {
 
 const forceDeleteSite = () => {
     if (siteToForceDelete.value) {
+        forceDeleteError.value = null;
         router.delete(route('monitored-sites.force-delete', siteToForceDelete.value.id), {
+            preserveScroll: true,
             onSuccess: () => closeForceDeleteModal(),
+            onError: (errors) => {
+                forceDeleteError.value = errors.force_delete ?? 'Permanent delete failed.';
+                closeForceDeleteModal();
+            },
         });
     }
 };
@@ -289,6 +296,15 @@ const getErrorTooltip = (site) => {
 
         <div class="py-12">
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
+                <div
+                    v-if="forceDeleteError"
+                    class="mb-6 flex items-start justify-between gap-4 rounded-lg px-4 py-3 text-sm bg-[rgba(255,123,123,0.15)] text-[var(--status-error)] border border-[rgba(255,123,123,0.3)]"
+                    role="alert"
+                >
+                    <span>{{ forceDeleteError }}</span>
+                    <button type="button" class="shrink-0 font-medium hover:underline" @click="forceDeleteError = null">Dismiss</button>
+                </div>
+
                 <!-- Search and filters -->
                 <div class="mb-6">
                     <div class="bg-dark-card rounded-lg p-4 border border-white/10">
@@ -564,7 +580,7 @@ const getErrorTooltip = (site) => {
         <ConfirmationModal
             :show="showForceDeleteModal"
             title="Force Delete Monitored Site"
-            :message="`Are you sure you want to force delete &quot;<span class='font-medium text-light'>${siteToForceDelete?.name}</span>&quot;? This action cannot be undone and will permanently remove the site and all its data.`"
+            :message="`Are you sure you want to force delete &quot;<span class='font-medium text-light'>${siteToForceDelete?.name}</span>&quot;? This action cannot be undone. Sites with monitoring history are kept and cannot be permanently deleted.`"
             confirm-text="Force Delete Site"
             cancel-text="Cancel"
             type="danger"

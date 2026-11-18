@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\HealthLog;
 use App\Models\MonitoredSystem;
+use App\Models\MonitoredSystemStatusLog;
 use App\Models\User;
 use App\Models\Isp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -155,6 +157,41 @@ class MonitoredSitesTest extends TestCase
 
         $response->assertRedirectToRoute('monitored-sites.index');
         $this->assertSoftDeleted('monitored_systems', ['id' => $site->id]);
+    }
+
+    public function test_force_delete_is_refused_when_site_has_history()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $site = MonitoredSystem::factory()->create(['isp_id' => $this->testIsp->id]);
+        MonitoredSystemStatusLog::factory()->count(3)->create(['monitored_system_id' => $site->id]);
+        HealthLog::factory()->create(['monitored_system_id' => $site->id]);
+        $site->delete();
+
+        $response = $this->actingAs($admin)
+            ->from('/monitored-sites')
+            ->delete("/monitored-sites/{$site->id}/force-delete");
+
+        $response->assertRedirect('/monitored-sites');
+        $response->assertSessionHasErrors('force_delete');
+        $this->assertSoftDeleted('monitored_systems', ['id' => $site->id]);
+        $this->assertDatabaseCount('monitored_system_status_logs', 3);
+        $this->assertDatabaseCount('health_logs', 1);
+    }
+
+    public function test_force_delete_succeeds_when_site_has_no_history()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $site = MonitoredSystem::factory()->create(['isp_id' => $this->testIsp->id]);
+        $site->delete();
+
+        $response = $this->actingAs($admin)->delete("/monitored-sites/{$site->id}/force-delete");
+
+        $response->assertRedirectToRoute('monitored-sites.index');
+        $this->assertDatabaseMissing('monitored_systems', ['id' => $site->id]);
     }
 
     public function test_admin_can_toggle_site_active_status()

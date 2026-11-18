@@ -206,6 +206,29 @@ class MonitoredSystem extends Model
     }
 
     /**
+     * Rows of monitoring history attached to this system, keyed by a human label.
+     * Used to refuse permanent deletion, which would otherwise wipe or orphan them.
+     *
+     * @return array<string, int>
+     */
+    public function historyCounts(): array
+    {
+        return array_filter([
+            'status checks' => $this->statusLogs()->count(),
+            'health logs' => $this->healthLogs()->count(),
+            'errors' => $this->errors()->count(),
+            'beacon errors' => $this->beaconErrors()->count(),
+            'alerts' => $this->alerts()->count(),
+            'active-state changes' => $this->activeLogs()->count(),
+        ]);
+    }
+
+    public function hasHistory(): bool
+    {
+        return $this->historyCounts() !== [];
+    }
+
+    /**
      * Update uptime cache for this system
      */
     public function updateUptimeCache(): void
