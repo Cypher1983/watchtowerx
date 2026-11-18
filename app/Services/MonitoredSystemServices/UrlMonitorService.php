@@ -460,8 +460,9 @@ class UrlMonitorService
      */
     public function handleHeartbeatSilent(MonitoredSystem $server): void
     {
-        // Keep a single open silence record per system; just refresh its failure count
-        // while the silence continues, rather than creating a row per check cycle.
+        // One open silence row per outage. Its consecutive_failures counts the check
+        // cycles that found the beacon silent; the system's own counter only moves on
+        // the online->offline transition, so it cannot count misses.
         $openSilence = MonitoredSystemBeaconError::where('monitored_system_id', $server->id)
             ->where('type', 'silence')
             ->whereNull('resolved_at')
@@ -469,13 +470,13 @@ class UrlMonitorService
             ->first();
 
         if ($openSilence) {
-            $openSilence->update(['consecutive_failures' => $server->consecutive_failures]);
+            $openSilence->increment('consecutive_failures');
         } else {
-            MonitoredSystemBeaconError::create([
+            $openSilence = MonitoredSystemBeaconError::create([
                 'monitored_system_id' => $server->id,
                 'type' => 'silence',
                 'message' => "No beacon heartbeat received since {$server->last_beacon_at?->toISOString()}",
-                'consecutive_failures' => $server->consecutive_failures,
+                'consecutive_failures' => 1,
                 'occurred_at' => now(),
             ]);
         }
