@@ -269,16 +269,29 @@ class MonitoredSystem extends Model
     }
 
     /**
+     * Beacon monitoring is on but the agent has never reported (e.g. it is not
+     * installed yet). That is "pending", not an outage.
+     */
+    public function isBeaconPending(): bool
+    {
+        return $this->enable_beaconx_monitoring && $this->last_beacon_at === null;
+    }
+
+    /**
      * Whether the BeaconX agent is overdue: no beacon within this system's own
-     * threshold, or the global one when the system has none.
+     * threshold, or the global one when the system has none. A pending agent
+     * (never reported) is not silent.
      */
     public function isBeaconSilent(int $globalThresholdMinutes, ?Carbon $now = null): bool
     {
+        if ($this->last_beacon_at === null) {
+            return false;
+        }
+
         $threshold = $this->beacon_silence_threshold_minutes ?? $globalThresholdMinutes;
         $now ??= now();
 
-        return $this->last_beacon_at === null
-            || $this->last_beacon_at->lessThan($now->copy()->subMinutes($threshold));
+        return $this->last_beacon_at->lessThan($now->copy()->subMinutes($threshold));
     }
 
     public function isInMaintenance(): bool

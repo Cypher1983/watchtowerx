@@ -123,3 +123,18 @@ it('honours the per-system threshold over the global one', function () {
     expect(openSilence($this->server))->toBeNull()
         ->and($this->server->fresh()->is_online)->toBeTrue();
 });
+
+it('treats an agent that has never reported as pending, not down', function () {
+    $this->server->update(['last_beacon_at' => null]);
+
+    runSilentCycle(SILENCE_THRESHOLD_MINUTES + 1);
+    runSilentCycle();
+    runSilentCycle();
+
+    $server = $this->server->fresh();
+
+    expect($server->isBeaconPending())->toBeTrue()
+        ->and($server->is_online)->toBeTrue()
+        ->and(openSilence($server))->toBeNull();
+    Queue::assertNothingPushed();
+});
