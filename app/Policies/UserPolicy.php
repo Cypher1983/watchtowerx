@@ -78,4 +78,9 @@ class UserPolicy extends BasePolicy
         // Users cannot manage their own roles, but admins (handled by BasePolicy) can manage any roles
         return $user->id !== $model->id && $this->allows($user, Permission::ManageUserRoles);
     }
+
+    public function export(User $user): bool
+    {
+        return $this->allows($user, Permission::ExportUsers);
+    }
 }

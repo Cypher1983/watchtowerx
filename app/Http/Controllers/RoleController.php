@@ -359,7 +359,7 @@ class RoleController extends Controller
      */
     public function export(Request $request)
     {
-        $this->authorize('viewAny', Role::class);
+        $this->authorize('export', Role::class);
 
         $search = $request->get('search');
 

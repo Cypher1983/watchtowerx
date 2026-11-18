@@ -83,4 +83,9 @@ class RolePolicy extends BasePolicy
     {
         return $this->allows($user, Permission::ManageRolePermissions);
     }
+
+    public function export(User $user): bool
+    {
+        return $this->allows($user, Permission::ExportRoles);
+    }
 }

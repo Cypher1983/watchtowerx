@@ -324,7 +324,7 @@ class UserManagementController extends Controller
      */
     public function export(Request $request)
     {
-        $this->authorize('viewAny', User::class);
+        $this->authorize('export', User::class);
 
         $search = $request->get('search');
         $roleFilter = $request->get('role');
