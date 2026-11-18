@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\User;
 
 abstract class BasePolicy
@@ -13,6 +14,15 @@ abstract class BasePolicy
     protected function isAdmin(User $user): bool
     {
         return $user->hasRole('admin');
+    }
+
+    /**
+     * checkPermissionTo() denies when a permission row is missing, whereas
+     * hasPermissionTo() throws PermissionDoesNotExist and surfaces as a 500.
+     */
+    protected function allows(User $user, Permission $permission): bool
+    {
+        return $user->checkPermissionTo($permission->value);
     }
 
     /**
