@@ -537,8 +537,10 @@ class UrlMonitorService
 
         $isReminder = false;
 
-        if ($misses === MonitoredSystemBeaconError::CONFIRMED_AFTER_MISSES) {
-            // First alert — the silence has just been confirmed.
+        if ($server->last_alert_sent_at === null) {
+            // First alert for this outage. Keyed on "not yet alerted" rather than an exact
+            // miss count, so a skipped check cycle or an outage that predates confirmation
+            // counting still alerts once. Recovery clears last_alert_sent_at.
         } elseif ($server->last_alert_sent_at
             && $server->last_alert_sent_at->copy()->addMinutes(self::REMINDER_INTERVAL_MINUTES)->isPast()) {
             $isReminder = true;

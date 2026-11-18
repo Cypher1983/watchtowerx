@@ -181,3 +181,18 @@ it('sends no recovery alert when beacon alerts are disabled', function () {
 
     Queue::assertNotPushed(SendSiteUpAlertJob::class);
 });
+
+it('alerts once for an already-long silence that was never alerted', function () {
+    // e.g. a silence open since before confirmation counting existed, with no alert sent.
+    MonitoredSystemBeaconError::factory()->silence(40)->create([
+        'monitored_system_id' => $this->server->id,
+        'occurred_at' => now()->subHours(3),
+    ]);
+    $this->server->update(['is_online' => false, 'status' => 'Down', 'last_alert_sent_at' => null]);
+
+    runSilentCycle(SILENCE_THRESHOLD_MINUTES + 1);
+    runSilentCycle();
+
+    Queue::assertPushed(SendBeaconSilentAlertJob::class, 1);
+    Queue::assertPushed(SendBeaconSilentAlertJob::class, fn ($job) => jobProperty($job, 'isReminder') === false);
+});
