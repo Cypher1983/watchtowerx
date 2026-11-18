@@ -139,6 +139,12 @@ Web controllers must return `Inertia::render('PageComponent', [...props])`. Neve
 #### 4. Permissions Are Checked via Gate, Not Role String Comparison
 Use `Gate::allows()` / `$user->can()` / `$this->authorize()`. Do not write `if ($user->hasRole('admin'))` inside controller logic (this is acceptable only in the `SharePermissions` middleware for sharing flags with the frontend). Register policies in `AuthServiceProvider` for each model.
 
+**Permission names live only in `App\Enums\Permission`.**
+- Policies call `$this->allows($user, Permission::X)` (`BasePolicy`), which uses `checkPermissionTo()` — a missing permission row denies instead of throwing `PermissionDoesNotExist` (a 500).
+- Abilities with no model (dashboard, system settings) are gates in `AuthServiceProvider`, also built on the enum.
+- Never pass a string literal to `hasPermissionTo()` / `checkPermissionTo()` / `hasAnyPermission()` in `app/` — `PermissionEnumTest` fails the build if you do.
+- Adding a permission = add an enum case + grant it in `RolePermissionSeeder` + an additive data migration for deployed databases (see `2026_11_18_000006_ensure_all_permissions_exist.php`). Never remove permissions in a migration without a reversible `down()`.
+
 #### 5. Custom Role Model Is Registered in `AppServiceProvider`
 The app uses a custom `App\Models\Role` (extends Spatie's Role with SoftDeletes + protection on the `admin` role). The override is registered via:
 ```php
