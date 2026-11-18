@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\MonitoredSystem;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -13,7 +14,7 @@ class MonitoredSystemPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view monitored systems');
+        return $this->allows($user, Permission::ViewMonitoredSystems);
     }
 
     /**
@@ -21,7 +22,7 @@ class MonitoredSystemPolicy extends BasePolicy
      */
     public function view(User $user, MonitoredSystem $monitoredSystem): bool
     {
-        return $user->hasPermissionTo('view monitored systems');
+        return $this->allows($user, Permission::ViewMonitoredSystems);
     }
 
     /**
@@ -29,7 +30,7 @@ class MonitoredSystemPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('create monitored systems');
+        return $this->allows($user, Permission::CreateMonitoredSystems);
     }
 
     /**
@@ -37,7 +38,7 @@ class MonitoredSystemPolicy extends BasePolicy
      */
     public function update(User $user, MonitoredSystem $monitoredSystem): bool
     {
-        return $user->hasPermissionTo('update monitored systems');
+        return $this->allows($user, Permission::UpdateMonitoredSystems);
     }
 
     /**
@@ -45,7 +46,7 @@ class MonitoredSystemPolicy extends BasePolicy
      */
     public function delete(User $user, MonitoredSystem $monitoredSystem): bool
     {
-        return $user->hasPermissionTo('delete monitored systems');
+        return $this->allows($user, Permission::DeleteMonitoredSystems);
     }
 
     /**
@@ -53,7 +54,7 @@ class MonitoredSystemPolicy extends BasePolicy
      */
     public function restore(User $user, MonitoredSystem $monitoredSystem): bool
     {
-        return $user->hasPermissionTo('delete monitored systems');
+        return $this->allows($user, Permission::DeleteMonitoredSystems);
     }
 
     /**
@@ -61,7 +62,7 @@ class MonitoredSystemPolicy extends BasePolicy
      */
     public function forceDelete(User $user, MonitoredSystem $monitoredSystem): bool
     {
-        return $user->hasPermissionTo('delete monitored systems');
+        return $this->allows($user, Permission::DeleteMonitoredSystems);
     }
 
     /**
@@ -69,11 +70,11 @@ class MonitoredSystemPolicy extends BasePolicy
      */
     public function toggleActive(User $user, MonitoredSystem $monitoredSystem): bool
     {
-        return $user->hasPermissionTo('toggle monitored systems');
+        return $this->allows($user, Permission::ToggleMonitoredSystems);
     }
 
     public function export(User $user): bool
     {
-        return $user->hasPermissionTo('export monitored systems');
+        return $this->allows($user, Permission::ExportMonitoredSystems);
     }
 }
