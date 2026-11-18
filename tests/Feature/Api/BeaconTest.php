@@ -11,6 +11,7 @@ beforeEach(function () {
     $this->testServer = MonitoredSystem::factory()->create([
         'name' => 'Test Beacon Server',
         'url' => 'https://test.example.com',
+        'is_active' => true,
         'enable_beaconx_monitoring' => true,
         'api_token' => 'test-beacon-token-123',
         'status' => 'Down', // Start as down
