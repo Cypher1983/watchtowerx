@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Middleware\SharePermissions;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -13,8 +12,6 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
-    // The base TestCase bypasses this middleware; re-enable it for these tests.
-    $this->withMiddleware([SharePermissions::class]);
 });
 
 it('shares flags that mirror the abilities guarding each page', function () {

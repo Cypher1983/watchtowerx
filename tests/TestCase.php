@@ -44,7 +44,6 @@ abstract class TestCase extends BaseTestCase
         $this->withoutMiddleware([
             \App\Http\Middleware\EnsureAdminAccess::class,
             \App\Http\Middleware\SetTimezone::class,
-            \App\Http\Middleware\SharePermissions::class,
         ]);
         
         // Set up default app configuration for testing
