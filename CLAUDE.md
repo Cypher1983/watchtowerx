@@ -30,6 +30,14 @@ composer test                                   # Full PestPHP suite
 ./vendor/bin/pest tests/Feature/SomeTest.php    # Single file
 ```
 
+Tests run against a dedicated, empty MySQL database `watchtowerx_testing` (forced in `phpunit.xml`); SQLite cannot run the MySQL-only isps migration. Create it once:
+
+```sql
+CREATE DATABASE watchtowerx_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+`Tests\TestCase::createApplication()` aborts if the configured database is anything else, so `RefreshDatabase` can never wipe a real database.
+
 ### Linting & Building
 ```powershell
 ./vendor/bin/pint          # Format with Laravel Pint (run before committing)
