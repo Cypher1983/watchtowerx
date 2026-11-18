@@ -19,7 +19,7 @@ class CheckHeartbeats extends Command
     {
         // Load candidates then apply per-system silence threshold in PHP to avoid raw SQL.
         // Resolution order: per-system column → global configs row → hardcoded safety net (5 min).
-        $globalThreshold = (int) app_config('beacon_silence_threshold_minutes', 5);
+        $globalThreshold = (int) app_config('beacon_silence_threshold_minutes', MonitoredSystem::DEFAULT_BEACON_SILENCE_THRESHOLD_MINUTES);
 
         $candidates = MonitoredSystem::where('is_active', true)
             ->where('enable_beaconx_monitoring', true)
@@ -32,11 +32,9 @@ class CheckHeartbeats extends Command
 
         $now = now();
 
-        $silentServers = $candidates->filter(function (MonitoredSystem $server) use ($globalThreshold, $now) {
-            $threshold = $server->beacon_silence_threshold_minutes ?? $globalThreshold;
-            return is_null($server->last_beacon_at)
-                || $server->last_beacon_at->lessThan($now->copy()->subMinutes($threshold));
-        });
+        $silentServers = $candidates->filter(
+            fn (MonitoredSystem $server) => $server->isBeaconSilent($globalThreshold, $now)
+        );
 
         // Servers that were marked Down but the beacon is now current — they recovered.
         $recoveredServers = $candidates->filter(function (MonitoredSystem $server) use ($globalThreshold, $now, $silentServers) {

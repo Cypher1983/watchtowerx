@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Jobs\SendBeaconSilentAlertJob;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
+use App\Services\MonitoredSystemServices\UrlMonitorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 
@@ -96,4 +97,29 @@ it('does not repeat the alert on later cycles and reminds after the reminder int
 
     Queue::assertPushed(SendBeaconSilentAlertJob::class, 2);
     Queue::assertPushed(SendBeaconSilentAlertJob::class, fn ($job) => jobProperty($job, 'isReminder') === true);
+});
+
+it('re-checks the row before acting, so a beacon that arrived meanwhile is not overwritten', function () {
+    runSilentCycle(SILENCE_THRESHOLD_MINUTES + 1);
+
+    // CheckHeartbeats loaded this copy, then the agent reported before the handler ran.
+    $staleCandidate = $this->server->fresh();
+    $this->server->fresh()->update(['last_beacon_at' => now()]);
+
+    app(UrlMonitorService::class)->handleHeartbeatSilent($staleCandidate);
+    app(UrlMonitorService::class)->handleHeartbeatSilent($staleCandidate);
+
+    expect($this->server->fresh()->is_online)->toBeTrue()
+        ->and(openSilence($this->server)->consecutive_failures)->toBe(1);
+    Queue::assertNothingPushed();
+});
+
+it('honours the per-system threshold over the global one', function () {
+    $this->server->update(['beacon_silence_threshold_minutes' => 30]);
+
+    runSilentCycle(SILENCE_THRESHOLD_MINUTES + 1);
+    runSilentCycle();
+
+    expect(openSilence($this->server))->toBeNull()
+        ->and($this->server->fresh()->is_online)->toBeTrue();
 });

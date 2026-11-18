@@ -6,11 +6,15 @@ use App\Services\MonitoredSystemServices\UptimeCalculatorService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 class MonitoredSystem extends Model
 {
     use HasFactory, SoftDeletes;
+
+    /** Used when neither the system nor the global config sets a beacon silence threshold. */
+    public const DEFAULT_BEACON_SILENCE_THRESHOLD_MINUTES = 5;
 
     protected $appends = ['is_beacon_only'];
 
@@ -262,6 +266,19 @@ class MonitoredSystem extends Model
     public function hasValidToken(string $token): bool
     {
         return $this->api_token === $token;
+    }
+
+    /**
+     * Whether the BeaconX agent is overdue: no beacon within this system's own
+     * threshold, or the global one when the system has none.
+     */
+    public function isBeaconSilent(int $globalThresholdMinutes, ?Carbon $now = null): bool
+    {
+        $threshold = $this->beacon_silence_threshold_minutes ?? $globalThresholdMinutes;
+        $now ??= now();
+
+        return $this->last_beacon_at === null
+            || $this->last_beacon_at->lessThan($now->copy()->subMinutes($threshold));
     }
 
     public function isInMaintenance(): bool

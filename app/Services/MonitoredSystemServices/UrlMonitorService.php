@@ -11,6 +11,7 @@ use App\Models\MonitoredSystemBeaconError;
 use App\Models\MonitoredSystemStatusLog;
 use App\Services\AlertContactService;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -456,11 +457,35 @@ class UrlMonitorService
     }
 
     /**
-     * Handle a server that has gone silent on its beacon (no HTTP check possible).
-     * Marks the server offline, logs a status entry, and fires down alerts per the
-     * same threshold/reminder rules used for URL-monitored sites.
+     * Record one heartbeat check that found a beacon silent: count the miss on the
+     * open silence, mark the system down once the silence is confirmed, and send the
+     * first alert / 30-minute reminders. Works on a locked, freshly re-read row so a
+     * beacon that arrived after the caller loaded $server is never overwritten.
      */
     public function handleHeartbeatSilent(MonitoredSystem $server): void
+    {
+        $globalThreshold = (int) app_config('beacon_silence_threshold_minutes', MonitoredSystem::DEFAULT_BEACON_SILENCE_THRESHOLD_MINUTES);
+
+        $alert = DB::transaction(function () use (&$server, $globalThreshold): ?array {
+            $server = MonitoredSystem::whereKey($server->id)->lockForUpdate()->first();
+
+            if ($server === null || ! $server->isBeaconSilent($globalThreshold)) {
+                return null; // a beacon arrived after the candidates were loaded
+            }
+
+            return $this->recordSilentCheck($server);
+        });
+
+        if ($alert !== null) {
+            $recipients = $this->contactService->getRecipientsForSystem($server)->all();
+            SendBeaconSilentAlertJob::dispatch($server, $alert['isReminder'], $recipients, $alert['misses']);
+        }
+    }
+
+    /**
+     * @return array{isReminder: bool, misses: int}|null alert to send, if any
+     */
+    private function recordSilentCheck(MonitoredSystem $server): ?array
     {
         // One open silence row per outage. Its consecutive_failures counts the check
         // cycles that found the beacon silent; the system's own counter only moves on
@@ -491,7 +516,7 @@ class UrlMonitorService
                 'missed_checks' => $misses,
             ]);
 
-            return;
+            return null;
         }
 
         if ($server->is_online && ! ($server->isInMaintenance() && $server->maintenance_suppress_status_flips)) {
@@ -507,11 +532,11 @@ class UrlMonitorService
         ]);
 
         if (! $server->beacon_alerts_enabled) {
-            return;
+            return null;
         }
 
         if ($server->isInMaintenance() && $server->maintenance_suppress_alerts) {
-            return;
+            return null;
         }
 
         $isReminder = false;
@@ -522,14 +547,13 @@ class UrlMonitorService
             && $server->last_alert_sent_at->copy()->addMinutes(self::REMINDER_INTERVAL_MINUTES)->isPast()) {
             $isReminder = true;
         } else {
-            return;
+            return null;
         }
 
         $server->last_alert_sent_at = now();
         $server->save();
 
-        $recipients = $this->contactService->getRecipientsForSystem($server)->all();
-        SendBeaconSilentAlertJob::dispatch($server, $isReminder, $recipients, $misses);
+        return ['isReminder' => $isReminder, 'misses' => $misses];
     }
 
     /**
