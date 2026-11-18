@@ -1,255 +1,89 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
+use App\Enums\Permission as P;
+use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 
 class RolePermissionSeeder extends Seeder
 {
+    private const GUARD = 'web';
+
     /**
-     * Run the database seeds.
+     * Default grants for non-admin roles. Admin always receives every permission.
+     *
+     * @var array<string, list<P>>
      */
+    private const ROLE_PERMISSIONS = [
+        'manager' => [
+            P::ViewDashboard,
+
+            P::ViewMonitoredSystems, P::CreateMonitoredSystems, P::UpdateMonitoredSystems,
+            P::DeleteMonitoredSystems, P::RestoreMonitoredSystems, P::ToggleMonitoredSystems,
+            P::ExportMonitoredSystems, P::RegenerateBeaconTokens,
+
+            P::ViewIsps, P::CreateIsps, P::UpdateIsps, P::DeleteIsps, P::ToggleIsps, P::ExportIsps,
+
+            P::ViewErrors, P::CreateErrors, P::UpdateErrors, P::DeleteErrors, P::ExportErrors,
+
+            P::ViewAlerts, P::CreateAlerts, P::UpdateAlerts, P::DeleteAlerts, P::ExportAlerts,
+            P::ViewAlertContacts,
+
+            P::ViewScheduledTasks, P::CreateScheduledTasks, P::UpdateScheduledTasks,
+            P::DeleteScheduledTasks, P::ToggleScheduledTasks, P::ExecuteScheduledTasks,
+            P::ExportScheduledTasks,
+
+            P::ViewTelegramActivity, P::ExportTelegramActivity,
+            P::ViewEmailProcessing, P::ExportEmailProcessing,
+
+            P::ViewTelegramSettings, P::CreateTelegramSettings, P::UpdateTelegramSettings,
+            P::DeleteTelegramSettings, P::ToggleTelegramSettings, P::ExportTelegramSettings,
+
+            P::ViewSystemSettings,
+
+            P::ViewProfile, P::UpdateProfile, P::DeleteProfile,
+
+            P::ViewReports, P::ExportReports,
+        ],
+        'viewer' => [
+            P::ViewDashboard,
+            P::ViewMonitoredSystems, P::ExportMonitoredSystems,
+            P::ViewIsps, P::ExportIsps,
+            P::ViewErrors, P::ExportErrors,
+            P::ViewAlerts, P::ExportAlerts,
+            P::ViewAlertContacts,
+            P::ViewScheduledTasks, P::ExportScheduledTasks,
+            P::ViewTelegramActivity, P::ExportTelegramActivity,
+            P::ViewEmailProcessing, P::ExportEmailProcessing,
+            P::ViewTelegramSettings, P::ExportTelegramSettings,
+            P::ViewSystemSettings,
+            P::ViewProfile, P::UpdateProfile,
+            P::ViewReports, P::ExportReports,
+        ],
+    ];
+
     public function run(): void
     {
-        // Reset cached roles and permissions
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        // Create permissions - Comprehensive permission structure
-        $permissions = [
-            // Dashboard & Overview
-            'view dashboard',
-
-            // Monitored Systems - Full CRUD with specific actions
-            'view monitored systems',
-            'create monitored systems',
-            'update monitored systems',
-            'delete monitored systems',
-            'toggle monitored systems',
-            'export monitored systems',
-
-            // ISPs - Full CRUD with specific actions
-            'view isps',
-            'create isps',
-            'update isps',
-            'delete isps',
-            'toggle isps',
-            'export isps',
-
-            // Errors - Full CRUD with specific actions
-            'view errors',
-            'create errors',
-            'update errors',
-            'delete errors',
-            'export errors',
-
-            // Alerts - Full CRUD with specific actions
-            'view alerts',
-            'create alerts',
-            'update alerts',
-            'delete alerts',
-            'export alerts',
-
-            // Scheduled Tasks - Full CRUD with specific actions
-            'view scheduled tasks',
-            'create scheduled tasks',
-            'update scheduled tasks',
-            'delete scheduled tasks',
-            'toggle scheduled tasks',
-            'execute scheduled tasks',
-            'export scheduled tasks',
-
-            // User Management - Full CRUD with role management
-            'view users',
-            'create users',
-            'update users',
-            'delete users',
-            'manage user roles',
-            'export users',
-
-            // Role Management - Full CRUD with permission management
-            'view roles',
-            'create roles',
-            'update roles',
-            'delete roles',
-            'manage role permissions',
-            'export roles',
-
-            // Communication & Activity Logs
-            'view telegram activity',
-            'export telegram activity',
-            'view email processing',
-            'export email processing',
-
-            // Telegram Settings - Full CRUD with specific actions
-            'view telegram settings',
-            'create telegram settings',
-            'update telegram settings',
-            'delete telegram settings',
-            'toggle telegram settings',
-            'export telegram settings',
-
-            // System Settings & Configuration
-            'view system settings',
-            'update system settings',
-
-            // Profile Management (self-service)
-            'view profile',
-            'update profile',
-            'delete profile',
-
-            // Reports & Analytics
-            'view reports',
-            'export reports',
-
-            // System Administration
-            'manage system administration',
-            'view system logs',
-            'manage backups',
-        ];
-
-        foreach ($permissions as $permission) {
-            Permission::firstOrCreate(['name' => $permission]);
+        foreach (P::values() as $name) {
+            Permission::firstOrCreate(['name' => $name, 'guard_name' => self::GUARD]);
         }
 
-        // Create roles and assign permissions
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => self::GUARD])
+            ->syncPermissions(P::values());
 
-        // Admin role - can do everything
-        $adminRole = Role::where('name', 'admin')->first();
-        if (!$adminRole) {
-            $adminRole = Role::create(['name' => 'admin']);
+        foreach (self::ROLE_PERMISSIONS as $roleName => $permissions) {
+            Role::firstOrCreate(['name' => $roleName, 'guard_name' => self::GUARD])
+                ->syncPermissions(array_map(fn (P $permission) => $permission->value, $permissions));
         }
-        $adminRole->syncPermissions(Permission::all());
-
-        // Manager role - can manage most things but not users/roles/system admin
-        $managerRole = Role::where('name', 'manager')->first();
-        if (!$managerRole) {
-            $managerRole = Role::create(['name' => 'manager']);
-        }
-        $managerRole->syncPermissions([
-            // Dashboard & Overview
-            'view dashboard',
-
-            // Monitored Systems - Full access
-            'view monitored systems',
-            'create monitored systems',
-            'update monitored systems',
-            'delete monitored systems',
-            'toggle monitored systems',
-            'export monitored systems',
-
-            // ISPs - Full access
-            'view isps',
-            'create isps',
-            'update isps',
-            'delete isps',
-            'toggle isps',
-            'export isps',
-
-            // Errors - Full access
-            'view errors',
-            'create errors',
-            'update errors',
-            'delete errors',
-            'export errors',
-
-            // Alerts - Full access
-            'view alerts',
-            'create alerts',
-            'update alerts',
-            'delete alerts',
-            'export alerts',
-
-            // Scheduled Tasks - Full access
-            'view scheduled tasks',
-            'create scheduled tasks',
-            'update scheduled tasks',
-            'delete scheduled tasks',
-            'toggle scheduled tasks',
-            'execute scheduled tasks',
-            'export scheduled tasks',
-
-            // Communication & Activity Logs
-            'view telegram activity',
-            'export telegram activity',
-            'view email processing',
-            'export email processing',
-
-            // Telegram Settings - Full access
-            'view telegram settings',
-            'create telegram settings',
-            'update telegram settings',
-            'delete telegram settings',
-            'toggle telegram settings',
-            'export telegram settings',
-
-            // System Settings - View only
-            'view system settings',
-
-            // Profile Management
-            'view profile',
-            'update profile',
-            'delete profile',
-
-            // Reports & Analytics
-            'view reports',
-            'export reports',
-        ]);
-
-        // Viewer role - read-only access to monitoring data
-        $viewerRole = Role::where('name', 'viewer')->first();
-        if (!$viewerRole) {
-            $viewerRole = Role::create(['name' => 'viewer']);
-        }
-        $viewerRole->syncPermissions([
-            // Dashboard & Overview
-            'view dashboard',
-
-            // Monitored Systems - View only
-            'view monitored systems',
-            'export monitored systems',
-
-            // ISPs - View only
-            'view isps',
-            'export isps',
-
-            // Errors - View only
-            'view errors',
-            'export errors',
-
-            // Alerts - View only
-            'view alerts',
-            'export alerts',
-
-            // Scheduled Tasks - View only
-            'view scheduled tasks',
-            'export scheduled tasks',
-
-            // Communication & Activity Logs - View only
-            'view telegram activity',
-            'export telegram activity',
-            'view email processing',
-            'export email processing',
-
-            // Telegram Settings - View only
-            'view telegram settings',
-            'export telegram settings',
-
-            // System Settings - View only
-            'view system settings',
-
-            // Profile Management
-            'view profile',
-            'update profile',
-
-            // Reports & Analytics - View only
-            'view reports',
-            'export reports',
-        ]);
 
         // Create a default admin user if it doesn't exist
         $adminUser = User::firstOrCreate(
