@@ -28,6 +28,7 @@ class ConfigService
                 'send_monitored_site_notifications' => $config->send_monitored_site_notifications,
                 'telegram_disabled' => $config->telegram_disabled,
                 'url_monitor_timeout_seconds' => $config->url_monitor_timeout_seconds,
+                'beacon_silence_threshold_minutes' => $config->beacon_silence_threshold_minutes,
                 'resource_alert_thresholds' => $config->resource_alert_thresholds ?? [50, 75, 90],
             ];
         });
