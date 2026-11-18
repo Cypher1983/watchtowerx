@@ -245,3 +245,19 @@ it('records a validation failure as an already-resolved event', function () {
     expect($event->type)->toBe('validation_failure')
         ->and($event->resolved_at)->not->toBeNull();
 });
+
+it('marks the system up and records the reported response time in one write', function () {
+    $this->testServer->update(['is_online' => false, 'response_times' => [300]]);
+
+    $this->postJson('/v1/report', [
+        'system' => ['cpu' => 10, 'ram' => 20, 'disk' => 30],
+        'performance' => ['avg_response_time' => 125],
+    ], ['X-Beacon-Token' => $this->testServer->api_token])->assertOk();
+
+    $fresh = $this->testServer->fresh();
+
+    expect($fresh->is_online)->toBeTrue()
+        ->and($fresh->status)->toBe('Up')
+        ->and($fresh->last_beacon_at)->not->toBeNull()
+        ->and($fresh->response_times)->toBe([125, 300]);
+});

@@ -220,12 +220,13 @@ class BeaconController extends Controller
                     $update['last_alert_sent_at'] = null;
                 }
 
-                $server->update($update);
+                $server->fill($update);
 
                 if (isset($data['performance']['avg_response_time'])) {
                     $server->addResponseTime((float) $data['performance']['avg_response_time']);
-                    $server->save();
                 }
+
+                $server->save();
 
                 if ($wasOffline) {
                     MonitoredSystemBeaconError::where('monitored_system_id', $server->id)
