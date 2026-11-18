@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
@@ -12,7 +13,7 @@ class UserPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view users');
+        return $this->allows($user, Permission::ViewUsers);
     }
 
     /**
@@ -22,7 +23,7 @@ class UserPolicy extends BasePolicy
     {
         // Users can view their own profile or those with view users permission
         return $user->id === $model->id ||
-            $user->hasPermissionTo('view users');
+            $this->allows($user, Permission::ViewUsers);
     }
 
     /**
@@ -30,7 +31,7 @@ class UserPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('create users');
+        return $this->allows($user, Permission::CreateUsers);
     }
 
     /**
@@ -40,7 +41,7 @@ class UserPolicy extends BasePolicy
     {
         // Users can update their own profile or those with update users permission
         return $user->id === $model->id ||
-            $user->hasPermissionTo('update users');
+            $this->allows($user, Permission::UpdateUsers);
     }
 
     /**
@@ -50,7 +51,7 @@ class UserPolicy extends BasePolicy
     {
         // Users cannot delete themselves, only those with delete users permission
         return $user->id !== $model->id &&
-            $user->hasPermissionTo('delete users');
+            $this->allows($user, Permission::DeleteUsers);
     }
 
     /**
@@ -58,7 +59,7 @@ class UserPolicy extends BasePolicy
      */
     public function restore(User $user, User $model): bool
     {
-        return $user->hasPermissionTo('delete users');
+        return $this->allows($user, Permission::DeleteUsers);
     }
 
     /**
@@ -66,7 +67,7 @@ class UserPolicy extends BasePolicy
      */
     public function forceDelete(User $user, User $model): bool
     {
-        return $user->hasPermissionTo('delete users');
+        return $this->allows($user, Permission::DeleteUsers);
     }
 
     /**
@@ -75,6 +76,6 @@ class UserPolicy extends BasePolicy
     public function manageRoles(User $user, User $model): bool
     {
         // Users cannot manage their own roles, but admins (handled by BasePolicy) can manage any roles
-        return $user->id !== $model->id && $user->hasPermissionTo('manage user roles');
+        return $user->id !== $model->id && $this->allows($user, Permission::ManageUserRoles);
     }
 }
