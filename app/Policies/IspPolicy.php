@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\Isp;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -13,7 +14,7 @@ class IspPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view isps');
+        return $this->allows($user, Permission::ViewIsps);
     }
 
     /**
@@ -21,7 +22,7 @@ class IspPolicy extends BasePolicy
      */
     public function view(User $user, Isp $isp): bool
     {
-        return $user->hasPermissionTo('view isps');
+        return $this->allows($user, Permission::ViewIsps);
     }
 
     /**
@@ -29,7 +30,7 @@ class IspPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('create isps');
+        return $this->allows($user, Permission::CreateIsps);
     }
 
     /**
@@ -37,7 +38,7 @@ class IspPolicy extends BasePolicy
      */
     public function update(User $user, Isp $isp): bool
     {
-        return $user->hasPermissionTo('update isps');
+        return $this->allows($user, Permission::UpdateIsps);
     }
 
     /**
@@ -45,7 +46,7 @@ class IspPolicy extends BasePolicy
      */
     public function delete(User $user, Isp $isp): bool
     {
-        return $user->hasPermissionTo('delete isps');
+        return $this->allows($user, Permission::DeleteIsps);
     }
 
     /**
@@ -53,7 +54,7 @@ class IspPolicy extends BasePolicy
      */
     public function restore(User $user, Isp $isp): bool
     {
-        return $user->hasPermissionTo('delete isps');
+        return $this->allows($user, Permission::DeleteIsps);
     }
 
     /**
@@ -61,7 +62,7 @@ class IspPolicy extends BasePolicy
      */
     public function forceDelete(User $user, Isp $isp): bool
     {
-        return $user->hasPermissionTo('delete isps');
+        return $this->allows($user, Permission::DeleteIsps);
     }
 
     /**
@@ -69,11 +70,11 @@ class IspPolicy extends BasePolicy
      */
     public function toggleActive(User $user, Isp $isp): bool
     {
-        return $user->hasPermissionTo('toggle isps');
+        return $this->allows($user, Permission::ToggleIsps);
     }
 
     public function export(User $user): bool
     {
-        return $user->hasPermissionTo('export isps');
+        return $this->allows($user, Permission::ExportIsps);
     }
 }
