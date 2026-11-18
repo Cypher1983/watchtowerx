@@ -14,6 +14,7 @@ dataset('history foreign keys', [
     'status logs' => ['monitored_system_status_logs', 'monitored_system_id'],
     'errors' => ['errors', 'system_id'],
     'beacon errors' => ['monitored_system_beacon_errors', 'monitored_system_id'],
+    'active logs' => ['monitored_system_active_logs', 'system_id'],
 ]);
 
 it('restricts deleting a monitored system that has history', function (string $table, string $column) {
