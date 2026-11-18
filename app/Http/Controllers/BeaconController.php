@@ -17,6 +17,9 @@ use Illuminate\Validation\ValidationException;
 
 class BeaconController extends Controller
 {
+    /** Laravel re-runs the transaction on deadlock / lock-wait errors up to this many times. */
+    private const TRANSACTION_ATTEMPTS = 3;
+
     /**
      * Store beacon health data from external monitoring systems.
      *
@@ -234,7 +237,7 @@ class BeaconController extends Controller
                 }
 
                 $server->updateUptimeCache();
-            });
+            }, self::TRANSACTION_ATTEMPTS);
 
             // Dispatch recovery alert when a server comes back after a confirmed outage.
             // Mirrors handleSiteOnline() for URL-monitored sites.
