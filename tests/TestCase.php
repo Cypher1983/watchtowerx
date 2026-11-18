@@ -2,12 +2,36 @@
 
 namespace Tests;
 
+use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Foundation\Testing\WithFaker;
+use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
     use WithFaker;
+
+    private const TESTING_DATABASE = 'watchtowerx_testing';
+
+    /**
+     * RefreshDatabase wipes whatever database it is pointed at, so abort before any
+     * migration runs if a cached config or env override targets a real database.
+     */
+    public function createApplication(): Application
+    {
+        $app = parent::createApplication();
+
+        $config = $app['config'];
+        $database = $config->get('database.connections.'.$config->get('database.default').'.database');
+
+        if ($database !== self::TESTING_DATABASE) {
+            throw new RuntimeException(
+                "Refusing to run tests against database [{$database}]; expected [".self::TESTING_DATABASE.'].'
+            );
+        }
+
+        return $app;
+    }
 
     protected function setUp(): void
     {
