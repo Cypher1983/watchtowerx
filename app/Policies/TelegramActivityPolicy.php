@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\TelegramActivity;
 use App\Models\User;
 
@@ -12,7 +13,7 @@ class TelegramActivityPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view telegram activity');
+        return $this->allows($user, Permission::ViewTelegramActivity);
     }
 
     /**
@@ -20,6 +21,6 @@ class TelegramActivityPolicy extends BasePolicy
      */
     public function view(User $user, TelegramActivity $telegramActivity): bool
     {
-        return $user->hasPermissionTo('view telegram activity');
+        return $this->allows($user, Permission::ViewTelegramActivity);
     }
 }
