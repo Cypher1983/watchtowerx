@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ScheduledTask;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Support\Facades\Artisan;
@@ -89,7 +90,7 @@ class ScheduledTasksController extends Controller
 
         $validated = $request->validate([
             'task_name' => 'required|string|max:255',
-            'command' => 'required|string|max:255',
+            'command' => ['required', 'string', Rule::in(ScheduledTask::ALLOWED_COMMANDS)],
             'cron_expression' => 'required|string|max:255',
             'is_enabled' => 'boolean',
             'options' => 'nullable|array',
@@ -134,7 +135,7 @@ class ScheduledTasksController extends Controller
 
         $validated = $request->validate([
             'task_name' => 'required|string|max:255',
-            'command' => 'required|string|max:255',
+            'command' => ['required', 'string', Rule::in(ScheduledTask::ALLOWED_COMMANDS)],
             'cron_expression' => 'required|string|max:255',
             'is_enabled' => 'boolean',
             'options' => 'nullable|array',

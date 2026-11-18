@@ -59,7 +59,7 @@ class ScheduledTasksTest extends TestCase
 
         $taskData = [
             'task_name' => 'Test Task',
-            'command' => 'app:test-command',
+            'command' => 'monitor:urls',
             'cron_expression' => '0 0 * * *',
             'is_enabled' => true,
             'options' => ['timeout' => 300],
@@ -70,7 +70,7 @@ class ScheduledTasksTest extends TestCase
         $response->assertRedirect(route('settings.index', ['tab' => 'scheduled-tasks']));
         $this->assertDatabaseHas('scheduled_tasks', [
             'task_name' => 'Test Task',
-            'command' => 'app:test-command',
+            'command' => 'monitor:urls',
             'cron_expression' => '0 0 * * *',
             'is_enabled' => true,
         ]);
@@ -83,7 +83,7 @@ class ScheduledTasksTest extends TestCase
 
         $task = ScheduledTask::create([
             'task_name' => 'Test Task',
-            'command' => 'app:test-command',
+            'command' => 'monitor:urls',
             'cron_expression' => '0 0 * * *',
             'is_enabled' => true,
         ]);
@@ -100,14 +100,14 @@ class ScheduledTasksTest extends TestCase
 
         $task = ScheduledTask::create([
             'task_name' => 'Original Task',
-            'command' => 'app:original-command',
+            'command' => 'monitor:urls',
             'cron_expression' => '0 0 * * *',
             'is_enabled' => true,
         ]);
 
         $updateData = [
             'task_name' => 'Updated Task',
-            'command' => 'app:updated-command',
+            'command' => 'app:check-heartbeats',
             'cron_expression' => '0 12 * * *',
             'is_enabled' => '0', // Pass as string '0' for boolean false
         ];
@@ -118,7 +118,7 @@ class ScheduledTasksTest extends TestCase
         $this->assertDatabaseHas('scheduled_tasks', [
             'id' => $task->id,
             'task_name' => 'Updated Task',
-            'command' => 'app:updated-command',
+            'command' => 'app:check-heartbeats',
             'cron_expression' => '0 12 * * *',
             'is_enabled' => 0, // Database stores as 0/1, not boolean
         ]);
@@ -131,7 +131,7 @@ class ScheduledTasksTest extends TestCase
 
         $task = ScheduledTask::create([
             'task_name' => 'Deletable Task',
-            'command' => 'app:deletable-command',
+            'command' => 'monitor:urls',
             'cron_expression' => '0 0 * * *',
             'is_enabled' => true,
         ]);
@@ -149,7 +149,7 @@ class ScheduledTasksTest extends TestCase
 
         $task = ScheduledTask::create([
             'task_name' => 'Toggle Task',
-            'command' => 'app:toggle-command',
+            'command' => 'monitor:urls',
             'cron_expression' => '0 0 * * *',
             'is_enabled' => true,
         ]);
@@ -192,7 +192,7 @@ class ScheduledTasksTest extends TestCase
 
         // Test required task_name
         $response = $this->actingAs($admin)->post('/scheduled-tasks', [
-            'command' => 'app:test-command',
+            'command' => 'monitor:urls',
             'cron_expression' => '0 0 * * *',
         ]);
         $response->assertSessionHasErrors(['task_name']);
@@ -207,9 +207,38 @@ class ScheduledTasksTest extends TestCase
         // Test required cron_expression
         $response = $this->actingAs($admin)->post('/scheduled-tasks', [
             'task_name' => 'Test Task',
-            'command' => 'app:test-command',
+            'command' => 'monitor:urls',
         ]);
         $response->assertSessionHasErrors(['cron_expression']);
+    }
+
+    public function test_store_and_update_reject_commands_not_in_allowlist()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $response = $this->actingAs($admin)->post('/scheduled-tasks', [
+            'task_name' => 'Wipe',
+            'command' => 'migrate:fresh --force',
+            'cron_expression' => '0 0 * * *',
+        ]);
+        $response->assertSessionHasErrors(['command']);
+        $this->assertDatabaseMissing('scheduled_tasks', ['task_name' => 'Wipe']);
+
+        $task = ScheduledTask::create([
+            'task_name' => 'Monitor',
+            'command' => 'monitor:urls',
+            'cron_expression' => '*/5 * * * *',
+            'is_enabled' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->patch("/scheduled-tasks/{$task->id}", [
+            'task_name' => 'Monitor',
+            'command' => 'monitor:urls; rm -rf /',
+            'cron_expression' => '*/5 * * * *',
+        ]);
+        $response->assertSessionHasErrors(['command']);
+        $this->assertDatabaseHas('scheduled_tasks', ['id' => $task->id, 'command' => 'monitor:urls']);
     }
 
     public function test_scheduled_task_with_options()
@@ -219,7 +248,7 @@ class ScheduledTasksTest extends TestCase
 
         $taskData = [
             'task_name' => 'Task with Options',
-            'command' => 'app:complex-command',
+            'command' => 'email:monitor-mailboxes',
             'cron_expression' => '*/5 * * * *',
             'is_enabled' => true,
             'options' => [
@@ -251,7 +280,7 @@ class ScheduledTasksTest extends TestCase
         // Cannot create tasks
         $response = $this->actingAs($user)->post('/scheduled-tasks', [
             'task_name' => 'Test Task',
-            'command' => 'app:test-command',
+            'command' => 'monitor:urls',
             'cron_expression' => '0 0 * * *',
         ]);
         $response->assertStatus(403);
@@ -270,7 +299,7 @@ class ScheduledTasksTest extends TestCase
 
         $task = ScheduledTask::create([
             'task_name' => 'Edit Test Task',
-            'command' => 'app:edit-test',
+            'command' => 'monitor:urls',
             'cron_expression' => '0 6 * * 1',
             'is_enabled' => false,
             'options' => ['retry_attempts' => 3],
