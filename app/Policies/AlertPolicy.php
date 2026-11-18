@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\Alert;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -13,7 +14,7 @@ class AlertPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view alerts');
+        return $this->allows($user, Permission::ViewAlerts);
     }
 
     /**
@@ -21,7 +22,7 @@ class AlertPolicy extends BasePolicy
      */
     public function view(User $user, Alert $alert): bool
     {
-        return $user->hasPermissionTo('view alerts');
+        return $this->allows($user, Permission::ViewAlerts);
     }
 
     /**
@@ -29,7 +30,7 @@ class AlertPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('create alerts');
+        return $this->allows($user, Permission::CreateAlerts);
     }
 
     /**
@@ -37,7 +38,7 @@ class AlertPolicy extends BasePolicy
      */
     public function update(User $user, Alert $alert): bool
     {
-        return $user->hasPermissionTo('update alerts');
+        return $this->allows($user, Permission::UpdateAlerts);
     }
 
     /**
@@ -45,7 +46,7 @@ class AlertPolicy extends BasePolicy
      */
     public function delete(User $user, Alert $alert): bool
     {
-        return $user->hasPermissionTo('delete alerts');
+        return $this->allows($user, Permission::DeleteAlerts);
     }
 
     /**
@@ -53,7 +54,7 @@ class AlertPolicy extends BasePolicy
      */
     public function restore(User $user, Alert $alert): bool
     {
-        return $user->hasPermissionTo('delete alerts');
+        return $this->allows($user, Permission::DeleteAlerts);
     }
 
     /**
@@ -61,7 +62,7 @@ class AlertPolicy extends BasePolicy
      */
     public function forceDelete(User $user, Alert $alert): bool
     {
-        return $user->hasPermissionTo('delete alerts');
+        return $this->allows($user, Permission::DeleteAlerts);
     }
 
     /**
@@ -69,6 +70,6 @@ class AlertPolicy extends BasePolicy
      */
     public function acknowledge(User $user, Alert $alert): bool
     {
-        return $user->hasPermissionTo('update alerts');
+        return $this->allows($user, Permission::UpdateAlerts);
     }
 }
