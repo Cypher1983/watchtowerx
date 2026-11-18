@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\EmailProcessing;
 use App\Models\User;
 
@@ -12,7 +13,7 @@ class EmailProcessingPolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('view email processing');
+        return $this->allows($user, Permission::ViewEmailProcessing);
     }
 
     /**
@@ -20,6 +21,6 @@ class EmailProcessingPolicy extends BasePolicy
      */
     public function view(User $user, EmailProcessing $emailProcessing): bool
     {
-        return $user->hasPermissionTo('view email processing');
+        return $this->allows($user, Permission::ViewEmailProcessing);
     }
 }
