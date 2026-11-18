@@ -34,7 +34,7 @@ class MonitoredSystemActiveLog extends Model
      */
     public function monitoredSystem()
     {
-        return $this->belongsTo(MonitoredSystem::class);
+        return $this->belongsTo(MonitoredSystem::class, 'system_id');
     }
 
     /**
@@ -42,7 +42,7 @@ class MonitoredSystemActiveLog extends Model
      */
     public function scopeForSystem($query, $systemId)
     {
-        return $query->where('monitored_system_id', $systemId);
+        return $query->where('system_id', $systemId);
     }
 
     /**

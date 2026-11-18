@@ -87,7 +87,7 @@ class MonitoredSystem extends Model
 
     public function activeLogs()
     {
-        return $this->hasMany(MonitoredSystemActiveLog::class, 'monitored_system_id');
+        return $this->hasMany(MonitoredSystemActiveLog::class, 'system_id');
     }
 
     public function errors()
