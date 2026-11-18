@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Jobs\SendBeaconSilentAlertJob;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,6 +36,12 @@ function runSilentCycle(int $minutesLater = 2): void
     test()->artisan('app:check-heartbeats')->assertSuccessful();
 }
 
+/** Read a private constructor-promoted property of a queued job. */
+function jobProperty(object $job, string $property): mixed
+{
+    return (fn () => $this->{$property})->call($job);
+}
+
 function openSilence(MonitoredSystem $server): ?MonitoredSystemBeaconError
 {
     return MonitoredSystemBeaconError::where('monitored_system_id', $server->id)
@@ -50,4 +57,43 @@ it('keeps one open silence per outage and counts each missed check on it', funct
 
     expect(MonitoredSystemBeaconError::where('type', 'silence')->count())->toBe(1)
         ->and(openSilence($this->server)->consecutive_failures)->toBe(3);
+});
+
+it('does not flip down or alert on a single late check', function () {
+    runSilentCycle(SILENCE_THRESHOLD_MINUTES + 1);
+
+    $server = $this->server->fresh();
+
+    expect($server->is_online)->toBeTrue()
+        ->and($server->status)->toBe('Up')
+        ->and(openSilence($server)->consecutive_failures)->toBe(1);
+    Queue::assertNothingPushed();
+});
+
+it('marks the system down and alerts exactly once when the silence is confirmed', function () {
+    runSilentCycle(SILENCE_THRESHOLD_MINUTES + 1);
+    runSilentCycle();
+
+    $server = $this->server->fresh();
+
+    expect($server->is_online)->toBeFalse()
+        ->and($server->status)->toBe('Down')
+        ->and($server->last_alert_sent_at)->not->toBeNull();
+    Queue::assertPushed(SendBeaconSilentAlertJob::class, 1);
+    Queue::assertPushed(SendBeaconSilentAlertJob::class, fn ($job) => jobProperty($job, 'isReminder') === false
+        && jobProperty($job, 'missedChecks') === MonitoredSystemBeaconError::CONFIRMED_AFTER_MISSES);
+});
+
+it('does not repeat the alert on later cycles and reminds after the reminder interval', function () {
+    runSilentCycle(SILENCE_THRESHOLD_MINUTES + 1);
+    runSilentCycle();
+    runSilentCycle();
+    runSilentCycle();
+
+    Queue::assertPushed(SendBeaconSilentAlertJob::class, 1);
+
+    runSilentCycle(31);
+
+    Queue::assertPushed(SendBeaconSilentAlertJob::class, 2);
+    Queue::assertPushed(SendBeaconSilentAlertJob::class, fn ($job) => jobProperty($job, 'isReminder') === true);
 });

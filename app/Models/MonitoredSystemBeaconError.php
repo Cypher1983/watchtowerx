@@ -12,6 +12,13 @@ class MonitoredSystemBeaconError extends Model
 {
     use HasFactory;
 
+    /**
+     * A silence is only a confirmed outage once this many consecutive heartbeat
+     * checks found the beacon silent; a single late beacon must not flip the
+     * system Down (mirrors the two-strike rule for HTTP checks).
+     */
+    public const CONFIRMED_AFTER_MISSES = 2;
+
     protected $fillable = [
         'monitored_system_id',
         'type',
@@ -32,5 +39,11 @@ class MonitoredSystemBeaconError extends Model
     public function monitoredSystem(): BelongsTo
     {
         return $this->belongsTo(MonitoredSystem::class);
+    }
+
+    public function isConfirmedSilence(): bool
+    {
+        return $this->type === 'silence'
+            && (int) $this->consecutive_failures >= self::CONFIRMED_AFTER_MISSES;
     }
 }

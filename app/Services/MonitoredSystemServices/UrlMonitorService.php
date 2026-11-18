@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Log;
 
 class UrlMonitorService
 {
+    private const REMINDER_INTERVAL_MINUTES = 30;
+
     protected int $timeoutSeconds = 15;
 
     // 1xx–3xx: server is responding. 400/401/403/405/406/410/429: server is up, content-level issue only.
@@ -481,7 +483,17 @@ class UrlMonitorService
             ]);
         }
 
-        // Guard: skip model flip when already marked Down to avoid overwriting a concurrent recovery.
+        $misses = (int) $openSilence->consecutive_failures;
+
+        if (! $openSilence->isConfirmedSilence()) {
+            Log::info("Beacon late: {$server->name} — waiting for confirmation before marking down", [
+                'last_beacon_at' => $server->last_beacon_at?->toISOString(),
+                'missed_checks' => $misses,
+            ]);
+
+            return;
+        }
+
         if ($server->is_online && ! ($server->isInMaintenance() && $server->maintenance_suppress_status_flips)) {
             $server->status = 'Down';
             $this->calculateAndUpdateUptime($server);
@@ -491,7 +503,7 @@ class UrlMonitorService
 
         Log::warning("Beacon silent: {$server->name}", [
             'last_beacon_at' => $server->last_beacon_at?->toISOString(),
-            'consecutive_failures' => $server->consecutive_failures,
+            'missed_checks' => $misses,
         ]);
 
         if (! $server->beacon_alerts_enabled) {
@@ -504,11 +516,10 @@ class UrlMonitorService
 
         $isReminder = false;
 
-        if ($server->consecutive_failures === $this->failureThreshold) {
-            // First alert — threshold just crossed.
-        } elseif ($server->consecutive_failures >= $this->failureThreshold
-            && $server->last_alert_sent_at
-            && $server->last_alert_sent_at->addMinutes(30)->isPast()) {
+        if ($misses === MonitoredSystemBeaconError::CONFIRMED_AFTER_MISSES) {
+            // First alert — the silence has just been confirmed.
+        } elseif ($server->last_alert_sent_at
+            && $server->last_alert_sent_at->copy()->addMinutes(self::REMINDER_INTERVAL_MINUTES)->isPast()) {
             $isReminder = true;
         } else {
             return;
@@ -518,7 +529,7 @@ class UrlMonitorService
         $server->save();
 
         $recipients = $this->contactService->getRecipientsForSystem($server)->all();
-        SendBeaconSilentAlertJob::dispatch($server, $isReminder, $recipients);
+        SendBeaconSilentAlertJob::dispatch($server, $isReminder, $recipients, $misses);
     }
 
     /**

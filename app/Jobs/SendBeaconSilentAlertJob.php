@@ -43,6 +43,7 @@ class SendBeaconSilentAlertJob implements ShouldQueue
         private readonly MonitoredSystem $server,
         private readonly bool $isReminder,
         private readonly array $recipients,
+        private readonly int $missedChecks = 0,
     ) {}
 
     public function handle(TelegramService $telegram): void
@@ -75,7 +76,7 @@ class SendBeaconSilentAlertJob implements ShouldQueue
                     : 'Never'
             ) . "\n" .
             "*Silent Since*: " . $silentSince . "\n" .
-            "*Missed Heartbeats*: " . $telegram->escapeMarkdownV2((string) $this->server->consecutive_failures);
+            "*Missed Heartbeat Checks*: " . $telegram->escapeMarkdownV2((string) $this->missedChecks);
 
         if ($httpStatus !== null) {
             $message .= "\n*Web Service*: " . $telegram->escapeMarkdownV2($httpStatus);
@@ -100,7 +101,7 @@ class SendBeaconSilentAlertJob implements ShouldQueue
             'system_id'  => $this->server->id,
             'alert_type' => 'Critical',
             'message'    => ($this->isReminder ? '[Reminder] ' : '') .
-                "Beacon silent — {$this->server->consecutive_failures} missed heartbeats" .
+                "Beacon silent — {$this->missedChecks} missed heartbeat checks" .
                 ($httpStatus !== null ? " | HTTP: {$httpStatus}" : '') .
                 ($delivered ? '' : ' [Telegram delivery failed]'),
         ]);
