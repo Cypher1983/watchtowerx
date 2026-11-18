@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\SendResourceThresholdAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
 use App\Models\Alert;
+use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
 use App\Services\AlertContactService;
 use Exception;
@@ -108,10 +109,6 @@ class BeaconController extends Controller
             return response()->json(['status' => 'signal_received']);
         }
 
-        // Capture state before any writes so recovery detection is accurate.
-        $wasOffline = ! $server->is_online;
-        $priorFailures = $server->consecutive_failures;
-
         // Validate the incoming data
         try {
             $request->validate([
@@ -170,7 +167,19 @@ class BeaconController extends Controller
         try {
             $checkedAt = now();
 
-            DB::transaction(function () use ($server, $cpuUsage, $ramUsage, $diskUsage, $data, $checkedAt, $wasOffline) {
+            $wasOffline = false;
+            $priorFailures = 0;
+
+            DB::transaction(function () use (&$server, &$wasOffline, &$priorFailures, $cpuUsage, $ramUsage, $diskUsage, $data, $checkedAt) {
+                // Take the row's exclusive lock before inserting the health log. The insert's
+                // FK check takes a shared lock on this row, so two concurrent beacons that both
+                // insert first and then try to update would deadlock; locking first serialises them.
+                $server = MonitoredSystem::whereKey($server->id)->lockForUpdate()->firstOrFail();
+
+                // Read from the locked row: the middleware's copy may be stale under concurrency.
+                $wasOffline = ! $server->is_online;
+                $priorFailures = (int) $server->consecutive_failures;
+
                 $server->healthLogs()->create([
                     'cpu_usage' => $cpuUsage,
                     'ram_usage' => $ramUsage,
