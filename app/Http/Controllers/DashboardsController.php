@@ -34,7 +34,7 @@ class DashboardsController extends Controller
 
     public function telegramactivity(Request $request): Response
     {
-        $this->authorize('viewAny', MonitoredSystem::class);
+        $this->authorize('viewAny', TelegramActivity::class);
 
         $search = $request->get('search');
         $perPage = $request->get('per_page', 15);
@@ -64,7 +64,7 @@ class DashboardsController extends Controller
 
     public function showtelegramactivity(TelegramActivity $telegramActivity): Response
     {
-        $this->authorize('viewAny', MonitoredSystem::class);
+        $this->authorize('view', $telegramActivity);
 
         return Inertia::render('TelegramActivity/Show', [
             'activity' => [
