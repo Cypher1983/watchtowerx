@@ -30,8 +30,9 @@ class MonitoredSitesTest extends TestCase
             'export monitored systems',
         ];
 
+        // Migrations already create every permission; firstOrCreate keeps this setup explicit.
         foreach ($permissions as $permission) {
-            Permission::create(['name' => $permission, 'guard_name' => 'web']);
+            Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
         }
 
         // Create roles
