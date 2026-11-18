@@ -294,6 +294,16 @@ class MonitoredSystem extends Model
         return $this->last_beacon_at->lessThan($now->copy()->subMinutes($threshold));
     }
 
+    /**
+     * Beacon down/up alerts go out only when enabled for this system and not
+     * muted by an active maintenance window.
+     */
+    public function shouldSendBeaconAlerts(): bool
+    {
+        return (bool) $this->beacon_alerts_enabled
+            && ! ($this->isInMaintenance() && $this->maintenance_suppress_alerts);
+    }
+
     public function isInMaintenance(): bool
     {
         if (! $this->maintenance_starts_at || ! $this->maintenance_ends_at) {

@@ -531,11 +531,7 @@ class UrlMonitorService
             'missed_checks' => $misses,
         ]);
 
-        if (! $server->beacon_alerts_enabled) {
-            return null;
-        }
-
-        if ($server->isInMaintenance() && $server->maintenance_suppress_alerts) {
+        if (! $server->shouldSendBeaconAlerts()) {
             return null;
         }
 
@@ -564,8 +560,6 @@ class UrlMonitorService
      */
     public function handleBeaconRecovery(MonitoredSystem $server): void
     {
-        $priorFailures = $server->consecutive_failures;
-
         $server->update([
             'status' => 'Up',
             'is_online' => true,
@@ -574,20 +568,21 @@ class UrlMonitorService
             'last_checked_at' => now(),
         ]);
 
-        MonitoredSystemBeaconError::where('monitored_system_id', $server->id)
+        $closedSilence = MonitoredSystemBeaconError::where('monitored_system_id', $server->id)
             ->where('type', 'silence')
             ->whereNull('resolved_at')
             ->latest('occurred_at')
-            ->first()
-            ?->update(['resolved_at' => now()]);
+            ->first();
+        $closedSilence?->update(['resolved_at' => now()]);
 
         $server->updateUptimeCache();
 
         Log::info("Beacon recovered: {$server->name}", [
-            'prior_failures' => $priorFailures,
+            'missed_checks' => $closedSilence?->consecutive_failures,
         ]);
 
-        if (! $server->beacon_alerts_enabled || $priorFailures < 2) {
+        // Only a confirmed silence was alerted as down, so only its end earns a recovery alert.
+        if (! ($closedSilence?->isConfirmedSilence() ?? false) || ! $server->shouldSendBeaconAlerts()) {
             return;
         }
 

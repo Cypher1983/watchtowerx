@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Jobs\SendBeaconSilentAlertJob;
+use App\Jobs\SendSiteUpAlertJob;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
 use App\Services\MonitoredSystemServices\UrlMonitorService;
@@ -137,4 +138,46 @@ it('treats an agent that has never reported as pending, not down', function () {
         ->and($server->is_online)->toBeTrue()
         ->and(openSilence($server))->toBeNull();
     Queue::assertNothingPushed();
+});
+
+function sendBeacon(MonitoredSystem $server): void
+{
+    test()->postJson('/v1/report', ['system' => ['cpu' => 10, 'ram' => 20, 'disk' => 30]], [
+        'X-Beacon-Token' => $server->api_token,
+    ])->assertOk();
+}
+
+it('sends one recovery alert when a confirmed silence ends', function () {
+    $this->server->generateApiToken();
+    runSilentCycle(SILENCE_THRESHOLD_MINUTES + 1);
+    runSilentCycle();
+
+    sendBeacon($this->server->fresh());
+
+    $server = $this->server->fresh();
+    expect($server->is_online)->toBeTrue()
+        ->and(openSilence($server))->toBeNull();
+    Queue::assertPushed(SendSiteUpAlertJob::class, 1);
+});
+
+it('sends no recovery alert when an unconfirmed late beacon arrives', function () {
+    $this->server->generateApiToken();
+    runSilentCycle(SILENCE_THRESHOLD_MINUTES + 1);
+
+    sendBeacon($this->server->fresh());
+
+    expect(openSilence($this->server))->toBeNull();
+    Queue::assertNotPushed(SendSiteUpAlertJob::class);
+    Queue::assertNotPushed(SendBeaconSilentAlertJob::class);
+});
+
+it('sends no recovery alert when beacon alerts are disabled', function () {
+    $this->server->update(['beacon_alerts_enabled' => false]);
+    $this->server->generateApiToken();
+    runSilentCycle(SILENCE_THRESHOLD_MINUTES + 1);
+    runSilentCycle();
+
+    sendBeacon($this->server->fresh());
+
+    Queue::assertNotPushed(SendSiteUpAlertJob::class);
 });

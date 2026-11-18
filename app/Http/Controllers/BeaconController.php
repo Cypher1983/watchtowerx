@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Jobs\SendResourceThresholdAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
-use App\Models\Alert;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
 use App\Services\AlertContactService;
@@ -171,9 +170,9 @@ class BeaconController extends Controller
             $checkedAt = now();
 
             $wasOffline = false;
-            $priorFailures = 0;
+            $closedSilence = null;
 
-            DB::transaction(function () use (&$server, &$wasOffline, &$priorFailures, $cpuUsage, $ramUsage, $diskUsage, $data, $checkedAt) {
+            DB::transaction(function () use (&$server, &$wasOffline, &$closedSilence, $cpuUsage, $ramUsage, $diskUsage, $data, $checkedAt) {
                 // Take the row's exclusive lock before inserting the health log. The insert's
                 // FK check takes a shared lock on this row, so two concurrent beacons that both
                 // insert first and then try to update would deadlock; locking first serialises them.
@@ -181,7 +180,6 @@ class BeaconController extends Controller
 
                 // Read from the locked row: the middleware's copy may be stale under concurrency.
                 $wasOffline = ! $server->is_online;
-                $priorFailures = (int) $server->consecutive_failures;
 
                 $server->healthLogs()->create([
                     'cpu_usage' => $cpuUsage,
@@ -243,21 +241,18 @@ class BeaconController extends Controller
             // hold the row lock that serialises concurrent beacons.
             $server->updateUptimeCache();
 
-            // Dispatch recovery alert when a server comes back after a confirmed outage.
-            // Mirrors handleSiteOnline() for URL-monitored sites.
-            if ($wasOffline && $priorFailures >= 2) {
+            // Only a confirmed silence was alerted as down, so only its end earns a
+            // recovery alert; a late beacon that never confirmed stays quiet.
+            $recovered = $closedSilence?->isConfirmedSilence() ?? false;
+
+            if ($recovered && $server->shouldSendBeaconAlerts()) {
                 Log::info('Beacon recovery detected — dispatching up alert', [
                     'server_id' => $server->id,
                     'server_name' => $server->name,
-                    'prior_failures' => $priorFailures,
+                    'missed_checks' => $closedSilence->consecutive_failures,
                 ]);
                 $recipients = app(AlertContactService::class)->getRecipientsForSystem($server)->all();
                 SendSiteUpAlertJob::dispatch($server, 0, 200, $recipients);
-                Alert::create([
-                    'system_id' => $server->id,
-                    'alert_type' => 'Info',
-                    'message' => "Beacon recovered after {$priorFailures} missed heartbeats.",
-                ]);
             }
 
             // Queue resource-threshold checks so slow Telegram calls cannot block the beacon response.
@@ -273,7 +268,7 @@ class BeaconController extends Controller
                 'cpu' => $cpuUsage,
                 'ram' => $ramUsage,
                 'disk' => $diskUsage,
-                'recovered' => $wasOffline && $priorFailures >= 2,
+                'recovered' => $recovered,
             ]);
 
             return response()->json(['status' => 'signal_received']);
