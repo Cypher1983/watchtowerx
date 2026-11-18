@@ -78,7 +78,9 @@ class ScheduledTasksController extends Controller
     {
         $this->authorize('create', ScheduledTask::class);
 
-        return Inertia::render('Settings/ScheduledTasks/Create');
+        return Inertia::render('Settings/ScheduledTasks/Create', [
+            'allowedCommands' => ScheduledTask::ALLOWED_COMMANDS,
+        ]);
     }
 
     /**
@@ -122,7 +124,8 @@ class ScheduledTasksController extends Controller
         $this->authorize('update', $scheduledTask);
 
         return Inertia::render('Settings/ScheduledTasks/Edit', [
-            'task' => $scheduledTask
+            'task' => $scheduledTask,
+            'allowedCommands' => ScheduledTask::ALLOWED_COMMANDS,
         ]);
     }
 

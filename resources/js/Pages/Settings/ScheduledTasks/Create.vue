@@ -8,6 +8,13 @@ import Checkbox from '@/Components/Checkbox.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 
+defineProps({
+    allowedCommands: {
+        type: Array,
+        required: true
+    }
+});
+
 const form = useForm({
     task_name: '',
     command: '',
@@ -79,15 +86,16 @@ const cronExamples = [
                         <!-- Command -->
                         <div>
                             <InputLabel for="command" value="Artisan Command" />
-                            <TextInput
+                            <select
                                 id="command"
                                 v-model="form.command"
-                                type="text"
-                                class="mt-1 block w-full font-mono"
-                                placeholder="e.g., monitor:urls"
+                                class="mt-1 block w-full font-mono rounded-md border border-white/10 bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
                                 required
-                            />
-                            <p class="text-xs text-muted mt-1">Enter the Artisan command without 'php artisan' prefix</p>
+                            >
+                                <option value="" disabled>Select a command…</option>
+                                <option v-for="cmd in allowedCommands" :key="cmd" :value="cmd">{{ cmd }}</option>
+                            </select>
+                            <p class="text-xs text-muted mt-1">Only approved Artisan commands can be scheduled</p>
                             <div v-if="form.errors.command" class="text-red-400 text-sm mt-1">
                                 {{ form.errors.command }}
                             </div>
