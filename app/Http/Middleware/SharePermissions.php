@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Permission;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,29 +21,31 @@ class SharePermissions
     {
         if (Auth::check()) {
             $user = Auth::user();
+            $gate = Gate::forUser($user);
 
-            // Share user permissions and roles with frontend
+            // Every flag mirrors the ability that guards the page it links to, so the UI
+            // never shows a link that would 403, and a missing permission row cannot 500.
             Inertia::share([
                 'auth.user.permissions' => $user->getAllPermissions()->pluck('name'),
                 'auth.user.roles' => $user->getRoleNames(),
                 'auth.user.can' => [
-                    'viewMonitoredSites' => Gate::forUser($user)->allows('viewAny', \App\Models\MonitoredSystem::class),
-                    'manageMonitoredSites' => Gate::forUser($user)->allows('create', \App\Models\MonitoredSystem::class),
-                    'viewAlerts' => Gate::forUser($user)->allows('viewAny', \App\Models\Alert::class),
-                    'manageAlerts' => Gate::forUser($user)->allows('create', \App\Models\Alert::class),
-                    'viewScheduledTasks' => Gate::forUser($user)->allows('viewAny', \App\Models\ScheduledTask::class),
-                    'manageScheduledTasks' => Gate::forUser($user)->allows('create', \App\Models\ScheduledTask::class),
-                    'viewErrors' => Gate::forUser($user)->allows('viewAny', \App\Models\Error::class),
-                    'manageErrors' => Gate::forUser($user)->allows('create', \App\Models\Error::class),
-                    'viewTelegramActivities' => Gate::forUser($user)->allows('viewAny', \App\Models\MonitoredSystem::class),
-                    'viewIsps' => Gate::forUser($user)->allows('viewAny', \App\Models\Isp::class),
-                    'manageIsps' => Gate::forUser($user)->allows('create', \App\Models\Isp::class),
-                    'viewTelegramSettings' => Gate::forUser($user)->allows('viewAny', \App\Models\TelegramConfig::class),
-                    'manageTelegramSettings' => Gate::forUser($user)->allows('create', \App\Models\TelegramConfig::class),
-                    'manageRoles' => $user->hasPermissionTo('manage roles') || $user->hasRole('admin'),
-                    'manageUsers' => $user->hasPermissionTo('manage users') || $user->hasRole('admin'),
-                    'viewSystemSettings' => $user->hasPermissionTo('view system settings') ?: false,
-                    'updateSystemSettings' => $user->hasPermissionTo('update system settings') ?: false,
+                    'viewMonitoredSites' => $gate->allows('viewAny', \App\Models\MonitoredSystem::class),
+                    'manageMonitoredSites' => $gate->allows('create', \App\Models\MonitoredSystem::class),
+                    'viewAlerts' => $gate->allows('viewAny', \App\Models\Alert::class),
+                    'manageAlerts' => $gate->allows('create', \App\Models\Alert::class),
+                    'viewScheduledTasks' => $gate->allows('viewAny', \App\Models\ScheduledTask::class),
+                    'manageScheduledTasks' => $gate->allows('create', \App\Models\ScheduledTask::class),
+                    'viewErrors' => $gate->allows('viewAny', \App\Models\Error::class),
+                    'manageErrors' => $gate->allows('create', \App\Models\Error::class),
+                    'viewTelegramActivities' => $gate->allows('viewAny', \App\Models\TelegramActivity::class),
+                    'viewIsps' => $gate->allows('viewAny', \App\Models\Isp::class),
+                    'manageIsps' => $gate->allows('create', \App\Models\Isp::class),
+                    'viewTelegramSettings' => $gate->allows('viewAny', \App\Models\TelegramConfig::class),
+                    'manageTelegramSettings' => $gate->allows('create', \App\Models\TelegramConfig::class),
+                    'manageRoles' => $gate->allows('viewAny', \App\Models\Role::class),
+                    'manageUsers' => $gate->allows('viewAny', \App\Models\User::class),
+                    'viewSystemSettings' => $user->checkPermissionTo(Permission::ViewSystemSettings->value),
+                    'updateSystemSettings' => $user->checkPermissionTo(Permission::UpdateSystemSettings->value),
                     'isAdmin' => $user->hasRole('admin'),
                     'isManager' => $user->hasRole('manager'),
                     'isViewer' => $user->hasRole('viewer'),
