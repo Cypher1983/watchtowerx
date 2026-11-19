@@ -7,6 +7,7 @@ use App\Jobs\SendSiteUpAlertJob;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
 use App\Services\AlertContactService;
+use App\Services\MonitoredSystemServices\AgentSnapshotService;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,8 @@ class BeaconController extends Controller
 {
     /** Laravel re-runs the transaction on deadlock / lock-wait errors up to this many times. */
     private const TRANSACTION_ATTEMPTS = 3;
+
+    public function __construct(private readonly AgentSnapshotService $agentSnapshots) {}
 
     /**
      * Store beacon health data from external monitoring systems.
@@ -177,27 +180,32 @@ class BeaconController extends Controller
                 // insert first and then try to update would deadlock; locking first serialises them.
                 $server = MonitoredSystem::whereKey($server->id)->lockForUpdate()->firstOrFail();
 
+                // Slow-changing agent facts live once in a snapshot; the health log keeps
+                // the per-beacon metrics. HealthLog::fullMetaData() rebuilds the payload.
+                [$metaData, $snapshot] = $this->agentSnapshots->store($server, [
+                    'failed_jobs' => $data['workload']['failed_jobs'] ?? 0,
+                    'pending_jobs' => $data['workload']['pending_jobs'] ?? 0,
+                    'processed_jobs_today' => $data['workload']['processed_today'] ?? 0,
+                    'uptime' => $data['system']['uptime'] ?? null,
+                    'network' => $data['system']['network'] ?? null,
+                    'disk_io' => $data['system']['disk_io'] ?? null,
+                    'logs' => $data['logs'] ?? [],
+                    'sessions' => $data['sessions']['active'] ?? null,
+                    'database' => $data['database'] ?? [],
+                    'cache' => $data['cache'] ?? [],
+                    'avg_response_time' => $data['performance']['avg_response_time'] ?? null,
+                    'security' => $data['security'] ?? [],
+                    'runtime' => $data['runtime'] ?? [],
+                    'timestamp' => now()->toISOString(),
+                ], $checkedAt);
+
                 $server->healthLogs()->create([
                     'cpu_usage' => $cpuUsage,
                     'ram_usage' => $ramUsage,
                     'disk_usage' => $diskUsage,
                     'status' => 'healthy',
-                    'meta_data' => [
-                        'failed_jobs' => $data['workload']['failed_jobs'] ?? 0,
-                        'pending_jobs' => $data['workload']['pending_jobs'] ?? 0,
-                        'processed_jobs_today' => $data['workload']['processed_today'] ?? 0,
-                        'uptime' => $data['system']['uptime'] ?? null,
-                        'network' => $data['system']['network'] ?? null,
-                        'disk_io' => $data['system']['disk_io'] ?? null,
-                        'logs' => $data['logs'] ?? [],
-                        'sessions' => $data['sessions']['active'] ?? null,
-                        'database' => $data['database'] ?? [],
-                        'cache' => $data['cache'] ?? [],
-                        'avg_response_time' => $data['performance']['avg_response_time'] ?? null,
-                        'security' => $data['security'] ?? [],
-                        'runtime' => $data['runtime'] ?? [],
-                        'timestamp' => now()->toISOString(),
-                    ],
+                    'meta_data' => $metaData,
+                    'agent_snapshot_id' => $snapshot->id,
                 ]);
 
                 // Only the beacon signal changes here: consecutive_failures belongs to HTTP
