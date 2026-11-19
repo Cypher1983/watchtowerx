@@ -172,9 +172,9 @@ const cronExamples = [
                                     v-model="form.options.appendOutputTo"
                                     type="text"
                                     class="mt-1 block w-full font-mono"
-                                    placeholder="storage/logs/task.log"
+                                    placeholder="task.log"
                                 />
-                                <p class="text-xs text-muted mt-1">Path to append task output (relative to project root)</p>
+                                <p class="text-xs text-muted mt-1">File name in storage/logs to append task output to, e.g. monitor.log</p>
                             </div>
                         </div>
 
