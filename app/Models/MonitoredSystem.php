@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\MonitoredSystemServices\UptimeCalculatorService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -121,6 +122,11 @@ class MonitoredSystem extends Model
     public function beaconErrors()
     {
         return $this->hasMany(MonitoredSystemBeaconError::class);
+    }
+
+    public function agentSnapshots(): HasMany
+    {
+        return $this->hasMany(MonitoredSystemAgentSnapshot::class);
     }
 
     /**
