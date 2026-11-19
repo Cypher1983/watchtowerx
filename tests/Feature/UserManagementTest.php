@@ -162,6 +162,7 @@ class UserManagementTest extends TestCase
         $updateData = [
             'name' => 'Updated Name',
             'email' => 'updated@example.com',
+            'current_password' => 'password',
         ];
 
         $response = $this->actingAs($user)->patch('/my-profile', $updateData);
