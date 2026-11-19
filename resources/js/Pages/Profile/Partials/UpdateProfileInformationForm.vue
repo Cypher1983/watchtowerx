@@ -4,6 +4,7 @@ import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 defineProps({
     mustVerifyEmail: {
@@ -19,7 +20,17 @@ const user = usePage().props.auth.user;
 const form = useForm({
     name: user.name,
     email: user.email,
+    current_password: '',
 });
+
+// A new login email needs the current password, like a password change.
+const emailChanged = computed(() => form.email !== user.email);
+
+const submit = () => {
+    form.patch(route('profile.update'), {
+        onFinish: () => form.reset('current_password'),
+    });
+};
 </script>
 
 <template>
@@ -32,7 +43,7 @@ const form = useForm({
                 </p>
             </header>
             <form
-                @submit.prevent="form.patch(route('profile.update'))"
+                @submit.prevent="submit"
                 class="flex flex-col h-full"
             >
                 <div class="space-y-6">
@@ -60,6 +71,17 @@ const form = useForm({
                             autocomplete="username"
                         />
                         <InputError class="mt-2" :message="form.errors.email" />
+                    </div>
+                    <div v-if="emailChanged">
+                        <InputLabel for="profile_current_password" value="Current Password" />
+                        <TextInput
+                            id="profile_current_password"
+                            type="password"
+                            class="mt-1 block w-full form-input"
+                            v-model="form.current_password"
+                            autocomplete="current-password"
+                        />
+                        <InputError class="mt-2" :message="form.errors.current_password" />
                     </div>
                     <div v-if="mustVerifyEmail && user.email_verified_at === null">
                         <p class="mt-2 text-sm text-muted">

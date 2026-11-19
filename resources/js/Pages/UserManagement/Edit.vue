@@ -1,6 +1,6 @@
 <script setup>
-import { ref } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -25,11 +25,20 @@ const form = useForm({
     email: props.user.email,
     password: '',
     password_confirmation: '',
+    current_password: '',
     roles: [...props.user.roles]
 });
 
+// Changing your own login (email or password) requires your current password.
+const changesOwnLogin = computed(() =>
+    usePage().props.auth.user?.id === props.user.id
+    && (form.email !== props.user.email || form.password !== '')
+);
+
 const submit = () => {
-    form.patch(route('users.update', props.user.id));
+    form.patch(route('users.update', props.user.id), {
+        onFinish: () => form.reset('current_password'),
+    });
 };
 
 const toggleRole = (roleName) => {
@@ -127,6 +136,19 @@ const toggleRole = (roleName) => {
                                 class="mt-1 block w-full"
                             />
                             <InputError class="mt-2" :message="form.errors.password_confirmation" />
+                        </div>
+
+                        <!-- Current Password (own account only) -->
+                        <div v-if="changesOwnLogin">
+                            <InputLabel for="current_password" value="Your Current Password" />
+                            <TextInput
+                                id="current_password"
+                                v-model="form.current_password"
+                                type="password"
+                                class="mt-1 block w-full"
+                                autocomplete="current-password"
+                            />
+                            <InputError class="mt-2" :message="form.errors.current_password" />
                         </div>
 
                         <!-- Roles -->
