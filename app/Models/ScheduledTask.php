@@ -32,6 +32,7 @@ class ScheduledTask extends Model
         'email:monitor-sanral-email',
         'logs:clear',
         'logs:clear --keep-files',
+        'stats:rollup',
     ];
 
     protected $casts = [
