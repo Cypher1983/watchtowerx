@@ -52,13 +52,13 @@ php artisan db:seed
 php artisan migrate:fresh --seed   # Full reset
 ```
 
-> On Windows with Herd, the Bash shell uses PHP 8.2 (system). If artisan commands fail with a platform version error, prefix with the Herd binary: `"C:\Users\<you>\.config\herd\bin\php84\php.exe" artisan <command>`
+> On Windows with Herd, the Bash shell uses PHP 8.2 (system), but the project requires PHP 8.4. If artisan commands fail with a platform version error, prefix with the Herd binary: `"C:\Users\<you>\.config\herd\bin\php84\php.exe" artisan <command>`
 
 ---
 
 ## Architecture Overview
 
-WatchTowerX is a **Laravel 12 + Vue 3 + Inertia.js** site/server monitoring platform. The app monitors website uptime (HTTP probes) and server health (BeaconX agent metrics), dispatches alerts via Telegram and email, and provides analytics dashboards.
+WatchTowerX is a **Laravel 13 + Vue 3 + Inertia.js 3 + Tailwind 4** site/server monitoring platform (PHP 8.4). The app monitors website uptime (HTTP probes) and server health (BeaconX agent metrics), dispatches alerts via Telegram and email, and provides analytics dashboards.
 
 ### Request Flow
 

@@ -12,23 +12,23 @@
 
 | Layer | Technology | Version |
 |-------|-----------|---------|
-| Language | PHP | `^8.2` |
-| Framework | Laravel | `^12.0` |
-| SPA Bridge | Inertia.js (Laravel adapter) | `^2.0` |
+| Language | PHP | `^8.4` (composer platform pinned to 8.4.1) |
+| Framework | Laravel | `^13.0` |
+| SPA Bridge | Inertia.js (Laravel adapter) | `^3.0` |
 | Frontend Framework | Vue 3 | `^3.5` |
-| CSS | Tailwind CSS | `^3.2` |
-| Build Tool | Vite (laravel-vite-plugin) | `^8.0 / ^3.1` |
+| CSS | Tailwind CSS (v4, legacy `tailwind.config.js` loaded via `@config`) | `^4.3` |
+| Build Tool | Vite (laravel-vite-plugin) | `^8.3 / ^3.2` |
 | API Auth | Laravel Sanctum | `^4.0` |
-| RBAC | Spatie Laravel Permission | `^6.21` |
-| Testing | PestPHP | `^4.1` |
-| Code Style | Laravel Pint | `^1.24` |
+| RBAC | Spatie Laravel Permission | `^8.0` |
+| Testing | PestPHP (PHPUnit 13) — against MySQL `watchtowerx_testing` | `^5.0` |
+| Code Style | Laravel Pint | `^1.32` |
 
 ### Database
 
 | Engine | Driver | Usage |
 |--------|--------|-------|
 | MySQL / MariaDB | `mysql` / `mariadb` (production) | Primary datastore — all application data |
-| SQLite | `sqlite` | Local development default (`DB_CONNECTION` env) |
+| MySQL (test) | `mysql` | Test suite runs on a dedicated `watchtowerx_testing` database (see CLAUDE.md) |
 
 **All data access is via Eloquent ORM.** There are no stored procedures, database views, or raw T-SQL statements in this codebase. Raw `DB::select()` / `DB::statement()` calls must not be introduced without an explicit architectural decision.
 
@@ -36,11 +36,11 @@
 
 | Package | Version | Purpose |
 |---------|---------|---------|
-| `@inertiajs/vue3` | `^2.2` | SPA routing / page components |
-| `chart.js` | `^4.5` | Dashboard analytics charts |
-| `@vuepic/vue-datepicker` | `^12.0` | Date range pickers |
+| `@inertiajs/vue3` | `^3.11` | SPA routing / page components (built-in HTTP client; no axios dependency) |
+| `chart.js` | `^4.6` | Dashboard analytics charts |
+| `@vuepic/vue-datepicker` | `^14.0` | Date range pickers (props via `time-config` / `formats` / `input-attrs`; CSS classes `dp--*`) |
 | `tightenco/ziggy` | `^2.0` | Named Laravel routes in JS |
-| `axios` | `^1.11` | HTTP client for Inertia/API calls |
+| `axios` | `^1.21` | HTTP client for the app's own JSON/API calls |
 
 ### Infrastructure & Integrations
 
