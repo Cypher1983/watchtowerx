@@ -32,6 +32,16 @@ class SendSiteDownAlertJob implements ShouldQueue
 
     public function handle(TelegramService $telegram, ScreenshotService $screenshots): void
     {
+        // The model is re-fetched when the job runs; after queue delay the site may
+        // already be back up (or deactivated), and a "down" alert would be false.
+        if ($this->site->http_online !== false || ! $this->site->is_active) {
+            Log::info('SendSiteDownAlertJob skipped — site recovered or inactive before the alert ran', [
+                'site_id' => $this->site->id,
+            ]);
+
+            return;
+        }
+
         if (is_feature_enabled('send_monitored_site_email') && !empty($this->recipients)) {
             Mail::to($this->recipients)->send(new SiteDownAlert($this->site));
         }

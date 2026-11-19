@@ -48,6 +48,16 @@ class SendBeaconSilentAlertJob implements ShouldQueue
 
     public function handle(TelegramService $telegram): void
     {
+        // The model is re-fetched when the job runs; after queue delay the agent may
+        // already have reported again (or the system was deactivated).
+        if ($this->server->beacon_online !== false || ! $this->server->is_active) {
+            Log::info('SendBeaconSilentAlertJob skipped — beacon recovered or system inactive before the alert ran', [
+                'server_id' => $this->server->id,
+            ]);
+
+            return;
+        }
+
         if (is_feature_enabled('send_monitored_site_email') && !empty($this->recipients)) {
             Mail::to($this->recipients)->send(new SiteDownAlert($this->server));
         }
