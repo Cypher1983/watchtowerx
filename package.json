@@ -23,7 +23,7 @@
         "vue-loader": "^17.4.2"
     },
     "dependencies": {
-        "@vuepic/vue-datepicker": "^12.0.5",
+        "@vuepic/vue-datepicker": "^14.0.0",
         "chart.js": "^4.5.1",
         "puppeteer": "^25.1.0"
     }

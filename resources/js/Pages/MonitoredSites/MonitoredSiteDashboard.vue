@@ -479,12 +479,12 @@ const formatDate = (dateString) => {
                                 <label class="date-picker-label">From</label>
                                 <VueDatePicker
                                     v-model="startDate"
-                                    :enable-time-picker="false"
+                                    :time-config="{ enableTimePicker: false }"
                                     model-type="yyyy-MM-dd"
-                                    format="yyyy-MM-dd"
+                                    :formats="{ input: 'yyyy-MM-dd' }"
                                     placeholder="yyyy-MM-dd"
                                     :teleport="true"
-                                    :clearable="true"
+                                    :input-attrs="{ clearable: true }"
                                     auto-apply
                                     @update:model-value="handleDateChange"
                                     class="date-picker"
@@ -496,12 +496,12 @@ const formatDate = (dateString) => {
                                 <label class="date-picker-label">To</label>
                                 <VueDatePicker
                                     v-model="endDate"
-                                    :enable-time-picker="false"
+                                    :time-config="{ enableTimePicker: false }"
                                     model-type="yyyy-MM-dd"
-                                    format="yyyy-MM-dd"
+                                    :formats="{ input: 'yyyy-MM-dd' }"
                                     placeholder="yyyy-MM-dd"
                                     :teleport="true"
-                                    :clearable="true"
+                                    :input-attrs="{ clearable: true }"
                                     auto-apply
                                     @update:model-value="handleDateChange"
                                     class="date-picker"

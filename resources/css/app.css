@@ -250,17 +250,16 @@
 }
 
 /* Hide VueDatePicker time picker elements globally */
-.dp__action_row,
-.dp__selection_preview,
-.dp__time_input,
-.dp__time_display,
-.dp__action_icon,
-.dp__icon {
+.dp--action-row,
+.dp--selection-preview,
+.dp--time-input,
+.dp--time-display,
+.dp--icon {
     display: none !important;
 }
 
 /* Hide the calendar action buttons area completely */
-.dp__calendar + .dp__action_row,
-.dp__instance_calendar .dp__action_row {
+.dp--calendar + .dp--action-row,
+.dp--instance-calendar .dp--action-row {
     display: none !important;
 }
