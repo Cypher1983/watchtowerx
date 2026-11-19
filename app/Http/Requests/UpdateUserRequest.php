@@ -3,7 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Models\User;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateUserRequest extends FormRequest
 {
@@ -15,7 +17,7 @@ class UpdateUserRequest extends FormRequest
         // Get the user ID from route and resolve the model
         $userId = $this->route('user');
         if (is_numeric($userId)) {
-            $userModel = \App\Models\User::find($userId);
+            $userModel = User::find($userId);
         } else {
             $userModel = $userId; // Already resolved by route model binding
         }
@@ -26,7 +28,7 @@ class UpdateUserRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -36,11 +38,27 @@ class UpdateUserRequest extends FormRequest
 
         return [
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email,' . $userId,
+            'email' => 'required|string|email|max:255|unique:users,email,'.$userId,
             'password' => 'nullable|string|min:8|confirmed',
             'roles' => 'array',
             'roles.*' => 'string|exists:roles,name',
+            // Editing your own account here must not bypass the current-password
+            // check that the profile page enforces for login changes.
+            'current_password' => [
+                Rule::requiredIf(fn (): bool => $this->changesOwnLogin((int) $userId)),
+                'nullable',
+                'current_password',
+            ],
         ];
+    }
+
+    private function changesOwnLogin(int $userId): bool
+    {
+        if ($userId !== $this->user()->id) {
+            return false;
+        }
+
+        return $this->input('email') !== $this->user()->email || filled($this->input('password'));
     }
 
     /**
