@@ -273,6 +273,37 @@ class MonitoredSystem extends Model
     }
 
     /**
+     * Derive status / is_online from the per-signal states: the system is Down
+     * when either HTTP or the beacon is confirmed down (NULL = not monitored /
+     * pending, which never makes a system Down). Stamps last_downtime_at on the
+     * Up -> Down transition. Does not save.
+     */
+    public function recomputeOverallStatus(): void
+    {
+        $online = $this->http_online !== false && $this->beacon_online !== false;
+
+        if (! $online && $this->is_online !== false) {
+            $this->last_downtime_at = now();
+        }
+
+        $this->is_online = $online;
+        $this->status = $online ? 'Up' : 'Down';
+    }
+
+    /**
+     * Which signals currently hold the system Down.
+     *
+     * @return list<'http'|'beacon'>
+     */
+    public function getDownSourcesAttribute(): array
+    {
+        return array_values(array_filter([
+            $this->http_online === false ? 'http' : null,
+            $this->beacon_online === false ? 'beacon' : null,
+        ]));
+    }
+
+    /**
      * Beacon monitoring is on but the agent has never reported (e.g. it is not
      * installed yet). That is "pending", not an outage.
      */
