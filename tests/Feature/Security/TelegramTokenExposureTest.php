@@ -35,3 +35,19 @@ it('still hands the token to the sender', function () {
         ->and(TelegramConfigService::getToken('missing'))->toBeNull();
 });
 
+it('redacts the bot token from send errors and logs', function (string $method, array $args) {
+    Log::spy();
+    Http::fake(fn () => throw new ConnectionException(
+        "cURL error 28: timed out for https://api.telegram.org/bot{$this->token}/sendMessage"
+    ));
+
+    $result = app(TelegramService::class)->{$method}($this->token, '-100', ...$args);
+
+    expect($result['success'])->toBeFalse()
+        ->and($result['error'])->not->toContain('SECRET')
+        ->and($result['error'])->toContain('[bot-token]');
+    Log::shouldNotHaveReceived('error', [Mockery::on(fn ($message) => str_contains($message, 'SECRET'))]);
+})->with([
+    'message' => ['sendMessage', ['hello']],
+    'photo' => ['sendPhotoFile', [__FILE__]],
+]);
