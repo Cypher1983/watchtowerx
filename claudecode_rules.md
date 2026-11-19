@@ -68,6 +68,11 @@ All database interactions **must** use Eloquent models or the Eloquent Query Bui
 
 > **Why:** The codebase has no stored procedures and the MySQL strict mode is enabled (`'strict' => true`). Raw queries bypass the type-casting layer defined in model `$casts` arrays and would silently break boolean/datetime/array columns.
 
+**Approved exceptions** (schema-only DDL the schema builder cannot express; no data access, no user input):
+- `2026_11_19_000004_compress_health_logs` — `ALTER TABLE health_logs ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=4, ALGORITHM=INPLACE, LOCK=NONE` (MySQL/MariaDB only; skipped on other drivers).
+
+Any new exception must be agreed first and added to this list.
+
 #### 2. Always Declare `$fillable` — Never Use `$guarded = []`
 Every model must have an explicit `$fillable` array. Mass assignment must be intentional. Adding a new column to a table requires adding it to both the migration and the model's `$fillable` simultaneously.
 
