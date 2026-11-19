@@ -353,7 +353,7 @@ const dbTypeLabels = {
                                         <code class="px-1 py-0.5 rounded bg-white/5 text-blue-300 font-mono">X-Beacon-Token</code> header.
                                     </p>
                                     <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-lg px-3 py-2 font-mono text-xs text-muted break-all">
-                                        {{ site.api_token ?? 'No token — regenerate from Edit.' }}
+                                        {{ site.api_token_hint ?? 'No token — regenerate from Edit.' }}
                                     </div>
                                 </div>
                             </template>

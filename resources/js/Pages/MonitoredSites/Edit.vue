@@ -17,6 +17,7 @@ const props = defineProps({
     siteContacts: { type: Array, default: () => [] },
     telegramConfigs: { type: Array, default: () => [] },
     canRegenerateApiToken: { type: Boolean, default: false },
+    apiToken: { type: String, default: null },
     observedBeaconIntervalSeconds: { type: Number, default: null },
     globalBeaconSilenceThresholdMinutes: { type: Number, default: 5 },
 });
@@ -148,7 +149,7 @@ const regenerateToken = () => {
 
 const tokenDisplayCopied = ref(false);
 const copyToken = () => {
-    navigator.clipboard.writeText(props.site.api_token);
+    navigator.clipboard.writeText(props.apiToken);
     tokenDisplayCopied.value = true;
     setTimeout(() => { tokenDisplayCopied.value = false; }, 2000);
 };
@@ -639,12 +640,12 @@ const hasTabErrors = (tabId) => {
                                         </p>
                                         <div class="flex gap-2">
                                             <TextInput
-                                                :model-value="site.api_token"
+                                                :model-value="apiToken ?? site.api_token_hint"
                                                 readonly
                                                 class="flex-1 font-mono text-xs"
                                                 placeholder="No token generated"
                                             />
-                                            <SecondaryButton @click="copyToken" :disabled="!site.api_token" type="button">
+                                            <SecondaryButton @click="copyToken" :disabled="!apiToken" type="button">
                                                 <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
                                                 </svg>

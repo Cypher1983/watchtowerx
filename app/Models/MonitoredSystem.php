@@ -18,7 +18,15 @@ class MonitoredSystem extends Model
 
     private const BEACON_INTERVAL_SAMPLE_SIZE = 50;
 
-    protected $appends = ['is_beacon_only', 'down_sources', 'beacon_pending'];
+    private const API_TOKEN_HINT_LENGTH = 8;
+
+    protected $appends = ['is_beacon_only', 'down_sources', 'beacon_pending', 'api_token_hint'];
+
+    /**
+     * The beacon token authenticates writes for this system; it must not ride along
+     * in every serialized listing. Pages that need it pass it explicitly.
+     */
+    protected $hidden = ['api_token'];
 
     protected $fillable = [
         'name',
@@ -332,6 +340,14 @@ class MonitoredSystem extends Model
             $this->http_online === false ? 'http' : null,
             $this->beacon_online === false ? 'beacon' : null,
         ]));
+    }
+
+    /**
+     * Enough of the token to recognise it ("ms_28_aT…") without revealing it.
+     */
+    public function getApiTokenHintAttribute(): ?string
+    {
+        return $this->api_token ? substr($this->api_token, 0, self::API_TOKEN_HINT_LENGTH).'…' : null;
     }
 
     public function getBeaconPendingAttribute(): bool
