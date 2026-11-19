@@ -306,6 +306,22 @@ class ScheduledTasksTest extends TestCase
         $this->assertDatabaseHas('scheduled_tasks', ['id' => $task->id, 'cron_expression' => '*/5 * * * *']);
     }
 
+    public function test_execute_does_not_send_exception_details_to_the_browser()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $task = ScheduledTask::create(['task_name' => 'Monitor', 'command' => 'monitor:urls', 'cron_expression' => '*/5 * * * *', 'is_enabled' => true]);
+
+        \Illuminate\Support\Facades\Artisan::shouldReceive('call')
+            ->once()
+            ->andThrow(new \RuntimeException('SQLSTATE[HY000] Access denied for user secret@db.internal'));
+
+        $response = $this->actingAs($admin)->post("/scheduled-tasks/{$task->id}/execute");
+
+        $response->assertSessionHas('task_success', false);
+        $this->assertStringNotContainsString('secret', session('task_output'));
+    }
+
     public function test_non_admin_cannot_manage_scheduled_tasks()
     {
         $user = User::factory()->create();

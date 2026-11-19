@@ -6,12 +6,16 @@ use App\Models\ScheduledTask;
 use App\Rules\ValidCronExpression;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ScheduledTasksController extends Controller
 {
+    /** Command output shown after "Run now"; the full output is in the log. */
+    private const MAX_FLASHED_OUTPUT_CHARS = 5000;
+
     /**
      * Execute the specified scheduled task immediately.
      */
@@ -39,9 +43,12 @@ class ScheduledTasksController extends Controller
             set_time_limit(300); // 5 minutes
 
             $exitCode = Artisan::call($scheduledTask->command);
-            $output = Artisan::output();
+            $output = Str::limit(Artisan::output(), self::MAX_FLASHED_OUTPUT_CHARS);
         } catch (\Throwable $e) {
-            $output = $e->getMessage();
+            // Exception messages can carry SQL, hosts or credentials; they go to the
+            // log, never to the browser.
+            report($e);
+            $output = 'The command failed with an error. Details are in the application log.';
             $exitCode = 1;
         }
 
