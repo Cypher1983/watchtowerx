@@ -432,8 +432,8 @@ const getErrorTooltip = (site) => {
                                         >{{ site.env_type ?? 'N/A' }}</span>
                                     </td>
                                     <td class="px-6 py-4">
-                                        <span v-if="site.is_beacon_only" class="text-sm text-light" title="BeaconX-only site — uptime% isn't tracked; showing missed heartbeats instead.">{{ formatMissedBeacons(site.missed_beacons_30d) }}</span>
-                                        <span v-else class="text-sm text-light">{{ formatUptime(site.uptime_30d) }}</span>
+                                        <span class="text-sm text-light" :title="site.is_beacon_only ? 'BeaconX-only site — uptime from confirmed beacon silences' : null">{{ formatUptime(site.uptime_30d) }}</span>
+                                        <div v-if="site.is_beacon_only" class="text-xs text-muted">{{ formatMissedBeacons(site.missed_beacons_30d) }}</div>
                                     </td>
                                     <td class="px-6 py-4 text-center">
                                         <div v-if="(site.errors_24h_http || 0) > 0 || (site.errors_24h_beacon || 0) > 0"

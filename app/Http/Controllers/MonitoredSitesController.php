@@ -604,7 +604,7 @@ class MonitoredSitesController extends Controller
                     $site->status,
                     $site->is_active ? 'Yes' : 'No',
                     $site->is_online ? 'Yes' : 'No',
-                    $site->is_beacon_only ? 'N/A (beacon-only)' : ($site->uptime_30d ? number_format($site->uptime_30d, 2).'%' : 'N/A'),
+                    $site->uptime_30d ? number_format((float) $site->uptime_30d, 2).'%' : 'N/A',
                     $site->missed_beacons_30d ?? 0,
                     $site->errors_24h ?? 0,
                     $site->errors_24h_http ?? 0,

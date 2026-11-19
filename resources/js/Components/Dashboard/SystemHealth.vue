@@ -36,8 +36,10 @@
                                 :title="system.env_type"
                             >{{ system.env_type ?? 'N/A' }}</span></td>
                         <td>{{ system.last_checked }}</td>
-                        <td v-if="system.is_beacon_only" :title="'BeaconX-only site — uptime% isn\'t tracked; showing missed heartbeats instead.'">{{ formatMissedBeacons(system.missed_beacons_30d) }}</td>
-                        <td v-else>{{ formatUptime(system.uptime_30d) }}</td>
+                        <td :title="system.is_beacon_only ? 'BeaconX-only site — uptime from confirmed beacon silences' : null">
+                            {{ formatUptime(system.uptime_30d) }}
+                            <div v-if="system.is_beacon_only" class="text-xs text-muted">{{ formatMissedBeacons(system.missed_beacons_30d) }}</div>
+                        </td>
                         <td class="text-center">
                             <span 
                                 class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"

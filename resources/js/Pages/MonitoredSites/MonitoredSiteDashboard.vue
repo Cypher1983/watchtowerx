@@ -72,7 +72,7 @@ const summaryData = computed(() => {
         siteUrl: props.summary.site_url || '',
         siteStatus: props.summary.site_status || 'Unknown',
         isBeaconOnly,
-        siteUptime: isBeaconOnly ? missedBeaconsLabel : uptimePercent,
+        siteUptime: isBeaconOnly && uptimePercent === 'N/A' ? missedBeaconsLabel : uptimePercent,
         currentUptime: currentUptimePercent,
         lastChecked: props.summary.last_checked || 'Never',
         errors24h: props.summary.errors_last_24h || 0,

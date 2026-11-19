@@ -439,13 +439,10 @@ const dbTypeLabels = {
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
                                     </svg>
                                 </div>
-                                <div v-if="site.is_beacon_only">
-                                    <p class="text-xs text-muted">Missed Beacons (30d)</p>
-                                    <p class="text-base font-semibold text-light">{{ formatMissedBeacons(site.missed_beacons_30d) }}</p>
-                                </div>
-                                <div v-else>
+                                <div>
                                     <p class="text-xs text-muted">30-Day Uptime</p>
                                     <p class="text-base font-semibold text-light">{{ formatUptime(site.uptime_30d) }}</p>
+                                    <p v-if="site.is_beacon_only" class="text-xs text-muted">{{ formatMissedBeacons(site.missed_beacons_30d) }}</p>
                                 </div>
                             </div>
                         </div>
