@@ -63,6 +63,15 @@ abstract class TestCase extends BaseTestCase
         // Don't disable exception handling by default - tests need proper HTTP responses
         // Only disable when debugging specific issues
     }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+
+        // Controllers may call set_time_limit() for slow web requests; in the shared
+        // test process that limit would otherwise cut off the rest of the suite.
+        set_time_limit(0);
+    }
     
     /**
      * Create permissions and roles for tests that need them
