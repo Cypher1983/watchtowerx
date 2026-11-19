@@ -179,7 +179,7 @@ class BeaconController extends Controller
                 $server = MonitoredSystem::whereKey($server->id)->lockForUpdate()->firstOrFail();
 
                 // Read from the locked row: the middleware's copy may be stale under concurrency.
-                $wasOffline = ! $server->is_online;
+                $wasOffline = $server->beacon_online === false;
 
                 $server->healthLogs()->create([
                     'cpu_usage' => $cpuUsage,
@@ -204,10 +204,10 @@ class BeaconController extends Controller
                     ],
                 ]);
 
+                // Only the beacon signal changes here: consecutive_failures belongs to HTTP
+                // probes, and status / is_online are derived, so an HTTP outage stays Down.
                 $update = [
-                    'status' => 'Up',
-                    'is_online' => true,
-                    'consecutive_failures' => 0,
+                    'beacon_online' => true,
                     'last_checked_at' => $checkedAt,
                     'last_beacon_at' => $checkedAt,
                 ];
@@ -224,6 +224,7 @@ class BeaconController extends Controller
                     $server->addResponseTime((float) $data['performance']['avg_response_time']);
                 }
 
+                $server->recomputeOverallStatus();
                 $server->save();
 
                 // Any beacon ends a silence, even if the system was never marked offline

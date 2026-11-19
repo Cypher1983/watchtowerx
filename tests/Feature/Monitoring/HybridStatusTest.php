@@ -81,3 +81,27 @@ it('does not mark the system down on a single HTTP failure', function () {
     expect($this->system->fresh()->is_online)->toBeTrue()
         ->and($this->system->fresh()->consecutive_failures)->toBe(1);
 });
+
+function beaconFrom(MonitoredSystem $system): void
+{
+    $system->generateApiToken();
+    test()->postJson('/v1/report', ['system' => ['cpu' => 10, 'ram' => 20, 'disk' => 30]], [
+        'X-Beacon-Token' => $system->fresh()->api_token,
+    ])->assertOk();
+}
+
+it('does not let a beacon mask an HTTP outage or reset HTTP failures', function () {
+    probe($this->system, 404);
+    beaconFrom($this->system);
+    probe($this->system, 404);
+
+    $fresh = $this->system->fresh();
+    expect($fresh->consecutive_failures)->toBe(2)
+        ->and($fresh->http_online)->toBeFalse()
+        ->and($fresh->beacon_online)->toBeTrue()
+        ->and($fresh->status)->toBe('Down');
+
+    beaconFrom($this->system);
+
+    expect($this->system->fresh()->status)->toBe('Down');
+});
