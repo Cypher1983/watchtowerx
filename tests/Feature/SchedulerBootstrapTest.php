@@ -57,3 +57,16 @@ it('does not register tasks whose command is not allowlisted', function () {
 
     expect(implode("\n", registeredScheduleCommands()))->not->toContain('pwned');
 });
+
+it('schedules the daily stats rollup hourly out of the box', function () {
+    // Run the migration here: tests using DatabaseTruncation empty migration-seeded rows.
+    $migration = require database_path('migrations/2026_11_19_000006_schedule_stats_rollup.php');
+    $migration->up();
+    $migration->up();
+
+    $task = ScheduledTask::where('command', 'stats:rollup')->sole();
+
+    expect($task->cron_expression)->toBe('15 * * * *')
+        ->and($task->is_enabled)->toBeTrue()
+        ->and(implode("\n", registeredScheduleCommands()))->toContain('stats:rollup');
+});
