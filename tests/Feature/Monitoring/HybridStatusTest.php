@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Jobs\SendSiteDownAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
+use App\Models\Error;
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\UrlMonitorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,7 +18,7 @@ beforeEach(function () {
 
     // Probed over HTTP and running a BeaconX agent.
     $this->system = MonitoredSystem::factory()->create([
-        'url' => 'https://hybrid.example.test',
+        'url' => 'https://93.184.216.34',
         'is_active' => true,
         'enable_cron_monitoring' => true,
         'http_checks_enabled' => true,
@@ -38,7 +39,7 @@ function probe(MonitoredSystem $system, int ...$statuses): void
     foreach ($statuses as $status) {
         $sequence->push('', $status);
     }
-    Http::fake(['hybrid.example.test*' => $sequence]);
+    Http::fake(['93.184.216.34*' => $sequence]);
 
     foreach ($statuses as $_) {
         app(UrlMonitorService::class)->monitorSite($system->fresh());
@@ -129,4 +130,15 @@ it('marks the system down for a silent beacon even while HTTP is up', function (
         ->and($fresh->beacon_online)->toBeFalse()
         ->and($fresh->status)->toBe('Down')
         ->and($fresh->down_sources)->toBe(['beacon']);
+});
+
+it('refuses to probe a URL that resolves to a private address at check time', function () {
+    // e.g. DNS changed to an internal address after the URL was validated.
+    $this->system->update(['url' => 'http://169.254.169.254/latest/meta-data']);
+
+    // preventStrayRequests() would throw if a request were attempted.
+    app(UrlMonitorService::class)->monitorSite($this->system->fresh());
+
+    expect(Error::where('system_id', $this->system->id)->value('error_type'))->toBe('BlockedAddress')
+        ->and($this->system->fresh()->consecutive_failures)->toBe(1);
 });

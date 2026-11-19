@@ -34,7 +34,7 @@ it('closes an open silence when a system is deactivated', function () {
 it('resets stale monitoring state on reactivation and sends no spurious up alert', function () {
     // Mirrors prod system 7: deactivated while down with 29 HTTP failures.
     $system = MonitoredSystem::factory()->create([
-        'url' => 'https://reactivated.example.test',
+        'url' => 'https://93.184.216.36',
         'is_active' => false,
         'enable_cron_monitoring' => true,
         'http_checks_enabled' => true,
@@ -54,7 +54,7 @@ it('resets stale monitoring state on reactivation and sends no spurious up alert
         ->and($fresh->consecutive_failures)->toBe(0)
         ->and($fresh->last_alert_sent_at)->toBeNull();
 
-    Http::fake(['reactivated.example.test*' => Http::response('', 200)]);
+    Http::fake(['93.184.216.36*' => Http::response('', 200)]);
     app(UrlMonitorService::class)->monitorSite($fresh);
 
     Queue::assertNotPushed(SendSiteUpAlertJob::class);

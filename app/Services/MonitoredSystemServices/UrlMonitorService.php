@@ -10,6 +10,7 @@ use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
 use App\Models\MonitoredSystemStatusLog;
 use App\Services\AlertContactService;
+use App\Services\SystemServices\PublicAddressGuard;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -38,6 +39,7 @@ class UrlMonitorService
     public function __construct(
         protected AlertContactService $contactService = new AlertContactService,
         protected UptimeCalculatorService $uptimeCalculator = new UptimeCalculatorService,
+        protected PublicAddressGuard $addressGuard = new PublicAddressGuard,
     ) {
         // Load timeout from DB-backed app config with safe fallback.
         try {
@@ -211,6 +213,27 @@ class UrlMonitorService
             'error_type' => 'UnknownError',
             'error_message' => 'Unknown error',
         ];
+
+        // Re-check right before fetching: DNS may have changed since the URL was validated.
+        if (! $this->addressGuard->isPublicUrl($site->url)) {
+            $lastFailure['error'] = 'Blocked: URL does not resolve to a public address';
+            $lastFailure['error_type'] = 'BlockedAddress';
+            $lastFailure['error_message'] = $lastFailure['error'];
+
+            Log::warning("Probe blocked for {$site->name}: URL does not resolve to a public address", [
+                'site_id' => $site->id,
+            ]);
+
+            Error::create([
+                'system_id' => $site->id,
+                'error_code' => 'blocked',
+                'error_type' => $lastFailure['error_type'],
+                'error_message' => $lastFailure['error_message'],
+                'occurred_at' => now(),
+            ]);
+
+            return $lastFailure;
+        }
 
         for ($attempt = 1; $attempt <= $this->maxAttempts; $attempt++) {
             $attemptStart = microtime(true);
