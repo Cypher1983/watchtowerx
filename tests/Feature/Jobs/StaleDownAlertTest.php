@@ -68,3 +68,19 @@ it('says the system is still down when an up alert fires while another signal is
 
     dispatch_sync(new SendSiteUpAlertJob($site, 120, 200, []));
 });
+
+it('does not probe a private URL from the beacon silent alert', function () {
+    ConfigService::set('send_monitored_site_notifications', true);
+    $server = MonitoredSystem::factory()->create([
+        'is_active' => true, 'beacon_online' => false, 'http_checks_enabled' => true,
+        'url' => 'http://169.254.169.254/latest/meta-data',
+    ]);
+
+    // preventStrayRequests() would throw if the job tried to fetch the URL.
+    $this->partialMock(TelegramService::class, fn ($mock) => $mock
+        ->shouldReceive('sendMessageByConfig')->once()
+        ->withArgs(fn ($config, $message) => str_contains($message, 'Not probed'))
+        ->andReturn(['success' => true]));
+
+    dispatch_sync(new SendBeaconSilentAlertJob($server, false, [], 2));
+});

@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Mail\SiteDownAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
+use App\Services\SystemServices\PublicAddressGuard;
 use App\Services\TelegramService;
 use App\Services\SystemServices\TimezoneService;
 use Illuminate\Bus\Queueable;
@@ -130,9 +131,14 @@ class SendBeaconSilentAlertJob implements ShouldQueue
             return null;
         }
 
+        // Same SSRF guard and TLS policy as the URL monitor.
+        if (! app(PublicAddressGuard::class)->isPublicUrl($this->server->url)) {
+            return '⛔ Not probed (URL does not resolve to a public address)';
+        }
+
         try {
             $response = Http::timeout(self::HTTP_PROBE_TIMEOUT)
-                ->withoutVerifying()
+                ->when(! ($this->server->verify_ssl ?? true), fn ($http) => $http->withoutVerifying())
                 ->get($this->server->url);
 
             $code = $response->status();
