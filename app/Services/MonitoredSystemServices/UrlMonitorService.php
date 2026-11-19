@@ -37,9 +37,9 @@ class UrlMonitorService
     protected array $retryDelaySeconds = [1, 2];
 
     public function __construct(
-        protected AlertContactService $contactService = new AlertContactService,
-        protected UptimeCalculatorService $uptimeCalculator = new UptimeCalculatorService,
-        protected PublicAddressGuard $addressGuard = new PublicAddressGuard,
+        protected readonly AlertContactService $contactService,
+        protected readonly UptimeCalculatorService $uptimeCalculator,
+        protected readonly PublicAddressGuard $addressGuard,
     ) {
         // Load timeout from DB-backed app config with safe fallback.
         try {
