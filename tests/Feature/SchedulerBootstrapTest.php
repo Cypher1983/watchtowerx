@@ -100,3 +100,12 @@ it('schedules task output into storage/logs', function () {
     expect($event->output)->toBe(storage_path('logs/monitor.log'));
 });
 
+it('skips a task with an invalid cron expression and still schedules the rest', function () {
+    ScheduledTask::create(['task_name' => 'Broken', 'command' => 'app:check-heartbeats', 'cron_expression' => 'every minute', 'is_enabled' => true]);
+    ScheduledTask::create(['task_name' => 'Monitor URLs', 'command' => 'monitor:urls', 'cron_expression' => '*/5 * * * *', 'is_enabled' => true]);
+
+    $commands = implode("\n", registeredScheduleCommands());
+
+    expect($commands)->toContain('monitor:urls')
+        ->not->toContain('app:check-heartbeats');
+});

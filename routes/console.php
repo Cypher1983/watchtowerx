@@ -1,5 +1,6 @@
 <?php
 
+use Cron\CronExpression;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
@@ -48,6 +49,16 @@ if (Schema::hasTable('scheduled_tasks')) {
             Log::warning('Scheduled task skipped — command not allowlisted', [
                 'id'      => $task->id,
                 'command' => $task->command,
+            ]);
+
+            continue;
+        }
+
+        // One unparsable expression would make the scheduler throw and stop every task.
+        if ($task->cron_expression && ! CronExpression::isValidExpression($task->cron_expression)) {
+            Log::warning('Scheduled task skipped — invalid cron expression', [
+                'id'   => $task->id,
+                'cron' => $task->cron_expression,
             ]);
 
             continue;
