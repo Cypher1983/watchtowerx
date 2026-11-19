@@ -34,8 +34,9 @@ class TelegramConfigService
      */
     public static function getToken(string $name): ?string
     {
-        $config = self::get($name);
-        return $config ? $config['bot_token'] : null;
+        // Read from the (encrypted) row, never from the cache: cached arrays must
+        // not hold the decrypted token.
+        return TelegramConfig::getByName($name)?->bot_token;
     }
 
     /**

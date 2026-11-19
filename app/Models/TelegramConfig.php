@@ -20,6 +20,12 @@ class TelegramConfig extends Model
     ];
 
     /**
+     * The decrypted bot token grants full control of the bot. Keep it out of
+     * every array/JSON form (Inertia props, cached arrays, API responses).
+     */
+    protected $hidden = ['bot_token'];
+
+    /**
      * Encrypt token when setting
      */
     public function setBotTokenAttribute($value)
