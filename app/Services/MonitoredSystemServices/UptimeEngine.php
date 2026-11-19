@@ -7,7 +7,7 @@ namespace App\Services\MonitoredSystemServices;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
 use App\Models\MonitoredSystemStatusLog;
-use Illuminate\Support\Carbon;
+use Carbon\Carbon;
 
 /**
  * The one definition of uptime, matching the combined status: a system is down

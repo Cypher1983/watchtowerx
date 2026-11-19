@@ -8,7 +8,7 @@ use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
 use App\Models\MonitoredSystemDailyStat;
 use App\Models\MonitoredSystemStatusLog;
-use Illuminate\Support\Carbon;
+use Carbon\Carbon;
 use InvalidArgumentException;
 
 /**
