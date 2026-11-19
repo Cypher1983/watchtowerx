@@ -111,6 +111,13 @@ class TelegramService
 
     public function sendPhotoFile(string $botToken, string $chatId, string $filePath): array
     {
+        // Same kill-switch as text messages: disabling Telegram must silence screenshots too.
+        if (\App\Services\SystemServices\ConfigService::get('telegram_disabled', false)) {
+            Log::info('Telegram messages are disabled in configuration; photo not sent.');
+
+            return ['success' => false, 'message' => 'Telegram messaging is disabled'];
+        }
+
         try {
             $response = Http::attach('photo', file_get_contents($filePath), 'screenshot.png')
                 ->post("https://api.telegram.org/bot{$botToken}/sendPhoto", [
