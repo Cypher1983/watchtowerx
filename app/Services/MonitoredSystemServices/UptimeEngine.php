@@ -122,8 +122,9 @@ class UptimeEngine
     private function firstBeaconAt(MonitoredSystem $system): ?int
     {
         if (! isset($this->firstBeaconAt[$system->id])) {
-            // Ordered by id, so the system's FK index answers it without a scan.
-            $first = $system->healthLogs()->orderBy('id')->value('created_at');
+            // MIN over the (monitored_system_id, created_at) index is a single index
+            // lookup; ORDER BY id LIMIT 1 can make MySQL walk the primary key instead.
+            $first = $system->healthLogs()->min('created_at');
 
             if ($first === null) {
                 return null;
