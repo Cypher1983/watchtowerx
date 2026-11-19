@@ -198,6 +198,6 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [ ] Group alerts by shared host · agent `sent_at` · policy + email handler tests
 
 ## Housekeeping
-- [ ] Stop local dev server on port 8765 (scratch DB)
+- [x] Stop local dev server on port 8765 (scratch DB)
 - [ ] Remove `smoke@example.test` user from scratch DB
 - [ ] Prod check after one week: silence durations, confirmed silences reaching ≥2 misses, zero deadlock rows
