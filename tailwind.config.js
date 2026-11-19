@@ -1,4 +1,3 @@
-import defaultTheme from 'tailwindcss/defaultTheme';
 import forms from '@tailwindcss/forms';
 
 /** @type {import('tailwindcss').Config} */
@@ -39,7 +38,12 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                // Tailwind's default sans stack, inlined so the config has no tailwindcss imports.
+                sans: [
+                    'Figtree',
+                    'ui-sans-serif', 'system-ui', 'sans-serif',
+                    '"Apple Color Emoji"', '"Segoe UI Emoji"', '"Segoe UI Symbol"', '"Noto Color Emoji"',
+                ],
             },
             colors: {
                 primary: {
