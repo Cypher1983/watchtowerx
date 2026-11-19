@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
 
 class HandleIframeEmbedding
@@ -11,8 +13,7 @@ class HandleIframeEmbedding
     /**
      * Handle an incoming request.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure(\Illuminate\Http\Request): (\Illuminate\Http\Response|\Illuminate\Http\RedirectResponse)  $next
+     * @param  Closure(Request): (Response|RedirectResponse)  $next
      */
     public function handle(Request $request, Closure $next)
     {
@@ -32,14 +33,10 @@ class HandleIframeEmbedding
         // Remove X-Frame-Options to allow iframe embedding
         $response->headers->remove('X-Frame-Options');
 
-        // Use Content-Security-Policy frame-ancestors instead for better control
-        if (!empty($allowedOrigins)) {
-            $frameAncestors = implode(' ', $allowedOrigins);
-            $response->headers->set('Content-Security-Policy', "frame-ancestors 'self' {$frameAncestors}");
-        } else {
-            // If no origins configured, allow any iframe embedding (less secure)
-            $response->headers->set('Content-Security-Policy', "frame-ancestors *");
-        }
+        // Only the configured origins may frame the app. With none configured it may
+        // only frame itself: allowing any site would expose every page to clickjacking.
+        $frameAncestors = trim("'self' ".implode(' ', array_map('trim', $allowedOrigins)));
+        $response->headers->set('Content-Security-Policy', "frame-ancestors {$frameAncestors}");
 
         return $response;
     }
