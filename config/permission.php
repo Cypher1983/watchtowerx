@@ -26,6 +26,17 @@ return [
 
         'role' => App\Models\Role::class,
 
+        /*
+         * Team model (only used when "teams" is enabled; this app does not use teams).
+         */
+        'team' => null,
+
+        /*
+         * Model used to resolve raw IDs passed to syncModels / attachModels /
+         * detachModels. Null means the guard's user model.
+         */
+        'default_model' => null,
+
     ],
 
     'table_names' => [
