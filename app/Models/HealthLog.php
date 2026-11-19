@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class HealthLog extends Model
 {
@@ -16,6 +17,7 @@ class HealthLog extends Model
         'disk_usage',
         'status',
         'meta_data',
+        'agent_snapshot_id',
     ];
 
     protected $casts = [
@@ -23,7 +25,13 @@ class HealthLog extends Model
         'cpu_usage' => 'float',
         'ram_usage' => 'float',
         'disk_usage' => 'float',
+        'agent_snapshot_id' => 'integer',
     ];
+
+    public function agentSnapshot(): BelongsTo
+    {
+        return $this->belongsTo(MonitoredSystemAgentSnapshot::class, 'agent_snapshot_id');
+    }
 
     /**
      * Get the monitored system that owns the health log.
