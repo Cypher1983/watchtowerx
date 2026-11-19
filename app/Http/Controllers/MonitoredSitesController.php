@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreMonitoredSiteRequest;
 use App\Http\Requests\UpdateMonitoredSiteRequest;
 use App\Models\Error;
+use App\Models\HealthLog;
 use App\Models\Isp;
 use App\Models\MonitoredSystem;
 use App\Models\TelegramConfig;
@@ -99,6 +100,7 @@ class MonitoredSitesController extends Controller
         $healthLogsInWindow = $system->healthLogs()
             ->where('created_at', '>=', $now->copy()->subHours(self::HEALTH_LOG_WINDOW_HOURS))
             ->orderBy('created_at', 'asc')
+            ->with('agentSnapshot')
             ->get();
 
         $healthLogs = $this->sampleHealthLogs($healthLogsInWindow, self::HEALTH_LOG_LIMIT)
@@ -626,13 +628,13 @@ class MonitoredSitesController extends Controller
     /**
      * Build the database/cache/sessions/logs metrics payload for a single health log entry.
      */
-    private function buildHealthMetrics($healthLog, MonitoredSystem $system): ?array
+    private function buildHealthMetrics(HealthLog $healthLog, MonitoredSystem $system): ?array
     {
         if (! isset($healthLog->meta_data)) {
             return null;
         }
 
-        $metaData = $healthLog->meta_data;
+        $metaData = $healthLog->fullMetaData();
 
         $logs = $metaData['logs'] ?? [];
         $totalLogSize = array_sum($logs);
