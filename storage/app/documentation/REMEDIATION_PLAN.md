@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-19 · Head: `cf4f41c` · Suite: 252 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-19 · Head: `eecef68` · Suite: 299 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -10,13 +10,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superse
 | Part | Scope | Status |
 |------|-------|--------|
 | 0 | Make test suite runnable | ✅ Done |
-| 1 | Guard rails + security patch updates | ✅ Done (1 item open: H5) |
+| 1 | Guard rails + security patch updates | ✅ Done |
 | 2 | Permissions — single source of truth | ✅ Done |
 | 3 | Restore & label lost history | ✅ Done |
 | 4 | Beacon status flicker (A–E) | ✅ Done |
 | 5 | Major upgrades (Laravel 13, Inertia 3, Tailwind 4…) | ✅ Done |
-| 6 | Lossless `health_logs` slimming + compression | 🔄 In progress (2/9) |
-| 7 | Derived rollups for fast reads | ⏳ Not started |
+| 6 | Lossless `health_logs` slimming + compression | ✅ Done (prod run pending) |
+| 7 | Derived rollups for fast reads | 🔄 In progress |
 | 8 | Remaining backlog | 🔄 Security items mostly done; rest open |
 
 Decisions: combined HTTP+beacon status · 2-miss debounce · data fixes as migrations · restore backups to live tables ·
@@ -43,7 +43,7 @@ Data principle: raw history is never deleted; derived data is rebuildable; every
 - [x] H3 FKs → RESTRICT (status_logs, errors, beacon_errors, active_logs, health_logs) — `257a0f9` … `3f56abe`
 - [x] H4 `logs:clean-status` needs `--force`, refuses in prod — `5e116b9`
 - [x] `DB::prohibitDestructiveCommands()` in production — `a741bb3`
-- [ ] **H5 Make `2026_01_23_204331_create_health_logs_table` (still `dropIfExists` in `up()`) and `2026_01_23_203547` api_token migration idempotent**
+- [x] H5 Legacy migrations no longer drop health_logs / wipe api_token on re-run — `6d5b08d`, `dda6a77`, `eecef68`
 
 **1b Security patches**
 - [x] laravel/framework 12.73, guzzle/psr7, commonmark/flysystem, symfony — `b60ba53` … `9890356`
@@ -111,34 +111,44 @@ Null keys stripped from associative arrays only (lists untouched). `agent_snapsh
 
 - [x] Create `monitored_system_agent_snapshots` (FK RESTRICT, unique system+hash) — `cfd19ad`
 - [x] Add `health_logs.agent_snapshot_id` (INSTANT, no index/FK) — `cf4f41c`
-- [~] `feat(beacon): add HealthLogPayloadSplitter service` — written, uncommitted, untested
-- [ ] `test(beacon): HealthLogPayloadSplitter round-trips real payload fixtures`
-- [ ] `feat(beacon): store static agent facts as snapshots on ingestion` (find-or-create by system+hash; touch `last_seen_at` ≤ hourly)
-- [ ] `feat(models): add HealthLog::fullMetaData()`
-- [ ] `refactor(sites): read health metrics via fullMetaData()` (`buildHealthMetrics`, `latestHealth` meta reads)
-- [ ] `feat(commands): add health-logs:slim backfill` (`--dry-run`, `--chunk`, `--system`, `--from-id`; verify per row; abort on mismatch)
-- [ ] `test(commands): health-logs:slim is lossless, idempotent and resumable`
-- [ ] `feat(db): compress health_logs with ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=4` (INPLACE, LOCK=NONE; MySQL only)
-- [ ] `docs(rules): record approved raw-SQL exception for table compression`
+- [x] HealthLogPayloadSplitter + tests (0 mismatches on 20k prod payloads) — `cba07d7`, `b012e09`
+- [x] AgentSnapshotService + tests; seen range only ever widens — `e4e6929`, `b1486c4`, `98d06aa`
+- [x] Ingestion stores slim meta + snapshot link — `c0dc54e`, `cd4e199`
+- [x] `HealthLog::fullMetaData()`; site dashboard reads it — `4986155`, `07a1b4a`, `08e77ab`
+- [x] `health-logs:slim` backfill (service, command, tests) — `47a1d8d`, `f951b3e`, `bf81d53`
+- [x] Compression migration `KEY_BLOCK_SIZE=4` + test + raw-SQL exception doc — `7c05e88`, `b5a5499`, `086d600`
 
-**Prod runbook**
-1. `SELECT VERSION(), @@innodb_file_per_table`
+**Verified on scratch with all 466,896 prod rows**
+- Backfill: 33 min, meta_data 638.6 MB → 336.0 MB, 0 mismatches.
+- Independent cross-DB check against the untouched prod copy: 466,821 rows rebuilt exactly, 0 `updated_at` changes, 16 snapshots in total.
+- Compression migration: 1 min 54 s; table 967 MB → **120 MB** (−88%); row count unchanged.
+
+**Prod runbook** (ingestion + `fullMetaData()` reader must ship in the same deploy)
+1. `SELECT VERSION(), @@innodb_file_per_table, @@innodb_strict_mode` (need 1 / 1)
 2. `mysqldump` of `health_logs`
-3. Deploy through the backfill command
-4. `health-logs:slim --dry-run` → expect 0 mismatches
-5. Run for real, off-peak (resumable via `--from-id`)
-6. Deploy the compression migration
+3. Deploy, but hold back `2026_11_19_000004_compress_health_logs` (or accept it compressing the unslimmed table first — still correct, just slower)
+4. `php artisan health-logs:slim --dry-run` → expect 0 mismatches
+5. `php artisan health-logs:slim` off-peak (~35 min; resumable via `--from-id`)
+6. `php artisan migrate` (compression, ~2 min, beacons keep writing)
 7. Verify row count unchanged; record size before/after
 
-## Part 7 — Rollups ⏳
-- [ ] `monitored_system_daily_stats` table
-- [ ] `health_log_hourly_stats` table
-- [ ] `StatsRollupService` (idempotent upsert)
-- [ ] `stats:rollup` command + `scheduled_tasks` row (+ add to `ALLOWED_COMMANDS`)
-- [ ] Single uptime engine (daily stats + today's raw)
-- [ ] Dashboard reads rollups for ranges > 1 day
-- [ ] Tests: rollup = raw, idempotent, uptime equivalence
+## Part 7 — Rollups 🔄
+Decisions (2026-11-19): every uptime number follows **HTTP + confirmed silences** (the combined-status rule);
+hourly health rollup **deferred** until a longer-range health chart is wanted.
+
+Engine rule: observed = from each HTTP check until the next (max 60 min, so a stopped monitor is "unknown",
+not "down forever") ∪ from the agent's first beacon on; down = HTTP Down ∪ confirmed silences. Adjacent windows add up exactly.
+
+- [~] `UptimeEngine` + `UptimeMeasurement` + tests
+- [~] `monitored_system_daily_stats` table + model
+- [ ] `StatsRollupService` (idempotent upsert per finished day; ranges = stored days + raw edges/gaps)
+- [ ] `stats:rollup` command + add to `ALLOWED_COMMANDS` + `scheduled_tasks` row (hourly)
+- [ ] `uptime_30d` via the service (UptimeCalculatorService)
+- [ ] Dashboard average / daily chart / current uptime via the service
+- [ ] Site dashboard chart / current uptime via the service
+- [ ] Tests: rollup = raw, idempotent, range = sum of days
 - [ ] One-off backfill `stats:rollup --from=2026-03-30`
+- [-] `health_log_hourly_stats` — deferred (decision above)
 
 ## Part 8 — Backlog
 **Security**
