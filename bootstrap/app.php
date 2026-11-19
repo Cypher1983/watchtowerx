@@ -15,9 +15,6 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->validateCsrfTokens(except: [
-            'v1/report', // This excludes your beacon route
-        ]);
         // Trust proxies
         $middleware->web(prepend: [
             \App\Http\Middleware\TrustProxies::class,
