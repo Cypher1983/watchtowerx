@@ -7,7 +7,6 @@ use App\Http\Requests\UpdateMonitoredSiteRequest;
 use App\Models\Error;
 use App\Models\Isp;
 use App\Models\MonitoredSystem;
-use App\Models\MonitoredSystemActiveLog;
 use App\Models\TelegramConfig;
 use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
@@ -356,28 +355,32 @@ class MonitoredSitesController extends Controller
             sort($thresholds);
         }
 
-        $monitoredSite->update([
-            'name' => $validated['name'],
-            'url' => $validated['url'],
-            'type' => 'Website',
-            'notes' => $validated['notes'] ?? null,
-            'is_active' => $validated['is_active'] ?? false,
-            'isp_id' => $validated['isp_id'],
-            'env_type' => $validated['type'] ?? null,
-            'verify_ssl' => $validated['verify_ssl'] ?? true,
-            'enable_cron_monitoring' => $validated['enable_cron_monitoring'] ?? true,
-            'enable_beaconx_monitoring' => $validated['enable_beaconx_monitoring'] ?? false,
-            'http_checks_enabled' => $validated['http_checks_enabled'] ?? true,
-            'beacon_alerts_enabled' => $validated['beacon_alerts_enabled'] ?? true,
-            'resource_alert_thresholds' => $thresholds,
-            'db_type' => $validated['db_type'] ?? null,
-            'beacon_silence_threshold_minutes' => $validated['beacon_silence_threshold_minutes'] ?? null,
-            'telegram_config_id' => $validated['telegram_config_id'] ?? null,
-            'maintenance_starts_at' => $validated['maintenance_starts_at'] ?? null,
-            'maintenance_ends_at' => $validated['maintenance_ends_at'] ?? null,
-            'maintenance_suppress_alerts' => $validated['maintenance_suppress_alerts'] ?? true,
-            'maintenance_suppress_status_flips' => $validated['maintenance_suppress_status_flips'] ?? false,
-        ]);
+        DB::transaction(function () use ($monitoredSite, $validated, $thresholds) {
+            $monitoredSite->update([
+                'name' => $validated['name'],
+                'url' => $validated['url'],
+                'type' => 'Website',
+                'notes' => $validated['notes'] ?? null,
+                'isp_id' => $validated['isp_id'],
+                'env_type' => $validated['type'] ?? null,
+                'verify_ssl' => $validated['verify_ssl'] ?? true,
+                'enable_cron_monitoring' => $validated['enable_cron_monitoring'] ?? true,
+                'enable_beaconx_monitoring' => $validated['enable_beaconx_monitoring'] ?? false,
+                'http_checks_enabled' => $validated['http_checks_enabled'] ?? true,
+                'beacon_alerts_enabled' => $validated['beacon_alerts_enabled'] ?? true,
+                'resource_alert_thresholds' => $thresholds,
+                'db_type' => $validated['db_type'] ?? null,
+                'beacon_silence_threshold_minutes' => $validated['beacon_silence_threshold_minutes'] ?? null,
+                'telegram_config_id' => $validated['telegram_config_id'] ?? null,
+                'maintenance_starts_at' => $validated['maintenance_starts_at'] ?? null,
+                'maintenance_ends_at' => $validated['maintenance_ends_at'] ?? null,
+                'maintenance_suppress_alerts' => $validated['maintenance_suppress_alerts'] ?? true,
+                'maintenance_suppress_status_flips' => $validated['maintenance_suppress_status_flips'] ?? false,
+            ]);
+
+            // Activation goes through setActive() so state resets and the activity log match toggleActive().
+            $monitoredSite->setActive((bool) ($validated['is_active'] ?? false));
+        });
 
         return redirect()->route('monitored-sites.index')
             ->with('message', 'Monitored site updated successfully.');
@@ -447,18 +450,7 @@ class MonitoredSitesController extends Controller
 
         $newState = ! $monitoredSite->is_active;
 
-        DB::transaction(function () use ($monitoredSite, $newState) {
-            $monitoredSite->update([
-                'status' => 'Up',
-                'is_active' => $newState,
-            ]);
-
-            MonitoredSystemActiveLog::create([
-                'system_id' => $monitoredSite->id,
-                'changed_at' => now(),
-                'is_active' => $newState,
-            ]);
-        });
+        DB::transaction(fn () => $monitoredSite->setActive($newState));
 
         $status = $newState ? 'activated' : 'deactivated';
 

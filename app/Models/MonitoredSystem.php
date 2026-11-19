@@ -199,6 +199,39 @@ class MonitoredSystem extends Model
     }
 
     /**
+     * Activate or deactivate monitoring, keeping all monitoring state consistent.
+     * Deactivating closes any open silence so inactive time is not counted as
+     * downtime. Reactivating starts both signals afresh (unknown / pending until
+     * the next probe or beacon) and clears failure counters and alert stamps, so
+     * stale state from before the pause cannot trigger spurious "back online"
+     * alerts. Logs the change. Call inside a transaction.
+     */
+    public function setActive(bool $active): void
+    {
+        if ($this->is_active === $active) {
+            return;
+        }
+
+        $this->beaconErrors()
+            ->where('type', 'silence')
+            ->whereNull('resolved_at')
+            ->update(['resolved_at' => now()]);
+
+        if ($active) {
+            $this->http_online = null;
+            $this->beacon_online = null;
+            $this->consecutive_failures = 0;
+            $this->last_alert_sent_at = null;
+            $this->recomputeOverallStatus();
+        }
+
+        $this->is_active = $active;
+        $this->save();
+
+        $this->logActiveStateChange($active);
+    }
+
+    /**
      * Log an active state change
      */
     public function logActiveStateChange(bool $isActive): void
