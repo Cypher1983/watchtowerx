@@ -48,8 +48,11 @@ class SendSiteUpAlertJob implements ShouldQueue
             "*ISP*: " . $telegram->escapeMarkdownV2($this->site->isp?->name ?? 'N/A') . "\n" .
             "*Checked At*: " . $telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
             "*Response Time*: " . $telegram->escapeMarkdownV2((string) round($this->responseTime, 2)) . " ms\n" .
-            "*Status Code*: " . $telegram->escapeMarkdownV2((string) $this->statusCode) . "\n\n" .
-            "_No further action required\\._";
+            "*Status Code*: " . $telegram->escapeMarkdownV2((string) $this->statusCode) . "\n" .
+            "*Overall Status*: " . $telegram->escapeMarkdownV2($this->site->overallStatusSummary()) . "\n\n" .
+            ($this->site->is_online
+                ? "_No further action required\\._"
+                : "_This signal recovered, but the system is still down\\._");
 
         $telegramConfigName = $this->site->telegramConfig?->name ?? 'support';
 

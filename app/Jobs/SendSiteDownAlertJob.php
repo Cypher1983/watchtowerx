@@ -62,7 +62,8 @@ class SendSiteDownAlertJob implements ShouldQueue
             "*ISP*: " . $telegram->escapeMarkdownV2($this->site->isp?->name ?? 'N/A') . "\n" .
             "*Last Checked*: " . $telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now())) . "\n" .
             "*Last Downtime*: " . $telegram->escapeMarkdownV2(optional($this->site->last_downtime_at)->diffForHumans()) . "\n" .
-            "*Consecutive Failures*: " . $telegram->escapeMarkdownV2((string) $this->site->consecutive_failures);
+            "*Consecutive Failures*: " . $telegram->escapeMarkdownV2((string) $this->site->consecutive_failures) . "\n" .
+            "*Overall Status*: " . $telegram->escapeMarkdownV2($this->site->overallStatusSummary());
 
         if ($lastError) {
             $message .= "\n\n" .

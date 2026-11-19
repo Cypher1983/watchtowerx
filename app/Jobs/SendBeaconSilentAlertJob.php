@@ -86,7 +86,9 @@ class SendBeaconSilentAlertJob implements ShouldQueue
                     : 'Never'
             ) . "\n" .
             "*Silent Since*: " . $silentSince . "\n" .
-            "*Missed Heartbeat Checks*: " . $telegram->escapeMarkdownV2((string) $this->missedChecks);
+            "*Missed Heartbeat Checks*: " . $telegram->escapeMarkdownV2((string) $this->missedChecks) . "
+" .
+            "*Overall Status*: " . $telegram->escapeMarkdownV2($this->server->overallStatusSummary());
 
         if ($httpStatus !== null) {
             $message .= "\n*Web Service*: " . $telegram->escapeMarkdownV2($httpStatus);

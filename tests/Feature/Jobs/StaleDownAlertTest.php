@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 use App\Jobs\SendBeaconSilentAlertJob;
 use App\Jobs\SendSiteDownAlertJob;
+use App\Jobs\SendSiteUpAlertJob;
 use App\Mail\SiteDownAlert;
 use App\Models\MonitoredSystem;
+use App\Services\ScreenshotService;
 use App\Services\SystemServices\ConfigService;
+use App\Services\TelegramService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 
@@ -48,4 +51,20 @@ it('sends a beacon silent alert while the beacon is still silent', function () {
     dispatch_sync(new SendBeaconSilentAlertJob($server, false, ['ops@example.com'], 2));
 
     Mail::assertSent(SiteDownAlert::class);
+});
+
+it('says the system is still down when an up alert fires while another signal is down', function () {
+    ConfigService::set('send_monitored_site_notifications', true);
+    $site = MonitoredSystem::factory()->create([
+        'is_active' => true, 'http_online' => true, 'beacon_online' => false, 'is_online' => false,
+    ]);
+
+    $this->partialMock(TelegramService::class, fn ($mock) => $mock
+        ->shouldReceive('sendMessageByConfig')->once()
+        ->withArgs(fn ($config, $message) => str_contains($message, 'Down \(beacon silent\)')
+            && str_contains($message, 'still down'))
+        ->andReturn(['success' => true]));
+    $this->mock(ScreenshotService::class, fn ($mock) => $mock->shouldReceive('capture')->andReturn(null));
+
+    dispatch_sync(new SendSiteUpAlertJob($site, 120, 200, []));
 });

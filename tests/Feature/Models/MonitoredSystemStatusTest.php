@@ -39,3 +39,14 @@ it('stamps last_downtime_at only on the up to down transition', function () {
     expect($firstDown)->not->toBeNull()
         ->and($system->last_downtime_at->equalTo($firstDown))->toBeTrue();
 });
+
+it('summarises the overall status for alert messages', function (?bool $http, ?bool $beacon, string $summary) {
+    $system = MonitoredSystem::factory()->make(['http_online' => $http, 'beacon_online' => $beacon]);
+
+    expect($system->overallStatusSummary())->toBe($summary);
+})->with([
+    [true, true, 'Up'],
+    [false, true, 'Down (HTTP check failing)'],
+    [true, false, 'Down (beacon silent)'],
+    [false, false, 'Down (HTTP check failing and beacon silent)'],
+]);

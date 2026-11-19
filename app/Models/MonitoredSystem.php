@@ -300,6 +300,19 @@ class MonitoredSystem extends Model
     }
 
     /**
+     * Human-readable overall state for alert messages, e.g. "Down (beacon silent)".
+     */
+    public function overallStatusSummary(): string
+    {
+        $reasons = array_map(fn (string $source) => match ($source) {
+            'http' => 'HTTP check failing',
+            'beacon' => 'beacon silent',
+        }, $this->down_sources);
+
+        return $reasons === [] ? 'Up' : 'Down ('.implode(' and ', $reasons).')';
+    }
+
+    /**
      * Beacon monitoring is on but the agent has never reported (e.g. it is not
      * installed yet). That is "pending", not an outage.
      */
