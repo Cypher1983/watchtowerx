@@ -249,7 +249,7 @@ const submit = () => {
                                     class="mr-3"
                                 />
                                 <div>
-                                    <InputLabel for="is_active" value="Active" class="!mb-0" />
+                                    <InputLabel for="is_active" value="Active" class="mb-0!" />
                                     <p class="text-xs text-muted">Enable this ISP in the system</p>
                                 </div>
                             </div>

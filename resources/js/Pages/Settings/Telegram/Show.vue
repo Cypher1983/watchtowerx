@@ -38,7 +38,7 @@
                     </div>
                 </div>
 
-                <div class="bg-dark-card border border-white/10 overflow-hidden shadow-sm sm:rounded-lg">
+                <div class="bg-dark-card border border-white/10 overflow-hidden shadow-xs sm:rounded-lg">
                     <div class="p-6 text-light">
                         <div class="flex items-center justify-between mb-6">
                             <div>
@@ -64,14 +64,14 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
                                 <label class="block text-sm font-medium mb-2 text-light">Bot Token</label>
-                                <div class="w-full px-3 py-2 bg-dark border border-white/10 rounded text-light">
+                                <div class="w-full px-3 py-2 bg-dark border border-white/10 rounded-sm text-light">
                                     {{ telegramConfig.bot_token_masked }}
                                 </div>
                                 <p class="text-xs text-muted mt-1">Token is encrypted and stored securely</p>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium mb-2 text-light">Chat ID</label>
-                                <div class="w-full px-3 py-2 bg-dark border border-white/10 rounded text-light">
+                                <div class="w-full px-3 py-2 bg-dark border border-white/10 rounded-sm text-light">
                                     {{ telegramConfig.chat_id }}
                                 </div>
                                 <p class="text-xs text-muted mt-1">The chat ID where messages will be sent</p>
@@ -81,13 +81,13 @@
                         <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
                                 <label class="block text-sm font-medium mb-2 text-light">Created At</label>
-                                <div class="w-full px-3 py-2 bg-dark border border-white/10 rounded text-light">
+                                <div class="w-full px-3 py-2 bg-dark border border-white/10 rounded-sm text-light">
                                     {{ formatDate(telegramConfig.created_at) }}
                                 </div>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium mb-2 text-light">Updated At</label>
-                                <div class="w-full px-3 py-2 bg-dark border border-white/10 rounded text-light">
+                                <div class="w-full px-3 py-2 bg-dark border border-white/10 rounded-sm text-light">
                                     {{ formatDate(telegramConfig.updated_at) }}
                                 </div>
                             </div>

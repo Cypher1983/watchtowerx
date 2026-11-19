@@ -146,7 +146,7 @@ const hasTabErrors = (tabId) => {
                                 type="button"
                                 @click="activeTab = tab.id"
                                 :class="[
-                                    'relative flex items-center gap-2 px-5 py-4 text-sm font-medium transition-colors focus:outline-none',
+                                    'relative flex items-center gap-2 px-5 py-4 text-sm font-medium transition-colors focus:outline-hidden',
                                     activeTab === tab.id ? 'text-light' : 'text-muted hover:text-light',
                                 ]"
                             >
@@ -237,7 +237,7 @@ const hasTabErrors = (tabId) => {
                                         <div class="flex items-center">
                                             <Checkbox id="is_active" v-model:checked="form.is_active" class="mr-3" />
                                             <div>
-                                                <InputLabel for="is_active" value="Active" class="!mb-0" />
+                                                <InputLabel for="is_active" value="Active" class="mb-0!" />
                                                 <p class="text-xs text-muted">Enable monitoring for this site immediately</p>
                                             </div>
                                         </div>
@@ -245,7 +245,7 @@ const hasTabErrors = (tabId) => {
                                         <div class="flex items-center">
                                             <Checkbox id="verify_ssl" v-model:checked="form.verify_ssl" class="mr-3" />
                                             <div>
-                                                <InputLabel for="verify_ssl" value="Verify SSL Certificate" class="!mb-0" />
+                                                <InputLabel for="verify_ssl" value="Verify SSL Certificate" class="mb-0!" />
                                                 <p class="text-xs text-muted">Uncheck for internal sites with self-signed certificates</p>
                                             </div>
                                         </div>
@@ -257,7 +257,7 @@ const hasTabErrors = (tabId) => {
                                     <div class="space-y-4">
                                         <p class="text-xs font-medium text-muted uppercase tracking-wider">Monitoring Behaviour</p>
 
-                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
                                             <Checkbox
                                                 id="enable_cron_monitoring"
                                                 v-model:checked="form.enable_cron_monitoring"
@@ -265,24 +265,24 @@ const hasTabErrors = (tabId) => {
                                                 @change="onCronMonitoringChange(form.enable_cron_monitoring)"
                                             />
                                             <div>
-                                                <InputLabel for="enable_cron_monitoring" value="Cron Monitoring" class="!mb-0" />
+                                                <InputLabel for="enable_cron_monitoring" value="Cron Monitoring" class="mb-0!" />
                                                 <p class="text-xs text-muted mt-0.5">Run scheduled HTTP checks and uptime tracking for this site</p>
                                             </div>
                                         </div>
 
-                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
                                             <Checkbox
                                                 id="http_checks_enabled"
                                                 v-model:checked="form.http_checks_enabled"
                                                 class="mt-0.5 shrink-0"
                                             />
                                             <div>
-                                                <InputLabel for="http_checks_enabled" value="HTTP Checks" class="!mb-0" />
+                                                <InputLabel for="http_checks_enabled" value="HTTP Checks" class="mb-0!" />
                                                 <p class="text-xs text-muted mt-0.5">Disable for on-prem / VPN-only servers where the URL is not reachable externally</p>
                                             </div>
                                         </div>
 
-                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
                                             <Checkbox
                                                 id="enable_beaconx_monitoring"
                                                 v-model:checked="form.enable_beaconx_monitoring"
@@ -290,19 +290,19 @@ const hasTabErrors = (tabId) => {
                                                 @change="onBeaconxMonitoringChange(form.enable_beaconx_monitoring)"
                                             />
                                             <div>
-                                                <InputLabel for="enable_beaconx_monitoring" value="BeaconX Monitoring" class="!mb-0" />
+                                                <InputLabel for="enable_beaconx_monitoring" value="BeaconX Monitoring" class="mb-0!" />
                                                 <p class="text-xs text-muted mt-0.5">Accept and process BeaconX agent reports (CPU, RAM, disk, jobs) for this site</p>
                                             </div>
                                         </div>
 
-                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
                                             <Checkbox
                                                 id="beacon_alerts_enabled"
                                                 v-model:checked="form.beacon_alerts_enabled"
                                                 class="mt-0.5 shrink-0"
                                             />
                                             <div>
-                                                <InputLabel for="beacon_alerts_enabled" value="Alert on Missing Beacon" class="!mb-0" />
+                                                <InputLabel for="beacon_alerts_enabled" value="Alert on Missing Beacon" class="mb-0!" />
                                                 <p class="text-xs text-muted mt-0.5">Send an alert (and reminders every 30 min) when no BeaconX signal is received for 5 minutes</p>
                                             </div>
                                         </div>
@@ -357,7 +357,7 @@ const hasTabErrors = (tabId) => {
                                                     max="99"
                                                     step="1"
                                                     placeholder="e.g. 85"
-                                                    class="w-24 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-light placeholder-muted focus:outline-none focus:border-emerald-500/50"
+                                                    class="w-24 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-light placeholder-muted focus:outline-hidden focus:border-emerald-500/50"
                                                     @keydown.enter.prevent="addThreshold"
                                                 >
                                                 <button
@@ -394,7 +394,7 @@ const hasTabErrors = (tabId) => {
                                         <p class="text-xs text-muted mb-3">
                                             An API token will be generated automatically when the site is created. You can view and regenerate it from the Edit page.
                                         </p>
-                                        <div class="p-3 rounded-lg border border-white/5 bg-white/[0.02] text-xs text-muted">
+                                        <div class="p-3 rounded-lg border border-white/5 bg-white/2 text-xs text-muted">
                                             Token will appear here after creation.
                                         </div>
                                     </div>
@@ -403,7 +403,7 @@ const hasTabErrors = (tabId) => {
                             </div>
 
                             <!-- Submit Footer -->
-                            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-white/10 bg-white/[0.02]">
+                            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-white/10 bg-white/2">
                                 <Link :href="route('monitored-sites.index')">
                                     <SecondaryButton type="button">Cancel</SecondaryButton>
                                 </Link>

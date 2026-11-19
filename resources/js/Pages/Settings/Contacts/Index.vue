@@ -64,7 +64,7 @@ function destroy(contact) {
                     </div>
                 </div>
 
-                <div class="bg-dark-card border border-white/10 overflow-hidden shadow-sm sm:rounded-lg">
+                <div class="bg-dark-card border border-white/10 overflow-hidden shadow-xs sm:rounded-lg">
                     <div class="p-6 text-light">
 
                         <div class="flex items-center justify-between mb-6">
@@ -92,7 +92,7 @@ function destroy(contact) {
                                         type="text"
                                         placeholder="Full name"
                                         required
-                                        class="w-full bg-dark-input border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-none focus:border-blue-500"
+                                        class="w-full bg-dark-input border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500"
                                     />
                                     <p v-if="form.errors.name" class="text-red-400 text-xs mt-1">{{ form.errors.name }}</p>
                                 </div>
@@ -102,7 +102,7 @@ function destroy(contact) {
                                         type="email"
                                         placeholder="email@example.com"
                                         required
-                                        class="w-full bg-dark-input border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-none focus:border-blue-500"
+                                        class="w-full bg-dark-input border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500"
                                     />
                                     <p v-if="form.errors.email" class="text-red-400 text-xs mt-1">{{ form.errors.email }}</p>
                                 </div>
@@ -159,7 +159,7 @@ function destroy(contact) {
                                                 :class="contact.is_active
                                                     ? 'bg-green-500/20 text-green-400 border-green-500/30'
                                                     : 'bg-gray-500/20 text-gray-400 border-gray-500/30'"
-                                                class="px-2 py-1 text-xs rounded border transition-colors hover:opacity-80"
+                                                class="px-2 py-1 text-xs rounded-sm border transition-colors hover:opacity-80"
                                             >
                                                 {{ contact.is_active ? 'Active' : 'Inactive' }}
                                             </button>

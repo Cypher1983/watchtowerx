@@ -344,7 +344,7 @@ function closeExecuteModal() {
                 <div v-if="executeLoading" class="text-muted text-center py-8">
                     Running task, please wait...
                 </div>
-                <div v-else class="bg-dark-card border border-white/10 rounded p-4 max-h-72 overflow-auto text-xs font-mono text-light whitespace-pre-wrap">
+                <div v-else class="bg-dark-card border border-white/10 rounded-sm p-4 max-h-72 overflow-auto text-xs font-mono text-light whitespace-pre-wrap">
                     {{ executeOutput }}
                 </div>
                 <div class="mt-6 flex justify-end">

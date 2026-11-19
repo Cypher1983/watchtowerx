@@ -280,18 +280,18 @@
                                                 <template v-if="serverState[system.id].metrics[metric.key].enabled">
                                                     <div class="flex items-center gap-1">
                                                         <span class="text-xs text-muted">Value</span>
-                                                        <input type="number" v-model.number="serverState[system.id].metrics[metric.key].value" min="0" max="100" step="0.1" class="w-20 rounded border text-sm px-2 py-1 focus:outline-none" style="background: var(--bg-card); color: var(--text-primary); border-color: rgba(255,255,255,0.15);" />
+                                                        <input type="number" v-model.number="serverState[system.id].metrics[metric.key].value" min="0" max="100" step="0.1" class="w-20 rounded-sm border text-sm px-2 py-1 focus:outline-hidden" style="background: var(--bg-card); color: var(--text-primary); border-color: rgba(255,255,255,0.15);" />
                                                         <span class="text-xs text-muted">%</span>
                                                     </div>
                                                     <div class="flex items-center gap-1">
                                                         <span class="text-xs text-muted">Threshold</span>
-                                                        <select v-model.number="serverState[system.id].metrics[metric.key].threshold" class="rounded border text-sm px-2 py-1 focus:outline-none" style="background: var(--bg-card); color: var(--text-primary); border-color: rgba(255,255,255,0.15);">
+                                                        <select v-model.number="serverState[system.id].metrics[metric.key].threshold" class="rounded-sm border text-sm px-2 py-1 focus:outline-hidden" style="background: var(--bg-card); color: var(--text-primary); border-color: rgba(255,255,255,0.15);">
                                                             <option :value="50">50%</option>
                                                             <option :value="75">75%</option>
                                                             <option :value="90">90%</option>
                                                         </select>
                                                     </div>
-                                                    <span class="text-xs px-2 py-0.5 rounded font-medium" :class="serverState[system.id].metrics[metric.key].threshold >= 90 ? 'bg-red-500/20 text-red-400' : serverState[system.id].metrics[metric.key].threshold >= 75 ? 'bg-yellow-500/20 text-yellow-400' : 'bg-blue-500/20 text-blue-400'">
+                                                    <span class="text-xs px-2 py-0.5 rounded-sm font-medium" :class="serverState[system.id].metrics[metric.key].threshold >= 90 ? 'bg-red-500/20 text-red-400' : serverState[system.id].metrics[metric.key].threshold >= 75 ? 'bg-yellow-500/20 text-yellow-400' : 'bg-blue-500/20 text-blue-400'">
                                                         {{ serverState[system.id].metrics[metric.key].threshold >= 90 ? 'Critical' : serverState[system.id].metrics[metric.key].threshold >= 75 ? 'Warning' : 'Low' }}
                                                     </span>
                                                 </template>
@@ -411,7 +411,7 @@
                                         <div class="flex-1 min-w-0">
                                             <div class="flex items-center gap-2">
                                                 <span class="text-sm font-medium text-light">{{ cfg.name }}</span>
-                                                <span class="text-xs px-1.5 py-0.5 rounded font-medium" :class="cfg.is_active ? 'bg-green-500/20 text-green-400' : 'bg-white/10 text-muted'">{{ cfg.is_active ? 'Active' : 'Inactive' }}</span>
+                                                <span class="text-xs px-1.5 py-0.5 rounded-sm font-medium" :class="cfg.is_active ? 'bg-green-500/20 text-green-400' : 'bg-white/10 text-muted'">{{ cfg.is_active ? 'Active' : 'Inactive' }}</span>
                                             </div>
                                             <p v-if="cfg.description" class="text-xs text-muted mt-0.5">{{ cfg.description }}</p>
                                             <p class="text-xs text-muted mt-0.5">Chat ID: {{ cfg.chat_id }}</p>
@@ -436,7 +436,7 @@
                                 <!-- Custom message textarea -->
                                 <div v-if="tgTestForm.message_type === 'custom'" class="space-y-1 mb-5">
                                     <label class="block text-xs text-muted">Custom message (plain text)</label>
-                                    <textarea v-model="tgTestForm.custom_message" rows="4" placeholder="Enter your message here…" class="w-full rounded-lg border text-sm px-3 py-2 focus:outline-none resize-none" style="background: var(--bg-card); color: var(--text-primary); border-color: rgba(255,255,255,0.15);"></textarea>
+                                    <textarea v-model="tgTestForm.custom_message" rows="4" placeholder="Enter your message here…" class="w-full rounded-lg border text-sm px-3 py-2 focus:outline-hidden resize-none" style="background: var(--bg-card); color: var(--text-primary); border-color: rgba(255,255,255,0.15);"></textarea>
                                     <p class="text-xs text-muted">Plain text only — special characters are sent as-is.</p>
                                     <p v-if="tgTestForm.errors.custom_message" class="text-red-400 text-xs">{{ tgTestForm.errors.custom_message }}</p>
                                 </div>
@@ -460,7 +460,7 @@
                     <div class="space-y-6">
 
                         <!-- Tasks card: toolbar + table in one -->
-                        <div class="settings-card !p-0 overflow-hidden">
+                        <div class="settings-card p-0! overflow-hidden">
                             <!-- Toolbar -->
                             <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between px-4 py-3 border-b border-white/10">
                                 <div class="flex flex-1 gap-3 items-center">
@@ -618,7 +618,7 @@
                     <h3 class="text-base font-semibold text-light">{{ contactFormMode === 'create' ? 'New Contact' : 'Edit Contact' }}</h3>
                     <p class="text-xs text-muted mt-0.5">{{ contactFormMode === 'create' ? 'Add a new alert contact' : `Editing: ${editingContact?.name}` }}</p>
                 </div>
-                <button @click="closeContactForm" class="p-1.5 rounded text-muted hover:text-light hover:bg-white/10 transition-colors">
+                <button @click="closeContactForm" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-white/10 transition-colors">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -693,7 +693,7 @@
                     <h3 class="text-base font-semibold text-light">{{ telegramFormMode === 'create' ? 'New Configuration' : 'Edit Configuration' }}</h3>
                     <p class="text-xs text-muted mt-0.5">{{ telegramFormMode === 'create' ? 'Add a new Telegram bot' : `Editing: ${editingConfig?.name}` }}</p>
                 </div>
-                <button @click="closeTelegramForm" class="p-1.5 rounded text-muted hover:text-light hover:bg-white/10 transition-colors">
+                <button @click="closeTelegramForm" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-white/10 transition-colors">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -785,7 +785,7 @@
                     <h3 class="text-base font-semibold text-light">{{ taskFormMode === 'create' ? 'New Scheduled Task' : 'Edit Task' }}</h3>
                     <p class="text-xs text-muted mt-0.5">{{ taskFormMode === 'create' ? 'Schedule a new artisan command' : `Editing: ${editingTask?.task_name}` }}</p>
                 </div>
-                <button @click="closeTaskForm" class="p-1.5 rounded text-muted hover:text-light hover:bg-white/10 transition-colors">
+                <button @click="closeTaskForm" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-white/10 transition-colors">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -815,7 +815,7 @@
                     <div class="mt-2 flex flex-wrap gap-2">
                         <button v-for="ex in cronExamples" :key="ex.expression" type="button"
                             @click="taskForm.cron_expression = ex.expression"
-                            class="flex items-center gap-1.5 px-2 py-1 rounded border text-xs transition-colors"
+                            class="flex items-center gap-1.5 px-2 py-1 rounded-sm border text-xs transition-colors"
                             :class="taskForm.cron_expression === ex.expression ? 'border-theme-accent bg-white/5 text-green-300' : 'border-white/10 text-muted hover:text-light hover:bg-white/5'"
                         >
                             <code>{{ ex.expression }}</code>
@@ -886,7 +886,7 @@
                         <h3 class="text-base font-semibold text-light">Task Output</h3>
                         <p class="text-xs text-muted mt-0.5">{{ executeTaskTitle }}</p>
                     </div>
-                    <button @click="closeExecuteModal" class="p-1.5 rounded text-muted hover:text-light hover:bg-white/10 transition-colors">
+                    <button @click="closeExecuteModal" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-white/10 transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>

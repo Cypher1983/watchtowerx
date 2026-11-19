@@ -152,7 +152,7 @@ const getStatusText = (isActive) => {
                                     <div 
                                         v-for="permission in user.permissions" 
                                         :key="permission"
-                                        class="text-xs text-light bg-white/5 px-2 py-1 rounded"
+                                        class="text-xs text-light bg-white/5 px-2 py-1 rounded-sm"
                                     >
                                         {{ permission }}
                                     </div>

@@ -50,7 +50,7 @@ const formatDate = (dateString) => {
                             <!-- Message ID -->
                             <div>
                                 <dt class="text-sm font-medium text-muted mb-2">Message ID</dt>
-                                <dd class="text-sm text-light font-mono bg-gray-800/50 px-3 py-2 rounded border border-white/10">
+                                <dd class="text-sm text-light font-mono bg-gray-800/50 px-3 py-2 rounded-sm border border-white/10">
                                     #{{ activity.id }}
                                 </dd>
                             </div>
@@ -71,7 +71,7 @@ const formatDate = (dateString) => {
                                 <dt class="text-sm font-medium text-muted mb-2">Message Content</dt>
                                 <dd class="text-sm text-light">
                                     <div class="bg-gray-800/50 border border-white/10 rounded-lg p-4">
-                                        <div class="whitespace-pre-wrap break-words leading-relaxed">{{ activity.message_text }}</div>
+                                        <div class="whitespace-pre-wrap wrap-break-word leading-relaxed">{{ activity.message_text }}</div>
                                     </div>
                                 </dd>
                             </div>
@@ -79,7 +79,7 @@ const formatDate = (dateString) => {
                             <!-- Raw Timestamp -->
                             <div class="md:col-span-2">
                                 <dt class="text-sm font-medium text-muted mb-2">Raw Timestamp</dt>
-                                <dd class="text-sm text-light font-mono bg-gray-800/50 px-3 py-2 rounded border border-white/10">
+                                <dd class="text-sm text-light font-mono bg-gray-800/50 px-3 py-2 rounded-sm border border-white/10">
                                     {{ activity.sent_at }}
                                 </dd>
                             </div>

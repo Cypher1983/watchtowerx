@@ -380,7 +380,7 @@ function moveRule(index, direction) {
         <!-- ── Rule modal ─────────────────────────────────────────────────── -->
         <Modal :show="showRuleModal" @close="closeRuleModal" max-width="4xl">
             <div class="flex flex-col max-h-[90vh]">
-            <h3 class="text-base font-semibold text-light px-6 pt-6 pb-4 flex-shrink-0">{{ editingRule ? 'Edit Rule' : 'New Routing Rule' }}</h3>
+            <h3 class="text-base font-semibold text-light px-6 pt-6 pb-4 shrink-0">{{ editingRule ? 'Edit Rule' : 'New Routing Rule' }}</h3>
             <div class="p-6 space-y-5 overflow-y-auto">
                 <!-- Match conditions -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -433,7 +433,7 @@ function moveRule(index, direction) {
                     <textarea
                         v-model="ruleForm.message_template"
                         rows="6"
-                        class="mt-1 w-full rounded-md font-mono text-sm bg-dark-card border border-white/10 text-light px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        class="mt-1 w-full rounded-md font-mono text-sm bg-dark-card border border-white/10 text-light px-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                         placeholder="*{subject}*&#10;*Ticket:* {ticket_logged}&#10;*Summary:* {summary}"
                     ></textarea>
                     <span v-if="ruleErrors.message_template" class="text-xs text-red-400">{{ ruleErrors.message_template[0] }}</span>
@@ -524,7 +524,7 @@ function moveRule(index, direction) {
                 </div>
             </div>
 
-            <div class="flex items-center justify-between gap-3 px-6 py-4 flex-shrink-0">
+            <div class="flex items-center justify-between gap-3 px-6 py-4 shrink-0">
                 <SecondaryButton @click="addExtraction" type="button">+ Add Field</SecondaryButton>
                 <div class="flex items-center gap-3">
                     <SecondaryButton type="button" @click="closeRuleModal">Cancel</SecondaryButton>

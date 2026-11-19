@@ -142,7 +142,7 @@ const cronExamples = [
                                 <p class="text-xs text-muted mb-2">Common examples:</p>
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                                     <div v-for="example in cronExamples" :key="example.expression" 
-                                         class="flex items-center justify-between p-2 bg-white/5 rounded text-xs">
+                                         class="flex items-center justify-between p-2 bg-white/5 rounded-sm text-xs">
                                         <code class="text-accent">{{ example.expression }}</code>
                                         <span class="text-muted">{{ example.description }}</span>
                                     </div>

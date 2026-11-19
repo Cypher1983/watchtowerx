@@ -30,7 +30,7 @@
                     </div>
                 </div>
 
-                <div class="bg-dark-card border border-white/10 overflow-hidden shadow-sm sm:rounded-lg">
+                <div class="bg-dark-card border border-white/10 overflow-hidden shadow-xs sm:rounded-lg">
                     <div class="p-6 text-light">
                         <div class="flex items-center justify-between mb-6">
                             <div>

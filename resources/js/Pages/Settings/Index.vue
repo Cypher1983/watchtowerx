@@ -20,7 +20,7 @@
                     </div>
                 </div>
                 
-                <div class="bg-dark-card border border-white/10 overflow-hidden shadow-sm sm:rounded-lg">
+                <div class="bg-dark-card border border-white/10 overflow-hidden shadow-xs sm:rounded-lg">
                     <div class="p-6 text-light">
                         <h3 class="text-lg font-semibold mb-4">Application Settings</h3>
                         <p class="text-muted">Settings configuration will be available here in future updates.</p>

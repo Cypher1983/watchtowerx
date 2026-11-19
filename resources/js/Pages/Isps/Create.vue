@@ -106,7 +106,7 @@ const submit = () => {
                                 <select
                                     id="country_id"
                                     v-model="form.country_id"
-                                    class="mt-1 block w-full rounded-md border-gray-600 bg-gray-700 text-white placeholder-gray-400 shadow-sm focus:border-primary focus:ring-primary focus:ring-1"
+                                    class="mt-1 block w-full rounded-md border-gray-600 bg-gray-700 text-white placeholder-gray-400 shadow-xs focus:border-primary focus:ring-primary focus:ring-1"
                                 >
                                     <option value="">Select a country...</option>
                                     <option
@@ -240,7 +240,7 @@ const submit = () => {
                                     class="mr-3"
                                 />
                                 <div>
-                                    <InputLabel for="is_active" value="Active" class="!mb-0" />
+                                    <InputLabel for="is_active" value="Active" class="mb-0!" />
                                     <p class="text-xs text-muted">Enable this ISP in the system immediately</p>
                                 </div>
                             </div>

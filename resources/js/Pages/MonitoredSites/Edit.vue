@@ -202,19 +202,19 @@ const hasTabErrors = (tabId) => {
                 <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
                     Copy this token now — it will not be shown again.
                 </p>
-                <div class="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 rounded px-3 py-2 mb-4 break-all font-mono text-sm">
+                <div class="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 rounded-sm px-3 py-2 mb-4 break-all font-mono text-sm">
                     <span class="flex-1 select-all">{{ newApiToken }}</span>
                 </div>
                 <div class="flex gap-3">
                     <button
                         @click="copyNewToken"
-                        class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded px-4 py-2 transition"
+                        class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-sm px-4 py-2 transition"
                     >
                         {{ tokenCopied ? 'Copied!' : 'Copy Token' }}
                     </button>
                     <button
                         @click="dismissToken"
-                        class="flex-1 bg-gray-200 hover:bg-gray-300 dark:bg-gray-600 dark:hover:bg-gray-500 text-gray-800 dark:text-gray-100 text-sm font-medium rounded px-4 py-2 transition"
+                        class="flex-1 bg-gray-200 hover:bg-gray-300 dark:bg-gray-600 dark:hover:bg-gray-500 text-gray-800 dark:text-gray-100 text-sm font-medium rounded-sm px-4 py-2 transition"
                     >
                         I've copied it
                     </button>
@@ -267,7 +267,7 @@ const hasTabErrors = (tabId) => {
                                 type="button"
                                 @click="activeTab = tab.id"
                                 :class="[
-                                    'relative flex items-center gap-2 px-5 py-4 text-sm font-medium transition-colors focus:outline-none',
+                                    'relative flex items-center gap-2 px-5 py-4 text-sm font-medium transition-colors focus:outline-hidden',
                                     activeTab === tab.id
                                         ? 'text-light'
                                         : 'text-muted hover:text-light',
@@ -368,7 +368,7 @@ const hasTabErrors = (tabId) => {
                                         <div class="flex items-center">
                                             <Checkbox id="is_active" v-model:checked="form.is_active" class="mr-3" />
                                             <div>
-                                                <InputLabel for="is_active" value="Active" class="!mb-0" />
+                                                <InputLabel for="is_active" value="Active" class="mb-0!" />
                                                 <p class="text-xs text-muted">Enable or disable monitoring for this site</p>
                                             </div>
                                         </div>
@@ -376,7 +376,7 @@ const hasTabErrors = (tabId) => {
                                         <div class="flex items-center">
                                             <Checkbox id="verify_ssl" v-model:checked="form.verify_ssl" class="mr-3" />
                                             <div>
-                                                <InputLabel for="verify_ssl" value="Verify SSL Certificate" class="!mb-0" />
+                                                <InputLabel for="verify_ssl" value="Verify SSL Certificate" class="mb-0!" />
                                                 <p class="text-xs text-muted">Uncheck for internal sites with self-signed certificates</p>
                                             </div>
                                         </div>
@@ -389,7 +389,7 @@ const hasTabErrors = (tabId) => {
                                         <p class="text-xs font-medium text-muted uppercase tracking-wider">Monitoring Behaviour</p>
 
                                         <!-- Cron -->
-                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
                                             <Checkbox
                                                 id="enable_cron_monitoring"
                                                 v-model:checked="form.enable_cron_monitoring"
@@ -397,26 +397,26 @@ const hasTabErrors = (tabId) => {
                                                 @change="onCronMonitoringChange(form.enable_cron_monitoring)"
                                             />
                                             <div>
-                                                <InputLabel for="enable_cron_monitoring" value="Cron Monitoring" class="!mb-0" />
+                                                <InputLabel for="enable_cron_monitoring" value="Cron Monitoring" class="mb-0!" />
                                                 <p class="text-xs text-muted mt-0.5">Run scheduled HTTP checks and uptime tracking for this site</p>
                                             </div>
                                         </div>
 
                                         <!-- HTTP Checks -->
-                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
                                             <Checkbox
                                                 id="http_checks_enabled"
                                                 v-model:checked="form.http_checks_enabled"
                                                 class="mt-0.5 shrink-0"
                                             />
                                             <div>
-                                                <InputLabel for="http_checks_enabled" value="HTTP Checks" class="!mb-0" />
+                                                <InputLabel for="http_checks_enabled" value="HTTP Checks" class="mb-0!" />
                                                 <p class="text-xs text-muted mt-0.5">Disable for on-prem / VPN-only servers where the URL is not reachable externally</p>
                                             </div>
                                         </div>
 
                                         <!-- BeaconX Monitoring -->
-                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
                                             <Checkbox
                                                 id="enable_beaconx_monitoring"
                                                 v-model:checked="form.enable_beaconx_monitoring"
@@ -424,20 +424,20 @@ const hasTabErrors = (tabId) => {
                                                 @change="onBeaconxMonitoringChange(form.enable_beaconx_monitoring)"
                                             />
                                             <div>
-                                                <InputLabel for="enable_beaconx_monitoring" value="BeaconX Monitoring" class="!mb-0" />
+                                                <InputLabel for="enable_beaconx_monitoring" value="BeaconX Monitoring" class="mb-0!" />
                                                 <p class="text-xs text-muted mt-0.5">Accept and process BeaconX agent reports (CPU, RAM, disk, jobs) for this site</p>
                                             </div>
                                         </div>
 
                                         <!-- Beacon Alerts -->
-                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
                                             <Checkbox
                                                 id="beacon_alerts_enabled"
                                                 v-model:checked="form.beacon_alerts_enabled"
                                                 class="mt-0.5 shrink-0"
                                             />
                                             <div>
-                                                <InputLabel for="beacon_alerts_enabled" value="Alert on Missing Beacon" class="!mb-0" />
+                                                <InputLabel for="beacon_alerts_enabled" value="Alert on Missing Beacon" class="mb-0!" />
                                                 <p class="text-xs text-muted mt-0.5">Send an alert (and reminders every 30 min) when no BeaconX signal is received for 5 minutes</p>
                                             </div>
                                         </div>
@@ -508,7 +508,7 @@ const hasTabErrors = (tabId) => {
                                                     max="99"
                                                     step="1"
                                                     placeholder="e.g. 85"
-                                                    class="w-24 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-light placeholder-muted focus:outline-none focus:border-emerald-500/50"
+                                                    class="w-24 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-light placeholder-muted focus:outline-hidden focus:border-emerald-500/50"
                                                     @keydown.enter.prevent="addThreshold"
                                                 >
                                                 <button
@@ -540,7 +540,7 @@ const hasTabErrors = (tabId) => {
                                                     id="maintenance_starts_at"
                                                     v-model="form.maintenance_starts_at"
                                                     type="datetime-local"
-                                                    class="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
+                                                    class="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
                                                 />
                                                 <InputError class="mt-1" :message="form.errors.maintenance_starts_at" />
                                             </div>
@@ -550,33 +550,33 @@ const hasTabErrors = (tabId) => {
                                                     id="maintenance_ends_at"
                                                     v-model="form.maintenance_ends_at"
                                                     type="datetime-local"
-                                                    class="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
+                                                    class="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
                                                 />
                                                 <InputError class="mt-1" :message="form.errors.maintenance_ends_at" />
                                             </div>
                                         </div>
 
                                         <div class="space-y-3">
-                                            <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                            <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
                                                 <Checkbox
                                                     id="maintenance_suppress_alerts"
                                                     v-model:checked="form.maintenance_suppress_alerts"
                                                     class="mt-0.5 shrink-0"
                                                 />
                                                 <div>
-                                                    <InputLabel for="maintenance_suppress_alerts" value="Suppress Alerts" class="!mb-0" />
+                                                    <InputLabel for="maintenance_suppress_alerts" value="Suppress Alerts" class="mb-0!" />
                                                     <p class="text-xs text-muted mt-0.5">Do not send down alerts or reminders while the maintenance window is active</p>
                                                 </div>
                                             </div>
 
-                                            <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                                            <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
                                                 <Checkbox
                                                     id="maintenance_suppress_status_flips"
                                                     v-model:checked="form.maintenance_suppress_status_flips"
                                                     class="mt-0.5 shrink-0"
                                                 />
                                                 <div>
-                                                    <InputLabel for="maintenance_suppress_status_flips" value="Suppress Status Flips" class="!mb-0" />
+                                                    <InputLabel for="maintenance_suppress_status_flips" value="Suppress Status Flips" class="mb-0!" />
                                                     <p class="text-xs text-muted mt-0.5">Keep the site showing as Online in the dashboard — expected downtime won't flip the status indicator</p>
                                                 </div>
                                             </div>
@@ -612,7 +612,7 @@ const hasTabErrors = (tabId) => {
                                             max="60"
                                             step="1"
                                             placeholder="Use global"
-                                            class="mt-1 block w-32 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
+                                            class="mt-1 block w-32 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
                                         />
                                         <InputError class="mt-2" :message="form.errors.beacon_silence_threshold_minutes" />
                                         <p class="mt-1 text-xs text-muted">
@@ -624,7 +624,7 @@ const hasTabErrors = (tabId) => {
                                         <p
                                             v-if="thresholdTooTight"
                                             role="alert"
-                                            class="mt-2 rounded px-3 py-2 text-xs bg-[rgba(255,193,7,0.15)] text-[var(--status-warning)] border border-[rgba(255,193,7,0.3)]"
+                                            class="mt-2 rounded-sm px-3 py-2 text-xs bg-[rgba(255,193,7,0.15)] text-(--status-warning) border border-[rgba(255,193,7,0.3)]"
                                         >
                                             A {{ effectiveThresholdMinutes }}-minute threshold is less than {{ MIN_THRESHOLD_INTERVALS }}× the agent's reporting interval,
                                             so a single late beacon can look like an outage. Consider at least
@@ -659,7 +659,7 @@ const hasTabErrors = (tabId) => {
                                             </SecondaryButton>
                                         </div>
                                         <p class="mt-2 text-xs text-muted">
-                                            Send as <code class="px-1 py-0.5 rounded bg-white/5 text-blue-300 font-mono">X-Beacon-Token</code> header in your agent requests.
+                                            Send as <code class="px-1 py-0.5 rounded-sm bg-white/5 text-blue-300 font-mono">X-Beacon-Token</code> header in your agent requests.
                                         </p>
                                     </div>
                                 </template>
@@ -667,7 +667,7 @@ const hasTabErrors = (tabId) => {
                             </div>
 
                             <!-- Submit Footer -->
-                            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-white/10 bg-white/[0.02]">
+                            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-white/10 bg-white/2">
                                 <Link :href="route('monitored-sites.index')">
                                     <SecondaryButton type="button">Cancel</SecondaryButton>
                                 </Link>
@@ -765,7 +765,7 @@ const hasTabErrors = (tabId) => {
                                     type="text"
                                     placeholder="Full name"
                                     required
-                                    class="w-full bg-dark-input border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-none focus:border-blue-500"
+                                    class="w-full bg-dark-input border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500"
                                 />
                                 <p v-if="contactForm.errors.name" class="text-red-400 text-xs mt-1">{{ contactForm.errors.name }}</p>
                             </div>
@@ -775,7 +775,7 @@ const hasTabErrors = (tabId) => {
                                     type="email"
                                     placeholder="email@example.com"
                                     required
-                                    class="w-full bg-dark-input border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-none focus:border-blue-500"
+                                    class="w-full bg-dark-input border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500"
                                 />
                                 <p v-if="contactForm.errors.email" class="text-red-400 text-xs mt-1">{{ contactForm.errors.email }}</p>
                             </div>
@@ -831,7 +831,7 @@ const hasTabErrors = (tabId) => {
                                             :class="contact.is_active
                                                 ? 'bg-green-500/20 text-green-400 border-green-500/30'
                                                 : 'bg-gray-500/20 text-gray-400 border-gray-500/30'"
-                                            class="px-2 py-1 text-xs rounded border transition-colors hover:opacity-80"
+                                            class="px-2 py-1 text-xs rounded-sm border transition-colors hover:opacity-80"
                                         >
                                             {{ contact.is_active ? 'Active' : 'Inactive' }}
                                         </button>
@@ -839,7 +839,7 @@ const hasTabErrors = (tabId) => {
                                     <td class="px-6 py-4 text-right">
                                         <button
                                             @click="destroyContact(contact)"
-                                            class="p-1.5 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded transition-colors"
+                                            class="p-1.5 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-sm transition-colors"
                                             title="Remove contact"
                                         >
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

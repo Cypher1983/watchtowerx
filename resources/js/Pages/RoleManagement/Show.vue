@@ -169,7 +169,7 @@
                                     class="flex items-center justify-between p-4 border border-white/10 rounded-lg bg-white/5"
                                 >
                                     <div class="flex items-center">
-                                        <div class="h-10 w-10 flex-shrink-0">
+                                        <div class="h-10 w-10 shrink-0">
                                             <div class="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center">
                                                 <span class="text-sm font-medium text-primary uppercase">
                                                     {{ user.name.charAt(0) }}

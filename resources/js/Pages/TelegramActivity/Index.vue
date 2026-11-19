@@ -114,7 +114,7 @@ const formatDate = (dateString) => {
                             <tbody class="divide-y divide-white/10">
                                 <tr v-for="activity in telegram.data" :key="activity.id" class="hover:bg-white/5 transition-colors">
                                     <td class="px-6 py-4">
-                                        <div class="text-sm text-light break-words break-all">
+                                        <div class="text-sm text-light wrap-break-word break-all">
                                             {{ activity.message_text }}
                                         </div>
                                     </td>

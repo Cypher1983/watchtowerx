@@ -20,7 +20,7 @@ defineProps({
                     <p class="text-sm text-muted mt-1">View your profile information and account details.</p>
                 </div>
                 <div class="flex space-x-2">
-                    <a :href="route('my-profile.edit')" class="inline-flex items-center px-4 py-2 bg-primary border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-primary-dark focus:bg-primary-dark active:bg-primary-darker focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition ease-in-out duration-150">
+                    <a :href="route('my-profile.edit')" class="inline-flex items-center px-4 py-2 bg-primary border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-primary-dark focus:bg-primary-dark active:bg-primary-darker focus:outline-hidden focus:ring-2 focus:ring-primary focus:ring-offset-2 transition ease-in-out duration-150">
                         Edit Profile
                     </a>
                 </div>

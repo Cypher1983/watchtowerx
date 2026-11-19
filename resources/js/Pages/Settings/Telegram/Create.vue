@@ -28,7 +28,7 @@
                     </div>
                 </div>
 
-                <form @submit.prevent="submit" class="bg-dark-card border border-white/10 overflow-hidden shadow-sm sm:rounded-lg">
+                <form @submit.prevent="submit" class="bg-dark-card border border-white/10 overflow-hidden shadow-xs sm:rounded-lg">
                     <div class="p-6 text-light">
                         <div class="mb-6">
                             <h3 class="text-lg font-semibold">New Configuration</h3>
@@ -43,7 +43,7 @@
                                         id="name"
                                         type="text"
                                         v-model="form.name"
-                                        class="w-full px-3 py-2 bg-dark border border-white/10 rounded text-light focus:border-primary focus:ring-1 focus:ring-primary"
+                                        class="w-full px-3 py-2 bg-dark border border-white/10 rounded-sm text-light focus:border-primary focus:ring-1 focus:ring-primary"
                                         placeholder="e.g., support-bot, monitoring-bot"
                                         required
                                     >
@@ -70,7 +70,7 @@
                                         id="bot_token"
                                         type="password"
                                         v-model="form.bot_token"
-                                        class="w-full px-3 py-2 bg-dark border border-white/10 rounded text-light focus:border-primary focus:ring-1 focus:ring-primary"
+                                        class="w-full px-3 py-2 bg-dark border border-white/10 rounded-sm text-light focus:border-primary focus:ring-1 focus:ring-primary"
                                         placeholder="Enter bot token from @BotFather..."
                                         required
                                     >
@@ -82,7 +82,7 @@
                                         id="chat_id"
                                         type="text"
                                         v-model="form.chat_id"
-                                        class="w-full px-3 py-2 bg-dark border border-white/10 rounded text-light focus:border-primary focus:ring-1 focus:ring-primary"
+                                        class="w-full px-3 py-2 bg-dark border border-white/10 rounded-sm text-light focus:border-primary focus:ring-1 focus:ring-primary"
                                         placeholder="Enter chat ID..."
                                         required
                                     >
@@ -96,7 +96,7 @@
                                     id="description"
                                     type="text"
                                     v-model="form.description"
-                                    class="w-full px-3 py-2 bg-dark border border-white/10 rounded text-light focus:border-primary focus:ring-1 focus:ring-primary"
+                                    class="w-full px-3 py-2 bg-dark border border-white/10 rounded-sm text-light focus:border-primary focus:ring-1 focus:ring-primary"
                                     placeholder="Optional description..."
                                 >
                             </div>
@@ -105,14 +105,14 @@
                         <div class="flex justify-end space-x-3 mt-8">
                             <Link
                                 :href="route('settings.telegram-configs.index')"
-                                class="px-6 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 transition-colors"
+                                class="px-6 py-2 bg-gray-600 text-white rounded-sm hover:bg-gray-700 transition-colors"
                             >
                                 Cancel
                             </Link>
                             <button
                                 type="submit"
                                 :disabled="processing"
-                                class="px-6 py-2 bg-primary text-white rounded hover:bg-primary/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                class="px-6 py-2 bg-primary text-white rounded-sm hover:bg-primary/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                             >
                                 {{ processing ? 'Creating...' : 'Create Configuration' }}
                             </button>

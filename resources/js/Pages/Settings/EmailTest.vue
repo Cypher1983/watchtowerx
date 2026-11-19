@@ -168,21 +168,21 @@
                                             <input type="number"
                                                 v-model.number="serverState[system.id].metrics[metric.key].value"
                                                 min="0" max="100" step="0.1"
-                                                class="w-20 rounded border text-sm px-2 py-1 focus:outline-none"
+                                                class="w-20 rounded-sm border text-sm px-2 py-1 focus:outline-hidden"
                                                 style="background: var(--bg-card); color: var(--text-primary); border-color: rgba(255,255,255,0.15);" />
                                             <span class="text-xs text-muted">%</span>
                                         </div>
                                         <div class="flex items-center gap-1">
                                             <span class="text-xs text-muted">Threshold</span>
                                             <select v-model.number="serverState[system.id].metrics[metric.key].threshold"
-                                                class="rounded border text-sm px-2 py-1 focus:outline-none"
+                                                class="rounded-sm border text-sm px-2 py-1 focus:outline-hidden"
                                                 style="background: var(--bg-card); color: var(--text-primary); border-color: rgba(255,255,255,0.15);">
                                                 <option :value="50">50%</option>
                                                 <option :value="75">75%</option>
                                                 <option :value="90">90%</option>
                                             </select>
                                         </div>
-                                        <span class="text-xs px-2 py-0.5 rounded font-medium"
+                                        <span class="text-xs px-2 py-0.5 rounded-sm font-medium"
                                             :class="serverState[system.id].metrics[metric.key].threshold >= 90
                                                 ? 'bg-red-500/20 text-red-400'
                                                 : serverState[system.id].metrics[metric.key].threshold >= 75
@@ -245,7 +245,7 @@
                                 <div class="flex-1 min-w-0">
                                     <div class="flex items-center gap-2">
                                         <span class="text-sm font-medium text-light">{{ cfg.name }}</span>
-                                        <span class="text-xs px-1.5 py-0.5 rounded font-medium"
+                                        <span class="text-xs px-1.5 py-0.5 rounded-sm font-medium"
                                             :class="cfg.is_active
                                                 ? 'bg-green-500/20 text-green-400'
                                                 : 'bg-white/10 text-muted'">
@@ -289,7 +289,7 @@
                                 v-model="tgForm.custom_message"
                                 rows="4"
                                 placeholder="Enter your message here…"
-                                class="w-full rounded-lg border text-sm px-3 py-2 focus:outline-none resize-none"
+                                class="w-full rounded-lg border text-sm px-3 py-2 focus:outline-hidden resize-none"
                                 style="background: var(--bg-card); color: var(--text-primary); border-color: rgba(255,255,255,0.15);">
                             </textarea>
                             <p class="text-xs text-muted">Plain text only — special characters are sent as-is.</p>

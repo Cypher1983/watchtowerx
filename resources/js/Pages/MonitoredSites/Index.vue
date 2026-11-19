@@ -188,32 +188,32 @@ const confirmBeaconToCron = () => {
 const getStatusBadgeColor = (status) => {
     switch (status) {
         case 'Up':
-            return 'bg-[rgba(110,231,183,0.15)] text-[var(--status-success)] border border-[rgba(110,231,183,0.3)]';
+            return 'bg-[rgba(110,231,183,0.15)] text-(--status-success) border border-[rgba(110,231,183,0.3)]';
         case 'Down':
-            return 'bg-[rgba(255,123,123,0.15)] text-[var(--status-error)] border border-[rgba(255,123,123,0.3)]';
+            return 'bg-[rgba(255,123,123,0.15)] text-(--status-error) border border-[rgba(255,123,123,0.3)]';
         case 'Warning':
-            return 'bg-[rgba(255,193,7,0.15)] text-[var(--status-warning)] border border-[rgba(255,193,7,0.3)]';
+            return 'bg-[rgba(255,193,7,0.15)] text-(--status-warning) border border-[rgba(255,193,7,0.3)]';
         default:
-            return 'bg-[var(--text-secondary)]/10 text-[var(--text-secondary)] border border-[var(--text-secondary)] border-opacity-20';
+            return 'bg-(--text-secondary)/10 text-(--text-secondary) border border-(--text-secondary) border-opacity-20';
     }
 };
 
 const getBadgeColor = (isActive) => {
     return isActive
-        ? 'bg-[rgba(110,231,183,0.15)] text-[var(--status-success)] border border-[rgba(110,231,183,0.3)]'
-        : 'bg-[rgba(255,123,123,0.15)] text-[var(--status-error)] border border-[rgba(255,123,123,0.3)]';
+        ? 'bg-[rgba(110,231,183,0.15)] text-(--status-success) border border-[rgba(110,231,183,0.3)]'
+        : 'bg-[rgba(255,123,123,0.15)] text-(--status-error) border border-[rgba(255,123,123,0.3)]';
 };
 
 const getEnvBadgeColor = (env) => {
     switch (env) {
         case 'Production':
-            return 'bg-[rgba(110,231,183,0.15)] text-[var(--status-success)] border border-[rgba(110,231,183,0.3)]';
+            return 'bg-[rgba(110,231,183,0.15)] text-(--status-success) border border-[rgba(110,231,183,0.3)]';
         case 'Staging':
-            return 'bg-[rgba(255,193,7,0.15)] text-[var(--status-warning)] border border-[rgba(255,193,7,0.3)]';
+            return 'bg-[rgba(255,193,7,0.15)] text-(--status-warning) border border-[rgba(255,193,7,0.3)]';
         case 'Development':
             return 'bg-[rgba(96,165,250,0.15)] text-blue-400 border border-[rgba(96,165,250,0.3)]';
         default:
-            return 'bg-[var(--text-secondary)]/10 text-[var(--text-secondary)] border border-[var(--text-secondary)] border-opacity-20';
+            return 'bg-(--text-secondary)/10 text-(--text-secondary) border border-(--text-secondary) border-opacity-20';
     }
 };
 
@@ -234,11 +234,11 @@ const formatDate = (dateString) => {
 
 const getErrorBadgeColor = (errorCount) => {
     if (errorCount === 0) {
-        return 'bg-[rgba(110,231,183,0.15)] text-[var(--status-success)] border border-[rgba(110,231,183,0.3)]';
+        return 'bg-[rgba(110,231,183,0.15)] text-(--status-success) border border-[rgba(110,231,183,0.3)]';
     } else if (errorCount <= 5) {
-        return 'bg-[rgba(255,193,7,0.15)] text-[var(--status-warning)] border border-[rgba(255,193,7,0.3)]';
+        return 'bg-[rgba(255,193,7,0.15)] text-(--status-warning) border border-[rgba(255,193,7,0.3)]';
     } else {
-        return 'bg-[rgba(255,123,123,0.15)] text-[var(--status-error)] border border-[rgba(255,123,123,0.3)]';
+        return 'bg-[rgba(255,123,123,0.15)] text-(--status-error) border border-[rgba(255,123,123,0.3)]';
     }
 };
 
@@ -299,7 +299,7 @@ const getErrorTooltip = (site) => {
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <div
                     v-if="forceDeleteError"
-                    class="mb-6 flex items-start justify-between gap-4 rounded-lg px-4 py-3 text-sm bg-[rgba(255,123,123,0.15)] text-[var(--status-error)] border border-[rgba(255,123,123,0.3)]"
+                    class="mb-6 flex items-start justify-between gap-4 rounded-lg px-4 py-3 text-sm bg-[rgba(255,123,123,0.15)] text-(--status-error) border border-[rgba(255,123,123,0.3)]"
                     role="alert"
                 >
                     <span>{{ forceDeleteError }}</span>
@@ -401,7 +401,7 @@ const getErrorTooltip = (site) => {
                                         <div>
                                             <div class="text-sm font-medium text-light" :class="{ 'line-through': site.deleted_at }">
                                                 {{ site.name }}
-                                                <span v-if="site.deleted_at" class="ml-2 inline-flex px-2 py-1 text-xs font-medium rounded-full bg-[rgba(255,123,123,0.15)] text-[var(--status-error)] border border-[rgba(255,123,123,0.3)]">
+                                                <span v-if="site.deleted_at" class="ml-2 inline-flex px-2 py-1 text-xs font-medium rounded-full bg-[rgba(255,123,123,0.15)] text-(--status-error) border border-[rgba(255,123,123,0.3)]">
                                                     Deleted
                                                 </span>
                                             </div>
