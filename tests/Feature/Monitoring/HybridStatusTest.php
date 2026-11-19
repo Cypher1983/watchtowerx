@@ -105,3 +105,28 @@ it('does not let a beacon mask an HTTP outage or reset HTTP failures', function 
 
     expect($this->system->fresh()->status)->toBe('Down');
 });
+
+it('does not let the heartbeat check recover an HTTP outage', function () {
+    probe($this->system, 404, 404);
+    test()->artisan('app:check-heartbeats')->assertSuccessful();
+
+    $fresh = $this->system->fresh();
+    expect($fresh->status)->toBe('Down')
+        ->and($fresh->consecutive_failures)->toBe(2);
+    Queue::assertNotPushed(SendSiteUpAlertJob::class);
+});
+
+it('marks the system down for a silent beacon even while HTTP is up', function () {
+    $this->system->update(['beacon_silence_threshold_minutes' => 5]);
+
+    $this->travel(6)->minutes();
+    test()->artisan('app:check-heartbeats')->assertSuccessful();
+    $this->travel(2)->minutes();
+    test()->artisan('app:check-heartbeats')->assertSuccessful();
+
+    $fresh = $this->system->fresh();
+    expect($fresh->http_online)->toBeTrue()
+        ->and($fresh->beacon_online)->toBeFalse()
+        ->and($fresh->status)->toBe('Down')
+        ->and($fresh->down_sources)->toBe(['beacon']);
+});

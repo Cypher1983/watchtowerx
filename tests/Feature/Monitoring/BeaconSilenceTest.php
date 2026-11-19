@@ -80,7 +80,8 @@ it('marks the system down and alerts exactly once when the silence is confirmed'
 
     expect($server->is_online)->toBeFalse()
         ->and($server->status)->toBe('Down')
-        ->and($server->last_alert_sent_at)->not->toBeNull();
+        ->and($server->beacon_online)->toBeFalse()
+        ->and(openSilence($server)->last_alert_sent_at)->not->toBeNull();
     Queue::assertPushed(SendBeaconSilentAlertJob::class, 1);
     Queue::assertPushed(SendBeaconSilentAlertJob::class, fn ($job) => jobProperty($job, 'isReminder') === false
         && jobProperty($job, 'missedChecks') === MonitoredSystemBeaconError::CONFIRMED_AFTER_MISSES);
@@ -188,11 +189,21 @@ it('alerts once for an already-long silence that was never alerted', function ()
         'monitored_system_id' => $this->server->id,
         'occurred_at' => now()->subHours(3),
     ]);
-    $this->server->update(['is_online' => false, 'status' => 'Down', 'last_alert_sent_at' => null]);
+    $this->server->update(['beacon_online' => false, 'is_online' => false, 'status' => 'Down']);
 
     runSilentCycle(SILENCE_THRESHOLD_MINUTES + 1);
     runSilentCycle();
 
     Queue::assertPushed(SendBeaconSilentAlertJob::class, 1);
     Queue::assertPushed(SendBeaconSilentAlertJob::class, fn ($job) => jobProperty($job, 'isReminder') === false);
+});
+
+it('throttles beacon alerts on the silence, independently of HTTP alert timestamps', function () {
+    // A recent HTTP down alert must not suppress the first beacon-silent alert.
+    $this->server->update(['last_alert_sent_at' => now()]);
+
+    runSilentCycle(SILENCE_THRESHOLD_MINUTES + 1);
+    runSilentCycle();
+
+    Queue::assertPushed(SendBeaconSilentAlertJob::class, 1);
 });

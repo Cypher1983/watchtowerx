@@ -169,17 +169,13 @@ class BeaconController extends Controller
         try {
             $checkedAt = now();
 
-            $wasOffline = false;
             $closedSilence = null;
 
-            DB::transaction(function () use (&$server, &$wasOffline, &$closedSilence, $cpuUsage, $ramUsage, $diskUsage, $data, $checkedAt) {
+            DB::transaction(function () use (&$server, &$closedSilence, $cpuUsage, $ramUsage, $diskUsage, $data, $checkedAt) {
                 // Take the row's exclusive lock before inserting the health log. The insert's
                 // FK check takes a shared lock on this row, so two concurrent beacons that both
                 // insert first and then try to update would deadlock; locking first serialises them.
                 $server = MonitoredSystem::whereKey($server->id)->lockForUpdate()->firstOrFail();
-
-                // Read from the locked row: the middleware's copy may be stale under concurrency.
-                $wasOffline = $server->beacon_online === false;
 
                 $server->healthLogs()->create([
                     'cpu_usage' => $cpuUsage,
@@ -211,12 +207,6 @@ class BeaconController extends Controller
                     'last_checked_at' => $checkedAt,
                     'last_beacon_at' => $checkedAt,
                 ];
-
-                // Only wipe last_alert_sent_at when recovering from a real outage,
-                // not on every heartbeat — preserves the audit timestamp during normal operation.
-                if ($wasOffline) {
-                    $update['last_alert_sent_at'] = null;
-                }
 
                 $server->fill($update);
 

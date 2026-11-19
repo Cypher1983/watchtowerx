@@ -517,11 +517,12 @@ class UrlMonitorService
             return null;
         }
 
-        if ($server->is_online && ! ($server->isInMaintenance() && $server->maintenance_suppress_status_flips)) {
-            $server->status = 'Down';
+        if ($server->beacon_online !== false && ! ($server->isInMaintenance() && $server->maintenance_suppress_status_flips)) {
+            $server->beacon_online = false;
+            $server->last_checked_at = now();
+            $server->recomputeOverallStatus();
             $this->calculateAndUpdateUptime($server);
             $server->save();
-            $server->markOffline();
         }
 
         Log::warning("Beacon silent: {$server->name}", [
@@ -535,19 +536,18 @@ class UrlMonitorService
 
         $isReminder = false;
 
-        if ($server->last_alert_sent_at === null) {
+        // Throttled per outage on the silence row, independently of HTTP down alerts.
+        if ($openSilence->last_alert_sent_at === null) {
             // First alert for this outage. Keyed on "not yet alerted" rather than an exact
             // miss count, so a skipped check cycle or an outage that predates confirmation
-            // counting still alerts once. Recovery clears last_alert_sent_at.
-        } elseif ($server->last_alert_sent_at
-            && $server->last_alert_sent_at->copy()->addMinutes(self::REMINDER_INTERVAL_MINUTES)->isPast()) {
+            // counting still alerts once.
+        } elseif ($openSilence->last_alert_sent_at->copy()->addMinutes(self::REMINDER_INTERVAL_MINUTES)->isPast()) {
             $isReminder = true;
         } else {
             return null;
         }
 
-        $server->last_alert_sent_at = now();
-        $server->save();
+        $openSilence->update(['last_alert_sent_at' => now()]);
 
         return ['isReminder' => $isReminder, 'misses' => $misses];
     }
@@ -560,13 +560,11 @@ class UrlMonitorService
      */
     public function handleBeaconRecovery(MonitoredSystem $server): void
     {
-        $server->update([
-            'status' => 'Up',
-            'is_online' => true,
-            'consecutive_failures' => 0,
-            'last_alert_sent_at' => null,
-            'last_checked_at' => now(),
-        ]);
+        // Beacon signal only: HTTP state and its failure counter are untouched.
+        $server->beacon_online = true;
+        $server->last_checked_at = now();
+        $server->recomputeOverallStatus();
+        $server->save();
 
         $closedSilence = MonitoredSystemBeaconError::where('monitored_system_id', $server->id)
             ->where('type', 'silence')

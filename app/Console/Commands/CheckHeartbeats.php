@@ -36,10 +36,11 @@ class CheckHeartbeats extends Command
             fn (MonitoredSystem $server) => $server->isBeaconSilent($globalThreshold, $now)
         );
 
-        // Servers that were marked Down but the beacon is now current — they recovered.
-        $recoveredServers = $candidates->filter(function (MonitoredSystem $server) use ($globalThreshold, $now, $silentServers) {
-            if ($server->is_online) {
-                return false; // already Up
+        // Beacon marked down but now current — it recovered. Keyed on the beacon signal
+        // only, so an HTTP outage on a hybrid system is never "recovered" here.
+        $recoveredServers = $candidates->filter(function (MonitoredSystem $server) use ($silentServers) {
+            if ($server->beacon_online !== false) {
+                return false; // beacon not down
             }
             if ($silentServers->contains($server)) {
                 return false; // still silent
