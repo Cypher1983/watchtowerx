@@ -62,7 +62,7 @@ class ScheduledTasksTest extends TestCase
             'command' => 'monitor:urls',
             'cron_expression' => '0 0 * * *',
             'is_enabled' => true,
-            'options' => ['timeout' => 300],
+            'options' => ['withoutOverlapping' => true],
         ];
 
         $response = $this->actingAs($admin)->post('/scheduled-tasks', $taskData);
@@ -246,26 +246,64 @@ class ScheduledTasksTest extends TestCase
         $admin = User::factory()->create();
         $admin->assignRole('admin');
 
-        $taskData = [
+        $response = $this->actingAs($admin)->post('/scheduled-tasks', [
             'task_name' => 'Task with Options',
             'command' => 'email:monitor-mailboxes',
             'cron_expression' => '*/5 * * * *',
             'is_enabled' => true,
-            'options' => [
-                'timeout' => 600,
-                'memory_limit' => '512M',
-                'environments' => ['production', 'staging']
-            ],
-        ];
-
-        $response = $this->actingAs($admin)->post('/scheduled-tasks', $taskData);
+            'options' => ['withoutOverlapping' => true, 'runInBackground' => false, 'appendOutputTo' => 'mailboxes.log'],
+        ]);
 
         $response->assertRedirect(route('settings.index', ['tab' => 'scheduled-tasks']));
+        $task = ScheduledTask::where('task_name', 'Task with Options')->sole();
+        $this->assertTrue($task->options['withoutOverlapping']);
+        $this->assertSame(storage_path('logs/mailboxes.log'), $task->outputLogPath());
+    }
 
-        $task = ScheduledTask::where('task_name', 'Task with Options')->first();
-        $this->assertNotNull($task);
-        $this->assertEquals(600, $task->options['timeout']);
-        $this->assertEquals('512M', $task->options['memory_limit']);
+    public function test_store_rejects_unknown_options_and_output_paths_outside_storage_logs()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        foreach ([
+            ['options' => ['memory_limit' => '512M']],
+            ['options.appendOutputTo' => '../../public/shell.php'],
+            ['options.appendOutputTo' => '/var/www/storage/logs/monitor.log'],
+        ] as $case) {
+            $field = array_key_first($case);
+            $options = $field === 'options' ? $case[$field] : ['appendOutputTo' => $case[$field]];
+
+            $this->actingAs($admin)->post('/scheduled-tasks', [
+                'task_name' => 'Bad options',
+                'command' => 'monitor:urls',
+                'cron_expression' => '*/5 * * * *',
+                'options' => $options,
+            ])->assertSessionHasErrors([$field]);
+        }
+
+        $this->assertDatabaseMissing('scheduled_tasks', ['task_name' => 'Bad options']);
+    }
+
+    public function test_store_and_update_reject_invalid_cron_expressions()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $this->actingAs($admin)->post('/scheduled-tasks', [
+            'task_name' => 'Bad cron',
+            'command' => 'monitor:urls',
+            'cron_expression' => 'every five minutes',
+        ])->assertSessionHasErrors(['cron_expression']);
+
+        $task = ScheduledTask::create(['task_name' => 'Monitor', 'command' => 'monitor:urls', 'cron_expression' => '*/5 * * * *', 'is_enabled' => true]);
+
+        $this->actingAs($admin)->patch("/scheduled-tasks/{$task->id}", [
+            'task_name' => 'Monitor',
+            'command' => 'monitor:urls',
+            'cron_expression' => '61 * * * *',
+        ])->assertSessionHasErrors(['cron_expression']);
+
+        $this->assertDatabaseHas('scheduled_tasks', ['id' => $task->id, 'cron_expression' => '*/5 * * * *']);
     }
 
     public function test_non_admin_cannot_manage_scheduled_tasks()

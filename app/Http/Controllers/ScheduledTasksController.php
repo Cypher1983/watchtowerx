@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\ScheduledTask;
+use App\Rules\ValidCronExpression;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Support\Facades\Artisan;
 
 class ScheduledTasksController extends Controller
 {
@@ -57,6 +58,7 @@ class ScheduledTasksController extends Controller
             ->with('task_success', $exitCode === 0)
             ->with('task_name', $scheduledTask->task_name);
     }
+
     /**
      * Display a listing of scheduled tasks.
      */
@@ -67,7 +69,7 @@ class ScheduledTasksController extends Controller
         $tasks = ScheduledTask::withTrashed()->orderBy('task_name')->get();
 
         return Inertia::render('Settings/ScheduledTasks/Index', [
-            'tasks' => $tasks
+            'tasks' => $tasks,
         ]);
     }
 
@@ -90,16 +92,11 @@ class ScheduledTasksController extends Controller
     {
         $this->authorize('create', ScheduledTask::class);
 
-        $validated = $request->validate([
-            'task_name' => 'required|string|max:255',
-            'command' => ['required', 'string', Rule::in(ScheduledTask::ALLOWED_COMMANDS)],
-            'cron_expression' => 'required|string|max:255',
-            'is_enabled' => 'boolean',
-            'options' => 'nullable|array',
-        ]);
+        $validated = $request->validate($this->rules());
 
         ScheduledTask::create($validated);
         Artisan::call('schedule:clear-cache');
+
         return redirect()->route('settings.index', ['tab' => 'scheduled-tasks'])
             ->with('success', 'Scheduled task created successfully.');
     }
@@ -112,7 +109,7 @@ class ScheduledTasksController extends Controller
         $this->authorize('view', $scheduledTask);
 
         return Inertia::render('Settings/ScheduledTasks/Show', [
-            'task' => $scheduledTask
+            'task' => $scheduledTask,
         ]);
     }
 
@@ -136,13 +133,7 @@ class ScheduledTasksController extends Controller
     {
         $this->authorize('update', $scheduledTask);
 
-        $validated = $request->validate([
-            'task_name' => 'required|string|max:255',
-            'command' => ['required', 'string', Rule::in(ScheduledTask::ALLOWED_COMMANDS)],
-            'cron_expression' => 'required|string|max:255',
-            'is_enabled' => 'boolean',
-            'options' => 'nullable|array',
-        ]);
+        $validated = $request->validate($this->rules());
 
         $scheduledTask->update($validated);
         Artisan::call('schedule:clear-cache');
@@ -172,11 +163,11 @@ class ScheduledTasksController extends Controller
         $this->authorize('toggleEnabled', $scheduledTask);
 
         $scheduledTask->update([
-            'is_enabled' => !$scheduledTask->is_enabled
+            'is_enabled' => ! $scheduledTask->is_enabled,
         ]);
 
         return redirect()->back()
-            ->with('success', 'Scheduled task ' . ($scheduledTask->is_enabled ? 'enabled' : 'disabled') . ' successfully.');
+            ->with('success', 'Scheduled task '.($scheduledTask->is_enabled ? 'enabled' : 'disabled').' successfully.');
     }
 
     /**
@@ -213,5 +204,26 @@ class ScheduledTasksController extends Controller
 
         return redirect()->route('settings.index', ['tab' => 'scheduled-tasks'])
             ->with('success', 'Scheduled task permanently deleted successfully.');
+    }
+
+    /**
+     * Shared by store and update. The command reaches Artisan and the shell-backed
+     * scheduler, the cron expression is parsed for every task on every scheduler
+     * run, and the output log becomes a file path: all three are constrained.
+     *
+     * @return array<string, mixed>
+     */
+    private function rules(): array
+    {
+        return [
+            'task_name' => 'required|string|max:255',
+            'command' => ['required', 'string', Rule::in(ScheduledTask::ALLOWED_COMMANDS)],
+            'cron_expression' => ['required', 'string', 'max:255', new ValidCronExpression],
+            'is_enabled' => 'boolean',
+            'options' => ['nullable', 'array:withoutOverlapping,runInBackground,appendOutputTo'],
+            'options.withoutOverlapping' => 'nullable|boolean',
+            'options.runInBackground' => 'nullable|boolean',
+            'options.appendOutputTo' => ['nullable', 'string', 'max:255', 'regex:'.ScheduledTask::OUTPUT_LOG_NAME_PATTERN],
+        ];
     }
 }
