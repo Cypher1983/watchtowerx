@@ -36,7 +36,7 @@ class Error extends Model
     public function getOccurredAtFormattedAttribute(): string
     {
         return $this->occurred_at ? 
-            \App\Services\TimezoneService::formatForDisplay($this->occurred_at) : '';
+            \App\Services\SystemServices\TimezoneService::formatForDisplay($this->occurred_at) : '';
     }
 
     /**

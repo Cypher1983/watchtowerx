@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use App\Services\TimezoneService;
+use App\Services\SystemServices\TimezoneService;
 
 class SetTimezone extends Command
 {

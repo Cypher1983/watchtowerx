@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Services\TimezoneService;
+use App\Services\SystemServices\TimezoneService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 

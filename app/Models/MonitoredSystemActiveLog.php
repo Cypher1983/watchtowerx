@@ -26,7 +26,7 @@ class MonitoredSystemActiveLog extends Model
     public function getChangedAtFormattedAttribute(): string
     {
         return $this->changed_at ? 
-            \App\Services\TimezoneService::formatForDisplay($this->changed_at) : '';
+            \App\Services\SystemServices\TimezoneService::formatForDisplay($this->changed_at) : '';
     }
 
     /**
