@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\MonitoredSystemServices\AgentSnapshotService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +32,19 @@ class HealthLog extends Model
     public function agentSnapshot(): BelongsTo
     {
         return $this->belongsTo(MonitoredSystemAgentSnapshot::class, 'agent_snapshot_id');
+    }
+
+    /**
+     * The payload as the agent reported it: the stored metrics plus the agent
+     * facts kept in the linked snapshot. meta_data alone lacks those facts
+     * (runtime, drivers, file permissions…) on slimmed rows. Eager-load
+     * agentSnapshot when reading many rows.
+     *
+     * @return array<string, mixed>
+     */
+    public function fullMetaData(): array
+    {
+        return app(AgentSnapshotService::class)->restore($this->meta_data ?? [], $this->agentSnapshot);
     }
 
     /**
