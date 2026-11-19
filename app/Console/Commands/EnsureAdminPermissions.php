@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\Permission as PermissionName;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Spatie\Permission\Models\Permission;
@@ -33,24 +34,9 @@ class EnsureAdminPermissions extends Command
         // Get or create admin role
         $adminRole = Role::firstOrCreate(['name' => 'admin']);
 
-        // Define all permissions that should exist
-        $permissions = [
-            'manage users',
-            'view alerts',
-            'manage alerts',
-            'view monitored systems',
-            'manage monitored systems',
-            'view scheduled tasks',
-            'manage scheduled tasks',
-            'view email mailboxes',
-            'create email mailboxes',
-            'update email mailboxes',
-            'delete email mailboxes',
-        ];
-
-        // Create permissions if they don't exist
-        foreach ($permissions as $permissionName) {
-            Permission::firstOrCreate(['name' => $permissionName]);
+        // Every permission the app checks is defined in the Permission enum.
+        foreach (PermissionName::values() as $permissionName) {
+            Permission::firstOrCreate(['name' => $permissionName, 'guard_name' => 'web']);
             $this->line("Ensured permission: {$permissionName}");
         }
 
@@ -82,7 +68,7 @@ class EnsureAdminPermissions extends Command
         $this->info('Summary:');
         $this->table(
             ['Permission', 'Assigned to Admin Role'],
-            collect($permissions)->map(fn($perm) => [$perm, '✓'])
+            collect(PermissionName::values())->map(fn($perm) => [$perm, '✓'])
         );
 
         $this->newLine();
