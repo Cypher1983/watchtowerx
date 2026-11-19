@@ -31,3 +31,14 @@ it('exposes the guard as a validation rule', function () {
     expect(Validator::make(['url' => 'http://10.0.0.5'], ['url' => new PublicUrl])->fails())->toBeTrue()
         ->and(Validator::make(['url' => 'https://93.184.216.34'], ['url' => new PublicUrl])->fails())->toBeFalse();
 });
+
+it('checks bare hosts the same way', function (string $host, bool $public) {
+    expect(app(PublicAddressGuard::class)->isPublicHost($host))->toBe($public);
+})->with([
+    'public ipv4' => ['93.184.216.34', true],
+    'public ipv6' => ['[2606:2800:220:1:248:1893:25c8:1946]', true],
+    'loopback' => ['127.0.0.1', false],
+    'private' => ['192.168.31.1', false],
+    'empty' => ['', false],
+    'unresolvable' => ['does-not-exist.invalid', false],
+]);

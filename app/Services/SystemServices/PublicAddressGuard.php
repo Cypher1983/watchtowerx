@@ -17,11 +17,21 @@ class PublicAddressGuard
     {
         $host = parse_url($url, PHP_URL_HOST);
 
-        if (! is_string($host) || $host === '') {
+        return is_string($host) && $this->isPublicHost($host);
+    }
+
+    /**
+     * Same check for a bare host name or IP (e.g. an IMAP server).
+     */
+    public function isPublicHost(string $host): bool
+    {
+        $host = trim($host, '[] ');
+
+        if ($host === '') {
             return false;
         }
 
-        $addresses = $this->resolve(trim($host, '[]'));
+        $addresses = $this->resolve($host);
 
         if ($addresses === []) {
             return false; // unresolvable: fail closed
