@@ -7,24 +7,24 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Run the migrations. Widens the column in place: dropping and re-adding it
+     * would wipe every beacon token and lock all agents out.
      */
     public function up(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->dropColumn('api_token');
-            $table->string('api_token', 255)->nullable()->after('enable_beaconx_monitoring');
+            $table->string('api_token', 255)->nullable()->change();
         });
     }
 
     /**
-     * Reverse the migrations.
+     * Reverse the migrations. Under MySQL strict mode this fails rather than
+     * truncating tokens longer than 64 characters.
      */
     public function down(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->dropColumn('api_token');
-            $table->string('api_token', 64)->nullable()->after('enable_beaconx_monitoring');
+            $table->string('api_token', 64)->nullable()->change();
         });
     }
 };
