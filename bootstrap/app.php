@@ -20,12 +20,6 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\TrustProxies::class,
         ]);
 
-        // Replace the default CSRF middleware with our custom one for iframe support
-        $middleware->replace(
-            \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class,
-            \App\Http\Middleware\VerifyCsrfToken::class
-        );
-
         $middleware->web(append: [
             \App\Http\Middleware\HandleIframeEmbedding::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,

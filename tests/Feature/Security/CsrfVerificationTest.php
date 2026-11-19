@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 
-/** The real middleware, minus Laravel's blanket "skip CSRF while running tests". */
+/** The framework CSRF middleware the web group runs, minus its blanket "skip CSRF while running tests". */
 function csrfMiddleware(): VerifyCsrfToken
 {
     return new class(app(), app('encrypter')) extends VerifyCsrfToken
