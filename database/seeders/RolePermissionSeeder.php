@@ -9,12 +9,22 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 
 class RolePermissionSeeder extends Seeder
 {
     private const GUARD = 'web';
+
+    private const DEMO_PASSWORD_LENGTH = 20;
+
+    /** @var array<string, array{string, string}> role => [email, name] */
+    private const DEMO_USERS = [
+        'admin' => ['admin@watchtowerx.com', 'System Administrator'],
+        'manager' => ['manager@watchtowerx.com', 'System Manager'],
+        'viewer' => ['viewer@watchtowerx.com', 'System Viewer'],
+    ];
 
     /**
      * Default grants for non-admin roles. Admin always receives every permission.
@@ -78,46 +88,34 @@ class RolePermissionSeeder extends Seeder
                 ->syncPermissions(array_map(fn (P $permission) => $permission->value, $permissions));
         }
 
-        // Create a default admin user if it doesn't exist
-        $adminUser = User::firstOrCreate(
-            ['email' => 'admin@watchtowerx.com'],
-            [
-                'name' => 'System Administrator',
-                'password' => Hash::make('password123'),
-                'email_verified_at' => now(),
-            ]
+        $this->command?->info('Roles and permissions created successfully!');
+
+        // Demo accounts are a known, guessable entry point; production never gets them.
+        if (app()->isProduction()) {
+            return;
+        }
+
+        foreach (self::DEMO_USERS as $role => [$email, $name]) {
+            $this->seedDemoUser($email, $name, $role);
+        }
+    }
+
+    /**
+     * Creates the demo account with a random password, printed once. An existing
+     * account keeps its password.
+     */
+    private function seedDemoUser(string $email, string $name, string $role): void
+    {
+        $password = Str::password(self::DEMO_PASSWORD_LENGTH);
+
+        $user = User::firstOrCreate(
+            ['email' => $email],
+            ['name' => $name, 'password' => Hash::make($password), 'email_verified_at' => now()],
         );
+        $user->assignRole($role);
 
-        $adminUser->assignRole('admin');
-
-        // Create a default manager user
-        $managerUser = User::firstOrCreate(
-            ['email' => 'manager@watchtowerx.com'],
-            [
-                'name' => 'System Manager',
-                'password' => Hash::make('password123'),
-                'email_verified_at' => now(),
-            ]
-        );
-
-        $managerUser->assignRole('manager');
-
-        // Create a default viewer user
-        $viewerUser = User::firstOrCreate(
-            ['email' => 'viewer@watchtowerx.com'],
-            [
-                'name' => 'System Viewer',
-                'password' => Hash::make('password123'),
-                'email_verified_at' => now(),
-            ]
-        );
-
-        $viewerUser->assignRole('viewer');
-
-        $this->command->info('Roles and permissions created successfully!');
-        $this->command->info('Default users created:');
-        $this->command->info('Admin: admin@watchtowerx.com / password123');
-        $this->command->info('Manager: manager@watchtowerx.com / password123');
-        $this->command->info('Viewer: viewer@watchtowerx.com / password123');
+        if ($user->wasRecentlyCreated) {
+            $this->command?->info("Demo {$role}: {$email} / {$password}");
+        }
     }
 }
