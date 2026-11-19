@@ -10,6 +10,7 @@ import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import TextInput from '@/Components/TextInput.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
+import SignalBadges from '@/Components/SignalBadges.vue';
 
 // Simple debounce function
 const debounce = (func, wait) => {
@@ -418,6 +419,11 @@ const getErrorTooltip = (site) => {
                                         >
                                             {{ site.status }}
                                         </span>
+                                        <SignalBadges
+                                            class="mt-1"
+                                            :down-sources="site.down_sources"
+                                            :beacon-pending="site.beacon_pending"
+                                        />
                                     </td>
                                     <td class="px-6 py-4">
                                         <span 

@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
+import SignalBadges from '@/Components/SignalBadges.vue';
 
 const props = defineProps({
     site: Object,
@@ -189,6 +190,11 @@ const dbTypeLabels = {
                                             <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full border" :class="getStatusColor(site.status)">
                                                 {{ site.status ?? 'Unknown' }}
                                             </span>
+                                            <SignalBadges
+                                                class="ml-1"
+                                                :down-sources="site.down_sources"
+                                                :beacon-pending="site.beacon_pending"
+                                            />
                                         </dd>
                                     </div>
                                     <div>

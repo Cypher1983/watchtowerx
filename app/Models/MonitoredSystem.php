@@ -16,7 +16,7 @@ class MonitoredSystem extends Model
     /** Used when neither the system nor the global config sets a beacon silence threshold. */
     public const DEFAULT_BEACON_SILENCE_THRESHOLD_MINUTES = 5;
 
-    protected $appends = ['is_beacon_only'];
+    protected $appends = ['is_beacon_only', 'down_sources', 'beacon_pending'];
 
     protected $fillable = [
         'name',
@@ -297,6 +297,11 @@ class MonitoredSystem extends Model
             $this->http_online === false ? 'http' : null,
             $this->beacon_online === false ? 'beacon' : null,
         ]));
+    }
+
+    public function getBeaconPendingAttribute(): bool
+    {
+        return $this->isBeaconPending();
     }
 
     /**
