@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\PublicUrl;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,7 +29,10 @@ class UpdateMonitoredSiteRequest extends FormRequest
 
         return [
             'name' => 'required|string|max:255',
-            'url' => ['required', 'url', Rule::unique('monitored_systems', 'url')->ignore($monitoredSiteId)],
+            // Only URLs the server will actually fetch must be public; beacon-only systems
+            // may legitimately use internal hostnames.
+            'url' => ['required', 'url', Rule::unique('monitored_systems', 'url')->ignore($monitoredSiteId),
+                Rule::when($this->boolean('http_checks_enabled', true), [new PublicUrl])],
             'isp_id' => 'required|exists:isps,id',
             'type' => 'nullable|string|in:Production,Staging,Development',
             'notes' => 'nullable|string|max:255',

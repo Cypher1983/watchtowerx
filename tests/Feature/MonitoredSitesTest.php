@@ -122,7 +122,7 @@ class MonitoredSitesTest extends TestCase
 
         $updateData = [
             'name' => 'Updated Site',
-            'url' => 'https://updated-unique.com', // Make sure URL is unique
+            'url' => 'https://93.184.216.35', // Make sure URL is unique
             'notes' => 'Updated notes',
             'is_active' => '0', // Try string '0' for boolean false
             'isp_id' => $this->testIsp->id,
@@ -135,7 +135,7 @@ class MonitoredSitesTest extends TestCase
         $this->assertDatabaseHas('monitored_systems', [
             'id' => $site->id,
             'name' => 'Updated Site',
-            'url' => 'https://updated-unique.com',
+            'url' => 'https://93.184.216.35',
             'is_active' => 0, // Database stores as 0/1, not boolean
         ]);
     }
@@ -179,6 +179,32 @@ class MonitoredSitesTest extends TestCase
         $this->assertSoftDeleted('monitored_systems', ['id' => $site->id]);
         $this->assertDatabaseCount('monitored_system_status_logs', 3);
         $this->assertDatabaseCount('health_logs', 1);
+    }
+
+    public function test_update_rejects_private_url_when_http_checks_are_enabled()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $site = MonitoredSystem::factory()->create(['isp_id' => $this->testIsp->id, 'url' => 'https://93.184.216.34']);
+
+        $payload = [
+            'name' => $site->name,
+            'url' => 'http://169.254.169.254/latest/meta-data',
+            'isp_id' => $this->testIsp->id,
+            'http_checks_enabled' => true,
+        ];
+
+        $this->actingAs($admin)->patch("/monitored-sites/{$site->id}", $payload)
+            ->assertSessionHasErrors('url');
+        $this->assertDatabaseHas('monitored_systems', ['id' => $site->id, 'url' => 'https://93.184.216.34']);
+
+        // Beacon-only systems are never probed, so internal hostnames are allowed.
+        $this->actingAs($admin)->patch("/monitored-sites/{$site->id}", [
+            'url' => 'http://10.20.30.40',
+            'http_checks_enabled' => false,
+            'enable_cron_monitoring' => false,
+            'enable_beaconx_monitoring' => true,
+        ] + $payload)->assertSessionHasNoErrors();
     }
 
     public function test_force_delete_succeeds_when_site_has_no_history()
