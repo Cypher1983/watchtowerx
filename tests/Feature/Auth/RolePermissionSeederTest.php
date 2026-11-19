@@ -29,8 +29,7 @@ it('keeps force delete admin-only', function (string $role) {
 
 it('never gives viewers write access', function () {
     $writes = Role::findByName('viewer')->permissions->pluck('name')
-        ->filter(fn (string $name) => preg_match('/^(create|update|delete|toggle|execute|manage|restore|force|regenerate) /', $name)
-            && $name !== P::UpdateProfile->value);
+        ->filter(fn (string $name) => preg_match('/^(create|update|delete|toggle|execute|manage|restore|force|regenerate) /', $name));
 
     expect($writes->values()->all())->toBe([]);
 });

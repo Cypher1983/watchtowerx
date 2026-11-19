@@ -31,41 +31,34 @@ class RolePermissionSeeder extends Seeder
 
             P::ViewIsps, P::CreateIsps, P::UpdateIsps, P::DeleteIsps, P::ToggleIsps, P::ExportIsps,
 
-            P::ViewErrors, P::CreateErrors, P::UpdateErrors, P::DeleteErrors, P::ExportErrors,
+            P::ViewErrors, P::CreateErrors, P::UpdateErrors, P::DeleteErrors,
 
-            P::ViewAlerts, P::CreateAlerts, P::UpdateAlerts, P::DeleteAlerts, P::ExportAlerts,
+            P::ViewAlerts, P::CreateAlerts, P::UpdateAlerts, P::DeleteAlerts,
             P::ViewAlertContacts,
 
             P::ViewScheduledTasks, P::CreateScheduledTasks, P::UpdateScheduledTasks,
             P::DeleteScheduledTasks, P::ToggleScheduledTasks, P::ExecuteScheduledTasks,
-            P::ExportScheduledTasks,
 
-            P::ViewTelegramActivity, P::ExportTelegramActivity,
-            P::ViewEmailProcessing, P::ExportEmailProcessing,
+            P::ViewTelegramActivity,
+            P::ViewEmailProcessing,
 
             P::ViewTelegramSettings, P::CreateTelegramSettings, P::UpdateTelegramSettings,
-            P::DeleteTelegramSettings, P::ToggleTelegramSettings, P::ExportTelegramSettings,
+            P::DeleteTelegramSettings, P::ToggleTelegramSettings,
 
             P::ViewSystemSettings,
-
-            P::ViewProfile, P::UpdateProfile, P::DeleteProfile,
-
-            P::ViewReports, P::ExportReports,
         ],
         'viewer' => [
             P::ViewDashboard,
             P::ViewMonitoredSystems, P::ExportMonitoredSystems,
             P::ViewIsps, P::ExportIsps,
-            P::ViewErrors, P::ExportErrors,
-            P::ViewAlerts, P::ExportAlerts,
+            P::ViewErrors,
+            P::ViewAlerts,
             P::ViewAlertContacts,
-            P::ViewScheduledTasks, P::ExportScheduledTasks,
-            P::ViewTelegramActivity, P::ExportTelegramActivity,
-            P::ViewEmailProcessing, P::ExportEmailProcessing,
-            P::ViewTelegramSettings, P::ExportTelegramSettings,
+            P::ViewScheduledTasks,
+            P::ViewTelegramActivity,
+            P::ViewEmailProcessing,
+            P::ViewTelegramSettings,
             P::ViewSystemSettings,
-            P::ViewProfile, P::UpdateProfile,
-            P::ViewReports, P::ExportReports,
         ],
     ];
 

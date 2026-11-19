@@ -17,7 +17,6 @@ enum Permission: string
     case DeleteMonitoredSystems = 'delete monitored systems';
     case ExportMonitoredSystems = 'export monitored systems';
     case ForceDeleteMonitoredSystems = 'force delete monitored systems';
-    case ManageMonitoredSystems = 'manage monitored systems';
     case RestoreMonitoredSystems = 'restore monitored systems';
     case ToggleMonitoredSystems = 'toggle monitored systems';
     case UpdateMonitoredSystems = 'update monitored systems';
@@ -34,15 +33,11 @@ enum Permission: string
 
     case CreateErrors = 'create errors';
     case DeleteErrors = 'delete errors';
-    case ExportErrors = 'export errors';
-    case ManageErrors = 'manage errors';
     case UpdateErrors = 'update errors';
     case ViewErrors = 'view errors';
 
     case CreateAlerts = 'create alerts';
     case DeleteAlerts = 'delete alerts';
-    case ExportAlerts = 'export alerts';
-    case ManageAlerts = 'manage alerts';
     case UpdateAlerts = 'update alerts';
     case ViewAlerts = 'view alerts';
 
@@ -52,8 +47,6 @@ enum Permission: string
     case CreateScheduledTasks = 'create scheduled tasks';
     case DeleteScheduledTasks = 'delete scheduled tasks';
     case ExecuteScheduledTasks = 'execute scheduled tasks';
-    case ExportScheduledTasks = 'export scheduled tasks';
-    case ManageScheduledTasks = 'manage scheduled tasks';
     case ToggleScheduledTasks = 'toggle scheduled tasks';
     case UpdateScheduledTasks = 'update scheduled tasks';
     case ViewScheduledTasks = 'view scheduled tasks';
@@ -61,24 +54,20 @@ enum Permission: string
     case CreateUsers = 'create users';
     case DeleteUsers = 'delete users';
     case ExportUsers = 'export users';
-    case ManageUsers = 'manage users';
     case UpdateUsers = 'update users';
     case ViewUsers = 'view users';
 
     case CreateRoles = 'create roles';
     case DeleteRoles = 'delete roles';
     case ExportRoles = 'export roles';
-    case ManageRoles = 'manage roles';
     case ManageUserRoles = 'manage user roles';
     case UpdateRoles = 'update roles';
     case ViewRoles = 'view roles';
 
     case ManageRolePermissions = 'manage role permissions';
 
-    case ExportTelegramActivity = 'export telegram activity';
     case ViewTelegramActivity = 'view telegram activity';
 
-    case ExportEmailProcessing = 'export email processing';
     case ViewEmailProcessing = 'view email processing';
 
     case CreateEmailMailboxes = 'create email mailboxes';
@@ -88,27 +77,12 @@ enum Permission: string
 
     case CreateTelegramSettings = 'create telegram settings';
     case DeleteTelegramSettings = 'delete telegram settings';
-    case ExportTelegramSettings = 'export telegram settings';
     case ToggleTelegramSettings = 'toggle telegram settings';
     case UpdateTelegramSettings = 'update telegram settings';
     case ViewTelegramSettings = 'view telegram settings';
 
-    case ManageSystemSettings = 'manage system settings';
     case UpdateSystemSettings = 'update system settings';
     case ViewSystemSettings = 'view system settings';
-
-    case DeleteProfile = 'delete profile';
-    case UpdateProfile = 'update profile';
-    case ViewProfile = 'view profile';
-
-    case ExportReports = 'export reports';
-    case ViewReports = 'view reports';
-
-    case ManageSystemAdministration = 'manage system administration';
-
-    case ViewSystemLogs = 'view system logs';
-
-    case ManageBackups = 'manage backups';
 
     /**
      * @return list<string>
