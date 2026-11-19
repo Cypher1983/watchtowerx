@@ -194,4 +194,24 @@ class UserManagementTest extends TestCase
         ])->assertRedirect('/users');
         $this->assertDatabaseHas('users', ['email' => 'plain@example.com']);
     }
+
+    public function test_bulk_action_refuses_targets_the_user_may_not_change()
+    {
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->assignRole('admin');
+
+        $intruder = User::factory()->create();
+
+        $this->actingAs($intruder)->post('/users/bulk-action', [
+            'action' => 'deactivate',
+            'user_ids' => [$admin->id],
+        ])->assertForbidden();
+
+        $this->actingAs($intruder)->post('/users/bulk-action', [
+            'action' => 'delete',
+            'user_ids' => [$admin->id],
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('users', ['id' => $admin->id, 'is_active' => true]);
+    }
 }

@@ -272,23 +272,11 @@ class UserManagementController extends Controller
         ]);
 
         $users = User::whereIn('id', $validated['user_ids'])->get();
-        $currentUser = $request->user();
 
+        // Fail closed: every targeted user must be authorized, or nothing happens.
+        $ability = $validated['action'] === 'delete' ? 'delete' : 'update';
         foreach ($users as $user) {
-            // Skip if user doesn't have permission for this specific user
-            switch ($validated['action']) {
-                case 'activate':
-                case 'deactivate':
-                    if (!$currentUser->can('update', $user)) {
-                        continue 2;
-                    }
-                    break;
-                case 'delete':
-                    if (!$currentUser->can('delete', $user)) {
-                        continue 2;
-                    }
-                    break;
-            }
+            $this->authorize($ability, $user);
         }
 
         $count = 0;
