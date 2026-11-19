@@ -27,6 +27,7 @@ class MonitoredSystemBeaconError extends Model
         'consecutive_failures',
         'occurred_at',
         'resolved_at',
+        'last_alert_sent_at',
     ];
 
     protected $casts = [
@@ -34,6 +35,7 @@ class MonitoredSystemBeaconError extends Model
         'consecutive_failures' => 'integer',
         'occurred_at' => 'datetime',
         'resolved_at' => 'datetime',
+        'last_alert_sent_at' => 'datetime',
     ];
 
     public function monitoredSystem(): BelongsTo
