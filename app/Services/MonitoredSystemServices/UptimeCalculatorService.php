@@ -17,9 +17,8 @@ use Illuminate\Support\Collection;
  * from both sources are merged (as a union) so overlapping outages are not
  * double-counted.
  *
- * Beacon-only systems (no HTTP/cron check) have no uptime percentage at
- * all — see MonitoredSystem::is_beacon_only — since there's no probe to
- * derive it from; those systems track "missed beacons" instead.
+ * Beacon-only systems (no HTTP/cron check) derive uptime from confirmed
+ * silences alone, measured from the agent's first report.
  */
 class UptimeCalculatorService
 {
@@ -29,31 +28,45 @@ class UptimeCalculatorService
 
     public function calculate(MonitoredSystem $system): ?float
     {
-        if ($system->is_beacon_only) {
-            return null;
-        }
-
         $windowStart = now()->subDays(30);
         $windowEnd = now();
 
-        $httpLogs = MonitoredSystemStatusLog::where('monitored_system_id', $system->id)
-            ->where('checked_at', '>=', $windowStart)
-            ->where('source', 'http')
-            ->orderBy('checked_at')
-            ->get(['status', 'checked_at']);
+        if ($system->is_beacon_only) {
+            // Downtime comes only from confirmed silences, measured from the agent's first
+            // report so time before monitoring started is not counted as "up".
+            $firstBeaconAt = $system->healthLogs()->min('created_at');
 
-        $hasHttpBaseline = $httpLogs->count() >= self::UPTIME_BASELINE_MIN_CHECKS
-            && $httpLogs->first()->checked_at->diffInSeconds($httpLogs->last()->checked_at) >= self::UPTIME_BASELINE_MIN_SECONDS;
+            if ($firstBeaconAt === null) {
+                return null; // agent has never reported
+            }
 
-        $hasBeaconBaseline = $system->healthLogs()->where('created_at', '>=', $windowStart)->exists();
+            $windowStart = $windowStart->max(Carbon::parse($firstBeaconAt));
 
-        if (! $hasHttpBaseline && ! $hasBeaconBaseline) {
-            return null;
+            if ($windowStart->diffInSeconds($windowEnd) < self::UPTIME_BASELINE_MIN_SECONDS) {
+                return null;
+            }
+
+            $downIntervals = [];
+        } else {
+            $httpLogs = MonitoredSystemStatusLog::where('monitored_system_id', $system->id)
+                ->where('checked_at', '>=', $windowStart)
+                ->where('source', 'http')
+                ->orderBy('checked_at')
+                ->get(['status', 'checked_at']);
+
+            $hasHttpBaseline = $httpLogs->count() >= self::UPTIME_BASELINE_MIN_CHECKS
+                && $httpLogs->first()->checked_at->diffInSeconds($httpLogs->last()->checked_at) >= self::UPTIME_BASELINE_MIN_SECONDS;
+
+            $hasBeaconBaseline = $system->healthLogs()->where('created_at', '>=', $windowStart)->exists();
+
+            if (! $hasHttpBaseline && ! $hasBeaconBaseline) {
+                return null;
+            }
+
+            $downIntervals = $hasHttpBaseline
+                ? $this->downIntervalsFromStatusLogs($httpLogs, $windowStart, $windowEnd)
+                : [];
         }
-
-        $downIntervals = $hasHttpBaseline
-            ? $this->downIntervalsFromStatusLogs($httpLogs, $windowStart, $windowEnd)
-            : [];
 
         // Only confirmed silences are downtime; a single late beacon never marked the
         // system Down, so counting it would show downtime that never happened.
