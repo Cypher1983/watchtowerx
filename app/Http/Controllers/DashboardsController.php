@@ -174,7 +174,7 @@ class DashboardsController extends Controller
             'yesterday_emails' => $yesterdayEmailTotal,
             'email_trend' => $emailTrend,
             'email_difference' => $emailDifference,
-            'average_uptime' => round($avgUptime, 2),
+            'average_uptime' => $avgUptime, // already rounded; null = nothing observed
             'current_uptime' => $currentUptime,
         ];
 
