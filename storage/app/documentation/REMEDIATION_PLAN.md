@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-19 · Head: `dded3f0` · Suite: 330 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-19 · Head: `1b4dcdd` · Suite: 357 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -160,8 +160,10 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] `bulkAction` per-user authorization — `ec679d7`
 - [x] SSRF: PublicUrl rule on store + update, re-check before each probe, silent-alert probe guarded — `c11d783` … `5a5d1c8`
 - [x] `api_token` hidden from browser — `8abd598`
-- [ ] Validate `appendOutputTo` / `cron_expression`; stop flashing command output
-- [ ] `ResetAdminPassword` `admin123` default
+- [x] Validate cron / options, confine output logs to storage/logs, skip bad cron, no exception details in Run now — `ba9ca5c` … `38506bf`
+- [x] `admin:reset-password`: no `admin123` default, min 12 chars, `--email` — `7a08138`, `0390f34`
+- [x] Seeder: demo accounts get random passwords and are never created in production — `63bb499`, `1b4dcdd`
+- [ ] **CRITICAL (prod action):** prod copy shows `admin@` / `manager@` / `viewer@watchtowerx.com` all still on `password123` — change or remove on the live server now
 - [ ] Require current password for own email/password change
 - [ ] `frame-ancestors *` fallback
 - [ ] IMAP test port-scan
