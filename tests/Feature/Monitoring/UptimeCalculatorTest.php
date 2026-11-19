@@ -5,12 +5,15 @@ declare(strict_types=1);
 use App\Models\HealthLog;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
+use App\Models\MonitoredSystemStatusLog;
 use App\Services\MonitoredSystemServices\UptimeCalculatorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    $this->freezeTime();
+
     // A hybrid system (HTTP checks on) with beacon history, so silences feed uptime.
     $this->system = MonitoredSystem::factory()->create([
         'enable_beaconx_monitoring' => true,
@@ -32,8 +35,8 @@ it('counts a confirmed silence as downtime', function () {
         'resolved_at' => now()->subDays(2)->addHours(12),
     ]);
 
-    // 12 hours down out of 30 days.
-    expect(uptimeOf($this->system))->toBe(round((1 - (12 * 3600) / (30 * 86400)) * 100, 2));
+    // 12 hours down out of the 20 days observed since the agent first reported.
+    expect(uptimeOf($this->system))->toBe(round((1 - (12 * 3600) / (20 * 86400)) * 100, 2));
 });
 
 it('ignores an unconfirmed late beacon', function () {
@@ -76,4 +79,32 @@ it('has no uptime for a beacon-only system whose agent never reported or reporte
 
     expect(uptimeOf($never))->toBeNull()
         ->and(uptimeOf($fresh))->toBeNull();
+});
+
+it('uses HTTP checks and silences together over the 30-day window', function () {
+    $system = MonitoredSystem::factory()->create();
+    for ($at = now()->subDays(30); $at->lessThan(now()); $at->addHour()) {
+        MonitoredSystemStatusLog::factory()->create([
+            'monitored_system_id' => $system->id,
+            'checked_at' => $at->copy(),
+            'status' => $at->greaterThanOrEqualTo(now()->subDays(5)) && $at->lessThan(now()->subDays(5)->addHours(6)) ? 'Down' : 'Up',
+            'source' => 'http',
+        ]);
+    }
+
+    // 6 hours of failing HTTP checks out of 30 observed days.
+    expect(uptimeOf($system))->toBe(round((1 - (6 * 3600) / (30 * 86400)) * 100, 2));
+});
+
+it('gives the same uptime from daily rollups as from raw history', function () {
+    MonitoredSystemBeaconError::factory()->silence(MonitoredSystemBeaconError::CONFIRMED_AFTER_MISSES)->create([
+        'monitored_system_id' => $this->system->id,
+        'occurred_at' => now()->subDays(4),
+        'resolved_at' => now()->subDays(4)->addHours(7),
+    ]);
+    $raw = uptimeOf($this->system);
+
+    $this->artisan('stats:rollup', ['--from' => now()->subDays(31)->toDateString()])->assertSuccessful();
+
+    expect(uptimeOf($this->system))->toBe($raw);
 });
