@@ -1,8 +1,8 @@
 <template>
     <button
         @click="$emit('toggle')"
-        class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2"
-        :class="isActive ? 'bg-[var(--status-success)] focus:ring-[var(--status-success)]' : 'bg-gray-600 focus:ring-gray-500'"
+        class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-hidden focus:ring-2 focus:ring-offset-2"
+        :class="isActive ? 'bg-(--status-success) focus:ring-(--status-success)' : 'bg-gray-600 focus:ring-gray-500'"
         :style="{'--tw-ring-offset-color': 'var(--bg-card)'}"
         :disabled="disabled"
         :title="tooltip || undefined"

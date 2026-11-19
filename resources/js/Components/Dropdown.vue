@@ -35,9 +35,9 @@ const widthClass = computed(() => {
 
 const alignmentClasses = computed(() => {
     if (props.align === 'left') {
-        return 'ltr:origin-top-left rtl:origin-top-right start-0';
+        return 'ltr:origin-top-left rtl:origin-top-right inset-s-0';
     } else if (props.align === 'right') {
-        return 'ltr:origin-top-right rtl:origin-top-left end-0';
+        return 'ltr:origin-top-right rtl:origin-top-left inset-e-0';
     } else {
         return 'origin-top';
     }
@@ -147,7 +147,7 @@ onUnmounted(() => {
         <Teleport to="body" v-if="open">
             <!-- Full Screen Dropdown Overlay -->
             <div
-                class="fixed inset-0 z-[9998]"
+                class="fixed inset-0 z-9998"
                 @click="open = false"
             ></div>
 
@@ -161,7 +161,7 @@ onUnmounted(() => {
             >
                 <div
                     ref="dropdown"
-                    class="fixed z-[9999] rounded-md shadow-lg"
+                    class="fixed z-9999 rounded-md shadow-lg"
                     :class="widthClass"
                     :style="dropdownPosition"
                     @click.stop

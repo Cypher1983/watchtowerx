@@ -18,7 +18,7 @@
         <button
             @click="handleToggle"
             :disabled="loading || disabled"
-            class="relative inline-flex items-center rounded-full transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105"
+            class="relative inline-flex items-center rounded-full transition-all duration-300 focus:outline-hidden focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105"
             :class="[
                 `h-${size === 'sm' ? '5' : size === 'lg' ? '7' : '6'} w-${size === 'sm' ? '9' : size === 'lg' ? '13' : '11'}`,
                 modelValue ? 'bg-primary shadow-lg shadow-primary/20' : 'bg-gray-600 hover:bg-gray-500',
@@ -27,7 +27,7 @@
             style="--tw-ring-offset-color: rgba(11, 18, 32, 0.8);"
         >
             <span
-                class="inline-block transform rounded-full bg-white transition-all duration-300 shadow-sm"
+                class="inline-block transform rounded-full bg-white transition-all duration-300 shadow-xs"
                 :class="[
                     `h-${size === 'sm' ? '3' : size === 'lg' ? '5' : '4'} w-${size === 'sm' ? '3' : size === 'lg' ? '5' : '4'}`,
                     modelValue ? 

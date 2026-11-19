@@ -19,7 +19,7 @@ defineExpose({ focus: () => input.value.focus() });
 
 <template>
     <input
-        class="rounded-md border bg-dark-card text-light placeholder-muted shadow-sm focus:ring-1 transition-colors input-border"
+        class="rounded-md border bg-dark-card text-light placeholder-muted shadow-xs focus:ring-1 transition-colors input-border"
         v-model="model"
         ref="input"
     />

@@ -30,7 +30,7 @@
                 v-model="search"
                 type="text"
                 :placeholder="selectedItems.length === 0 ? placeholder : ''"
-                class="flex-1 min-w-[120px] bg-transparent text-sm outline-none py-0.5"
+                class="flex-1 min-w-[120px] bg-transparent text-sm outline-hidden py-0.5"
                 style="color: var(--text-primary);"
                 autocomplete="off"
                 @focus="onFocus"
@@ -68,10 +68,10 @@
                             <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
                         </svg>
                         <span v-else class="w-3.5 h-3.5 shrink-0" />
-                        <span :class="isSelected(item.id) ? 'text-blue-300' : 'text-[var(--text-primary)]'">{{ item.name }}</span>
+                        <span :class="isSelected(item.id) ? 'text-blue-300' : 'text-(--text-primary)'">{{ item.name }}</span>
                     </button>
                 </template>
-                <p v-else class="px-3 py-2.5 text-sm text-[var(--text-secondary)]">
+                <p v-else class="px-3 py-2.5 text-sm text-(--text-secondary)">
                     No sites match "{{ search }}"
                 </p>
             </div>
