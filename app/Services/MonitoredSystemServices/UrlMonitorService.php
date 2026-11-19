@@ -91,7 +91,7 @@ class UrlMonitorService
                 $errorMessage = $checkResult['error_message'];
 
                 // Debounce first transient failures to reduce false positives.
-                if ($newStatus === 'Down' && $site->is_online && ($currentFailures + 1) < $this->failureThreshold) {
+                if ($newStatus === 'Down' && $site->http_online !== false && ($currentFailures + 1) < $this->failureThreshold) {
                     $site->consecutive_failures = $currentFailures + 1;
                     $site->last_checked_at = now();
                     $site->notes = $error ?? 'Transient check failure';
@@ -132,7 +132,6 @@ class UrlMonitorService
                     && $site->maintenance_suppress_status_flips;
 
                 if (! $suppressFlip) {
-                    $site->status = $newStatus;
                     $site->notes = $error ?? null;
                 }
 
@@ -182,7 +181,6 @@ class UrlMonitorService
                 ]);
             } catch (\Throwable) {
             }
-            $site->status = 'Down';
             $this->calculateAndUpdateUptime($site);
             $site->save();
             $this->handleSiteOffline($site, $e->getMessage());
@@ -363,15 +361,15 @@ class UrlMonitorService
      */
     protected function handleSiteOnline(MonitoredSystem $site, float $responseTime, int $statusCode): void
     {
-        $wasOffline = ! $site->is_online;
+        $wasOffline = $site->http_online === false;
 
         if ($wasOffline && $site->consecutive_failures >= 2) {
             Log::info("Site back online: {$site->name} ({$site->url})");
             $this->sendUpAlert($site, $responseTime, $statusCode);
-            $site->last_alert_sent_at = null; // picked up by markOnline's save below
+            $site->last_alert_sent_at = null; // picked up by markHttpOnline's save below
         }
 
-        $site->markOnline($responseTime);
+        $site->markHttpOnline($responseTime);
 
         Log::info("Site online: {$site->name} - {$responseTime}ms - HTTP {$statusCode}");
     }
@@ -384,7 +382,7 @@ class UrlMonitorService
         $wasOnline = $site->is_online;
 
         if (! ($site->isInMaintenance() && $site->maintenance_suppress_status_flips)) {
-            $site->markOffline();
+            $site->markHttpOffline();
         }
         // try {
         //     MonitoredSystemStatusLog::create([

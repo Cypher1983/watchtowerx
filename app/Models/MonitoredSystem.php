@@ -203,6 +203,32 @@ class MonitoredSystem extends Model
     }
 
     /**
+     * Record a successful HTTP probe. Touches only the HTTP signal; the overall
+     * status is derived, so a silent beacon keeps the system Down.
+     */
+    public function markHttpOnline(float $responseTime): void
+    {
+        $this->http_online = true;
+        $this->consecutive_failures = 0;
+        $this->last_checked_at = now();
+        $this->addResponseTime($responseTime);
+        $this->recomputeOverallStatus();
+        $this->save();
+    }
+
+    /**
+     * Record a confirmed HTTP failure (consecutive_failures counts HTTP probes only).
+     */
+    public function markHttpOffline(): void
+    {
+        $this->http_online = false;
+        $this->consecutive_failures = (int) $this->consecutive_failures + 1;
+        $this->last_checked_at = now();
+        $this->recomputeOverallStatus();
+        $this->save();
+    }
+
+    /**
      * Log an active state change
      */
     public function logActiveStateChange(bool $isActive): void
