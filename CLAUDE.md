@@ -79,7 +79,7 @@ app/
   Http/Controllers/      ← thin; validate, call service, return Inertia::render()
   Services/              ← all business logic (UrlMonitorService, TelegramService, ConfigService…)
   Jobs/                  ← async side-effects (SendSiteDownAlertJob, SendSiteUpAlertJob)
-  Models/                ← Eloquent + simple domain methods (markOnline, generateApiToken)
+  Models/                ← Eloquent + simple domain methods (markHttpOnline, generateApiToken)
   Console/Commands/      ← one-responsibility Artisan commands; ≤20 lines in handle()
   Helpers/               ← autoloaded globals: is_feature_enabled(), app_config()
   Policies/              ← all extend BasePolicy (admin bypass in before())

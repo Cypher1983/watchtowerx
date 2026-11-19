@@ -127,11 +127,11 @@ Complex logic (uptime calculation, probe retry loops, alert throttling) belongs 
 app/Http/Controllers/   ← thin; validate, call service, respond
 app/Services/           ← all business logic
 app/Jobs/               ← async side-effects (email, Telegram, screenshots)
-app/Models/             ← data access + simple domain methods (markOnline, generateApiToken)
+app/Models/             ← data access + simple domain methods (markHttpOnline, generateApiToken)
 ```
 
 #### 2. Models May Hold Simple Domain Methods
-It is acceptable to add methods directly to a model when the logic is purely about that model's own data (e.g., `markOnline()`, `markOffline()`, `addResponseTime()`, `updateUptimeCache()`). These methods must not trigger external HTTP calls or dispatch jobs — those belong in Services/Jobs.
+It is acceptable to add methods directly to a model when the logic is purely about that model's own data (e.g., `markHttpOnline()`, `markHttpOffline()`, `recomputeOverallStatus()`, `addResponseTime()`). These methods must not trigger external HTTP calls or dispatch jobs — those belong in Services/Jobs.
 
 #### 3. Inertia Page Responses — Always `Inertia::render()`
 Web controllers must return `Inertia::render('PageComponent', [...props])`. Never return `view()` from an authenticated web route. JSON responses are only for API routes (`routes/api.php`) or AJAX sub-requests.

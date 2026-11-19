@@ -173,36 +173,6 @@ class MonitoredSystem extends Model
     }
 
     /**
-     * Mark site as online
-     */
-    public function markOnline(float $responseTime): void
-    {
-        $this->update([
-            'is_online' => true,
-            'consecutive_failures' => 0,
-            'last_checked_at' => now(),
-            'status' => 'Up',
-        ]);
-
-        $this->addResponseTime($responseTime);
-        $this->save();
-    }
-
-    /**
-     * Mark site as offline
-     */
-    public function markOffline(): void
-    {
-        $wasOnline = $this->is_online;
-        $this->update([
-            'is_online' => false,
-            'consecutive_failures' => $this->consecutive_failures + 1,
-            'last_checked_at' => now(),
-            'last_downtime_at' => $wasOnline ? now() : $this->last_downtime_at,
-        ]);
-    }
-
-    /**
      * Record a successful HTTP probe. Touches only the HTTP signal; the overall
      * status is derived, so a silent beacon keeps the system Down.
      */
