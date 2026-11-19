@@ -25,7 +25,7 @@ class MonitoredSystemDailyStat extends Model
         'http_failed_checks',
         'beacons',
         'confirmed_silences',
-        'missed_beacons',
+        'silences',
         'avg_response_time_ms',
         'max_response_time_ms',
     ];
@@ -40,7 +40,7 @@ class MonitoredSystemDailyStat extends Model
         'http_failed_checks' => 'integer',
         'beacons' => 'integer',
         'confirmed_silences' => 'integer',
-        'missed_beacons' => 'integer',
+        'silences' => 'integer',
         'avg_response_time_ms' => 'decimal:2',
         'max_response_time_ms' => 'integer',
     ];

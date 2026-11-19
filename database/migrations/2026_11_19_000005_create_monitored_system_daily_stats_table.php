@@ -31,7 +31,7 @@ return new class extends Migration
             $table->unsignedInteger('http_failed_checks');
             $table->unsignedInteger('beacons');
             $table->unsignedInteger('confirmed_silences');
-            $table->unsignedInteger('missed_beacons');
+            $table->unsignedInteger('silences');
             $table->decimal('avg_response_time_ms', 10, 2)->nullable();
             $table->unsignedInteger('max_response_time_ms')->nullable();
 
