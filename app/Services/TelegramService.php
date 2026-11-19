@@ -59,11 +59,13 @@ class TelegramService
                     ];
                 }
             } catch (\Exception $e) {
-                Log::error("Exception sending Telegram message: " . $e->getMessage());
+                // HTTP client errors quote the request URL, which embeds the bot token.
+                $error = $this->redactToken($e->getMessage(), $botToken);
+                Log::error("Exception sending Telegram message: " . $error);
 
                 return [
                     'success' => false,
-                    'error' => $e->getMessage(),
+                    'error' => $error,
                     'message' => 'Exception occurred while sending message'
                 ];
             }
@@ -121,8 +123,17 @@ class TelegramService
 
             return ['success' => false, 'error' => $response->body()];
         } catch (\Exception $e) {
-            return ['success' => false, 'error' => $e->getMessage()];
+            return ['success' => false, 'error' => $this->redactToken($e->getMessage(), $botToken)];
         }
+    }
+
+    /**
+     * Removes the bot token from text that may be logged or shown (errors quote
+     * the request URL https://api.telegram.org/bot<token>/...).
+     */
+    private function redactToken(string $text, string $botToken): string
+    {
+        return $botToken === '' ? $text : str_replace($botToken, '[bot-token]', $text);
     }
 
     public function sendDefaultPhoto(string $filePath): array
