@@ -7,12 +7,15 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Run the migrations. Never drops an existing table: health_logs holds
+     * monitoring history, so a re-run must leave it untouched.
      */
     public function up(): void
     {
-        // database/migrations/xxxx_create_health_logs_table.php
-        Schema::dropIfExists('health_logs');
+        if (Schema::hasTable('health_logs')) {
+            return;
+        }
+
         Schema::create('health_logs', function (Blueprint $table) {
             $table->id();
             $table->foreignId('monitored_system_id')->constrained();
