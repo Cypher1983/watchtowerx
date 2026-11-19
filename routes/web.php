@@ -127,8 +127,10 @@ if (app()->environment('local')) {
 
         Route::get('/', function () {
             $token   = csrf_token();
-            $mailer  = config('mail.default');
-            $host    = config("mail.mailers.{$mailer}.host", 'n/a');
+            // Everything echoed into this hand-built page is escaped: the flash message
+            // repeats the submitted address, and RFC email syntax allows <, > and quotes.
+            $mailer  = e(config('mail.default'));
+            $host    = e(config("mail.mailers." . config('mail.default') . ".host", 'n/a'));
 
             $resourceScenarios = [
                 'cpu-critical'  => 'CPU Critical (91%)',
@@ -179,7 +181,7 @@ if (app()->environment('local')) {
                     </td>
                 </tr>", $resourceScenarios, array_keys($resourceScenarios)));
 
-            $flash = session('success') ? "<div style='background:#d1fae5;border:1px solid #6ee7b7;padding:12px 16px;border-radius:6px;margin-bottom:20px;color:#065f46'>" . session('success') . "</div>" : '';
+            $flash = session('success') ? "<div style='background:#d1fae5;border:1px solid #6ee7b7;padding:12px 16px;border-radius:6px;margin-bottom:20px;color:#065f46'>" . e(session('success')) . "</div>" : '';
 
             return response("<!DOCTYPE html><html><head><meta charset='utf-8'>
                 <title>WatchTowerX — Test Emails</title>
