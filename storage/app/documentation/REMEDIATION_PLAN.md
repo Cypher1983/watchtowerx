@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-19 · Head: `1b4dcdd` · Suite: 357 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-19 · Head: `94df870` · Suite: 385 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -164,13 +164,13 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] `admin:reset-password`: no `admin123` default, min 12 chars, `--email` — `7a08138`, `0390f34`
 - [x] Seeder: demo accounts get random passwords and are never created in production — `63bb499`, `1b4dcdd`
 - [ ] **CRITICAL (prod action):** prod copy shows `admin@` / `manager@` / `viewer@watchtowerx.com` all still on `password123` — change or remove on the live server now
-- [ ] Require current password for own email/password change
-- [ ] `frame-ancestors *` fallback
-- [ ] IMAP test port-scan
+- [x] Current password required for own email / password changes (profile + user management) — `da55eed` … `7c2b6dd`
+- [x] `frame-ancestors` defaults to `'self'` — `713c016`, `d288738`
+- [x] Mailboxes: public hosts, ports 143/993, re-check before connect, no raw IMAP errors — `0ef20af`, `e27ffcc` … `1f97b66`
 - [ ] `TrustProxies '*'`
-- [ ] Telegram token leaks (cache / JSON)
-- [ ] `sendPhoto*` kill-switch
-- [ ] Local test-email routes XSS
+- [x] Telegram tokens: hidden, not cached, redacted from errors/logs — `3794211` … `3ca636f`
+- [x] `sendPhoto*` honours the kill-switch — `c310a00`, `f916210`
+- [x] Local test-email page escaped — `94df870`
 - [ ] Hash beacon tokens at rest
 
 **Correctness**
