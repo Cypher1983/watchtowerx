@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-19 · Head: `eecef68` · Suite: 299 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-19 · Head: `dded3f0` · Suite: 330 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -16,7 +16,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superse
 | 4 | Beacon status flicker (A–E) | ✅ Done |
 | 5 | Major upgrades (Laravel 13, Inertia 3, Tailwind 4…) | ✅ Done |
 | 6 | Lossless `health_logs` slimming + compression | ✅ Done (prod run pending) |
-| 7 | Derived rollups for fast reads | 🔄 In progress |
+| 7 | Derived rollups for fast reads | ✅ Done (prod backfill pending) |
 | 8 | Remaining backlog | 🔄 Security items mostly done; rest open |
 
 Decisions: combined HTTP+beacon status · 2-miss debounce · data fixes as migrations · restore backups to live tables ·
@@ -132,22 +132,26 @@ Null keys stripped from associative arrays only (lists untouched). `agent_snapsh
 6. `php artisan migrate` (compression, ~2 min, beacons keep writing)
 7. Verify row count unchanged; record size before/after
 
-## Part 7 — Rollups 🔄
+## Part 7 — Rollups ✅
 Decisions (2026-11-19): every uptime number follows **HTTP + confirmed silences** (the combined-status rule);
 hourly health rollup **deferred** until a longer-range health chart is wanted.
 
 Engine rule: observed = from each HTTP check until the next (max 60 min, so a stopped monitor is "unknown",
 not "down forever") ∪ from the agent's first beacon on; down = HTTP Down ∪ confirmed silences. Adjacent windows add up exactly.
 
-- [~] `UptimeEngine` + `UptimeMeasurement` + tests
-- [~] `monitored_system_daily_stats` table + model
-- [ ] `StatsRollupService` (idempotent upsert per finished day; ranges = stored days + raw edges/gaps)
-- [ ] `stats:rollup` command + add to `ALLOWED_COMMANDS` + `scheduled_tasks` row (hourly)
-- [ ] `uptime_30d` via the service (UptimeCalculatorService)
-- [ ] Dashboard average / daily chart / current uptime via the service
-- [ ] Site dashboard chart / current uptime via the service
-- [ ] Tests: rollup = raw, idempotent, range = sum of days
-- [ ] One-off backfill `stats:rollup --from=2026-03-30`
+- [x] `UptimeEngine` + `UptimeMeasurement` + tests — `6b8738e`, `2128550`, `01a468b`, `dded3f0`
+- [x] `monitored_system_daily_stats` table + model — `5f5a944`, `49efc74`, `84342ff`
+- [x] `StatsRollupService` (upsert per finished day; ranges = stored days + raw gaps) + tests — `982c322`, `8b70cf6`
+- [x] `stats:rollup` command, allowlisted, scheduled hourly (`15 * * * *`) — `1917687`, `e19dee2`, `2fc73fc`, `b252536`
+- [x] `uptime_30d` via the engine — `1c3de52`, `1fe172d`
+- [x] Dashboard + site dashboard uptime (average, current, daily charts) via the engine; N/A instead of 0% — `e9e0888`, `f1b085c`, `323c94b`
+- [x] DI cleanup found on the way (UrlMonitorService, MonitoredSitesController) — `b723c66`, `4531709`
+- [ ] **Prod:** one-off backfill `php artisan stats:rollup --from=2026-03-30` (~8.5 min on the prod copy; safe to re-run)
+
+**Verified on scratch (prod copy + rollups):** `uptime_30d` identical from rollups and raw for every system. Matches the old figure
+exactly for all 15 HTTP systems; changes for **Reivilo (13)** 94.99% → 0.00% (agent silent since 2026-09-08, no HTTP checks
+logged — it has shown Down all along) and **Subscription Consulteaze (28, beacon-only)** null → 98.61%. Fleet 30-day
+average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average ~0.9 s, current ~0.7 s, since-April average 2.6 s.
 - [-] `health_log_hourly_stats` — deferred (decision above)
 
 ## Part 8 — Backlog
@@ -168,6 +172,9 @@ not "down forever") ∪ from the agent's first beacon on; down = HTTP Down ∪ c
 - [ ] Hash beacon tokens at rest
 
 **Correctness**
+- [ ] **Reivilo (13):** agent silent since 2026-09-08 and no HTTP checks logged — investigate the agent / HTTP monitor (now visible as 0% uptime)
+- [ ] Scheduled task "Clear Logs" stores `log:clear`, allowlist has `logs:clear` — fix the row (task is disabled)
+- [ ] Drop `set_time_limit(120)` in `DashboardsController::index` once prod timings confirm the rollup speed-up
 - [ ] Maintenance window −2h drift (`Edit.vue` `toISOString`)
 - [ ] Notes overwritten by probe errors → `last_error` column
 - [ ] Incidents ignore beacon silences
