@@ -7,10 +7,12 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\EmailMailbox;
 use App\Models\TelegramConfig;
+use App\Rules\PublicHost;
 use App\Services\EmailMonitorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Webklex\IMAP\Facades\Client;
@@ -18,6 +20,12 @@ use Webklex\IMAP\Facades\Client;
 class EmailMailboxesController extends Controller
 {
     private const INDEX_ROUTE = 'settings.email-mailboxes.index';
+
+    /**
+     * Standard IMAP (STARTTLS) and IMAPS ports. Allowing any port let the
+     * connection test probe arbitrary services.
+     */
+    private const IMAP_PORTS = [143, 993];
 
     public function __construct(
         private readonly EmailMonitorService $emailMonitorService,
@@ -66,8 +74,8 @@ class EmailMailboxesController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'host' => 'required|string|max:255',
-            'port' => 'required|integer|min:1|max:65535',
+            'host' => ['required', 'string', 'max:255', new PublicHost],
+            'port' => ['required', 'integer', Rule::in(self::IMAP_PORTS)],
             'encryption' => 'required|in:ssl,tls,none',
             'username' => 'required|string|max:500',
             'password' => 'required|string|max:500',
@@ -111,8 +119,8 @@ class EmailMailboxesController extends Controller
 
         $rules = [
             'name' => 'required|string|max:255',
-            'host' => 'required|string|max:255',
-            'port' => 'required|integer|min:1|max:65535',
+            'host' => ['required', 'string', 'max:255', new PublicHost],
+            'port' => ['required', 'integer', Rule::in(self::IMAP_PORTS)],
             'encryption' => 'required|in:ssl,tls,none',
             'folder' => 'required|string|max:255',
             'mark_as_seen' => 'boolean',
