@@ -8,9 +8,11 @@ use App\Helpers\EmailBodyHelper;
 use App\Models\EmailFieldExtraction;
 use App\Models\EmailMailbox;
 use App\Models\EmailRoutingRule;
+use App\Services\SystemServices\PublicAddressGuard;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Symfony\Component\DomCrawler\Crawler;
 use Webklex\IMAP\Facades\Client;
 
@@ -23,10 +25,16 @@ class EmailMonitorService
     public function __construct(
         private readonly TelegramService $telegramService,
         private readonly EmailProcessedService $emailProcessedService,
+        private readonly PublicAddressGuard $addressGuard,
     ) {}
 
     public function processMailbox(EmailMailbox $mailbox): int
     {
+        // Checked right before connecting: DNS can change after the host was validated.
+        if (! $this->addressGuard->isPublicHost((string) $mailbox->host)) {
+            throw new RuntimeException("Mailbox host for {$mailbox->name} does not resolve to a public address.");
+        }
+
         $client = Client::make([
             'host' => $mailbox->host,
             'port' => $mailbox->port,
@@ -93,11 +101,11 @@ class EmailMonitorService
             $fromName = trim($from->personal ?? '');
         }
 
-        Log::debug('[matchRule] subject=' . $subject . ' fromEmail=' . $fromEmail . ' fromName=' . $fromName);
+        Log::debug('[matchRule] subject='.$subject.' fromEmail='.$fromEmail.' fromName='.$fromName);
 
         foreach ($rules as $rule) {
             $matched = $this->ruleMatches($rule, $subject, $fromEmail, $fromName);
-            Log::debug('[matchRule] rule="' . $rule->name . '" matched=' . ($matched ? 'YES' : 'NO'));
+            Log::debug('[matchRule] rule="'.$rule->name.'" matched='.($matched ? 'YES' : 'NO'));
             if ($matched) {
                 return $rule;
             }
@@ -112,13 +120,13 @@ class EmailMonitorService
 
         if ($rule->subject_contains !== null && $rule->subject_contains !== '') {
             $r = stripos($subject, $rule->subject_contains) !== false;
-            Log::debug('[ruleMatches] subject_contains="' . $rule->subject_contains . '" => ' . ($r ? 'T' : 'F'));
+            Log::debug('[ruleMatches] subject_contains="'.$rule->subject_contains.'" => '.($r ? 'T' : 'F'));
             $conditions[] = $r;
         }
 
         if ($rule->subject_regex !== null && $rule->subject_regex !== '') {
             $r = (bool) @preg_match($rule->subject_regex, $subject);
-            Log::debug('[ruleMatches] subject_regex="' . $rule->subject_regex . '" => ' . ($r ? 'T' : 'F'));
+            Log::debug('[ruleMatches] subject_regex="'.$rule->subject_regex.'" => '.($r ? 'T' : 'F'));
             $conditions[] = $r;
         }
 
@@ -126,13 +134,13 @@ class EmailMonitorService
             $needle = strtolower($rule->from_contains);
             $r = str_contains(strtolower($fromEmail), $needle)
                 || str_contains(strtolower($fromName), $needle);
-            Log::debug('[ruleMatches] from_contains="' . $rule->from_contains . '" => ' . ($r ? 'T' : 'F'));
+            Log::debug('[ruleMatches] from_contains="'.$rule->from_contains.'" => '.($r ? 'T' : 'F'));
             $conditions[] = $r;
         }
 
         if ($rule->from_regex !== null && $rule->from_regex !== '') {
             $r = (bool) @preg_match($rule->from_regex, $fromEmail);
-            Log::debug('[ruleMatches] from_regex="' . $rule->from_regex . '" => ' . ($r ? 'T' : 'F'));
+            Log::debug('[ruleMatches] from_regex="'.$rule->from_regex.'" => '.($r ? 'T' : 'F'));
             $conditions[] = $r;
         }
 

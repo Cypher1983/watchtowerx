@@ -9,6 +9,7 @@ use App\Models\EmailMailbox;
 use App\Models\TelegramConfig;
 use App\Rules\PublicHost;
 use App\Services\EmailMonitorService;
+use App\Services\SystemServices\PublicAddressGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ class EmailMailboxesController extends Controller
 
     public function __construct(
         private readonly EmailMonitorService $emailMonitorService,
+        private readonly PublicAddressGuard $addressGuard,
     ) {}
 
     public function index(): Response
@@ -192,6 +194,14 @@ class EmailMailboxesController extends Controller
     {
         $this->authorize('view', $emailMailbox);
 
+        // Re-checked at connect time: DNS can change after the host was validated.
+        if (! $this->addressGuard->isPublicHost((string) $emailMailbox->host)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'The mailbox host does not resolve to a public address.',
+            ]);
+        }
+
         try {
             $client = Client::make([
                 'host' => $emailMailbox->host,
@@ -213,9 +223,13 @@ class EmailMailboxesController extends Controller
                 'message' => "Connected successfully. {$unseen} unseen message(s) in {$emailMailbox->folder}.",
             ]);
         } catch (\Throwable $e) {
+            // The raw error distinguishes "port closed" from "not IMAP" and can echo
+            // server details; it goes to the log, the browser gets a summary.
+            report($e);
+
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => 'Could not connect or log in. Check the host, port, encryption, credentials and folder.',
             ]);
         }
     }
