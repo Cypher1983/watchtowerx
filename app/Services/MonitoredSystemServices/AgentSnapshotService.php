@@ -60,20 +60,22 @@ class AgentSnapshotService
         return $snapshot ? $this->splitter->merge($metrics, $snapshot->facts ?? []) : $metrics;
     }
 
+    /**
+     * Conditional updates, so a writer holding a stale copy (the backfill running
+     * alongside live beacons) can only widen the range, never narrow it.
+     */
     private function widenSeenRange(MonitoredSystemAgentSnapshot $snapshot, Carbon $seenAt): void
     {
-        $changes = [];
-
         if ($seenAt->lessThan($snapshot->first_seen_at)) {
-            $changes['first_seen_at'] = $seenAt;
+            MonitoredSystemAgentSnapshot::whereKey($snapshot->id)
+                ->where('first_seen_at', '>', $seenAt)
+                ->update(['first_seen_at' => $seenAt]);
         }
 
         if ($seenAt->greaterThanOrEqualTo($snapshot->last_seen_at->copy()->addMinutes(self::LAST_SEEN_RESOLUTION_MINUTES))) {
-            $changes['last_seen_at'] = $seenAt;
-        }
-
-        if ($changes !== []) {
-            $snapshot->update($changes);
+            MonitoredSystemAgentSnapshot::whereKey($snapshot->id)
+                ->where('last_seen_at', '<', $seenAt)
+                ->update(['last_seen_at' => $seenAt]);
         }
     }
 }
