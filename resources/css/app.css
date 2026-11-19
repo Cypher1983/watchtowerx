@@ -1,6 +1,57 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@config '../../tailwind.config.js';
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+@utility bg-theme-primary {
+  /* Utility classes for theme variables */
+  background: var(--bg-primary);
+}
+
+@utility bg-theme-secondary {
+  background: var(--bg-secondary);
+}
+
+@utility bg-theme-card {
+  background: var(--bg-card);
+}
+
+@utility text-theme-primary {
+  color: var(--text-primary);
+}
+
+@utility text-theme-secondary {
+  color: var(--text-secondary);
+}
+
+@utility text-theme-accent {
+  color: var(--text-accent);
+}
+
+@utility border-theme-primary {
+  border-color: var(--border-primary);
+}
+
+@utility border-theme-secondary {
+  border-color: var(--border-secondary);
+}
 
 @layer base {
     /* Z-index scale */
@@ -211,41 +262,6 @@
     *::-webkit-scrollbar-thumb:hover {
         background: var(--text-accent);
         background-clip: content-box;
-    }
-}
-
-@layer utilities {
-    /* Utility classes for theme variables */
-    .bg-theme-primary {
-        background: var(--bg-primary);
-    }
-    
-    .bg-theme-secondary {
-        background: var(--bg-secondary);
-    }
-    
-    .bg-theme-card {
-        background: var(--bg-card);
-    }
-    
-    .text-theme-primary {
-        color: var(--text-primary);
-    }
-    
-    .text-theme-secondary {
-        color: var(--text-secondary);
-    }
-    
-    .text-theme-accent {
-        color: var(--text-accent);
-    }
-    
-    .border-theme-primary {
-        border-color: var(--border-primary);
-    }
-    
-    .border-theme-secondary {
-        border-color: var(--border-secondary);
     }
 }
 
