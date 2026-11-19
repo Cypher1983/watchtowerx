@@ -97,6 +97,38 @@ it('handles beacon data without failed jobs', function () {
     expect($healthLog->meta_data['failed_jobs'])->toBe(0);
 });
 
+it('stores static agent facts in a snapshot and only metrics on the health log', function () {
+    $this->postJson('/v1/report', [
+        'system' => ['cpu' => 10, 'ram' => 20, 'disk' => 30],
+        'database' => ['driver' => 'mysql', 'connections_max' => 151, 'latency_ms' => 1.5, 'locks' => null],
+        'cache' => ['driver' => 'redis', 'hits' => 5],
+        'runtime' => ['php' => '8.4.1', 'laravel' => '13.0.0'],
+    ], ['X-Beacon-Token' => $this->testServer->api_token])->assertOk();
+
+    $healthLog = HealthLog::where('monitored_system_id', $this->testServer->id)->sole();
+
+    expect($healthLog->meta_data)->not->toHaveKey('runtime')
+        ->and($healthLog->meta_data['database'])->toBe(['latency_ms' => 1.5])
+        ->and($healthLog->meta_data['cache'])->toBe(['hits' => 5])
+        // The facts column is MySQL JSON, which reorders keys; compare pairs, not order.
+        ->and($healthLog->agentSnapshot->facts)->toEqual([
+            'cache' => ['driver' => 'redis'],
+            'database' => ['connections_max' => 151, 'driver' => 'mysql'],
+            'runtime' => ['laravel' => '13.0.0', 'php' => '8.4.1'],
+        ]);
+});
+
+it('links repeated beacons with unchanged agent facts to one snapshot', function () {
+    $beacon = ['system' => ['ram' => 20, 'disk' => 30], 'runtime' => ['php' => '8.4.1']];
+
+    $this->postJson('/v1/report', $beacon, ['X-Beacon-Token' => $this->testServer->api_token])->assertOk();
+    $this->postJson('/v1/report', $beacon, ['X-Beacon-Token' => $this->testServer->api_token])->assertOk();
+
+    expect(HealthLog::where('monitored_system_id', $this->testServer->id)->distinct()->pluck('agent_snapshot_id'))
+        ->toHaveCount(1)
+        ->and($this->testServer->agentSnapshots()->count())->toBe(1);
+});
+
 it('validates required ram field', function () {
     $beaconData = [
         'system' => [
