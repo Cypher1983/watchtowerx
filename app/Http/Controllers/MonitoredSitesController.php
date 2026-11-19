@@ -26,7 +26,7 @@ class MonitoredSitesController extends Controller
     public function __construct(
         private readonly IncidentCountingService $incidentCounting,
         private readonly DashboardAnalyticsService $analytics,
-        private readonly AlertContactService $contactService = new AlertContactService,
+        private readonly AlertContactService $contactService,
     ) {}
 
     public function dashboard(Request $request, $system_id = null)
