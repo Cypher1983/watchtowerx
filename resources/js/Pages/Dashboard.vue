@@ -48,9 +48,9 @@ const summaryData = computed(() => {
         sitesCountDelta: `${props.summary?.online_systems || 0}/${props.summary?.total_active_systems || 0} online`,
         emailsToday: todayEmails.toLocaleString(),
         emailsDelta: emailsDelta,
-        uptimeAvg: props.summary?.average_uptime ? `${props.summary.average_uptime.toFixed(2)}%` : '0%',
+        uptimeAvg: formatUptime(props.summary?.average_uptime),
         uptimeDelta: getUptimeStatus(props.summary?.average_uptime),
-        currentUptime: props.summary?.current_uptime ? `${props.summary.current_uptime.toFixed(2)}%` : '0%',
+        currentUptime: formatUptime(props.summary?.current_uptime),
         currentUptimeDelta: getUptimeStatus(props.summary?.current_uptime),
         errors24h: props.summary?.errors_last_24h || 0,
         criticalAlerts: 0
@@ -166,8 +166,11 @@ watch(() => props.errorsPerIspChartData, () => {
 }, { deep: true });
 
 // Helper function for uptime status
+// Null means nothing was observed: unknown, not 0%.
+const formatUptime = (uptime) => (uptime === null || uptime === undefined ? 'N/A' : `${Number(uptime).toFixed(2)}%`);
+
 const getUptimeStatus = (uptime) => {
-    if (!uptime || uptime === 0) return 'No data';
+    if (uptime === null || uptime === undefined) return 'No data';
     if (uptime >= 99.5) return 'Excellent';
     if (uptime >= 98) return 'Very Good';
     if (uptime >= 95) return 'Good';
