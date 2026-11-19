@@ -335,6 +335,8 @@ class MonitoredSitesController extends Controller
             'siteContacts' => $this->contactService->getContactsForSystem($monitoredSite),
             'telegramConfigs' => $telegramConfigs,
             'canRegenerateApiToken' => request()->user()->can('regenerateApiToken', $monitoredSite),
+            'observedBeaconIntervalSeconds' => $monitoredSite->observedBeaconIntervalSeconds(),
+            'globalBeaconSilenceThresholdMinutes' => (int) app_config('beacon_silence_threshold_minutes', MonitoredSystem::DEFAULT_BEACON_SILENCE_THRESHOLD_MINUTES),
         ]);
     }
 

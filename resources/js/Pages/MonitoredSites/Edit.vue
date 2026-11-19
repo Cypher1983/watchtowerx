@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, useForm, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
@@ -17,7 +17,12 @@ const props = defineProps({
     siteContacts: { type: Array, default: () => [] },
     telegramConfigs: { type: Array, default: () => [] },
     canRegenerateApiToken: { type: Boolean, default: false },
+    observedBeaconIntervalSeconds: { type: Number, default: null },
+    globalBeaconSilenceThresholdMinutes: { type: Number, default: 5 },
 });
+
+// A threshold under ~3 reporting intervals means one late or dropped beacon looks like an outage.
+const MIN_THRESHOLD_INTERVALS = 3;
 
 const page = usePage();
 const newApiToken = ref(page.props.flash?.newApiToken ?? null);
@@ -77,6 +82,24 @@ const form = useForm({
     db_type: props.site.db_type || '',
     beacon_silence_threshold_minutes: props.site.beacon_silence_threshold_minutes ?? '',
 });
+
+const formatSeconds = (seconds) => {
+    if (seconds < 60) return `${seconds}s`;
+    const minutes = Math.floor(seconds / 60);
+    const rest = seconds % 60;
+    return rest ? `${minutes}m ${rest}s` : `${minutes}m`;
+};
+
+const effectiveThresholdMinutes = computed(() =>
+    form.beacon_silence_threshold_minutes === '' || form.beacon_silence_threshold_minutes === null
+        ? props.globalBeaconSilenceThresholdMinutes
+        : Number(form.beacon_silence_threshold_minutes)
+);
+
+const thresholdTooTight = computed(() =>
+    props.observedBeaconIntervalSeconds !== null
+    && effectiveThresholdMinutes.value * 60 < MIN_THRESHOLD_INTERVALS * props.observedBeaconIntervalSeconds
+);
 
 const dbTypes = [
     { value: 'mysql',   label: 'MySQL' },
@@ -592,7 +615,19 @@ const hasTabErrors = (tabId) => {
                                         />
                                         <InputError class="mt-2" :message="form.errors.beacon_silence_threshold_minutes" />
                                         <p class="mt-1 text-xs text-muted">
-                                            Minutes of silence before a missing-beacon alert fires. Leave blank to use the global default.
+                                            Minutes of silence before a missing-beacon alert fires. Leave blank to use the global default ({{ globalBeaconSilenceThresholdMinutes }} min).
+                                        </p>
+                                        <p v-if="observedBeaconIntervalSeconds !== null" class="mt-1 text-xs text-muted">
+                                            This agent reports about every {{ formatSeconds(observedBeaconIntervalSeconds) }}.
+                                        </p>
+                                        <p
+                                            v-if="thresholdTooTight"
+                                            role="alert"
+                                            class="mt-2 rounded px-3 py-2 text-xs bg-[rgba(255,193,7,0.15)] text-[var(--status-warning)] border border-[rgba(255,193,7,0.3)]"
+                                        >
+                                            A {{ effectiveThresholdMinutes }}-minute threshold is less than {{ MIN_THRESHOLD_INTERVALS }}× the agent's reporting interval,
+                                            so a single late beacon can look like an outage. Consider at least
+                                            {{ Math.ceil((MIN_THRESHOLD_INTERVALS * observedBeaconIntervalSeconds) / 60) }} minutes.
                                         </p>
                                     </div>
 

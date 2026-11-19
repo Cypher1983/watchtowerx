@@ -16,6 +16,8 @@ class MonitoredSystem extends Model
     /** Used when neither the system nor the global config sets a beacon silence threshold. */
     public const DEFAULT_BEACON_SILENCE_THRESHOLD_MINUTES = 5;
 
+    private const BEACON_INTERVAL_SAMPLE_SIZE = 50;
+
     protected $appends = ['is_beacon_only', 'down_sources', 'beacon_pending'];
 
     protected $fillable = [
@@ -348,6 +350,27 @@ class MonitoredSystem extends Model
         }, $this->down_sources);
 
         return $reasons === [] ? 'Up' : 'Down ('.implode(' and ', $reasons).')';
+    }
+
+    /**
+     * How often the BeaconX agent actually reports: the median gap between its most
+     * recent health logs (the median ignores the odd outage or backlog burst).
+     * Null until there are enough beacons to tell.
+     */
+    public function observedBeaconIntervalSeconds(int $sample = self::BEACON_INTERVAL_SAMPLE_SIZE): ?int
+    {
+        $times = $this->healthLogs()->latest('id')->limit($sample)->pluck('created_at');
+
+        if ($times->count() < 3) {
+            return null;
+        }
+
+        $gaps = $times->sliding(2)
+            ->map(fn ($pair) => abs($pair->first()->diffInSeconds($pair->last())))
+            ->sort()
+            ->values();
+
+        return (int) round($gaps->median());
     }
 
     /**
