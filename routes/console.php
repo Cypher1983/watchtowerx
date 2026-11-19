@@ -66,8 +66,8 @@ if (Schema::hasTable('scheduled_tasks')) {
         if (!empty($options['runInBackground'])) {
             $schedule->runInBackground();
         }
-        if (!empty($options['appendOutputTo'])) {
-            $schedule->appendOutputTo($options['appendOutputTo']);
+        if ($outputLog = $task->outputLogPath()) {
+            $schedule->appendOutputTo($outputLog);
         }
 
         Log::debug('Scheduled task registered', [

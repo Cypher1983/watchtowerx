@@ -70,3 +70,33 @@ it('schedules the daily stats rollup hourly out of the box', function () {
         ->and($task->is_enabled)->toBeTrue()
         ->and(implode("\n", registeredScheduleCommands()))->toContain('stats:rollup');
 });
+
+it('appends task output only to a log file inside storage/logs', function (string $configured, ?string $expected) {
+    $task = new ScheduledTask(['options' => ['appendOutputTo' => $configured]]);
+
+    expect($task->outputLogPath())->toBe($expected === null ? null : storage_path('logs/'.$expected));
+})->with([
+    'file name' => ['monitor.log', 'monitor.log'],
+    'existing absolute prod path' => ['/home/site/public_html/app/storage/logs/monitor.log', 'monitor.log'],
+    'traversal is reduced to the name' => ['../../public/x.log', 'x.log'],
+    'not a .log file' => ['public/shell.php', null],
+    'hidden file' => ['.env', null],
+    'empty' => ['', null],
+]);
+
+it('schedules task output into storage/logs', function () {
+    ScheduledTask::create([
+        'task_name' => 'Monitor URLs',
+        'command' => 'monitor:urls',
+        'cron_expression' => '*/5 * * * *',
+        'is_enabled' => true,
+        'options' => ['appendOutputTo' => '/var/www/public/monitor.log'],
+    ]);
+    registeredScheduleCommands();
+
+    $event = collect(app(Illuminate\Console\Scheduling\Schedule::class)->events())
+        ->first(fn ($event) => str_contains($event->command, 'monitor:urls'));
+
+    expect($event->output)->toBe(storage_path('logs/monitor.log'));
+});
+

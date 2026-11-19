@@ -40,8 +40,33 @@ class ScheduledTask extends Model
         'options' => 'array',
     ];
 
+    /**
+     * A plain *.log file name; task output may only be appended to such a file
+     * inside storage/logs.
+     */
+    public const OUTPUT_LOG_NAME_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._-]*\.log$/';
+
     public static function isAllowedCommand(?string $command): bool
     {
         return in_array($command, self::ALLOWED_COMMANDS, true);
+    }
+
+    /**
+     * Where to append the task's output, or null for nowhere. Only the file name
+     * of options.appendOutputTo is used and it always lands in storage/logs, so a
+     * task can never write to arbitrary files (e.g. under public/). Existing rows
+     * holding an absolute path to storage/logs/x.log keep working.
+     */
+    public function outputLogPath(): ?string
+    {
+        $configured = $this->options['appendOutputTo'] ?? null;
+
+        if (! is_string($configured) || $configured === '') {
+            return null;
+        }
+
+        $name = basename(str_replace('\\', '/', $configured));
+
+        return preg_match(self::OUTPUT_LOG_NAME_PATTERN, $name) === 1 ? storage_path('logs/'.$name) : null;
     }
 }
