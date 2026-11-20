@@ -28,7 +28,7 @@ class TestAdminAccess extends Command
     /**
      * Execute the console command.
      */
-    public function handle()
+    public function handle(): int
     {
         $userId = $this->option('user-id');
         
