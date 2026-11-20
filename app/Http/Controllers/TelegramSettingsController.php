@@ -11,18 +11,6 @@ use Illuminate\Support\Facades\Gate;
 class TelegramSettingsController extends Controller
 {
     /**
-     * Display the telegram settings page.
-     */
-    public function index()
-    {
-        Gate::authorize('viewAny', TelegramConfig::class);
-
-        return Inertia::render('Settings/Telegram/Index', [
-            'status' => session('status'),
-        ]);
-    }
-
-    /**
      * Display a listing of telegram configurations.
      */
     public function configsIndex()
