@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Services\MonitoredSystemServices\UptimeCalculatorService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -90,32 +92,32 @@ class MonitoredSystem extends Model
         'beacon_online' => 'boolean',
     ];
 
-    public function alerts()
+    public function alerts(): HasMany
     {
         return $this->hasMany(Alert::class, 'system_id');
     }
 
-    public function statusLogs()
+    public function statusLogs(): HasMany
     {
         return $this->hasMany(MonitoredSystemStatusLog::class, 'monitored_system_id');
     }
 
-    public function activeLogs()
+    public function activeLogs(): HasMany
     {
         return $this->hasMany(MonitoredSystemActiveLog::class, 'system_id');
     }
 
-    public function errors()
+    public function errors(): HasMany
     {
         return $this->hasMany(Error::class, 'system_id');
     }
 
-    public function healthLogs()
+    public function healthLogs(): HasMany
     {
         return $this->hasMany(HealthLog::class);
     }
 
-    public function beaconErrors()
+    public function beaconErrors(): HasMany
     {
         return $this->hasMany(MonitoredSystemBeaconError::class);
     }
@@ -135,7 +137,7 @@ class MonitoredSystem extends Model
             && ! $this->http_checks_enabled;
     }
 
-    public function alertContacts()
+    public function alertContacts(): BelongsToMany
     {
         return $this->belongsToMany(AlertContact::class);
     }
@@ -143,12 +145,12 @@ class MonitoredSystem extends Model
     /**
      * Get the ISP that this monitored system belongs to
      */
-    public function isp()
+    public function isp(): BelongsTo
     {
         return $this->belongsTo(Isp::class);
     }
 
-    public function telegramConfig()
+    public function telegramConfig(): BelongsTo
     {
         return $this->belongsTo(TelegramConfig::class);
     }
