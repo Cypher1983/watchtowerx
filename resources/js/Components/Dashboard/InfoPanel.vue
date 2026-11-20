@@ -43,6 +43,9 @@
 
 <script setup>
 import { Link } from '@inertiajs/vue3';
+import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
+
+const { getEnvBadgeColor } = useMonitoringFormatters();
 
 defineProps({
     info: {
@@ -51,18 +54,6 @@ defineProps({
     }
 });
 
-const getEnvBadgeColor = (env) => {
-    switch (env) {
-        case 'Production':
-            return 'bg-green-400/10 text-green-400 border-green-400/20';
-        case 'Staging':
-            return 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20';
-        case 'Development':
-            return 'bg-blue-400/10 text-blue-400 border-blue-400/20';
-        default:
-            return 'bg-gray-400/10 text-gray-400 border-gray-400/20';
-    }
-};
 </script>
 
 <style scoped>
