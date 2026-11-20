@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-20 · Head: `58dab6c` · Suite: 432 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-20 · Head: `6cc0372` · Suite: 438 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -198,7 +198,10 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] Resource alert spam → latch until 10 points below + 1h cooldown per metric/threshold — `27c3092`…`ccf78d0`
 
 **Performance**
-- [ ] Lazy Inertia props · `setInterval` cleanup · date-range caps · ~~`api_token` index~~ (done: `1c94919`) · `Http::pool` for URL checks
+- [x] `setInterval` cleanup + no refresh in hidden tabs — `106286f`, `56263d3`
+- [x] Date-range validation + 366-day cap on both dashboards — `a8ef7d8`…`6cc0372`
+- [x] ~~`api_token` index~~ — `1c94919`
+- [ ] Lazy Inertia props · `Http::pool` for URL checks
 
 **Code health**
 - [ ] `strict_types` (per directory) · return types · FormRequests · split `MonitoredSitesController` · shared Vue helpers composable · Spatie Role usage in commands
