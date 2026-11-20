@@ -7,12 +7,15 @@ use App\Http\Requests\UpdateUserRequest;
 use App\Mail\WelcomeEmail;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class UserManagementController extends Controller
 {
@@ -83,7 +86,7 @@ class UserManagementController extends Controller
     /**
      * Store a newly created user in storage.
      */
-    public function store(StoreUserRequest $request)
+    public function store(StoreUserRequest $request): RedirectResponse
     {
         $validated = $request->validated();
 
@@ -168,7 +171,7 @@ class UserManagementController extends Controller
     /**
      * Update the specified user in storage.
      */
-    public function update(UpdateUserRequest $request, $user)
+    public function update(UpdateUserRequest $request, $user): RedirectResponse
     {
         if (is_numeric($user)) {
             $user = User::findOrFail($user);
@@ -199,7 +202,7 @@ class UserManagementController extends Controller
     /**
      * Remove the specified user from storage.
      */
-    public function destroy($user)
+    public function destroy($user): RedirectResponse
     {
         if (is_numeric($user)) {
             $user = User::findOrFail($user);
@@ -225,7 +228,7 @@ class UserManagementController extends Controller
     /**
      * Update user roles.
      */
-    public function updateRoles(Request $request, $user)
+    public function updateRoles(Request $request, $user): RedirectResponse
     {
         if (is_numeric($user)) {
             $user = User::findOrFail($user);
@@ -246,7 +249,7 @@ class UserManagementController extends Controller
     /**
      * Toggle user status (activate/deactivate).
      */
-    public function toggleStatus($user)
+    public function toggleStatus($user): RedirectResponse
     {
         if (is_numeric($user)) {
             $user = User::findOrFail($user);
@@ -263,7 +266,7 @@ class UserManagementController extends Controller
     /**
      * Handle bulk actions on multiple users.
      */
-    public function bulkAction(Request $request)
+    public function bulkAction(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'action' => 'required|in:activate,deactivate,delete',
@@ -315,7 +318,7 @@ class UserManagementController extends Controller
     /**
      * Export users to CSV.
      */
-    public function export(Request $request)
+    public function export(Request $request): StreamedResponse
     {
         $this->authorize('export', User::class);
 
@@ -370,7 +373,7 @@ class UserManagementController extends Controller
     /**
      * Search users for API (autocomplete, dropdowns, etc.)
      */
-    public function search(Request $request)
+    public function search(Request $request): JsonResponse
     {
         $this->authorize('viewAny', User::class);
 
