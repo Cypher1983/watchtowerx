@@ -291,8 +291,11 @@ onMounted(() => {
     // Update timestamp every minute
     timestampInterval = setInterval(updateTimestamp, 60000);
 
-    // Auto-refresh data every 30 seconds
-    refreshInterval.value = setInterval(refreshData, 30000);
+    // Auto-refresh data every 30 seconds, but not while the tab is in the background:
+    // each refresh recomputes the dashboard on the server.
+    refreshInterval.value = setInterval(() => {
+        if (!document.hidden) refreshData();
+    }, 30000);
 });
 
 // Watch for changes in props and update reactive data
