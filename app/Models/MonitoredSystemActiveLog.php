@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MonitoredSystemActiveLog extends Model
 {
@@ -32,7 +34,7 @@ class MonitoredSystemActiveLog extends Model
     /**
      * Get the monitored system that this log belongs to
      */
-    public function monitoredSystem()
+    public function monitoredSystem(): BelongsTo
     {
         return $this->belongsTo(MonitoredSystem::class, 'system_id');
     }
@@ -40,7 +42,7 @@ class MonitoredSystemActiveLog extends Model
     /**
      * Scope to get logs for a specific monitored system
      */
-    public function scopeForSystem($query, $systemId)
+    public function scopeForSystem($query, $systemId): Builder
     {
         return $query->where('system_id', $systemId);
     }
@@ -48,7 +50,7 @@ class MonitoredSystemActiveLog extends Model
     /**
      * Scope to get active state changes
      */
-    public function scopeActive($query)
+    public function scopeActive($query): Builder
     {
         return $query->where('is_active', true);
     }
@@ -56,7 +58,7 @@ class MonitoredSystemActiveLog extends Model
     /**
      * Scope to get inactive state changes
      */
-    public function scopeInactive($query)
+    public function scopeInactive($query): Builder
     {
         return $query->where('is_active', false);
     }
@@ -64,7 +66,7 @@ class MonitoredSystemActiveLog extends Model
     /**
      * Scope to get logs within a date range
      */
-    public function scopeWithinDateRange($query, $startDate, $endDate)
+    public function scopeWithinDateRange($query, $startDate, $endDate): Builder
     {
         return $query->whereBetween('changed_at', [$startDate, $endDate]);
     }
@@ -72,7 +74,7 @@ class MonitoredSystemActiveLog extends Model
     /**
      * Scope to order by most recent changes first
      */
-    public function scopeLatest($query)
+    public function scopeLatest($query): Builder
     {
         return $query->orderBy('changed_at', 'desc');
     }
