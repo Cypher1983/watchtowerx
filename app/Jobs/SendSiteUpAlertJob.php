@@ -36,6 +36,8 @@ class SendSiteUpAlertJob implements ShouldQueue
         $this->sendAlertEmail($this->recipients, new SiteUpAlert($this->site), $this->site->id);
 
         if (!is_feature_enabled('send_monitored_site_notifications')) {
+            $this->recordAlert(null);
+
             return;
         }
 
@@ -65,12 +67,7 @@ class SendSiteUpAlertJob implements ShouldQueue
             ]);
         }
 
-        Alert::create([
-            'system_id'  => $this->site->id,
-            'alert_type' => 'Info',
-            'message'    => "Site back online — response {$this->responseTime}ms HTTP {$this->statusCode}" .
-                ($delivered ? '' : ' [Telegram delivery failed]'),
-        ]);
+        $this->recordAlert($delivered);
 
         $screenshotPath = $screenshots->capture($this->site->url);
 
@@ -78,5 +75,19 @@ class SendSiteUpAlertJob implements ShouldQueue
             $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath);
             @unlink($screenshotPath);
         }
+    }
+
+    /**
+     * Recorded whether or not Telegram is on, so email-only setups keep alert history.
+     * $telegramDelivered is null when Telegram notifications are off.
+     */
+    private function recordAlert(?bool $telegramDelivered): void
+    {
+        Alert::create([
+            'system_id'  => $this->site->id,
+            'alert_type' => 'Info',
+            'message'    => "Site back online — response {$this->responseTime}ms HTTP {$this->statusCode}" .
+                ($telegramDelivered === false ? ' [Telegram delivery failed]' : ''),
+        ]);
     }
 }
