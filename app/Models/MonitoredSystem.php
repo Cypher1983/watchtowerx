@@ -90,11 +90,6 @@ class MonitoredSystem extends Model
         'beacon_online' => 'boolean',
     ];
 
-    public function uptimeLogs()
-    {
-        return $this->hasMany(UptimeLog::class, 'system_id');
-    }
-
     public function alerts()
     {
         return $this->hasMany(Alert::class, 'system_id');
