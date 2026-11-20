@@ -4,6 +4,9 @@ import { Head, Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
+import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
+
+const { formatUptime, formatMissedBeacons } = useMonitoringFormatters();
 
 const props = defineProps({
     site: Object,
@@ -46,16 +49,6 @@ const getStatusColor = (status) => {
 const formatDate = (dateString) => {
     if (!dateString) return 'Never';
     return new Date(dateString).toLocaleString();
-};
-
-const formatUptime = (uptime) => {
-    if (!uptime) return 'N/A';
-    return `${parseFloat(uptime).toFixed(2)}%`;
-};
-
-const formatMissedBeacons = (count) => {
-    const value = count ?? 0;
-    return `${value} missed beacon${value === 1 ? '' : 's'}`;
 };
 
 const averageResponseTime = computed(() => {
