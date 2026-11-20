@@ -2,14 +2,19 @@
 
 namespace App\Services\MonitoredSystemServices;
 
+use App\Models\MonitoredSystemBeaconError;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class IncidentCountingService
 {
     /**
-     * Count Up→Down outages for multiple systems in a single query, broken down
-     * by the source of the Down transition (HTTP probe vs BeaconX silence).
+     * Count outages for multiple systems, broken down by source: HTTP outages are
+     * Up→Down transitions in the status logs, beacon outages are confirmed silences
+     * that started in the window (the same events uptime counts as downtime).
+     * Status logs from beacons (written before silences were tracked) are skipped,
+     * so a beacon outage is never counted twice.
      *
      * @param  int[]  $systemIds
      * @return array<int, array{total: int, http: int, beacon: int}> [system_id => breakdown]
@@ -23,6 +28,7 @@ class IncidentCountingService
         $logs = DB::table('monitored_system_status_logs')
             ->whereIn('monitored_system_id', $systemIds)
             ->whereBetween('checked_at', [$start, $end])
+            ->where(fn ($query) => $query->whereNull('source')->orWhere('source', '!=', 'beacon'))
             ->orderBy('monitored_system_id')
             ->orderBy('checked_at')
             ->get(['monitored_system_id', 'status', 'source']);
@@ -39,12 +45,15 @@ class IncidentCountingService
 
                 if ($log->source === 'http') {
                     $counts[$id]['http']++;
-                } elseif ($log->source === 'beacon') {
-                    $counts[$id]['beacon']++;
                 }
             }
 
             $previousStatus[$id] = $log->status;
+        }
+
+        foreach ($this->confirmedSilenceStarts($systemIds, $start, $end) as $silence) {
+            $counts[$silence->monitored_system_id]['total']++;
+            $counts[$silence->monitored_system_id]['beacon']++;
         }
 
         return $counts;
@@ -80,7 +89,8 @@ class IncidentCountingService
     }
 
     /**
-     * Count Up→Down outages per day for a single system.
+     * Count outages per day for a single system: HTTP Up→Down transitions plus
+     * confirmed beacon silences, as in countOutagesForSystemsBulk().
      *
      * @return array<string, int> ['M j' => outage_count]
      */
@@ -89,6 +99,7 @@ class IncidentCountingService
         $logs = DB::table('monitored_system_status_logs')
             ->where('monitored_system_id', $systemId)
             ->whereBetween('checked_at', [$start, $end])
+            ->where(fn ($query) => $query->whereNull('source')->orWhere('source', '!=', 'beacon'))
             ->orderBy('checked_at')
             ->get(['checked_at', 'status']);
 
@@ -109,6 +120,23 @@ class IncidentCountingService
             $previousStatus = $log->status;
         }
 
+        foreach ($this->confirmedSilenceStarts([$systemId], $start, $end) as $silence) {
+            $day = $silence->occurred_at->format('M j');
+            $perDay[$day] = ($perDay[$day] ?? 0) + 1;
+        }
+
         return $perDay;
+    }
+
+    /**
+     * @param  int[]  $systemIds
+     * @return Collection<int, MonitoredSystemBeaconError>
+     */
+    private function confirmedSilenceStarts(array $systemIds, Carbon $start, Carbon $end): Collection
+    {
+        return MonitoredSystemBeaconError::confirmedSilences()
+            ->whereIn('monitored_system_id', $systemIds)
+            ->whereBetween('occurred_at', [$start, $end])
+            ->get(['monitored_system_id', 'occurred_at']);
     }
 }
