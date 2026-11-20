@@ -65,21 +65,21 @@ class EmailMonitorService
 
             try {
                 $this->processMessage($message, $rule, $mailbox->name);
-                $processedCount++;
             } catch (\Throwable $e) {
-                Log::error('EmailMonitorService: failed to process message', [
+                // Left unseen so the next run retries it; marking it seen would lose it.
+                Log::error('EmailMonitorService: failed to process message; will retry next run', [
                     'mailbox' => $mailbox->name,
                     'rule' => $rule->name,
                     'error' => $e->getMessage(),
                 ]);
+
+                continue;
             }
+
+            $processedCount++;
 
             if ($mailbox->mark_as_seen) {
                 $message->setFlag('Seen');
-            }
-
-            if ($rule->stop_processing) {
-                // Message handled; no further rules needed for this message
             }
         }
 
@@ -197,8 +197,16 @@ class EmailMonitorService
         // Enforce Telegram hard limit
         $rendered = mb_substr($rendered, 0, self::TELEGRAM_MAX_LENGTH);
 
-        if ($rule->telegramConfig !== null) {
-            $this->telegramService->sendMessageByConfig($rule->telegramConfig->name, $rendered, 'MarkdownV2', (bool) $rule->disable_link_preview);
+        if ($rule->telegramConfig === null) {
+            return;
+        }
+
+        $result = $this->telegramService->sendMessageByConfig($rule->telegramConfig->name, $rendered, 'MarkdownV2', (bool) $rule->disable_link_preview);
+
+        // A failed send must not count as handled. The global kill-switch does: those
+        // messages are deliberately dropped, not queued for a burst on re-enable.
+        if (! $result['success'] && empty($result['disabled'])) {
+            throw new RuntimeException('Telegram send failed: '.($result['error'] ?? $result['message'] ?? 'unknown error'));
         }
     }
 
