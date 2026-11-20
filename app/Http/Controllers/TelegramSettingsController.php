@@ -188,8 +188,6 @@ class TelegramSettingsController extends Controller
      */
     public function updateConfig(Request $request)
     {
-        Gate::authorize('update', TelegramConfig::class);
-
         $validated = $request->validate([
             'name' => 'required|string',
             'bot_token' => 'nullable|string',
@@ -197,6 +195,10 @@ class TelegramSettingsController extends Controller
             'description' => 'nullable|string',
             'is_active' => 'boolean',
         ]);
+
+        // The policy authorizes a specific config; checking the class threw for non-admins.
+        $telegramConfig = TelegramConfig::where('name', $validated['name'])->firstOrFail();
+        Gate::authorize('update', $telegramConfig);
 
         $success = TelegramConfigService::update($validated['name'], $validated);
 
