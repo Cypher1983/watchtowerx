@@ -24,6 +24,7 @@ class TelegramService
             Log::info("Telegram messages are disabled in configuration.");
             return [
                 'success' => false,
+                'disabled' => true,
                 'message' => 'Telegram messaging is disabled'
             ];
         } else {
@@ -115,7 +116,7 @@ class TelegramService
         if (\App\Services\SystemServices\ConfigService::get('telegram_disabled', false)) {
             Log::info('Telegram messages are disabled in configuration; photo not sent.');
 
-            return ['success' => false, 'message' => 'Telegram messaging is disabled'];
+            return ['success' => false, 'disabled' => true, 'message' => 'Telegram messaging is disabled'];
         }
 
         try {
