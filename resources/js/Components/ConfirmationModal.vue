@@ -82,7 +82,7 @@ const handleCancel = () => {
                 <div class="flex-1">
                     <h3 class="text-xl font-semibold text-light">{{ title }}</h3>
                     <div class="mt-2">
-                        <p class="text-sm text-muted" v-html="message"></p>
+                        <p class="text-sm text-muted">{{ message }}</p>
                     </div>
                 </div>
             </div>
