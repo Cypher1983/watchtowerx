@@ -6,9 +6,11 @@ use App\Http\Requests\AlertContactRequest;
 use App\Models\AlertContact;
 use App\Models\MonitoredSystem;
 use App\Services\AlertContactService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class AlertContactsController extends Controller
 {
@@ -16,7 +18,7 @@ class AlertContactsController extends Controller
 
     // ── Global contacts (Settings > Contacts) ──────────────────────────────────
 
-    public function index()
+    public function index(): Response
     {
         $this->authorize('viewAny', AlertContact::class);
 
@@ -25,7 +27,7 @@ class AlertContactsController extends Controller
         ]);
     }
 
-    public function store(AlertContactRequest $request)
+    public function store(AlertContactRequest $request): RedirectResponse
     {
         $this->authorize('create', AlertContact::class);
 
@@ -45,7 +47,7 @@ class AlertContactsController extends Controller
         return redirect()->back()->with('status', 'Contact added.');
     }
 
-    public function update(AlertContactRequest $request, AlertContact $alertContact)
+    public function update(AlertContactRequest $request, AlertContact $alertContact): RedirectResponse
     {
         $this->authorize('update', $alertContact);
 
@@ -64,7 +66,7 @@ class AlertContactsController extends Controller
         return redirect()->back()->with('status', 'Contact updated.');
     }
 
-    public function toggleActive(AlertContact $alertContact)
+    public function toggleActive(AlertContact $alertContact): RedirectResponse
     {
         $this->authorize('toggleActive', $alertContact);
 
@@ -73,7 +75,7 @@ class AlertContactsController extends Controller
         return redirect()->back()->with('status', 'Contact updated.');
     }
 
-    public function destroy(AlertContact $alertContact)
+    public function destroy(AlertContact $alertContact): RedirectResponse
     {
         $this->authorize('delete', $alertContact);
 
@@ -84,7 +86,7 @@ class AlertContactsController extends Controller
 
     // ── Site-level contacts (MonitoredSite > Contacts) ─────────────────────────
 
-    public function siteStore(Request $request, MonitoredSystem $monitoredSite)
+    public function siteStore(Request $request, MonitoredSystem $monitoredSite): RedirectResponse
     {
         $this->authorize('update', $monitoredSite);
 
@@ -107,7 +109,7 @@ class AlertContactsController extends Controller
         return redirect()->back()->with('status', 'Site contact added.');
     }
 
-    public function siteToggleActive(MonitoredSystem $monitoredSite, AlertContact $alertContact)
+    public function siteToggleActive(MonitoredSystem $monitoredSite, AlertContact $alertContact): RedirectResponse
     {
         $this->authorize('update', $monitoredSite);
 
@@ -116,7 +118,7 @@ class AlertContactsController extends Controller
         return redirect()->back()->with('status', 'Contact updated.');
     }
 
-    public function siteDestroy(MonitoredSystem $monitoredSite, AlertContact $alertContact)
+    public function siteDestroy(MonitoredSystem $monitoredSite, AlertContact $alertContact): RedirectResponse
     {
         $this->authorize('update', $monitoredSite);
 
