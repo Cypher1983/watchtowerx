@@ -5,15 +5,18 @@ namespace App\Http\Controllers;
 use App\Http\Requests\IspRequest;
 use App\Models\Isp;
 use App\Models\Country;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IspController extends Controller
 {
     /**
      * Display a listing of ISPs.
      */
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $this->authorize('viewAny', Isp::class);
 
@@ -34,7 +37,7 @@ class IspController extends Controller
     /**
      * Show the form for creating a new ISP.
      */
-    public function create()
+    public function create(): Response
     {
         $this->authorize('create', Isp::class);
 
@@ -48,7 +51,7 @@ class IspController extends Controller
     /**
      * Store a newly created ISP in storage.
      */
-    public function store(IspRequest $request)
+    public function store(IspRequest $request): RedirectResponse
     {
         $this->authorize('create', Isp::class);
 
@@ -74,7 +77,7 @@ class IspController extends Controller
     /**
      * Display the specified ISP.
      */
-    public function show($isp)
+    public function show($isp): Response
     {
         if (is_numeric($isp)) {
             $isp = Isp::findOrFail($isp);
@@ -92,7 +95,7 @@ class IspController extends Controller
     /**
      * Show the form for editing the specified ISP.
      */
-    public function edit($isp)
+    public function edit($isp): Response
     {
         if (is_numeric($isp)) {
             $isp = Isp::findOrFail($isp);
@@ -111,7 +114,7 @@ class IspController extends Controller
     /**
      * Update the specified ISP in storage.
      */
-    public function update(IspRequest $request, $isp)
+    public function update(IspRequest $request, $isp): RedirectResponse
     {
         if (is_numeric($isp)) {
             $isp = Isp::findOrFail($isp);
@@ -141,7 +144,7 @@ class IspController extends Controller
     /**
      * Remove the specified ISP from storage.
      */
-    public function destroy($isp)
+    public function destroy($isp): RedirectResponse
     {
         if (is_numeric($isp)) {
             $isp = Isp::findOrFail($isp);
@@ -158,7 +161,7 @@ class IspController extends Controller
     /**
      * Restore the specified soft deleted ISP.
      */
-    public function restore($ispId)
+    public function restore($ispId): RedirectResponse
     {
         $isp = Isp::withTrashed()->findOrFail($ispId);
 
@@ -173,7 +176,7 @@ class IspController extends Controller
     /**
      * Permanently delete the specified ISP.
      */
-    public function forceDelete($ispId)
+    public function forceDelete($ispId): RedirectResponse
     {
         $isp = Isp::withTrashed()->findOrFail($ispId);
 
@@ -188,7 +191,7 @@ class IspController extends Controller
     /**
      * Toggle the active status of an ISP.
      */
-    public function toggleActive($isp)
+    public function toggleActive($isp): RedirectResponse
     {
         if (is_numeric($isp)) {
             $isp = Isp::findOrFail($isp);
@@ -208,7 +211,7 @@ class IspController extends Controller
     /**
      * Export ISPs to CSV.
      */
-    public function export(Request $request)
+    public function export(Request $request): StreamedResponse
     {
         $this->authorize('export', Isp::class);
 
