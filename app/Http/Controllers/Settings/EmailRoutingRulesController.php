@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
-use App\Models\EmailFieldExtraction;
 use App\Models\EmailMailbox;
 use App\Models\EmailRoutingRule;
 use Illuminate\Http\RedirectResponse;
@@ -98,7 +97,8 @@ class EmailRoutingRulesController extends Controller
 
             foreach ($validated['field_extractions'] ?? [] as $fe) {
                 if (! empty($fe['id'])) {
-                    EmailFieldExtraction::where('id', $fe['id'])->update(collect($fe)->except('id')->toArray());
+                    // Scoped to this rule: an id from another rule must not be editable here.
+                    $rule->fieldExtractions()->whereKey($fe['id'])->update(collect($fe)->except('id')->toArray());
                 } else {
                     $rule->fieldExtractions()->create($fe);
                 }
