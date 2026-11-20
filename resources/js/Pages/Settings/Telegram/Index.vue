@@ -135,7 +135,7 @@
         <ConfirmationModal
             :show="showDeleteModal"
             title="Delete Telegram Configuration"
-            :message="`Are you sure you want to delete &quot;<span class='font-medium text-light'>${configToDelete?.name}</span>&quot;?`"
+            :message="`Are you sure you want to delete &quot;${configToDelete?.name}&quot;?`"
             confirm-text="Delete Configuration"
             cancel-text="Cancel"
             type="danger"

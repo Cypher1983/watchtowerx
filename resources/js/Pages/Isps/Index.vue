@@ -339,7 +339,7 @@ const formatDate = (dateString) => {
         <ConfirmationModal
             :show="showDeleteModal"
             title="Delete ISP"
-            :message="`Are you sure you want to delete &quot;<span class='font-medium text-light'>${ispToDelete?.name}</span>&quot;?`"
+            :message="`Are you sure you want to delete &quot;${ispToDelete?.name}&quot;?`"
             confirm-text="Delete ISP"
             cancel-text="Cancel"
             type="danger"
@@ -352,7 +352,7 @@ const formatDate = (dateString) => {
         <ConfirmationModal
             :show="showForceDeleteModal"
             title="Force Delete ISP"
-            :message="`Are you sure you want to force delete &quot;<span class='font-medium text-light'>${ispToForceDelete?.name}</span>&quot;? This action cannot be undone and will permanently remove the ISP and all its data.`"
+            :message="`Are you sure you want to force delete &quot;${ispToForceDelete?.name}&quot;? This action cannot be undone and will permanently remove the ISP and all its data.`"
             confirm-text="Force Delete ISP"
             cancel-text="Cancel"
             type="danger"

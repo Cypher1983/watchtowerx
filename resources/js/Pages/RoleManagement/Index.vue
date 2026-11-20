@@ -246,7 +246,7 @@
         <ConfirmationModal
             :show="showDeleteModal"
             title="Delete Role"
-            :message="`Are you sure you want to delete &quot;<span class='font-medium text-light'>${getRoleName(roleIdToDelete)}</span>&quot;? This action cannot be undone.`"
+            :message="`Are you sure you want to delete &quot;${getRoleName(roleIdToDelete)}&quot;? This action cannot be undone.`"
             confirm-text="Delete Role"
             cancel-text="Cancel"
             type="danger"
@@ -259,7 +259,7 @@
         <ConfirmationModal
             :show="showRestoreModal"
             title="Restore Role"
-            :message="`Are you sure you want to restore &quot;<span class='font-medium text-light'>${getRoleName(roleIdToRestore)}</span>&quot;? The role will be available for use again.`"
+            :message="`Are you sure you want to restore &quot;${getRoleName(roleIdToRestore)}&quot;? The role will be available for use again.`"
             confirm-text="Restore Role"
             cancel-text="Cancel"
             type="warning"
@@ -272,7 +272,7 @@
         <ConfirmationModal
             :show="showForceDeleteModal"
             title="Force Delete Role"
-            :message="`Are you sure you want to force delete &quot;<span class='font-medium text-light'>${getRoleName(roleIdToForceDelete)}</span>&quot;? This action cannot be undone and will permanently remove the role and all its data.`"
+            :message="`Are you sure you want to force delete &quot;${getRoleName(roleIdToForceDelete)}&quot;? This action cannot be undone and will permanently remove the role and all its data.`"
             confirm-text="Force Delete Role"
             cancel-text="Cancel"
             type="danger"

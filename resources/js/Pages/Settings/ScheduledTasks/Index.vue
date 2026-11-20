@@ -357,7 +357,7 @@ function closeExecuteModal() {
         <ConfirmationModal
             :show="showDeleteModal"
             title="Delete Scheduled Task"
-            :message="`Are you sure you want to delete &quot;<span class='font-medium text-light'>${taskToDelete?.task_name}</span>&quot;?`"
+            :message="`Are you sure you want to delete &quot;${taskToDelete?.task_name}&quot;?`"
             confirm-text="Delete Task"
             cancel-text="Cancel"
             type="danger"
@@ -370,7 +370,7 @@ function closeExecuteModal() {
         <ConfirmationModal
             :show="showForceDeleteModal"
             title="Force Delete Scheduled Task"
-            :message="`Are you sure you want to force delete &quot;<span class='font-medium text-light'>${taskToForceDelete?.task_name}</span>&quot;? This action cannot be undone and will permanently remove the task.`"
+            :message="`Are you sure you want to force delete &quot;${taskToForceDelete?.task_name}&quot;? This action cannot be undone and will permanently remove the task.`"
             confirm-text="Force Delete Task"
             cancel-text="Cancel"
             type="danger"

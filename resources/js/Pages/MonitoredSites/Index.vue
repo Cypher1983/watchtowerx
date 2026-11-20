@@ -529,7 +529,7 @@ const getErrorTooltip = (site) => {
         <ConfirmationModal
             :show="showDeleteModal"
             title="Delete Monitored Site"
-            :message="`Are you sure you want to delete &quot;<span class='font-medium text-light'>${siteToDelete?.name}</span>&quot;?`"
+            :message="`Are you sure you want to delete &quot;${siteToDelete?.name}&quot;?`"
             confirm-text="Delete Site"
             cancel-text="Cancel"
             type="danger"
@@ -542,7 +542,7 @@ const getErrorTooltip = (site) => {
         <ConfirmationModal
             :show="showForceDeleteModal"
             title="Force Delete Monitored Site"
-            :message="`Are you sure you want to force delete &quot;<span class='font-medium text-light'>${siteToForceDelete?.name}</span>&quot;? This action cannot be undone. Sites with monitoring history are kept and cannot be permanently deleted.`"
+            :message="`Are you sure you want to force delete &quot;${siteToForceDelete?.name}&quot;? This action cannot be undone. Sites with monitoring history are kept and cannot be permanently deleted.`"
             confirm-text="Force Delete Site"
             cancel-text="Cancel"
             type="danger"
