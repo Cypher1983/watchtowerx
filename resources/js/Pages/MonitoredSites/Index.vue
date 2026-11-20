@@ -11,6 +11,9 @@ import TextInput from '@/Components/TextInput.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
+import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
+
+const { formatUptime, formatMissedBeacons } = useMonitoringFormatters();
 
 // Simple debounce function
 const debounce = (func, wait) => {
@@ -171,16 +174,6 @@ const getEnvBadgeColor = (env) => {
         default:
             return 'bg-(--text-secondary)/10 text-(--text-secondary) border border-(--text-secondary) border-opacity-20';
     }
-};
-
-const formatUptime = (uptime) => {
-    if (uptime === null || uptime === undefined || uptime === '') return 'N/A';
-    return `${parseFloat(uptime).toFixed(2)}%`;
-};
-
-const formatMissedBeacons = (count) => {
-    const value = count ?? 0;
-    return `${value} missed beacon${value === 1 ? '' : 's'}`;
 };
 
 const formatDate = (dateString) => {
