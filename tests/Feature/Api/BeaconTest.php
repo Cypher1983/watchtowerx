@@ -278,7 +278,7 @@ it('records a validation failure as an already-resolved event', function () {
         ->and($event->resolved_at)->not->toBeNull();
 });
 
-it('marks the system up and records the reported response time in one write', function () {
+it('marks the system up and keeps the agent response time out of HTTP latency', function () {
     $this->testServer->update(['is_online' => false, 'response_times' => [300]]);
 
     $this->postJson('/v1/report', [
@@ -291,7 +291,8 @@ it('marks the system up and records the reported response time in one write', fu
     expect($fresh->is_online)->toBeTrue()
         ->and($fresh->status)->toBe('Up')
         ->and($fresh->last_beacon_at)->not->toBeNull()
-        ->and($fresh->response_times)->toBe([125, 300]);
+        ->and($fresh->response_times)->toBe([300])
+        ->and($fresh->healthLogs()->sole()->meta_data['avg_response_time'])->toBe(125);
 });
 
 it('handles beacons statelessly without starting a session', function () {

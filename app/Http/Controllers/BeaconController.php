@@ -216,11 +216,9 @@ class BeaconController extends Controller
                     'last_beacon_at' => $checkedAt,
                 ];
 
+                // response_times holds HTTP probe latency only; the agent's in-app average
+                // is a different measure and is kept on the health log (avg_response_time).
                 $server->fill($update);
-
-                if (isset($data['performance']['avg_response_time'])) {
-                    $server->addResponseTime((float) $data['performance']['avg_response_time']);
-                }
 
                 $server->recomputeOverallStatus();
                 $server->save();
