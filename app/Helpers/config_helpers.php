@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 if (!function_exists('app_config')) {
     /**
      * Get application configuration value
