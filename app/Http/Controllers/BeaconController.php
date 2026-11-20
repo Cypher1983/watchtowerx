@@ -30,7 +30,6 @@ class BeaconController extends Controller
      * an enabled monitored system's API token.
      *
      * @param  Request  $request  The incoming HTTP request
-     * @return JsonResponse
      *
      * @api {post} /v1/report Beacon Health Report
      *
@@ -97,7 +96,7 @@ class BeaconController extends Controller
      *       "error": "Internal server error"
      *     }
      */
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
         $server = $request->attributes->get('beacon_server');
 
