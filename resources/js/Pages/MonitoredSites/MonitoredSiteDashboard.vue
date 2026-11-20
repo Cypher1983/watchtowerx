@@ -13,6 +13,9 @@ import { VueDatePicker } from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import StatsPanel from '@/Components/Dashboard/StatsPanel.vue';
+import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
+
+const { getEnvBadgeColor } = useMonitoringFormatters();
 
 const props = defineProps({
     systems: Array,
@@ -356,19 +359,6 @@ const filteredAllSystems = computed(() => {
         return systemName.includes(query) || systemId.includes(query);
     });
 });
-
-const getEnvBadgeColor = (env) => {
-    switch (env) {
-        case 'Production':
-            return 'bg-green-400/10 text-green-400 border-green-400/20';
-        case 'Staging':
-            return 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20';
-        case 'Development':
-            return 'bg-blue-400/10 text-blue-400 border-blue-400/20';
-        default:
-            return 'bg-gray-400/10 text-gray-400 border-gray-400/20';
-    }
-};
 
 // Format date helper
 const formatDate = (dateString) => {
