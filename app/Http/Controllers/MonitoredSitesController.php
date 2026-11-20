@@ -11,6 +11,7 @@ use App\Models\TelegramConfig;
 use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
 use App\Services\MonitoredSystemServices\SiteDashboardService;
+use App\Services\SystemServices\CsvExporter;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -367,7 +368,7 @@ class MonitoredSitesController extends Controller
     /**
      * Export monitored sites to CSV.
      */
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request, CsvExporter $csv): StreamedResponse
     {
         $this->authorize('export', MonitoredSystem::class);
 
@@ -402,65 +403,45 @@ class MonitoredSitesController extends Controller
             return $site;
         });
 
-        $filename = 'monitored_sites_export_'.now()->format('Y_m_d_H_i_s').'.csv';
-
-        $headers = [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
-        ];
-
-        $callback = function () use ($sites) {
-            $file = fopen('php://output', 'w');
-
-            // CSV headers
-            fputcsv($file, [
-                'ID',
-                'Name',
-                'URL',
-                'Type',
-                'Status',
-                'Active',
-                'Online',
-                'Uptime (30d)',
-                'Missed Beacons (30d)',
-                'Errors (24h)',
-                'HTTP Outages (24h)',
-                'Beacon Silence (24h)',
-                'Notes',
-                'Last Checked',
-                'Last Downtime',
-                'Consecutive Failures',
-                'Average Response Time (ms)',
-                'Created At',
-            ]);
-
-            foreach ($sites as $site) {
-                fputcsv($file, [
-                    $site->id,
-                    $site->name,
-                    $site->url,
-                    $site->type,
-                    $site->status,
-                    $site->is_active ? 'Yes' : 'No',
-                    $site->is_online ? 'Yes' : 'No',
-                    $site->uptime_30d ? number_format((float) $site->uptime_30d, 2).'%' : 'N/A',
-                    $site->missed_beacons_30d ?? 0,
-                    $site->errors_24h ?? 0,
-                    $site->errors_24h_http ?? 0,
-                    $site->errors_24h_beacon ?? 0,
-                    $site->notes,
-                    $site->last_checked_at ? $site->last_checked_at->format('Y-m-d H:i:s') : 'Never',
-                    $site->last_downtime_at ? $site->last_downtime_at->format('Y-m-d H:i:s') : 'Never',
-                    $site->consecutive_failures,
-                    $site->response_times ? number_format($site->averageResponseTime(), 2) : 'N/A',
-                    $site->created_at->format('Y-m-d H:i:s'),
-                ]);
-            }
-
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return $csv->download('monitored_sites', [
+            'ID',
+            'Name',
+            'URL',
+            'Type',
+            'Status',
+            'Active',
+            'Online',
+            'Uptime (30d)',
+            'Missed Beacons (30d)',
+            'Errors (24h)',
+            'HTTP Outages (24h)',
+            'Beacon Silence (24h)',
+            'Notes',
+            'Last Checked',
+            'Last Downtime',
+            'Consecutive Failures',
+            'Average Response Time (ms)',
+            'Created At',
+        ], $sites->map(fn ($site) => [
+            $site->id,
+            $site->name,
+            $site->url,
+            $site->type,
+            $site->status,
+            $site->is_active ? 'Yes' : 'No',
+            $site->is_online ? 'Yes' : 'No',
+            $site->uptime_30d ? number_format((float) $site->uptime_30d, 2).'%' : 'N/A',
+            $site->missed_beacons_30d ?? 0,
+            $site->errors_24h ?? 0,
+            $site->errors_24h_http ?? 0,
+            $site->errors_24h_beacon ?? 0,
+            $site->notes,
+            $site->last_checked_at ? $site->last_checked_at->format('Y-m-d H:i:s') : 'Never',
+            $site->last_downtime_at ? $site->last_downtime_at->format('Y-m-d H:i:s') : 'Never',
+            $site->consecutive_failures,
+            $site->response_times ? number_format($site->averageResponseTime(), 2) : 'N/A',
+            $site->created_at->format('Y-m-d H:i:s'),
+        ]));
     }
 
     /**
