@@ -637,6 +637,7 @@ const hasTabErrors = (tabId) => {
                                         <h4 class="text-sm font-medium text-light mb-1">API Token</h4>
                                         <p class="text-xs text-muted mb-3">
                                             Used by the BeaconX agent to authenticate reports. Keep it secure — it grants write access to this site's metrics.
+                                            Only a hash is stored, so the full token is shown once, right after it is generated; regenerate to get a new one (and update the agent).
                                         </p>
                                         <div class="flex gap-2">
                                             <TextInput

@@ -16,33 +16,37 @@ class AuthenticateBeacon
     {
         $token = $request->header('X-Beacon-Token');
 
-        if (!$token) {
+        if (! $token) {
             Log::warning('Beacon request rejected — missing X-Beacon-Token header', [
                 'ip' => $request->ip(),
             ]);
+
             return response()->json(['message' => 'Beacon not recognized'], 401);
         }
 
-        $server = MonitoredSystem::where('api_token', $token)->first();
+        $server = MonitoredSystem::where('api_token', MonitoredSystem::hashApiToken($token))->first();
 
-        if (!$server) {
+        if (! $server) {
             Log::warning('Beacon request rejected — unrecognized token', [
-                'ip'          => $request->ip(),
-                'token_hint'  => substr($token, 0, 8) . '…',
+                'ip' => $request->ip(),
+                'token_hint' => substr($token, 0, 8).'…',
             ]);
+
             return response()->json(['message' => 'Beacon not recognized'], 401);
         }
 
-        if (!$server->enable_beaconx_monitoring) {
+        if (! $server->enable_beaconx_monitoring) {
             Log::warning('Beacon request rejected — monitoring disabled for system', [
-                'server_id'   => $server->id,
+                'server_id' => $server->id,
                 'server_name' => $server->name,
-                'ip'          => $request->ip(),
+                'ip' => $request->ip(),
             ]);
+
             return response()->json(['message' => 'Beacon not recognized'], 401);
         }
 
         $request->attributes->set('beacon_server', $server);
+
         return $next($request);
     }
 }

@@ -392,7 +392,7 @@ const hasTabErrors = (tabId) => {
                                     <div class="pt-4 border-t border-white/10">
                                         <h4 class="text-sm font-medium text-light mb-1">API Token</h4>
                                         <p class="text-xs text-muted mb-3">
-                                            An API token will be generated automatically when the site is created. You can view and regenerate it from the Edit page.
+                                            An API token will be generated automatically when the site is created. Regenerate it from the Edit page to see the full token (it is shown once).
                                         </p>
                                         <div class="p-3 rounded-lg border border-white/5 bg-white/2 text-xs text-muted">
                                             Token will appear here after creation.

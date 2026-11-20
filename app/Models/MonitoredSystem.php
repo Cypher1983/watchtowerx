@@ -21,7 +21,7 @@ class MonitoredSystem extends Model
 
     private const API_TOKEN_HINT_LENGTH = 8;
 
-    protected $appends = ['is_beacon_only', 'down_sources', 'beacon_pending', 'api_token_hint'];
+    protected $appends = ['is_beacon_only', 'down_sources', 'beacon_pending'];
 
     /**
      * The beacon token authenticates writes for this system; it must not ride along
@@ -291,7 +291,8 @@ class MonitoredSystem extends Model
     }
 
     /**
-     * Generate a new API token for this monitored system
+     * Generate a new API token for this monitored system. Only its hash is stored,
+     * so the returned plaintext is the one chance to show it.
      */
     public function generateApiToken(): string
     {
@@ -299,6 +300,26 @@ class MonitoredSystem extends Model
         $this->update(['api_token' => $token]);
 
         return $token;
+    }
+
+    /**
+     * The stored form of a beacon token. A plain SHA-256 is enough: tokens are 64
+     * random characters, so there is nothing to brute-force, and the lookup by
+     * hash stays a single indexed query.
+     */
+    public static function hashApiToken(string $token): string
+    {
+        return hash('sha256', $token);
+    }
+
+    /**
+     * Tokens are never stored in plaintext: assigning one stores its hash and the
+     * recognisable prefix used as a hint.
+     */
+    public function setApiTokenAttribute(?string $token): void
+    {
+        $this->attributes['api_token'] = $token === null ? null : self::hashApiToken($token);
+        $this->attributes['api_token_hint'] = $token === null ? null : substr($token, 0, self::API_TOKEN_HINT_LENGTH);
     }
 
     /**
@@ -314,7 +335,7 @@ class MonitoredSystem extends Model
      */
     public function hasValidToken(string $token): bool
     {
-        return $this->api_token === $token;
+        return $this->api_token !== null && hash_equals($this->api_token, self::hashApiToken($token));
     }
 
     /**
@@ -351,9 +372,9 @@ class MonitoredSystem extends Model
     /**
      * Enough of the token to recognise it ("ms_28_aT…") without revealing it.
      */
-    public function getApiTokenHintAttribute(): ?string
+    public function getApiTokenHintAttribute(?string $hint): ?string
     {
-        return $this->api_token ? substr($this->api_token, 0, self::API_TOKEN_HINT_LENGTH).'…' : null;
+        return $hint ? $hint.'…' : null;
     }
 
     public function getBeaconPendingAttribute(): bool

@@ -27,6 +27,6 @@ it('keeps beacon tokens when the api_token migration runs again', function () {
 
     legacyMigration('2026_01_23_203547_alter_api_token_column_length_in_monitored_systems_table')->up();
 
-    expect($system->fresh()->api_token)->toBe($token)
+    expect($system->fresh()->hasValidToken($token))->toBeTrue()
         ->and(strlen($token))->toBeGreaterThan(64);
 });

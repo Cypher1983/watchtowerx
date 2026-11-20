@@ -85,9 +85,9 @@ it('does not mark the system down on a single HTTP failure', function () {
 
 function beaconFrom(MonitoredSystem $system): void
 {
-    $system->generateApiToken();
+    $token = $system->generateApiToken();
     test()->postJson('/v1/report', ['system' => ['cpu' => 10, 'ram' => 20, 'disk' => 30]], [
-        'X-Beacon-Token' => $system->fresh()->api_token,
+        'X-Beacon-Token' => $token,
     ])->assertOk();
 }
 

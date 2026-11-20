@@ -143,8 +143,11 @@ it('treats an agent that has never reported as pending, not down', function () {
 
 function sendBeacon(MonitoredSystem $server): void
 {
+    // Tokens are stored hashed; issue one to send in plaintext.
+    $token = $server->generateApiToken();
+
     test()->postJson('/v1/report', ['system' => ['cpu' => 10, 'ram' => 20, 'disk' => 30]], [
-        'X-Beacon-Token' => $server->api_token,
+        'X-Beacon-Token' => $token,
     ])->assertOk();
 }
 

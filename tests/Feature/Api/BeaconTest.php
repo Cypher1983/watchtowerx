@@ -32,7 +32,7 @@ it('accepts valid beacon data and creates health log', function () {
     ];
 
     $response = $this->postJson('/v1/report', $beaconData, [
-        'X-Beacon-Token' => $this->testServer->api_token,
+        'X-Beacon-Token' => 'test-beacon-token-123',
     ]);
 
     $response->assertStatus(200)
@@ -66,7 +66,7 @@ it('handles beacon data without optional cpu', function () {
     ];
 
     $response = $this->postJson('/v1/report', $beaconData, [
-        'X-Beacon-Token' => $this->testServer->api_token,
+        'X-Beacon-Token' => 'test-beacon-token-123',
     ]);
 
     $response->assertStatus(200);
@@ -87,7 +87,7 @@ it('handles beacon data without failed jobs', function () {
     ];
 
     $response = $this->postJson('/v1/report', $beaconData, [
-        'X-Beacon-Token' => $this->testServer->api_token,
+        'X-Beacon-Token' => 'test-beacon-token-123',
     ]);
 
     $response->assertStatus(200);
@@ -103,7 +103,7 @@ it('stores static agent facts in a snapshot and only metrics on the health log',
         'database' => ['driver' => 'mysql', 'connections_max' => 151, 'latency_ms' => 1.5, 'locks' => null],
         'cache' => ['driver' => 'redis', 'hits' => 5],
         'runtime' => ['php' => '8.4.1', 'laravel' => '13.0.0'],
-    ], ['X-Beacon-Token' => $this->testServer->api_token])->assertOk();
+    ], ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
 
     $healthLog = HealthLog::where('monitored_system_id', $this->testServer->id)->sole();
 
@@ -121,8 +121,8 @@ it('stores static agent facts in a snapshot and only metrics on the health log',
 it('links repeated beacons with unchanged agent facts to one snapshot', function () {
     $beacon = ['system' => ['ram' => 20, 'disk' => 30], 'runtime' => ['php' => '8.4.1']];
 
-    $this->postJson('/v1/report', $beacon, ['X-Beacon-Token' => $this->testServer->api_token])->assertOk();
-    $this->postJson('/v1/report', $beacon, ['X-Beacon-Token' => $this->testServer->api_token])->assertOk();
+    $this->postJson('/v1/report', $beacon, ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
+    $this->postJson('/v1/report', $beacon, ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
 
     expect(HealthLog::where('monitored_system_id', $this->testServer->id)->distinct()->pluck('agent_snapshot_id'))
         ->toHaveCount(1)
@@ -142,7 +142,7 @@ it('validates required ram field', function () {
     ];
 
     $response = $this->postJson('/v1/report', $beaconData, [
-        'X-Beacon-Token' => $this->testServer->api_token,
+        'X-Beacon-Token' => 'test-beacon-token-123',
     ]);
 
     $response->assertStatus(422)
@@ -167,7 +167,7 @@ it('validates required disk field', function () {
     ];
 
     $response = $this->postJson('/v1/report', $beaconData, [
-        'X-Beacon-Token' => $this->testServer->api_token,
+        'X-Beacon-Token' => 'test-beacon-token-123',
     ]);
 
     $response->assertStatus(422)
@@ -192,7 +192,7 @@ it('validates numeric ranges', function () {
     ];
 
     $response = $this->postJson('/v1/report', $beaconData, [
-        'X-Beacon-Token' => $this->testServer->api_token,
+        'X-Beacon-Token' => 'test-beacon-token-123',
     ]);
 
     $response->assertStatus(422)
@@ -260,7 +260,7 @@ it('rejects requests for servers without beacon monitoring enabled', function ()
     ];
 
     $response = $this->postJson('/v1/report', $beaconData, [
-        'X-Beacon-Token' => $this->testServer->api_token,
+        'X-Beacon-Token' => 'test-beacon-token-123',
     ]);
 
     $response->assertStatus(401)
@@ -269,7 +269,7 @@ it('rejects requests for servers without beacon monitoring enabled', function ()
 
 it('records a validation failure as an already-resolved event', function () {
     $this->postJson('/v1/report', ['system' => ['cpu' => 10]], [
-        'X-Beacon-Token' => $this->testServer->api_token,
+        'X-Beacon-Token' => 'test-beacon-token-123',
     ])->assertStatus(422);
 
     $event = MonitoredSystemBeaconError::where('monitored_system_id', $this->testServer->id)->sole();
@@ -284,7 +284,7 @@ it('marks the system up and records the reported response time in one write', fu
     $this->postJson('/v1/report', [
         'system' => ['cpu' => 10, 'ram' => 20, 'disk' => 30],
         'performance' => ['avg_response_time' => 125],
-    ], ['X-Beacon-Token' => $this->testServer->api_token])->assertOk();
+    ], ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
 
     $fresh = $this->testServer->fresh();
 
@@ -297,7 +297,7 @@ it('marks the system up and records the reported response time in one write', fu
 it('handles beacons statelessly without starting a session', function () {
     $response = $this->postJson('/v1/report', [
         'system' => ['cpu' => 10, 'ram' => 20, 'disk' => 30],
-    ], ['X-Beacon-Token' => $this->testServer->api_token]);
+    ], ['X-Beacon-Token' => 'test-beacon-token-123']);
 
     $response->assertOk()
         ->assertCookieMissing(config('session.cookie'))
@@ -306,7 +306,7 @@ it('handles beacons statelessly without starting a session', function () {
 
 it('rate limits beacon reports per token', function () {
     $payload = ['system' => ['cpu' => 10, 'ram' => 20, 'disk' => 30]];
-    $headers = ['X-Beacon-Token' => $this->testServer->api_token];
+    $headers = ['X-Beacon-Token' => 'test-beacon-token-123'];
 
     for ($i = 0; $i < 60; $i++) {
         $this->postJson('/v1/report', $payload, $headers)->assertOk();
@@ -325,7 +325,7 @@ it('closes an open silence even when the system was never marked offline', funct
 
     $this->postJson('/v1/report', [
         'system' => ['cpu' => 10, 'ram' => 20, 'disk' => 30],
-    ], ['X-Beacon-Token' => $this->testServer->api_token])->assertOk();
+    ], ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
 
     expect($silence->fresh()->resolved_at)->not->toBeNull();
 });
@@ -335,7 +335,7 @@ it('acknowledges but ignores beacons from an inactive system', function () {
 
     $this->postJson('/v1/report', [
         'system' => ['cpu' => 10, 'ram' => 20, 'disk' => 30],
-    ], ['X-Beacon-Token' => $this->testServer->api_token])
+    ], ['X-Beacon-Token' => 'test-beacon-token-123'])
         ->assertOk()
         ->assertJson(['status' => 'signal_received']);
 

@@ -337,8 +337,9 @@ class MonitoredSitesController extends Controller
             'siteContacts' => $this->contactService->getContactsForSystem($monitoredSite),
             'telegramConfigs' => $telegramConfigs,
             'canRegenerateApiToken' => request()->user()->can('regenerateApiToken', $monitoredSite),
-            // Only users who may rotate the token may read it (to configure the agent).
-            'apiToken' => request()->user()->can('regenerateApiToken', $monitoredSite) ? $monitoredSite->api_token : null,
+            // Tokens are stored hashed: the plaintext exists only in the response right
+            // after regeneration, and only for users allowed to rotate it.
+            'apiToken' => request()->user()->can('regenerateApiToken', $monitoredSite) ? session('newApiToken') : null,
             'observedBeaconIntervalSeconds' => $monitoredSite->observedBeaconIntervalSeconds(),
             'globalBeaconSilenceThresholdMinutes' => (int) app_config('beacon_silence_threshold_minutes', MonitoredSystem::DEFAULT_BEACON_SILENCE_THRESHOLD_MINUTES),
         ]);
