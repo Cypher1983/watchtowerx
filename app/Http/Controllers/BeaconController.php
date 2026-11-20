@@ -162,12 +162,6 @@ class BeaconController extends Controller
         $ramUsage = (float) $data['system']['ram'];
         $diskUsage = (float) $data['system']['disk'];
 
-        $previousHealthLog = $server->healthLogs()->latest('id')->first();
-        $previousMetrics = [
-            'cpu' => (float) ($previousHealthLog->cpu_usage ?? 0),
-            'ram' => (float) ($previousHealthLog->ram_usage ?? 0),
-            'disk' => (float) ($previousHealthLog->disk_usage ?? 0),
-        ];
 
         try {
             $checkedAt = now();
@@ -257,7 +251,7 @@ class BeaconController extends Controller
                 'cpu' => $cpuUsage,
                 'ram' => $ramUsage,
                 'disk' => $diskUsage,
-            ], $previousMetrics);
+            ]);
 
             Log::info('Beacon signal received', [
                 'server_id' => $server->id,
