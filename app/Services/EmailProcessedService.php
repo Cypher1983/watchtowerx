@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\EmailProcessing;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 
 class EmailProcessedService
 {
@@ -47,7 +48,7 @@ class EmailProcessedService
      * @param string $date Date in Y-m-d format
      * @return \Illuminate\Database\Eloquent\Collection
      */
-    public function getProcessingStatsForDate(string $date)
+    public function getProcessingStatsForDate(string $date): Collection
     {
         return EmailProcessing::where('process_date', $date)
             ->orderBy('hour')
@@ -73,7 +74,7 @@ class EmailProcessedService
      * @param string $endDate End date in Y-m-d format
      * @return \Illuminate\Database\Eloquent\Collection
      */
-    public function getProcessingStatsForDateRange(string $startDate, string $endDate)
+    public function getProcessingStatsForDateRange(string $startDate, string $endDate): Collection
     {
         return EmailProcessing::whereBetween('process_date', [$startDate, $endDate])
             ->orderBy('process_date')
