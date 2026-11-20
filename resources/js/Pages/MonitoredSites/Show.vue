@@ -210,6 +210,10 @@ const dbTypeLabels = {
                                         <dt class="text-xs text-muted">Notes</dt>
                                         <dd class="mt-0.5 text-light whitespace-pre-wrap">{{ site.notes }}</dd>
                                     </div>
+                                    <div v-if="site.last_error">
+                                        <dt class="text-xs text-muted">Last Check Error</dt>
+                                        <dd class="mt-0.5 text-red-400 break-words">{{ site.last_error }}</dd>
+                                    </div>
 
                                     <div class="pt-3 border-t border-white/10 space-y-4">
                                         <div>
