@@ -99,25 +99,6 @@ const currentSystem = computed(() => {
     return props.systems && props.systems.length > 0 ? [props.systems[0]] : [];
 });
 
-// Fallback sample data generator
-function generateSampleErrorsData() {
-    return Array.from({ length: 14 }, () => Math.floor(Math.random() * 50));
-}
-function generateSampleEmailsData() {
-    return Array.from({ length: 24 }, () => Math.floor(200 + Math.random() * 800));
-}
-function generateSampleErrorsLabels() {
-    const days = Array.from({ length: 14 }, (_, i) => {
-        const d = new Date();
-        d.setDate(d.getDate() - (13 - i));
-        return d.toLocaleDateString();
-    });
-    return days;
-}
-function generateSampleEmailsLabels() {
-    return Array.from({ length: 24 }, (_, i) => (i < 10 ? '0' + i : '' + i) + ':00');
-}
-
 const errorsChartData = computed(() => {
     if (Array.isArray(props.errorData) && props.errorData.length > 0 && props.errorData.every(e => e && typeof e.value === 'number')) {
         return {
@@ -129,39 +110,8 @@ const errorsChartData = computed(() => {
             }]
         };
     }
-    // fallback if no valid data
-    return {
-        labels: generateSampleErrorsLabels(),
-        datasets: [{
-            label: 'Errors',
-            data: generateSampleErrorsData(),
-            barThickness: 18
-        }]
-    };
-});
-
-const emailsChartData = computed(() => {
-    if (Array.isArray(props.emailData) && props.emailData.length > 0 && props.emailData.every(e => e && typeof e.value === 'number')) {
-        return {
-            labels: props.emailData.map(e => e.label ?? ''),
-            datasets: [{
-                label: 'Emails/hr',
-                data: props.emailData.map(e => e.value),
-                tension: 0.3,
-                pointRadius: 1
-            }]
-        };
-    }
-    // fallback if no valid data
-    return {
-        labels: generateSampleEmailsLabels(),
-        datasets: [{
-            label: 'Emails/hr',
-            data: generateSampleEmailsData(),
-            tension: 0.3,
-            pointRadius: 1
-        }]
-    };
+    // No data: show an empty chart rather than invented numbers.
+    return { labels: [], datasets: [{ label: 'Errors', data: [], barThickness: 18 }] };
 });
 
 const lastUpdated = ref('');
@@ -335,8 +285,6 @@ const siteErrorsChartTitle = computed(() => {
 });
 
 onMounted(() => {
-    // Generate sample data
-    // generateSampleData();
     updateTimestamp();
     
     // Update timestamp every minute
