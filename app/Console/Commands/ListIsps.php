@@ -23,7 +23,7 @@ class ListIsps extends Command
     /**
      * Execute the console command.
      */
-    public function handle()
+    public function handle(): void
     {
         $isps = \App\Models\Isp::all();
 
