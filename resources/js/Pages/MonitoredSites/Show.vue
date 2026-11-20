@@ -64,7 +64,7 @@ const averageResponseTime = computed(() => {
     return `${(sum / props.site.response_times.length).toFixed(0)}ms`;
 });
 
-const recentUptimeLogs = computed(() => props.site.uptime_logs?.slice(0, 10) || []);
+const recentChecks    = computed(() => props.site.status_logs || []);
 const recentAlerts    = computed(() => props.site.alerts?.slice(0, 10) || []);
 
 const getAlertTypeColor = (type) => {
@@ -367,21 +367,22 @@ const dbTypeLabels = {
                                 <!-- Recent Uptime Checks -->
                                 <div>
                                     <p class="text-xs font-medium text-muted uppercase tracking-wider mb-4">Recent Uptime Checks</p>
-                                    <div v-if="recentUptimeLogs.length" class="space-y-1">
+                                    <div v-if="recentChecks.length" class="space-y-1">
                                         <div
-                                            v-for="log in recentUptimeLogs"
+                                            v-for="log in recentChecks"
                                             :key="log.id"
                                             class="flex items-center justify-between py-2.5 px-3 rounded-lg border border-white/5 bg-white/2"
                                         >
                                             <div class="flex items-center gap-3">
                                                 <div class="w-2 h-2 rounded-full shrink-0"
-                                                     :class="log.is_up ? 'bg-green-400' : 'bg-red-400'"/>
+                                                     :class="log.status === 'Up' ? 'bg-green-400' : 'bg-red-400'"/>
                                                 <div>
                                                     <p class="text-sm text-light">
-                                                        {{ log.is_up ? 'Up' : 'Down' }}
-                                                        <span v-if="log.response_time_ms" class="text-muted text-xs ml-1">({{ log.response_time_ms }}ms)</span>
+                                                        {{ log.status }}
+                                                        <span v-if="log.status_code" class="text-muted text-xs ml-1">HTTP {{ log.status_code }}</span>
+                                                        <span v-if="log.response_time" class="text-muted text-xs ml-1">({{ Math.round(log.response_time) }}ms)</span>
                                                     </p>
-                                                    <p class="text-xs text-muted">{{ formatDate(log.created_at) }}</p>
+                                                    <p class="text-xs text-muted">{{ formatDate(log.checked_at) }}</p>
                                                 </div>
                                             </div>
                                         </div>
