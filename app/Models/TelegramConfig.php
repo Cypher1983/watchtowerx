@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
 
@@ -28,7 +29,7 @@ class TelegramConfig extends Model
     /**
      * Encrypt token when setting
      */
-    public function setBotTokenAttribute($value)
+    public function setBotTokenAttribute($value): void
     {
         $this->attributes['bot_token'] = Crypt::encryptString($value);
     }
@@ -36,7 +37,7 @@ class TelegramConfig extends Model
     /**
      * Decrypt token when getting
      */
-    public function getBotTokenAttribute($value)
+    public function getBotTokenAttribute($value): string
     {
         return Crypt::decryptString($value);
     }
@@ -44,7 +45,7 @@ class TelegramConfig extends Model
     /**
      * Scope for active configs
      */
-    public function scopeActive($query)
+    public function scopeActive($query): Builder
     {
         return $query->where('is_active', true);
     }
@@ -52,7 +53,7 @@ class TelegramConfig extends Model
     /**
      * Get config by name
      */
-    public static function getByName(string $name)
+    public static function getByName(string $name): ?self
     {
         return self::where('name', $name)->active()->first();
     }
@@ -60,7 +61,7 @@ class TelegramConfig extends Model
     /**
      * Get the route key for the model.
      */
-    public function getRouteKeyName()
+    public function getRouteKeyName(): string
     {
         return 'name';
     }
