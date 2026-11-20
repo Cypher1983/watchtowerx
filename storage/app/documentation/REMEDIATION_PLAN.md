@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-20 · Head: `b4dbd10` · Suite: 412 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-20 · Head: `6b7a17d` · Suite: 420 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -189,9 +189,9 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] Dead code: `uptime_logs` model (table kept), `Route::resource('errors')` → index only, ExampleController; site page "Recent checks" now real — `06f9978`…`9c20792`
 - [x] `enable_cron_monitoring` vs `http_checks_enabled` overlap → `http_checks_enabled` is the single switch (user decision 2026-11-20); hybrid systems are now probed — Reivilo (13) starts being probed after deploy — `f422cc8`…`ecfc10d`
 - [x] **Stored XSS** in delete/restore confirmation modals (`v-html` with user-controlled names) — `694b674`, `816a2d0`, `b4dbd10`
-- [ ] Create form sends `verify_ssl`, `http_checks_enabled`, `enable_beaconx_monitoring`, `beacon_alerts_enabled`, `db_type` but `store` ignores them
-- [ ] `url` unique index vs SoftDeletes
-- [ ] `toggleGeneric` on non-booleans
+- [x] Create form options ignored by `store`; new beacon system token shown once — `db77f1f`, `2454481`, `dadad8d`, `f45e8b4`
+- [x] `url` unique index vs SoftDeletes → message points to restoring the deleted site — `32228f8`, `74596fb`, `a3f17ec`
+- [x] `toggleGeneric` on non-booleans — `ConfigService::toggle` booleans only (`SettingsController::bulkUpdate` is unrouted dead code)
 - [ ] Email monitor commands: feature flag, mark-seen on failure, exit code
 - [ ] Resource alert spam → hysteresis + cooldown
 
