@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Isp extends Model
@@ -33,7 +35,7 @@ class Isp extends Model
     /**
      * Scope for active ISPs
      */
-    public function scopeActive($query)
+    public function scopeActive($query): Builder
     {
         return $query->where('is_active', true);
     }
@@ -41,7 +43,7 @@ class Isp extends Model
     /**
      * Scope for ISPs by country
      */
-    public function scopeByCountry($query, string $country)
+    public function scopeByCountry($query, string $country): Builder
     {
         return $query->whereHas('country', function ($countryQuery) use ($country) {
             $countryQuery->where('name', $country)
@@ -52,7 +54,7 @@ class Isp extends Model
     /**
      * Get the country that this ISP belongs to
      */
-    public function country()
+    public function country(): BelongsTo
     {
         return $this->belongsTo(Country::class);
     }
