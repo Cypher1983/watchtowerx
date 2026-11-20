@@ -2,18 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Services\SystemServices\TelegramConfigService;
 use App\Models\TelegramConfig;
 use Illuminate\Support\Facades\Gate;
+use Inertia\Response;
 
 class TelegramSettingsController extends Controller
 {
     /**
      * Display a listing of telegram configurations.
      */
-    public function configsIndex()
+    public function configsIndex(): Response
     {
         Gate::authorize('viewAny', TelegramConfig::class);
 
@@ -28,7 +31,7 @@ class TelegramSettingsController extends Controller
     /**
      * Show the form for creating a new telegram configuration.
      */
-    public function configsCreate()
+    public function configsCreate(): Response
     {
         Gate::authorize('create', TelegramConfig::class);
 
@@ -40,7 +43,7 @@ class TelegramSettingsController extends Controller
     /**
      * Store a newly created telegram configuration.
      */
-    public function configsStore(Request $request)
+    public function configsStore(Request $request): RedirectResponse
     {
         Gate::authorize('create', TelegramConfig::class);
 
@@ -61,7 +64,7 @@ class TelegramSettingsController extends Controller
     /**
      * Display the specified telegram configuration.
      */
-    public function configsShow($telegramConfig)
+    public function configsShow($telegramConfig): Response
     {
         // Handle route model binding manually if needed
         if (is_string($telegramConfig)) {
@@ -87,7 +90,7 @@ class TelegramSettingsController extends Controller
     /**
      * Show the form for editing the specified telegram configuration.
      */
-    public function configsEdit($telegramConfig)
+    public function configsEdit($telegramConfig): Response
     {
         // Handle route model binding manually if needed
         if (is_string($telegramConfig)) {
@@ -111,7 +114,7 @@ class TelegramSettingsController extends Controller
     /**
      * Update the specified telegram configuration.
      */
-    public function configsUpdate(Request $request, $telegramConfig)
+    public function configsUpdate(Request $request, $telegramConfig): RedirectResponse
     {
         // Handle route model binding manually if needed
         if (is_string($telegramConfig)) {
@@ -140,7 +143,7 @@ class TelegramSettingsController extends Controller
     /**
      * Remove the specified telegram configuration.
      */
-    public function configsDestroy($telegramConfig)
+    public function configsDestroy($telegramConfig): RedirectResponse
     {
         // Handle route model binding manually if needed
         if (is_string($telegramConfig)) {
@@ -162,7 +165,7 @@ class TelegramSettingsController extends Controller
     /**
      * Get all Telegram configurations for frontend
      */
-    public function getConfigs()
+    public function getConfigs(): JsonResponse
     {
         Gate::authorize('viewAny', TelegramConfig::class);
 
@@ -174,7 +177,7 @@ class TelegramSettingsController extends Controller
     /**
      * Update a Telegram configuration
      */
-    public function updateConfig(Request $request)
+    public function updateConfig(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'name' => 'required|string',
@@ -200,7 +203,7 @@ class TelegramSettingsController extends Controller
     /**
      * Toggle a Telegram configuration active status
      */
-    public function toggleConfig(Request $request)
+    public function toggleConfig(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'name' => 'required|string',
@@ -225,7 +228,7 @@ class TelegramSettingsController extends Controller
     /**
      * Create a new Telegram configuration
      */
-    public function createConfig(Request $request)
+    public function createConfig(Request $request): JsonResponse
     {
         Gate::authorize('create', TelegramConfig::class);
 
@@ -248,7 +251,7 @@ class TelegramSettingsController extends Controller
     /**
      * Delete a Telegram configuration
      */
-    public function deleteConfig(Request $request)
+    public function deleteConfig(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'name' => 'required|string',
