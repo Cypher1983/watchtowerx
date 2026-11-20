@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-19 · Head: `94df870` · Suite: 385 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-19 · Head: `059a080` · Suite: 390 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -17,7 +17,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superse
 | 5 | Major upgrades (Laravel 13, Inertia 3, Tailwind 4…) | ✅ Done |
 | 6 | Lossless `health_logs` slimming + compression | ✅ Done (prod run pending) |
 | 7 | Derived rollups for fast reads | ✅ Done (prod backfill pending) |
-| 8 | Remaining backlog | 🔄 Security items mostly done; rest open |
+| 8 | Remaining backlog | 🔄 Security done (1 prod action open); correctness / perf / code health open |
 
 Decisions: combined HTTP+beacon status · 2-miss debounce · data fixes as migrations · restore backups to live tables ·
 block hard delete when history exists · slim all health_logs + compress · prod PHP ≥ 8.4 · upgrade everything incl. Tailwind 4 ·
@@ -167,11 +167,11 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] Current password required for own email / password changes (profile + user management) — `da55eed` … `7c2b6dd`
 - [x] `frame-ancestors` defaults to `'self'` — `713c016`, `d288738`
 - [x] Mailboxes: public hosts, ports 143/993, re-check before connect, no raw IMAP errors — `0ef20af`, `e27ffcc` … `1f97b66`
-- [ ] `TrustProxies '*'`
+- [x] `TrustProxies`: configurable via `TRUSTED_PROXIES`, default kept at `*` by decision (2026-11-20) — `3a26d18`, `4d2c966`. Set it on the server to stop IP/host spoofing.
 - [x] Telegram tokens: hidden, not cached, redacted from errors/logs — `3794211` … `3ca636f`
 - [x] `sendPhoto*` honours the kill-switch — `c310a00`, `f916210`
 - [x] Local test-email page escaped — `94df870`
-- [ ] Hash beacon tokens at rest
+- [x] Beacon tokens hashed (SHA-256), shown once after regeneration, existing tokens migrated in place (all 20 verified) — `2d75297` … `059a080`
 
 **Correctness**
 - [ ] **Reivilo (13):** agent silent since 2026-09-08 and no HTTP checks logged — investigate the agent / HTTP monitor (now visible as 0% uptime)
@@ -191,7 +191,7 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [ ] Resource alert spam → hysteresis + cooldown
 
 **Performance**
-- [ ] Lazy Inertia props · `setInterval` cleanup · date-range caps · `api_token` index · `Http::pool` for URL checks
+- [ ] Lazy Inertia props · `setInterval` cleanup · date-range caps · ~~`api_token` index~~ (done: `1c94919`) · `Http::pool` for URL checks
 
 **Code health**
 - [ ] `strict_types` (per directory) · return types · FormRequests · split `MonitoredSitesController` · shared Vue helpers composable · Spatie Role usage in commands
