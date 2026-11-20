@@ -10,14 +10,16 @@ use App\Models\MonitoredSystem;
 use App\Models\TelegramConfig;
 use App\Models\User;
 use App\Services\TelegramService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class EmailTestController extends Controller
 {
-    public function index()
+    public function index(): Response
     {
         $this->checkPermission();
 
@@ -39,7 +41,7 @@ class EmailTestController extends Controller
         ]);
     }
 
-    public function send(Request $request)
+    public function send(Request $request): RedirectResponse
     {
         $this->checkPermission();
 
@@ -55,7 +57,7 @@ class EmailTestController extends Controller
         return back()->with('success', 'Test email sent successfully.');
     }
 
-    public function sendTelegram(Request $request)
+    public function sendTelegram(Request $request): RedirectResponse
     {
         $this->checkPermission();
 
