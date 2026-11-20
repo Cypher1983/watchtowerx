@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\DashboardRangeRequest;
 use App\Models\Alert;
 use App\Models\EmailProcessing;
 use App\Models\Error;
@@ -78,15 +79,15 @@ class DashboardsController extends Controller
         ]);
     }
 
-    public function index(Request $request): Response
+    public function index(DashboardRangeRequest $request): Response
     {
         set_time_limit(120);
 
         Gate::authorize('view-dashboard');
 
-        // Get date range from request, default to last 30 days
-        $startDate = $request->get('start_date') ? Carbon::parse($request->get('start_date'))->startOfDay() : Carbon::now()->subDays(30)->startOfDay();
-        $endDate = $request->get('end_date') ? Carbon::parse($request->get('end_date'))->endOfDay() : Carbon::now()->endOfDay();
+        // Validated and capped range; defaults to the last 30 days.
+        $endDate = $request->endDate(Carbon::now());
+        $startDate = $request->startDate($endDate);
 
         // Load monitored systems
         $systems = MonitoredSystem::where('is_active', 1)
