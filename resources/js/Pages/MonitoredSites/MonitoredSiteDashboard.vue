@@ -116,6 +116,7 @@ const errorsChartData = computed(() => {
 
 const lastUpdated = ref('');
 const refreshInterval = ref(null);
+let timestampInterval = null;
 const chartKey = ref(0);
 const errorsChartKey = ref(0);
 
@@ -288,8 +289,8 @@ onMounted(() => {
     updateTimestamp();
     
     // Update timestamp every minute
-    setInterval(updateTimestamp, 60000);
-    
+    timestampInterval = setInterval(updateTimestamp, 60000);
+
     // Auto-refresh data every 30 seconds
     refreshInterval.value = setInterval(refreshData, 30000);
 });
@@ -302,7 +303,8 @@ watch(() => props.alerts, (newAlerts) => {
 });
 
 onUnmounted(() => {
-    // Clear the refresh interval when component is destroyed
+    // Clear both timers; in an SPA they would otherwise keep running after navigation.
+    clearInterval(timestampInterval);
     if (refreshInterval.value) {
         clearInterval(refreshInterval.value);
     }
