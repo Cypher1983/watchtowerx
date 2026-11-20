@@ -77,7 +77,8 @@ class EmailRoutingRulesController extends Controller
 
     public function reorder(Request $request, EmailMailbox $emailMailbox): RedirectResponse
     {
-        $this->authorize('update', EmailRoutingRule::class);
+        // Reordering edits the mailbox's rules; the rule policy needs a single rule.
+        $this->authorize('update', $emailMailbox);
 
         $validated = $request->validate([
             'ids' => 'required|array',
