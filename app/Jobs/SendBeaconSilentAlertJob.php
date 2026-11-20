@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\SendsAlertEmail;
 use App\Mail\SiteDownAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
@@ -17,7 +18,6 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 /**
  * Alert for beacon-monitored servers that stop reporting.
@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Mail;
  */
 class SendBeaconSilentAlertJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, SendsAlertEmail, SerializesModels;
 
     public int $tries     = 3;
     public int $timeout   = 120;
@@ -59,9 +59,7 @@ class SendBeaconSilentAlertJob implements ShouldQueue
             return;
         }
 
-        if (is_feature_enabled('send_monitored_site_email') && !empty($this->recipients)) {
-            Mail::to($this->recipients)->send(new SiteDownAlert($this->server));
-        }
+        $this->sendAlertEmail($this->recipients, new SiteDownAlert($this->server), $this->server->id);
 
         if (!is_feature_enabled('send_monitored_site_notifications')) {
             return;
