@@ -36,6 +36,7 @@ class MonitoredSystem extends Model
         'status',
         'uptime_30d',
         'notes',
+        'last_error',
         'is_active',
         'is_online',
         'last_checked_at',
