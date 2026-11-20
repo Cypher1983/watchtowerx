@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\SystemServices\TimezoneService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MonitoredSystemStatusLog extends Model
 {
@@ -32,7 +33,7 @@ class MonitoredSystemStatusLog extends Model
             TimezoneService::formatForDisplay($this->checked_at) : '';
     }
 
-    public function monitoredSystem()
+    public function monitoredSystem(): BelongsTo
     {
         return $this->belongsTo(MonitoredSystem::class);
     }
