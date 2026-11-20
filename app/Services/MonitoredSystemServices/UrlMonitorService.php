@@ -96,7 +96,7 @@ class UrlMonitorService
                 if ($newStatus === 'Down' && $site->http_online !== false && ($currentFailures + 1) < $this->failureThreshold) {
                     $site->consecutive_failures = $currentFailures + 1;
                     $site->last_checked_at = now();
-                    $site->notes = $error ?? 'Transient check failure';
+                    $site->last_error = $error ?? 'Transient check failure';
                     $site->save();
 
                     Log::warning("Transient failure for {$site->name}; keeping site online until {$this->failureThreshold} consecutive failures.", [
@@ -113,7 +113,7 @@ class UrlMonitorService
                         'response_time' => $responseTime ? round($responseTime, 2) : null,
                         'status_code' => $statusCode,
                         'uptime_30d' => $site->uptime_30d,
-                        'notes' => $site->notes,
+                        'last_error' => $site->last_error,
                         'warning' => 'Transient failure detected; waiting for confirmation before marking offline.',
                     ];
                 }
@@ -134,7 +134,7 @@ class UrlMonitorService
                     && $site->maintenance_suppress_status_flips;
 
                 if (! $suppressFlip) {
-                    $site->notes = $error ?? null;
+                    $site->last_error = $error;
                 }
 
                 // Calculate uptime_30d
@@ -155,7 +155,7 @@ class UrlMonitorService
                     'response_time' => $responseTime ? round($responseTime, 2) : null,
                     'status_code' => $statusCode,
                     'uptime_30d' => $site->uptime_30d,
-                    'notes' => $site->notes,
+                    'last_error' => $site->last_error,
                 ];
             } else {
                 $this->handleSiteOffline($site, $error ?? 'Unknown error');
@@ -168,7 +168,7 @@ class UrlMonitorService
                     'error' => $error ?? 'Unknown error',
                     'consecutive_failures' => $site->consecutive_failures,
                     'uptime_30d' => $site->uptime_30d,
-                    'notes' => $site->notes,
+                    'last_error' => $site->last_error,
                 ];
             }
         } catch (\Exception $e) {
@@ -183,6 +183,7 @@ class UrlMonitorService
                 ]);
             } catch (\Throwable) {
             }
+            $site->last_error = $e->getMessage();
             $this->calculateAndUpdateUptime($site);
             $site->save();
             $this->handleSiteOffline($site, $e->getMessage());
@@ -195,7 +196,7 @@ class UrlMonitorService
                 'error' => $e->getMessage(),
                 'consecutive_failures' => $site->consecutive_failures,
                 'uptime_30d' => $site->uptime_30d,
-                'notes' => $site->notes,
+                'last_error' => $site->last_error,
             ];
         }
     }
