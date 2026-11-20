@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\IspRequest;
 use App\Models\Isp;
 use App\Models\Country;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Validator;
 
 class IspController extends Controller
 {
@@ -49,28 +48,9 @@ class IspController extends Controller
     /**
      * Store a newly created ISP in storage.
      */
-    public function store(Request $request)
+    public function store(IspRequest $request)
     {
         $this->authorize('create', Isp::class);
-
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'code' => 'required|string|max:10|unique:isps,code',
-            'country_id' => 'nullable|exists:countries,id',
-            'website' => 'nullable|url|max:255',
-            'info_email' => 'nullable|email|max:255',
-            'info_phone' => 'nullable|string|max:50',
-            'sales_email' => 'nullable|email|max:255',
-            'sales_phone' => 'nullable|string|max:50',
-            'support_email' => 'nullable|email|max:255',
-            'support_phone' => 'nullable|string|max:50',
-            'notes' => 'nullable|string|max:1000',
-            'is_active' => 'boolean',
-        ]);
-
-        if ($validator->fails()) {
-            return back()->withErrors($validator)->withInput();
-        }
 
         Isp::create([
             'name' => $request->name,
@@ -131,32 +111,13 @@ class IspController extends Controller
     /**
      * Update the specified ISP in storage.
      */
-    public function update(Request $request, $isp)
+    public function update(IspRequest $request, $isp)
     {
         if (is_numeric($isp)) {
             $isp = Isp::findOrFail($isp);
         }
 
         $this->authorize('update', $isp);
-
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'code' => ['required', 'string', 'max:10', Rule::unique('isps', 'code')->ignore($isp->id)],
-            'country_id' => 'nullable|exists:countries,id',
-            'website' => 'nullable|url|max:255',
-            'info_email' => 'nullable|email|max:255',
-            'info_phone' => 'nullable|string|max:50',
-            'sales_email' => 'nullable|email|max:255',
-            'sales_phone' => 'nullable|string|max:50',
-            'support_email' => 'nullable|email|max:255',
-            'support_phone' => 'nullable|string|max:50',
-            'notes' => 'nullable|string|max:1000',
-            'is_active' => 'boolean',
-        ]);
-
-        if ($validator->fails()) {
-            return back()->withErrors($validator)->withInput();
-        }
 
         $isp->update([
             'name' => $request->name,
