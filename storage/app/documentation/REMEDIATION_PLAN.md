@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-20 · Head: `3c261db` · Suite: 454 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-20 · Head: `4c82022` · Suite: 464 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -205,6 +205,8 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [ ] Lazy Inertia props
 
 **Code health**
+- [x] **CSV injection** in all four exports → shared `CsvExporter` — `49b83ce`…`4c82022`
+- [x] `MonitoredSitesController` dashboard moved to `SiteDashboardService` (708 → ~380 lines with the export change) — `1e2efef`, `e999b86`, `ccc1a51`
 - [x] Return types on every public/protected method in `app/` (84 controller actions, models, services, middleware, commands) — `25edafa`…`3c261db`
 - [x] **IDOR**: routing-rule field extractions editable across rules; rules reachable through any mailbox — `1ca34af`, `de521e1`, `222c43c`
 - [x] FormRequests: `IspRequest`, `AlertContactRequest`, `EmailRoutingRuleRequest` (authorize before validating) — `904876d`…`7d1a890`
