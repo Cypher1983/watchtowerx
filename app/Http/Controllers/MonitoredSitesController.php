@@ -265,7 +265,7 @@ class MonitoredSitesController extends Controller
             sort($thresholds);
         }
 
-        $site = DB::transaction(function () use ($validated, $thresholds) {
+        [$site, $token] = DB::transaction(function () use ($validated, $thresholds) {
             $site = MonitoredSystem::create([
                 'name' => $validated['name'],
                 'url' => $validated['url'],
@@ -286,10 +286,16 @@ class MonitoredSitesController extends Controller
                 'beacon_silence_threshold_minutes' => $validated['beacon_silence_threshold_minutes'] ?? null,
             ]);
 
-            $site->generateApiToken();
-
-            return $site;
+            return [$site, $site->generateApiToken()];
         });
+
+        // Tokens are stored hashed: show a beacon system's token once now, as after
+        // regeneration, or it could only be recovered by regenerating it.
+        if ($site->enable_beaconx_monitoring && $request->user()->can('regenerateApiToken', $site)) {
+            return redirect()->route('monitored-sites.edit', $site)
+                ->with('newApiToken', $token)
+                ->with('message', 'Monitored site created. Copy the beacon token now — it will not be shown again.');
+        }
 
         return redirect()->route('monitored-sites.index')
             ->with('message', 'Monitored site created successfully.');
