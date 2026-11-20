@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-20 · Head: `e219af4` · Suite: 395 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-20 · Head: `5c2db5d` · Suite: 398 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -179,7 +179,7 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [ ] Drop `set_time_limit(120)` in `DashboardsController::index` once prod timings confirm the rollup speed-up
 - [x] Maintenance window −2h drift: server stores instants in app tz, form shows local time — `fb95f46`, `b08000a`, `bae956a`
 - [x] Notes overwritten by probe errors → `last_error` column; 5 prod rows moved out of notes — `34117e0`, `c8bf5b1`, `8816178`, `11dfee6`, `e219af4`
-- [ ] Incidents ignore beacon silences
+- [x] Incidents ignore beacon silences → confirmed silences counted as beacon outages — `dd5356b`, `01f8fca`, `5c2db5d`
 - [ ] Alert jobs: mail before Telegram, no try/catch; `retry_after` 90 < timeout 120
 - [ ] `/recent-alerts` fake data; `alert.type` → `alert_type`; `Math.random()` fallback
 - [ ] Timestamps in two conventions; `response_times` mixes HTTP + agent metric
