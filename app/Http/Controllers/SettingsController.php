@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -11,13 +12,14 @@ use App\Services\SystemServices\ConfigService;
 use App\Services\SystemServices\TelegramConfigService;
 use App\Services\SystemServices\ThemeService;
 use App\Models\ScheduledTask;
+use Inertia\Response;
 
 class SettingsController extends Controller
 {
     /**
      * Display the main settings page.
      */
-    public function index()
+    public function index(): Response
     {
         // Check if user can view system settings
         Gate::authorize('view-system-settings');
@@ -60,7 +62,7 @@ class SettingsController extends Controller
     /**
      * Toggle email notifications setting
      */
-    public function toggleEmail()
+    public function toggleEmail(): RedirectResponse
     {
         Gate::authorize('update-system-settings');
 
@@ -70,7 +72,7 @@ class SettingsController extends Controller
     /**
      * Toggle telegram notifications setting
      */
-    public function toggleNotifications()
+    public function toggleNotifications(): RedirectResponse
     {
         Gate::authorize('update-system-settings');
 
@@ -80,7 +82,7 @@ class SettingsController extends Controller
     /**
      * Update URL monitor timeout setting.
      */
-    public function updateUrlMonitorTimeout(Request $request)
+    public function updateUrlMonitorTimeout(Request $request): RedirectResponse
     {
         Gate::authorize('update-system-settings');
 
@@ -100,7 +102,7 @@ class SettingsController extends Controller
     /**
      * Update global resource alert thresholds.
      */
-    public function updateResourceAlertThresholds(Request $request)
+    public function updateResourceAlertThresholds(Request $request): RedirectResponse
     {
         Gate::authorize('update-system-settings');
 
@@ -124,7 +126,7 @@ class SettingsController extends Controller
     /**
      * Update global beacon silence threshold.
      */
-    public function updateBeaconSilenceThreshold(Request $request)
+    public function updateBeaconSilenceThreshold(Request $request): RedirectResponse
     {
         Gate::authorize('update-system-settings');
 
@@ -145,7 +147,7 @@ class SettingsController extends Controller
      * Generic route handler for future settings
      * Usage: Route::patch('/settings/toggle/{field}', [SettingsController::class, 'toggleGeneric']);
      */
-    public function toggleGeneric(string $field)
+    public function toggleGeneric(string $field): RedirectResponse
     {
         Gate::authorize('update-system-settings');
 
@@ -162,7 +164,7 @@ class SettingsController extends Controller
     /**
      * Update user's theme preference
      */
-    public function updateTheme(Request $request)
+    public function updateTheme(Request $request): RedirectResponse
     {
         // Theme updates are allowed for all authenticated users (self-service)
         $validated = $request->validate([
