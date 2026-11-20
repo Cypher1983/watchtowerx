@@ -7,6 +7,7 @@ use App\Models\AlertContact;
 use App\Models\MonitoredSystem;
 use App\Services\AlertContactService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class AlertContactsController extends Controller
@@ -30,13 +31,16 @@ class AlertContactsController extends Controller
 
         $validated = $request->validated();
 
-        $contact = AlertContact::create([
-            'name'      => $validated['name'],
-            'email'     => $validated['email'],
-            'is_active' => $validated['is_active'] ?? true,
-        ]);
+        // The contact and its system links are written together or not at all.
+        DB::transaction(function () use ($validated) {
+            $contact = AlertContact::create([
+                'name'      => $validated['name'],
+                'email'     => $validated['email'],
+                'is_active' => $validated['is_active'] ?? true,
+            ]);
 
-        $contact->monitoredSystems()->sync($validated['monitored_system_ids'] ?? []);
+            $contact->monitoredSystems()->sync($validated['monitored_system_ids'] ?? []);
+        });
 
         return redirect()->back()->with('status', 'Contact added.');
     }
@@ -47,13 +51,15 @@ class AlertContactsController extends Controller
 
         $validated = $request->validated();
 
-        $alertContact->update([
-            'name'      => $validated['name'],
-            'email'     => $validated['email'],
-            'is_active' => $validated['is_active'] ?? $alertContact->is_active,
-        ]);
+        DB::transaction(function () use ($alertContact, $validated) {
+            $alertContact->update([
+                'name'      => $validated['name'],
+                'email'     => $validated['email'],
+                'is_active' => $validated['is_active'] ?? $alertContact->is_active,
+            ]);
 
-        $alertContact->monitoredSystems()->sync($validated['monitored_system_ids'] ?? []);
+            $alertContact->monitoredSystems()->sync($validated['monitored_system_ids'] ?? []);
+        });
 
         return redirect()->back()->with('status', 'Contact updated.');
     }
@@ -88,13 +94,15 @@ class AlertContactsController extends Controller
             'is_active' => 'boolean',
         ]);
 
-        $contact = AlertContact::create([
-            'name'      => $validated['name'],
-            'email'     => $validated['email'],
-            'is_active' => $validated['is_active'] ?? true,
-        ]);
+        DB::transaction(function () use ($validated, $monitoredSite) {
+            $contact = AlertContact::create([
+                'name'      => $validated['name'],
+                'email'     => $validated['email'],
+                'is_active' => $validated['is_active'] ?? true,
+            ]);
 
-        $contact->monitoredSystems()->attach($monitoredSite->id);
+            $contact->monitoredSystems()->attach($monitoredSite->id);
+        });
 
         return redirect()->back()->with('status', 'Site contact added.');
     }
