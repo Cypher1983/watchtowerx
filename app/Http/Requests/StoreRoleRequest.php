@@ -50,7 +50,7 @@ class StoreRoleRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'name' => strtolower(str_replace(' ', '-', $this->name)),
+            'name' => strtolower(str_replace(' ', '-', (string) $this->input('name'))),
         ]);
     }
 }

@@ -73,7 +73,7 @@ class UpdateRoleRequest extends FormRequest
         // Only prepare name if it's not the admin role and name is provided
         if (!$role->isAdmin() && $this->has('name')) {
             $this->merge([
-                'name' => strtolower(str_replace(' ', '-', $this->name)),
+                'name' => strtolower(str_replace(' ', '-', (string) $this->input('name'))),
             ]);
         }
     }
