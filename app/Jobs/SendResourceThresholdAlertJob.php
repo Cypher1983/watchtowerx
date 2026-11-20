@@ -16,6 +16,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -30,10 +31,20 @@ class SendResourceThresholdAlertJob implements ShouldQueue
     private const DEFAULT_THRESHOLDS    = [50, 75, 90];
     private const METRIC_LABELS         = ['cpu' => 'CPU', 'ram' => 'RAM', 'disk' => 'Disk'];
 
+    /** After alerting, a threshold re-arms only once the metric drops this many points below it. */
+    private const REARM_MARGIN_POINTS = 10;
+
+    /** At most one alert per metric and threshold in this window, even if it re-armed. */
+    private const COOLDOWN_MINUTES = 60;
+
+    /**
+     * $previousMetrics is no longer used (crossings are tracked per threshold, see
+     * shouldAlert()); it stays so jobs queued before a deploy still unserialize.
+     */
     public function __construct(
         private readonly MonitoredSystem $server,
         private readonly array $currentMetrics,
-        private readonly array $previousMetrics,
+        private readonly array $previousMetrics = [],
     ) {}
 
     public function handle(TelegramService $telegram, AlertContactService $contacts): void
@@ -79,13 +90,13 @@ class SendResourceThresholdAlertJob implements ShouldQueue
         $crossings = [];
 
         foreach (self::METRIC_LABELS as $key => $label) {
-            $current  = (float) ($this->currentMetrics[$key]  ?? 0);
-            $previous = (float) ($this->previousMetrics[$key] ?? 0);
+            $current = (float) ($this->currentMetrics[$key] ?? 0);
 
             $highestCrossed = null;
 
+            // Every threshold is evaluated (and latched), only the highest is reported.
             foreach ($this->resolveThresholds() as $threshold) {
-                if ($current > $threshold && $previous <= $threshold) {
+                if ($this->shouldAlert($key, (float) $threshold, $current)) {
                     $highestCrossed = $threshold;
                 }
             }
@@ -96,6 +107,30 @@ class SendResourceThresholdAlertJob implements ShouldQueue
         }
 
         return $crossings;
+    }
+
+    /**
+     * Hysteresis plus cooldown: a metric bouncing around a threshold alerts once,
+     * not on every upward bounce. Cache::add makes the cooldown atomic across
+     * concurrently running jobs.
+     */
+    private function shouldAlert(string $metric, float $threshold, float $current): bool
+    {
+        $key = "resource-alert:{$this->server->id}:{$metric}:{$threshold}";
+
+        if ($current <= $threshold - self::REARM_MARGIN_POINTS) {
+            Cache::forget("{$key}:latched");
+
+            return false;
+        }
+
+        if ($current <= $threshold || Cache::has("{$key}:latched")) {
+            return false;
+        }
+
+        Cache::forever("{$key}:latched", true);
+
+        return Cache::add("{$key}:cooldown", true, now()->addMinutes(self::COOLDOWN_MINUTES));
     }
 
     private function resolveThresholds(): array
