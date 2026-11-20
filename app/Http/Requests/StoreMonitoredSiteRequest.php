@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\MonitoredSystem;
 use App\Rules\PublicUrl;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreMonitoredSiteRequest extends FormRequest
 {
@@ -25,11 +26,19 @@ class StoreMonitoredSiteRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255',
-            'url' => ['required', 'url', 'unique:monitored_systems,url', new PublicUrl],
+            // Only URLs the server will actually fetch must be public; beacon-only systems
+            // may legitimately use internal hostnames.
+            'url' => ['required', 'url', 'unique:monitored_systems,url',
+                Rule::when($this->boolean('http_checks_enabled', true), [new PublicUrl])],
             'isp_id' => 'required|exists:isps,id',
             'type' => 'nullable|string|in:Production,Staging,Development',
             'notes' => 'nullable|string|max:255',
             'is_active' => 'boolean',
+            'verify_ssl' => 'boolean',
+            'http_checks_enabled' => 'boolean',
+            'enable_beaconx_monitoring' => 'boolean',
+            'beacon_alerts_enabled' => 'boolean',
+            'db_type' => 'nullable|string|in:mysql,mariadb,pgsql,sqlsrv',
             'resource_alert_thresholds'   => 'nullable|array|max:10',
             'resource_alert_thresholds.*' => 'integer|min:1|max:99',
             'beacon_silence_threshold_minutes' => 'nullable|integer|min:1|max:60',
