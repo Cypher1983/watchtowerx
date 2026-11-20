@@ -55,3 +55,24 @@ it('gives every alert job time to finish before the queue hands it to another wo
 
     expect(config('queue.connections.database.retry_after'))->toBeGreaterThan($longestTimeout);
 });
+
+it('records the alert even when Telegram notifications are off', function (string $job) {
+    ConfigService::set('send_monitored_site_notifications', false);
+    Mail::fake();
+    $system = MonitoredSystem::factory()->create([
+        'is_active' => true, 'http_online' => false, 'beacon_online' => false, 'http_checks_enabled' => false,
+    ]);
+    $this->partialMock(TelegramService::class, fn ($mock) => $mock->shouldNotReceive('sendMessageByConfig'));
+
+    dispatch_sync(match ($job) {
+        SendSiteDownAlertJob::class => new SendSiteDownAlertJob($system, false, ['ops@example.com']),
+        SendSiteUpAlertJob::class => new SendSiteUpAlertJob($system, 120, 200, ['ops@example.com']),
+        SendBeaconSilentAlertJob::class => new SendBeaconSilentAlertJob($system, false, ['ops@example.com'], 2),
+    });
+
+    expect(Alert::where('system_id', $system->id)->sole()->message)->not->toContain('Telegram delivery failed');
+})->with([
+    'site down' => SendSiteDownAlertJob::class,
+    'site up' => SendSiteUpAlertJob::class,
+    'beacon silent' => SendBeaconSilentAlertJob::class,
+]);
