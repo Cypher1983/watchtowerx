@@ -185,6 +185,9 @@ import { ref } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Pagination from '@/Components/Pagination.vue';
+import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
+
+const { getEnvBadgeColor } = useMonitoringFormatters();
 
 const debounce = (func, wait) => {
     let timeout;
@@ -241,18 +244,6 @@ const setView = (view) => {
     navigate();
 };
 
-const getEnvBadgeColor = (env) => {
-    switch (env) {
-        case 'Production':
-            return 'bg-green-400/10 text-green-400 border-green-400/20';
-        case 'Staging':
-            return 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20';
-        case 'Development':
-            return 'bg-blue-400/10 text-blue-400 border-blue-400/20';
-        default:
-            return 'bg-gray-400/10 text-gray-400 border-gray-400/20';
-    }
-};
 </script>
 
 <style scoped>
