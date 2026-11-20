@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-19 · Head: `059a080` · Suite: 390 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-20 · Head: `e219af4` · Suite: 395 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -177,8 +177,8 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [ ] **Reivilo (13):** agent silent since 2026-09-08 and no HTTP checks logged — investigate the agent / HTTP monitor (now visible as 0% uptime)
 - [ ] Scheduled task "Clear Logs" stores `log:clear`, allowlist has `logs:clear` — fix the row (task is disabled)
 - [ ] Drop `set_time_limit(120)` in `DashboardsController::index` once prod timings confirm the rollup speed-up
-- [ ] Maintenance window −2h drift (`Edit.vue` `toISOString`)
-- [ ] Notes overwritten by probe errors → `last_error` column
+- [x] Maintenance window −2h drift: server stores instants in app tz, form shows local time — `fb95f46`, `b08000a`, `bae956a`
+- [x] Notes overwritten by probe errors → `last_error` column; 5 prod rows moved out of notes — `34117e0`, `c8bf5b1`, `8816178`, `11dfee6`, `e219af4`
 - [ ] Incidents ignore beacon silences
 - [ ] Alert jobs: mail before Telegram, no try/catch; `retry_after` 90 < timeout 120
 - [ ] `/recent-alerts` fake data; `alert.type` → `alert_type`; `Math.random()` fallback
