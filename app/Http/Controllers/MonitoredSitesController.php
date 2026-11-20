@@ -379,8 +379,8 @@ class MonitoredSitesController extends Controller
                 'db_type' => $validated['db_type'] ?? null,
                 'beacon_silence_threshold_minutes' => $validated['beacon_silence_threshold_minutes'] ?? null,
                 'telegram_config_id' => $validated['telegram_config_id'] ?? null,
-                'maintenance_starts_at' => $validated['maintenance_starts_at'] ?? null,
-                'maintenance_ends_at' => $validated['maintenance_ends_at'] ?? null,
+                'maintenance_starts_at' => $this->toAppTime($validated['maintenance_starts_at'] ?? null),
+                'maintenance_ends_at' => $this->toAppTime($validated['maintenance_ends_at'] ?? null),
                 'maintenance_suppress_alerts' => $validated['maintenance_suppress_alerts'] ?? true,
                 'maintenance_suppress_status_flips' => $validated['maintenance_suppress_status_flips'] ?? false,
             ]);
@@ -711,5 +711,15 @@ class MonitoredSitesController extends Controller
 
         return collect(range(0, $limit - 1))
             ->map(fn ($i) => $logs[(int) floor($i * $step)]);
+    }
+
+    /**
+     * The edit form sends maintenance times as instants with an offset ("…Z").
+     * Datetime columns hold app-timezone wall time, so convert before storing;
+     * formatting the instant as-is would drop the offset and shift the window.
+     */
+    private function toAppTime(?string $value): ?Carbon
+    {
+        return $value === null ? null : Carbon::parse($value)->setTimezone(config('app.timezone'));
     }
 }
