@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-20 · Head: `5c2db5d` · Suite: 398 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-20 · Head: `a83d7a9` · Suite: 403 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -180,8 +180,10 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] Maintenance window −2h drift: server stores instants in app tz, form shows local time — `fb95f46`, `b08000a`, `bae956a`
 - [x] Notes overwritten by probe errors → `last_error` column; 5 prod rows moved out of notes — `34117e0`, `c8bf5b1`, `8816178`, `11dfee6`, `e219af4`
 - [x] Incidents ignore beacon silences → confirmed silences counted as beacon outages — `dd5356b`, `01f8fca`, `5c2db5d`
-- [ ] Alert jobs: mail before Telegram, no try/catch; `retry_after` 90 < timeout 120
-- [ ] `/recent-alerts` fake data; `alert.type` → `alert_type`; `Math.random()` fallback
+- [x] Alert jobs: mail failure no longer blocks Telegram (`SendsAlertEmail`); `retry_after` 90 → 180 — `a74ba92`…`a6cea26`
+- [ ] Alert rows are only written when Telegram notifications are enabled (email-only setups record no alert history)
+- [x] `/recent-alerts` fake data; `alert.type` → `alert_type`; `Math.random()` fallback — `e2706ac`, `374d25e`, `348f61c`, `0cefab7`, `a83d7a9`
+- [ ] Test isolation: `DatabaseTruncation` tests leave rows for the next `RefreshDatabase` test on the same parallel worker (one flake fixed in `19e1ad4`)
 - [ ] Timestamps in two conventions; `response_times` mixes HTTP + agent metric
 - [ ] Dead code: `uptime_logs`, `Route::resource('errors')`, ExampleController
 - [ ] `enable_cron_monitoring` vs `http_checks_enabled` overlap
