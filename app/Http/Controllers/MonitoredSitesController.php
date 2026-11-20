@@ -464,12 +464,6 @@ class MonitoredSitesController extends Controller
     }
 
     /**
-     * Format bytes to human-readable format.
-     */
-    /**
-     * Build the database/cache/sessions/logs metrics payload for a single health log entry.
-     */
-    /**
      * The edit form sends maintenance times as instants with an offset ("…Z").
      * Datetime columns hold app-timezone wall time, so convert before storing;
      * formatting the instant as-is would drop the offset and shift the window.

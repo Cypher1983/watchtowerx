@@ -171,6 +171,7 @@ class SiteDashboardService
         ];
     }
 
+    /** The database/cache/sessions/logs metrics payload for a single health log entry. */
     private function buildHealthMetrics(HealthLog $healthLog, MonitoredSystem $system): ?array
     {
         if (! isset($healthLog->meta_data)) {
