@@ -39,6 +39,8 @@ class MonitorEmailMailboxes extends Command
             return self::SUCCESS;
         }
 
+        $failed = 0;
+
         foreach ($mailboxes as $mailbox) {
             $this->info("Processing mailbox: {$mailbox->name}");
 
@@ -51,10 +53,12 @@ class MonitorEmailMailboxes extends Command
 
                 $this->line("  → {$count} message(s) processed.");
             } catch (\Throwable $e) {
+                report($e);
                 $this->error("  ✗ Failed: {$e->getMessage()}");
+                $failed++;
             }
         }
 
-        return self::SUCCESS;
+        return $failed === 0 ? self::SUCCESS : self::FAILURE;
     }
 }
