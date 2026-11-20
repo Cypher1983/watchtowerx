@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\AlertContactRequest;
 use App\Models\AlertContact;
 use App\Models\MonitoredSystem;
 use App\Services\AlertContactService;
@@ -23,17 +24,11 @@ class AlertContactsController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(AlertContactRequest $request)
     {
         $this->authorize('create', AlertContact::class);
 
-        $validated = $request->validate([
-            'name'                  => 'required|string|max:255',
-            'email'                 => 'required|email|max:255',
-            'is_active'             => 'boolean',
-            'monitored_system_ids'  => 'nullable|array',
-            'monitored_system_ids.*' => 'exists:monitored_systems,id',
-        ]);
+        $validated = $request->validated();
 
         $contact = AlertContact::create([
             'name'      => $validated['name'],
@@ -46,17 +41,11 @@ class AlertContactsController extends Controller
         return redirect()->back()->with('status', 'Contact added.');
     }
 
-    public function update(Request $request, AlertContact $alertContact)
+    public function update(AlertContactRequest $request, AlertContact $alertContact)
     {
         $this->authorize('update', $alertContact);
 
-        $validated = $request->validate([
-            'name'                  => 'required|string|max:255',
-            'email'                 => 'required|email|max:255',
-            'is_active'             => 'boolean',
-            'monitored_system_ids'  => 'nullable|array',
-            'monitored_system_ids.*' => 'exists:monitored_systems,id',
-        ]);
+        $validated = $request->validated();
 
         $alertContact->update([
             'name'      => $validated['name'],
