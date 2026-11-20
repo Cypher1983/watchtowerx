@@ -68,6 +68,12 @@ return [
     'timezone' => env('APP_TIMEZONE', 'UTC'),
 
     /*
+    | Reverse proxies whose X-Forwarded-* headers are trusted: comma-separated
+    | IPs/CIDRs, or * for any (the default). See App\Http\Middleware\TrustProxies.
+    */
+    'trusted_proxies' => env('TRUSTED_PROXIES', '*'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
