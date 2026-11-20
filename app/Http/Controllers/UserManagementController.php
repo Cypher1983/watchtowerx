@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateUserRequest;
 use App\Mail\WelcomeEmail;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\SystemServices\CsvExporter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -318,7 +319,7 @@ class UserManagementController extends Controller
     /**
      * Export users to CSV.
      */
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request, CsvExporter $csv): StreamedResponse
     {
         $this->authorize('export', User::class);
 
@@ -339,35 +340,15 @@ class UserManagementController extends Controller
 
         $users = $query->get();
 
-        $filename = 'users_export_' . now()->format('Y_m_d_H_i_s') . '.csv';
-
-        $headers = [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-        ];
-
-        $callback = function () use ($users) {
-            $file = fopen('php://output', 'w');
-
-            // CSV headers
-            fputcsv($file, ['ID', 'Name', 'Email', 'Email Verified', 'Active', 'Roles', 'Created At']);
-
-            foreach ($users as $user) {
-                fputcsv($file, [
-                    $user->id,
-                    $user->name,
-                    $user->email,
-                    $user->email_verified_at ? 'Yes' : 'No',
-                    $user->is_active ? 'Yes' : 'No',
-                    $user->getRoleNames()->implode(', '),
-                    $user->created_at->format('Y-m-d H:i:s'),
-                ]);
-            }
-
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return $csv->download('users', ['ID', 'Name', 'Email', 'Email Verified', 'Active', 'Roles', 'Created At'], $users->map(fn ($user) => [
+            $user->id,
+            $user->name,
+            $user->email,
+            $user->email_verified_at ? 'Yes' : 'No',
+            $user->is_active ? 'Yes' : 'No',
+            $user->getRoleNames()->implode(', '),
+            $user->created_at->format('Y-m-d H:i:s'),
+        ]));
     }
 
     /**
