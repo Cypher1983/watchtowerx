@@ -3,7 +3,9 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -62,7 +64,7 @@ class User extends Authenticatable
     /**
      * Scope to only include active users.
      */
-    public function scopeActive($query)
+    public function scopeActive($query): Builder
     {
         return $query->where('is_active', true);
     }
@@ -70,7 +72,7 @@ class User extends Authenticatable
     /**
      * Scope to only include inactive users.
      */
-    public function scopeInactive($query)
+    public function scopeInactive($query): Builder
     {
         return $query->where('is_active', false);
     }
@@ -103,7 +105,7 @@ class User extends Authenticatable
     /**
      * Get the errors associated with the user (if any tracking is needed).
      */
-    public function errors()
+    public function errors(): HasMany
     {
         return $this->hasMany(Error::class, 'user_id');
     }
