@@ -11,6 +11,17 @@ import Textarea from '@/Components/Textarea.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import SelectInput from '@/Components/SelectInput.vue';
 
+// datetime-local inputs show and return wall time in the browser's timezone.
+// Fill them in local time and send the exact instant back, so saving never shifts the window.
+const toLocalInputValue = (iso) => {
+    const date = new Date(iso);
+    const pad = (n) => String(n).padStart(2, '0');
+
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
+const toInstant = (local) => (local ? new Date(local).toISOString() : null);
+
 const props = defineProps({
     site: Object,
     isps: Array,
@@ -70,10 +81,10 @@ const form = useForm({
     isp_id: props.site.isp_id || '',
     telegram_config_id: props.site.telegram_config_id || '',
     maintenance_starts_at: props.site.maintenance_starts_at
-        ? new Date(props.site.maintenance_starts_at).toISOString().slice(0, 16)
+        ? toLocalInputValue(props.site.maintenance_starts_at)
         : '',
     maintenance_ends_at: props.site.maintenance_ends_at
-        ? new Date(props.site.maintenance_ends_at).toISOString().slice(0, 16)
+        ? toLocalInputValue(props.site.maintenance_ends_at)
         : '',
     maintenance_suppress_alerts: props.site.maintenance_suppress_alerts ?? true,
     maintenance_suppress_status_flips: props.site.maintenance_suppress_status_flips ?? false,
@@ -140,7 +151,13 @@ const onBeaconxMonitoringChange = (checked) => {
 };
 
 const submit = () => {
-    form.patch(route('monitored-sites.update', props.site.id));
+    form
+        .transform((data) => ({
+            ...data,
+            maintenance_starts_at: toInstant(data.maintenance_starts_at),
+            maintenance_ends_at: toInstant(data.maintenance_ends_at),
+        }))
+        .patch(route('monitored-sites.update', props.site.id));
 };
 
 const regenerateToken = () => {
