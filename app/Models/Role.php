@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use Spatie\Permission\Models\Role as SpatieRole;
 
 class Role extends SpatieRole
@@ -49,7 +51,7 @@ class Role extends SpatieRole
     /**
      * Get formatted permissions for display.
      */
-    public function getFormattedPermissionsAttribute()
+    public function getFormattedPermissionsAttribute(): Collection
     {
         return $this->permissions->pluck('name')->map(function ($permission) {
             return ucwords(str_replace('-', ' ', $permission));
@@ -59,7 +61,7 @@ class Role extends SpatieRole
     /**
      * Scope to exclude admin role.
      */
-    public function scopeExcludeAdmin($query)
+    public function scopeExcludeAdmin($query): Builder
     {
         return $query->where('name', '!=', 'admin');
     }
@@ -67,7 +69,7 @@ class Role extends SpatieRole
     /**
      * Boot the model.
      */
-    protected static function boot()
+    protected static function boot(): void
     {
         parent::boot();
 
