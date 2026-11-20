@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\IspRequest;
 use App\Models\Isp;
 use App\Models\Country;
+use App\Services\SystemServices\CsvExporter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -211,7 +212,7 @@ class IspController extends Controller
     /**
      * Export ISPs to CSV.
      */
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request, CsvExporter $csv): StreamedResponse
     {
         $this->authorize('export', Isp::class);
 
@@ -235,58 +236,38 @@ class IspController extends Controller
 
         $isps = $query->get();
 
-        $filename = 'isps_export_' . now()->format('Y_m_d_H_i_s') . '.csv';
-
-        $headers = [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-        ];
-
-        $callback = function () use ($isps) {
-            $file = fopen('php://output', 'w');
-
-            // CSV headers
-            fputcsv($file, [
-                'ID',
-                'Name',
-                'Code',
-                'Country',
-                'Website',
-                'Info Email',
-                'Info Phone',
-                'Sales Email',
-                'Sales Phone',
-                'Support Email',
-                'Support Phone',
-                'Notes',
-                'Active',
-                'Created At',
-                'Updated At'
-            ]);
-
-            foreach ($isps as $isp) {
-                fputcsv($file, [
-                    $isp->id,
-                    $isp->name,
-                    $isp->code,
-                    $isp->country?->name ?: 'N/A',
-                    $isp->website ?: '',
-                    $isp->info_email ?: '',
-                    $isp->info_phone ?: '',
-                    $isp->sales_email ?: '',
-                    $isp->sales_phone ?: '',
-                    $isp->support_email ?: '',
-                    $isp->support_phone ?: '',
-                    $isp->notes ?: '',
-                    $isp->is_active ? 'Yes' : 'No',
-                    $isp->created_at->format('Y-m-d H:i:s'),
-                    $isp->updated_at->format('Y-m-d H:i:s'),
-                ]);
-            }
-
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return $csv->download('isps', [
+            'ID',
+            'Name',
+            'Code',
+            'Country',
+            'Website',
+            'Info Email',
+            'Info Phone',
+            'Sales Email',
+            'Sales Phone',
+            'Support Email',
+            'Support Phone',
+            'Notes',
+            'Active',
+            'Created At',
+            'Updated At'
+        ], $isps->map(fn ($isp) => [
+            $isp->id,
+            $isp->name,
+            $isp->code,
+            $isp->country?->name ?: 'N/A',
+            $isp->website ?: '',
+            $isp->info_email ?: '',
+            $isp->info_phone ?: '',
+            $isp->sales_email ?: '',
+            $isp->sales_phone ?: '',
+            $isp->support_email ?: '',
+            $isp->support_phone ?: '',
+            $isp->notes ?: '',
+            $isp->is_active ? 'Yes' : 'No',
+            $isp->created_at->format('Y-m-d H:i:s'),
+            $isp->updated_at->format('Y-m-d H:i:s'),
+        ]));
     }
 }
