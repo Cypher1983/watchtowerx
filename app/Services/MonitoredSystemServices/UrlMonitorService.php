@@ -12,6 +12,9 @@ use App\Models\MonitoredSystemStatusLog;
 use App\Services\AlertContactService;
 use App\Services\SystemServices\PublicAddressGuard;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -19,6 +22,9 @@ use Illuminate\Support\Facades\Log;
 class UrlMonitorService
 {
     private const REMINDER_INTERVAL_MINUTES = 30;
+
+    /** First attempts of a monitoring run are sent concurrently, at most this many at a time. */
+    private const PROBE_CONCURRENCY = 10;
 
     protected int $timeoutSeconds = 15;
 
@@ -58,21 +64,61 @@ class UrlMonitorService
      */
     public function monitorAllSites(): array
     {
-        $results = [];
-        MonitoredSystem::where('is_active', 1)
+        $sites = MonitoredSystem::where('is_active', 1)
             ->where('type', 'Website')
             ->where('http_checks_enabled', true)
-            ->each(function ($site) use (&$results) {
-                $results[] = $this->monitorSite($site);
-            });
+            ->get();
 
-        return $results;
+        // One slow or dead site must not delay the rest: the first attempt for every
+        // site goes out concurrently; retries and state changes stay per site.
+        $firstAttempts = $this->fetchFirstAttempts($sites);
+
+        return $sites
+            ->map(fn (MonitoredSystem $site) => $this->monitorSite($site, $firstAttempts[$site->id] ?? null))
+            ->all();
     }
 
     /**
-     * Monitor a specific site
+     * Sends the first attempt for every site that passes the public-address check
+     * (made here, right before fetching).
+     *
+     * @param  Collection<int, MonitoredSystem>  $sites
+     * @return array<int, array{outcome: Response|\Throwable, response_time: float}>
      */
-    public function monitorSite(MonitoredSystem $site): array
+    protected function fetchFirstAttempts(Collection $sites): array
+    {
+        $probed = $sites->filter(fn (MonitoredSystem $site) => $this->addressGuard->isPublicUrl($site->url));
+
+        if ($probed->isEmpty()) {
+            return [];
+        }
+
+        $start = microtime(true);
+        $outcomes = Http::pool(fn (Pool $pool) => $probed->map(fn (MonitoredSystem $site) => $pool->as((string) $site->id)
+            ->timeout($this->timeoutSeconds)
+            ->when(! ($site->verify_ssl ?? true), fn ($http) => $http->withoutVerifying())
+            ->get($site->url))->all(), self::PROBE_CONCURRENCY);
+        $elapsedMs = (microtime(true) - $start) * 1000;
+
+        $attempts = [];
+        foreach ($outcomes as $siteId => $outcome) {
+            $totalTime = $outcome instanceof Response ? ($outcome->handlerStats()['total_time'] ?? null) : null;
+            $attempts[(int) $siteId] = [
+                'outcome' => $outcome,
+                'response_time' => $totalTime !== null ? $totalTime * 1000 : $elapsedMs,
+            ];
+        }
+
+        return $attempts;
+    }
+
+    /**
+     * Monitor a specific site. $firstAttempt is a first attempt already fetched by
+     * monitorAllSites(); without it the site is fetched here.
+     *
+     * @param  array{outcome: Response|\Throwable, response_time: float}|null  $firstAttempt
+     */
+    public function monitorSite(MonitoredSystem $site, ?array $firstAttempt = null): array
     {
         try {
             Log::info("Checking system: {$site->name} ({$site->url})");
@@ -85,7 +131,7 @@ class UrlMonitorService
             $currentFailures = $site->consecutive_failures ?? 0;
 
             if ($site->type === 'Website') {
-                $checkResult = $this->checkWebsiteWithRetry($site);
+                $checkResult = $this->checkWebsiteWithRetry($site, $firstAttempt);
                 $responseTime = $checkResult['response_time'];
                 $statusCode = $checkResult['status_code'];
                 $newStatus = $checkResult['status'];
@@ -205,7 +251,7 @@ class UrlMonitorService
     /**
      * Execute a website check with internal retries and exponential backoff.
      */
-    protected function checkWebsiteWithRetry(MonitoredSystem $site): array
+    protected function checkWebsiteWithRetry(MonitoredSystem $site, ?array $firstAttempt = null): array
     {
         $lastFailure = [
             'status' => 'Down',
@@ -241,10 +287,22 @@ class UrlMonitorService
             $attemptStart = microtime(true);
 
             try {
-                $response = Http::timeout($this->timeoutSeconds)
-                    ->when(! ($site->verify_ssl ?? true), fn ($h) => $h->withoutVerifying())
-                    ->get($site->url);
-                $responseTime = (microtime(true) - $attemptStart) * 1000;
+                if ($attempt === 1 && $firstAttempt !== null) {
+                    // Fetched concurrently by monitorAllSites(); handled exactly like a live attempt.
+                    $responseTime = $firstAttempt['response_time'];
+                    $response = $firstAttempt['outcome'];
+
+                    if ($response instanceof \Throwable) {
+                        throw $response instanceof ConnectionException
+                            ? $response
+                            : new ConnectionException($response->getMessage(), 0, $response);
+                    }
+                } else {
+                    $response = Http::timeout($this->timeoutSeconds)
+                        ->when(! ($site->verify_ssl ?? true), fn ($h) => $h->withoutVerifying())
+                        ->get($site->url);
+                    $responseTime = (microtime(true) - $attemptStart) * 1000;
+                }
                 $statusCode = $response->status();
 
                 if (in_array($statusCode, $this->validStatusCodes, true)) {
@@ -270,7 +328,9 @@ class UrlMonitorService
 
                 break;
             } catch (ConnectionException $e) {
-                $responseTime = (microtime(true) - $attemptStart) * 1000;
+                $responseTime = $attempt === 1 && $firstAttempt !== null
+                    ? $firstAttempt['response_time']
+                    : (microtime(true) - $attemptStart) * 1000;
                 $lastFailure = $this->buildConnectionFailureResult($e->getMessage(), $responseTime);
 
                 if ($attempt < $this->maxAttempts) {
