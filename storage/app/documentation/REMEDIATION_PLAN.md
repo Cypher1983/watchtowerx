@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-20 · Head: `9c20792` · Suite: 408 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-20 · Head: `b4dbd10` · Suite: 412 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -187,7 +187,9 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] `response_times` mixes HTTP + agent metric → HTTP only, rebuilt from status logs — `9d6c58f`, `a233596`, `a56c27b`
 - [ ] Timestamps in two conventions
 - [x] Dead code: `uptime_logs` model (table kept), `Route::resource('errors')` → index only, ExampleController; site page "Recent checks" now real — `06f9978`…`9c20792`
-- [ ] `enable_cron_monitoring` vs `http_checks_enabled` overlap — **real bug**: probes need both flags, but enabling BeaconX switches cron off, so hybrid systems are never HTTP-probed (Reivilo 13). Awaiting decision
+- [x] `enable_cron_monitoring` vs `http_checks_enabled` overlap → `http_checks_enabled` is the single switch (user decision 2026-11-20); hybrid systems are now probed — Reivilo (13) starts being probed after deploy — `f422cc8`…`ecfc10d`
+- [x] **Stored XSS** in delete/restore confirmation modals (`v-html` with user-controlled names) — `694b674`, `816a2d0`, `b4dbd10`
+- [ ] Create form sends `verify_ssl`, `http_checks_enabled`, `enable_beaconx_monitoring`, `beacon_alerts_enabled`, `db_type` but `store` ignores them
 - [ ] `url` unique index vs SoftDeletes
 - [ ] `toggleGeneric` on non-booleans
 - [ ] Email monitor commands: feature flag, mark-seen on failure, exit code
