@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreRoleRequest;
 use App\Http\Requests\UpdateRoleRequest;
 use App\Models\Role;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Permission\Models\Permission;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RoleController extends Controller
 {
@@ -87,7 +90,7 @@ class RoleController extends Controller
     /**
      * Store a newly created role in storage.
      */
-    public function store(StoreRoleRequest $request)
+    public function store(StoreRoleRequest $request): RedirectResponse
     {
         $validated = $request->validated();
 
@@ -190,7 +193,7 @@ class RoleController extends Controller
     /**
      * Update the specified role in storage.
      */
-    public function update(UpdateRoleRequest $request, $role)
+    public function update(UpdateRoleRequest $request, $role): RedirectResponse
     {
         if (is_numeric($role)) {
             $role = Role::findOrFail($role);
@@ -222,7 +225,7 @@ class RoleController extends Controller
     /**
      * Remove the specified role from storage.
      */
-    public function destroy($role)
+    public function destroy($role): RedirectResponse
     {
         if (is_numeric($role)) {
             $role = Role::findOrFail($role);
@@ -252,7 +255,7 @@ class RoleController extends Controller
     /**
      * Restore the specified soft deleted role.
      */
-    public function restore($role)
+    public function restore($role): RedirectResponse
     {
         if (is_numeric($role)) {
             $role = Role::withTrashed()->findOrFail($role);
@@ -269,7 +272,7 @@ class RoleController extends Controller
     /**
      * Permanently delete the specified role.
      */
-    public function forceDelete($role)
+    public function forceDelete($role): RedirectResponse
     {
         if (is_numeric($role)) {
             $role = Role::withTrashed()->findOrFail($role);
@@ -286,7 +289,7 @@ class RoleController extends Controller
     /**
      * Handle bulk actions on multiple roles.
      */
-    public function bulkAction(Request $request)
+    public function bulkAction(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'action' => 'required|in:delete',
@@ -327,7 +330,7 @@ class RoleController extends Controller
     /**
      * Update role permissions.
      */
-    public function updatePermissions(Request $request, $role)
+    public function updatePermissions(Request $request, $role): RedirectResponse
     {
         if (is_numeric($role)) {
             $role = Role::findOrFail($role);
@@ -347,7 +350,7 @@ class RoleController extends Controller
     /**
      * Get role statistics for dashboard or reports.
      */
-    public function statistics()
+    public function statistics(): JsonResponse
     {
         $this->authorize('viewAny', Role::class);
 
@@ -367,7 +370,7 @@ class RoleController extends Controller
     /**
      * Export roles to CSV.
      */
-    public function export(Request $request)
+    public function export(Request $request): StreamedResponse
     {
         $this->authorize('export', Role::class);
 
@@ -415,7 +418,7 @@ class RoleController extends Controller
     /**
      * Search roles for API (autocomplete, dropdowns, etc.)
      */
-    public function search(Request $request)
+    public function search(Request $request): JsonResponse
     {
         $this->authorize('viewAny', Role::class);
 
