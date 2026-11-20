@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreRoleRequest;
 use App\Http\Requests\UpdateRoleRequest;
 use App\Models\Role;
+use App\Services\SystemServices\CsvExporter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -370,7 +371,7 @@ class RoleController extends Controller
     /**
      * Export roles to CSV.
      */
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request, CsvExporter $csv): StreamedResponse
     {
         $this->authorize('export', Role::class);
 
@@ -384,35 +385,15 @@ class RoleController extends Controller
 
         $roles = $query->get();
 
-        $filename = 'roles_export_' . now()->format('Y_m_d_H_i_s') . '.csv';
-
-        $headers = [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-        ];
-
-        $callback = function () use ($roles) {
-            $file = fopen('php://output', 'w');
-
-            // CSV headers
-            fputcsv($file, ['ID', 'Name', 'Guard Name', 'Permissions', 'Users Count', 'Can Be Deleted', 'Created At']);
-
-            foreach ($roles as $role) {
-                fputcsv($file, [
-                    $role->id,
-                    $role->name,
-                    $role->guard_name,
-                    $role->permissions->pluck('name')->implode(', '),
-                    $role->users()->count(),
-                    $role->canBeDeleted() ? 'Yes' : 'No',
-                    $role->created_at->format('Y-m-d H:i:s'),
-                ]);
-            }
-
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return $csv->download('roles', ['ID', 'Name', 'Guard Name', 'Permissions', 'Users Count', 'Can Be Deleted', 'Created At'], $roles->map(fn ($role) => [
+            $role->id,
+            $role->name,
+            $role->guard_name,
+            $role->permissions->pluck('name')->implode(', '),
+            $role->users()->count(),
+            $role->canBeDeleted() ? 'Yes' : 'No',
+            $role->created_at->format('Y-m-d H:i:s'),
+        ]));
     }
 
     /**
