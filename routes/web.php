@@ -75,7 +75,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         'monitored-sites' => 'monitoredSite'
     ]);
     Route::patch('/monitored-sites/{monitoredSite}/toggle-active', [App\Http\Controllers\MonitoredSitesController::class, 'toggleActive'])->name('monitored-sites.toggle-active');
-    Route::patch('/monitored-sites/{monitoredSite}/toggle-cron-monitoring', [App\Http\Controllers\MonitoredSitesController::class, 'toggleCronMonitoring'])->name('monitored-sites.toggle-cron-monitoring');
+    Route::patch('/monitored-sites/{monitoredSite}/toggle-http-checks', [App\Http\Controllers\MonitoredSitesController::class, 'toggleHttpChecks'])->name('monitored-sites.toggle-http-checks');
     Route::patch('/monitored-sites/{monitoredSite}/toggle-beaconx-monitoring', [App\Http\Controllers\MonitoredSitesController::class, 'toggleBeaconXMonitoring'])->name('monitored-sites.toggle-beaconx-monitoring');
     Route::post('/monitored-sites/{monitoredSite}/regenerate-api-token', [App\Http\Controllers\MonitoredSitesController::class, 'regenerateApiToken'])->name('monitored-sites.regenerate-api-token');
     Route::patch('/monitored-sites/{monitoredSiteId}/restore', [App\Http\Controllers\MonitoredSitesController::class, 'restore'])->name('monitored-sites.restore');

@@ -44,9 +44,6 @@ const siteToForceDelete = ref(null);
 const forceDeleteError = ref(null);
 
 // Monitoring method confirmation modals
-const showCronToBeaconModal = ref(false);
-const showBeaconToCronModal = ref(false);
-const siteToChangeMonitoring = ref(null);
 
 const filteredSites = computed(() => {
     let sites = props.sites;
@@ -65,12 +62,12 @@ const filteredSites = computed(() => {
     }
 
     if (checkType.value !== 'all') {
-        if (checkType.value === 'cron') {
-            sites = sites.filter(site => !!site.enable_cron_monitoring);
+        if (checkType.value === 'http') {
+            sites = sites.filter(site => !!site.http_checks_enabled);
         } else if (checkType.value === 'beaconx') {
             sites = sites.filter(site => !!site.enable_beaconx_monitoring);
         } else if (checkType.value === 'none') {
-            sites = sites.filter(site => !site.enable_cron_monitoring && !site.enable_beaconx_monitoring);
+            sites = sites.filter(site => !site.http_checks_enabled && !site.enable_beaconx_monitoring);
         }
     }
 
@@ -136,55 +133,14 @@ const toggleActive = (site) => {
     router.patch(route('monitored-sites.toggle-active', site.id));
 };
 
-const toggleCronMonitoring = (site) => {
-    // If BeaconX is currently enabled, show confirmation modal
-    if (site.enable_beaconx_monitoring) {
-        siteToChangeMonitoring.value = site;
-        showCronToBeaconModal.value = true;
-    } else {
-        // If BeaconX is disabled, proceed directly
-        router.patch(route('monitored-sites.toggle-cron-monitoring', site.id));
-    }
+// HTTP checks and BeaconX are independent; a system may run both.
+const toggleHttpChecks = (site) => {
+    router.patch(route('monitored-sites.toggle-http-checks', site.id));
 };
 
 const toggleBeaconXMonitoring = (site) => {
-    // If Cron is currently enabled, show confirmation modal
-    if (site.enable_cron_monitoring) {
-        siteToChangeMonitoring.value = site;
-        showBeaconToCronModal.value = true;
-    } else {
-        // If Cron is disabled, proceed directly
-        router.patch(route('monitored-sites.toggle-beaconx-monitoring', site.id));
-    }
+    router.patch(route('monitored-sites.toggle-beaconx-monitoring', site.id));
 };
-
-// Modal control methods
-const closeCronToBeaconModal = () => {
-    showCronToBeaconModal.value = false;
-    siteToChangeMonitoring.value = null;
-};
-
-const closeBeaconToCronModal = () => {
-    showBeaconToCronModal.value = false;
-    siteToChangeMonitoring.value = null;
-};
-
-const confirmCronToBeacon = () => {
-    if (siteToChangeMonitoring.value) {
-        router.patch(route('monitored-sites.toggle-cron-monitoring', siteToChangeMonitoring.value.id), {
-            onSuccess: () => closeCronToBeaconModal(),
-        });
-    }
-};
-
-const confirmBeaconToCron = () => {
-    if (siteToChangeMonitoring.value) {
-        router.patch(route('monitored-sites.toggle-beaconx-monitoring', siteToChangeMonitoring.value.id), {
-            onSuccess: () => closeBeaconToCronModal(),
-        });
-    }
-};
-
 const getStatusBadgeColor = (status) => {
     switch (status) {
         case 'Up':
@@ -342,7 +298,7 @@ const getErrorTooltip = (site) => {
                                     class="rounded-md border border-white/10 bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
                                 >
                                     <option value="all">All Check Types</option>
-                                    <option value="cron">Cron</option>
+                                    <option value="http">HTTP</option>
                                     <option value="beaconx">BeaconX</option>
                                     <option value="none">No Check Type</option>
                                 </select>
@@ -382,7 +338,7 @@ const getErrorTooltip = (site) => {
                                         Errors (24h)
                                     </th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                        Cron
+                                        HTTP
                                     </th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
                                         BeaconX
@@ -464,10 +420,10 @@ const getErrorTooltip = (site) => {
                                     <td class="px-6 py-4">
                                         <ToggleSwitch
                                             v-if="!site.deleted_at"
-                                            :is-active="site.enable_cron_monitoring"
+                                            :is-active="site.http_checks_enabled"
                                             :disabled="false"
-                                            :tooltip="site.enable_cron_monitoring ? 'Cron monitoring enabled — click to disable' : 'Cron monitoring disabled — click to enable'"
-                                            @toggle="toggleCronMonitoring(site)"
+                                            :tooltip="site.http_checks_enabled ? 'HTTP checks enabled — click to disable' : 'HTTP checks disabled — click to enable'"
+                                            @toggle="toggleHttpChecks(site)"
                                         />
                                         <span v-else class="text-sm text-muted">-</span>
                                     </td>
@@ -593,32 +549,6 @@ const getErrorTooltip = (site) => {
             @confirm="forceDeleteSite"
             @cancel="closeForceDeleteModal"
             @close="closeForceDeleteModal"
-        />
-
-        <!-- Cron to BeaconX Confirmation Modal -->
-        <ConfirmationModal
-            :show="showCronToBeaconModal"
-            title="Switch to Cron Monitoring"
-            :message="`Are you sure you want to enable Cron monitoring for &quot;<span class='font-medium text-light'>${siteToChangeMonitoring?.name}</span>&quot;? This will automatically disable BeaconX monitoring.`"
-            confirm-text="Enable Cron Monitoring"
-            cancel-text="Cancel"
-            type="warning"
-            @confirm="confirmCronToBeacon"
-            @cancel="closeCronToBeaconModal"
-            @close="closeCronToBeaconModal"
-        />
-
-        <!-- BeaconX to Cron Confirmation Modal -->
-        <ConfirmationModal
-            :show="showBeaconToCronModal"
-            title="Switch to BeaconXMonitoring"
-            :message="`Are you sure you want to enable BeaconX monitoring for &quot;<span class='font-medium text-light'>${siteToChangeMonitoring?.name}</span>&quot;? This will automatically disable Cron monitoring.`"
-            confirm-text="Enable BeaconX Monitoring"
-            cancel-text="Cancel"
-            type="warning"
-            @confirm="confirmBeaconToCron"
-            @cancel="closeBeaconToCronModal"
-            @close="closeBeaconToCronModal"
         />
     </AuthenticatedLayout>
 </template>

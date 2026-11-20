@@ -38,7 +38,6 @@ class UpdateMonitoredSiteRequest extends FormRequest
             'notes' => 'nullable|string|max:255',
             'is_active' => 'boolean',
             'verify_ssl' => 'boolean',
-            'enable_cron_monitoring' => 'boolean',
             'enable_beaconx_monitoring' => 'boolean',
             'http_checks_enabled' => 'boolean',
             'beacon_alerts_enabled' => 'boolean',

@@ -13,6 +13,7 @@ use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -276,7 +277,6 @@ class MonitoredSitesController extends Controller
                 'consecutive_failures' => 0,
                 'isp_id' => $validated['isp_id'],
                 'env_type' => $validated['type'] ?? null,
-                'enable_cron_monitoring' => true,
                 'enable_beaconx_monitoring' => false,
                 'resource_alert_thresholds' => $thresholds,
                 'beacon_silence_threshold_minutes' => $validated['beacon_silence_threshold_minutes'] ?? null,
@@ -370,7 +370,6 @@ class MonitoredSitesController extends Controller
                 'isp_id' => $validated['isp_id'],
                 'env_type' => $validated['type'] ?? null,
                 'verify_ssl' => $validated['verify_ssl'] ?? true,
-                'enable_cron_monitoring' => $validated['enable_cron_monitoring'] ?? true,
                 'enable_beaconx_monitoring' => $validated['enable_beaconx_monitoring'] ?? false,
                 'http_checks_enabled' => $validated['http_checks_enabled'] ?? true,
                 'beacon_alerts_enabled' => $validated['beacon_alerts_enabled'] ?? true,
@@ -464,49 +463,30 @@ class MonitoredSitesController extends Controller
     }
 
     /**
-     * Toggle the cron monitoring status of a monitored site.
+     * Toggle scheduled HTTP checks. Independent of BeaconX: a system can run both,
+     * and its overall status combines the two signals.
      */
-    public function toggleCronMonitoring(MonitoredSystem $monitoredSite)
+    public function toggleHttpChecks(MonitoredSystem $monitoredSite): RedirectResponse
     {
         $this->authorize('update', $monitoredSite);
 
-        $newCronStatus = ! $monitoredSite->enable_cron_monitoring;
+        $enabled = ! $monitoredSite->http_checks_enabled;
+        $monitoredSite->update(['http_checks_enabled' => $enabled]);
 
-        $monitoredSite->update([
-            'enable_cron_monitoring' => $newCronStatus,
-            'enable_beaconx_monitoring' => $newCronStatus ? false : $monitoredSite->enable_beaconx_monitoring,
-        ]);
-
-        $status = $newCronStatus ? 'enabled' : 'disabled';
-        $message = "Cron monitoring {$status} for monitored site successfully.";
-        if ($newCronStatus) {
-            $message .= ' BeaconX monitoring has been disabled.';
-        }
-
-        return back()->with('message', $message);
+        return back()->with('message', 'HTTP checks '.($enabled ? 'enabled' : 'disabled').' for monitored site successfully.');
     }
 
     /**
      * Toggle the BeaconX monitoring status of a monitored site.
      */
-    public function toggleBeaconXMonitoring(MonitoredSystem $monitoredSite)
+    public function toggleBeaconXMonitoring(MonitoredSystem $monitoredSite): RedirectResponse
     {
         $this->authorize('update', $monitoredSite);
 
-        $newBeaconStatus = ! $monitoredSite->enable_beaconx_monitoring;
+        $enabled = ! $monitoredSite->enable_beaconx_monitoring;
+        $monitoredSite->update(['enable_beaconx_monitoring' => $enabled]);
 
-        $monitoredSite->update([
-            'enable_beaconx_monitoring' => $newBeaconStatus,
-            'enable_cron_monitoring' => $newBeaconStatus ? false : $monitoredSite->enable_cron_monitoring,
-        ]);
-
-        $status = $newBeaconStatus ? 'enabled' : 'disabled';
-        $message = "BeaconX monitoring {$status} for monitored site successfully.";
-        if ($newBeaconStatus) {
-            $message .= ' Cron monitoring has been disabled.';
-        }
-
-        return back()->with('message', $message);
+        return back()->with('message', 'BeaconX monitoring '.($enabled ? 'enabled' : 'disabled').' for monitored site successfully.');
     }
 
     /**
