@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Country extends Model
@@ -27,7 +29,7 @@ class Country extends Model
     /**
      * Scope for active countries
      */
-    public function scopeActive($query)
+    public function scopeActive($query): Builder
     {
         return $query->where('is_active', true);
     }
@@ -35,7 +37,7 @@ class Country extends Model
     /**
      * Scope for countries by code
      */
-    public function scopeByCode($query, $code)
+    public function scopeByCode($query, $code): Builder
     {
         return $query->where('code', $code);
     }
@@ -43,7 +45,7 @@ class Country extends Model
     /**
      * Get the ISPs for this country
      */
-    public function isps()
+    public function isps(): HasMany
     {
         return $this->hasMany(Isp::class);
     }
