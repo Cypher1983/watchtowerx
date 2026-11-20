@@ -142,16 +142,6 @@ class SettingsController extends Controller
     }
 
     /**
-     * Toggle telegram disabled setting
-     */
-    public function toggleTelegramDisabled()
-    {
-        Gate::authorize('update-system-settings');
-
-        return $this->toggleSetting('telegram_disabled', 'Telegram disabled');
-    }
-
-    /**
      * Generic route handler for future settings
      * Usage: Route::patch('/settings/toggle/{field}', [SettingsController::class, 'toggleGeneric']);
      */
@@ -167,61 +157,6 @@ class SettingsController extends Controller
         }
 
         return $this->toggleSetting($field, $metadata[$field]['title']);
-    }
-
-    /**
-     * Bulk update multiple settings
-     */
-    public function bulkUpdate(Request $request)
-    {
-        Gate::authorize('update-system-settings');
-
-        $updates = $request->validate([
-            'settings' => 'required|array',
-            'settings.*' => 'boolean',
-        ]);
-
-        $errors = [];
-        $successCount = 0;
-
-        foreach ($updates['settings'] as $field => $value) {
-            if (ConfigService::set($field, $value)) {
-                $successCount++;
-            } else {
-                $errors[] = "Failed to update {$field}";
-            }
-        }
-
-        if (!empty($errors)) {
-            return redirect()->back()->withErrors($errors);
-        }
-
-        return redirect()->back()->with('status', "{$successCount} setting(s) updated successfully.");
-    }
-
-    /**
-     * Reset all settings to defaults
-     */
-    public function resetToDefaults()
-    {
-        Gate::authorize('update-system-settings');
-
-        // Define default values (these should match your Config model defaults)
-        $defaults = [
-            'send_monitored_site_email' => true,
-            'send_monitored_site_notifications' => true,
-            'telegram_disabled' => false,
-            'url_monitor_timeout_seconds' => 15,
-        ];
-
-        $successCount = 0;
-        foreach ($defaults as $field => $value) {
-            if (ConfigService::set($field, $value)) {
-                $successCount++;
-            }
-        }
-
-        return redirect()->back()->with('status', "Settings reset to defaults ({$successCount} updated).");
     }
 
     /**
