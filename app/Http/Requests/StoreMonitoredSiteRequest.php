@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\MonitoredSystem;
 use App\Rules\PublicUrl;
+use App\Rules\UniqueMonitoredUrl;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,7 +29,7 @@ class StoreMonitoredSiteRequest extends FormRequest
             'name' => 'required|string|max:255',
             // Only URLs the server will actually fetch must be public; beacon-only systems
             // may legitimately use internal hostnames.
-            'url' => ['required', 'url', 'unique:monitored_systems,url',
+            'url' => ['required', 'url', new UniqueMonitoredUrl,
                 Rule::when($this->boolean('http_checks_enabled', true), [new PublicUrl])],
             'isp_id' => 'required|exists:isps,id',
             'type' => 'nullable|string|in:Production,Staging,Development',
@@ -56,7 +57,6 @@ class StoreMonitoredSiteRequest extends FormRequest
             'name.required' => 'The site name is required.',
             'url.required' => 'The URL is required.',
             'url.url' => 'Please provide a valid URL.',
-            'url.unique' => 'This URL is already being monitored.',
             'isp_id.required' => 'Please select an ISP.',
             'isp_id.exists' => 'The selected ISP is invalid.',
             'type.in' => 'The environment type must be Production, Staging, or Development.',
