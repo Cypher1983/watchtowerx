@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Log;
 
 class EmailBodyHelper
 {
-    public static function extractBodyPart($body)
+    public static function extractBodyPart($body): array
     {
         $body = str_replace(["\r\n", "\r"], "\n", $body);
         $boundaryMatch = [];
