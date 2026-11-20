@@ -15,7 +15,7 @@ class HandleIframeEmbedding
      *
      * @param  Closure(Request): (Response|RedirectResponse)  $next
      */
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): \Symfony\Component\HttpFoundation\Response
     {
         $response = $next($request);
 
