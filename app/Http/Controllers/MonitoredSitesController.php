@@ -18,6 +18,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MonitoredSitesController extends Controller
 {
@@ -34,7 +36,7 @@ class MonitoredSitesController extends Controller
         private readonly AlertContactService $contactService,
     ) {}
 
-    public function dashboard(DashboardRangeRequest $request, $system_id = null)
+    public function dashboard(DashboardRangeRequest $request, $system_id = null): Response
     {
         $this->authorize('viewAny', MonitoredSystem::class);
 
@@ -190,7 +192,7 @@ class MonitoredSitesController extends Controller
     /**
      * Display a listing of monitored sites.
      */
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $this->authorize('viewAny', MonitoredSystem::class);
 
@@ -231,7 +233,7 @@ class MonitoredSitesController extends Controller
     /**
      * Show the form for creating a new monitored site.
      */
-    public function create()
+    public function create(): Response
     {
         $this->authorize('create', MonitoredSystem::class);
 
@@ -245,7 +247,7 @@ class MonitoredSitesController extends Controller
     /**
      * Store a newly created monitored site in storage.
      */
-    public function store(StoreMonitoredSiteRequest $request)
+    public function store(StoreMonitoredSiteRequest $request): RedirectResponse
     {
         $this->authorize('create', MonitoredSystem::class);
 
@@ -298,7 +300,7 @@ class MonitoredSitesController extends Controller
     /**
      * Display the specified monitored site.
      */
-    public function show(MonitoredSystem $monitoredSite)
+    public function show(MonitoredSystem $monitoredSite): Response
     {
         $this->authorize('view', $monitoredSite);
 
@@ -324,7 +326,7 @@ class MonitoredSitesController extends Controller
     /**
      * Show the form for editing the specified monitored site.
      */
-    public function edit(MonitoredSystem $monitoredSite)
+    public function edit(MonitoredSystem $monitoredSite): Response
     {
         $this->authorize('update', $monitoredSite);
 
@@ -351,7 +353,7 @@ class MonitoredSitesController extends Controller
     /**
      * Update the specified monitored site in storage.
      */
-    public function update(UpdateMonitoredSiteRequest $request, MonitoredSystem $monitoredSite)
+    public function update(UpdateMonitoredSiteRequest $request, MonitoredSystem $monitoredSite): RedirectResponse
     {
         $this->authorize('update', $monitoredSite);
 
@@ -398,7 +400,7 @@ class MonitoredSitesController extends Controller
     /**
      * Remove the specified monitored site from storage.
      */
-    public function destroy(MonitoredSystem $monitoredSite)
+    public function destroy(MonitoredSystem $monitoredSite): RedirectResponse
     {
         $this->authorize('delete', $monitoredSite);
 
@@ -411,7 +413,7 @@ class MonitoredSitesController extends Controller
     /**
      * Restore the specified soft deleted monitored site.
      */
-    public function restore($monitoredSiteId)
+    public function restore($monitoredSiteId): RedirectResponse
     {
         $monitoredSite = MonitoredSystem::withTrashed()->findOrFail($monitoredSiteId);
 
@@ -426,7 +428,7 @@ class MonitoredSitesController extends Controller
     /**
      * Permanently delete the specified monitored site.
      */
-    public function forceDelete($monitoredSiteId)
+    public function forceDelete($monitoredSiteId): RedirectResponse
     {
         $monitoredSite = MonitoredSystem::withTrashed()->findOrFail($monitoredSiteId);
 
@@ -453,7 +455,7 @@ class MonitoredSitesController extends Controller
     /**
      * Toggle the active status of a monitored site.
      */
-    public function toggleActive(MonitoredSystem $monitoredSite)
+    public function toggleActive(MonitoredSystem $monitoredSite): RedirectResponse
     {
         $this->authorize('toggleActive', $monitoredSite);
 
@@ -496,7 +498,7 @@ class MonitoredSitesController extends Controller
     /**
      * Regenerate the API token for a monitored site.
      */
-    public function regenerateApiToken(MonitoredSystem $monitoredSite)
+    public function regenerateApiToken(MonitoredSystem $monitoredSite): RedirectResponse
     {
         $this->authorize('regenerateApiToken', $monitoredSite);
 
@@ -510,7 +512,7 @@ class MonitoredSitesController extends Controller
     /**
      * Export monitored sites to CSV.
      */
-    public function export(Request $request)
+    public function export(Request $request): StreamedResponse
     {
         $this->authorize('export', MonitoredSystem::class);
 
