@@ -21,13 +21,17 @@
                             <div 
                                 class="alert-item"
                                 :class="getAlertClass(alert)"
-                                v-for="alert in sampleAlerts" 
+                                v-for="alert in alerts"
                                 :key="alert.id"
                             >
-                                <div class="alert-time">{{ alert.time }}</div>
+                                <div class="alert-time">
+                                    {{ formatTime(alert.created_at) }}
+                                    <span v-if="alert.system"> · {{ alert.system.name }}</span>
+                                </div>
                                 <div class="alert-message">{{ alert.message }}</div>
                                 <div class="alert-indicator" :class="getAlertClass(alert)"></div>
                             </div>
+                            <p v-if="!alerts.length" class="alert-message">No alerts yet.</p>
                         </div>
                     </div>
                 </div>
@@ -39,49 +43,25 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 
-// Sample data - you can replace this with real data from props
-const sampleAlerts = [
-  {
-    id: 1,
-    time: '10:29',
-    message: 'Website syncix.consulteaze.com returned 502 (5xx) — Investigating',
-    level: 'critical'
-  },
-  {
-    id: 2,
-    time: '09:48',
-    message: 'Email processing queue backlog increased to 4200',
-    level: 'warning'
-  },
-  {
-    id: 3,
-    time: '08:02',
-    message: 'SSL certificate expiring for www.blackboardbi.com in 6 days',
-    level: 'info'
-  },
-  {
-    id: 4,
-    time: '03:17',
-    message: 'Disk usage on mail-server reached 88%',
-    level: 'warning'
-  }
-];
+defineProps({
+    alerts: { type: Array, default: () => [] },
+});
 
 const lastUpdated = ref('');
 
 onMounted(() => {
-    updateTimestamp();
-    setInterval(updateTimestamp, 60000);
+    lastUpdated.value = new Date().toLocaleString();
 });
 
-function updateTimestamp() {
-    lastUpdated.value = new Date().toLocaleString();
+function formatTime(timestamp) {
+    return new Date(timestamp).toLocaleString();
 }
 
+// Stored as Critical / Warning / Info; the styles use lowercase levels.
 function getAlertClass(alert) {
-    return `alert-${alert.level}`;
+    return `alert-${(alert.alert_type ?? 'info').toLowerCase()}`;
 }
 </script>
 
