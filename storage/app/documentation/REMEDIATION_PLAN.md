@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-20 · Head: `49f005c` · Suite: 431 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-20 · Head: `58dab6c` · Suite: 432 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -194,7 +194,7 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] `toggleGeneric` on non-booleans — `ConfigService::toggle` booleans only (`SettingsController::bulkUpdate` is unrouted dead code)
 - [x] Email monitor: failed messages stay unseen and retry; exit code reflects failures; no feature flag needed (the scheduled task is the switch; "Monitor Mailboxes" is disabled in prod) — `2e4afb3`…`b7cebe4`
 - [ ] Mailboxes with `mark_as_seen` off re-send every unseen message on every run (no processed-message tracking)
-- [ ] Remove legacy `email:monitor-ra-support-email` / `email:monitor-sanral-email` (their tasks are deleted; mailboxes replaced them)
+- [x] Removed legacy per-inbox email commands; seeder now seeds the mailbox monitor (disabled) and `logs:clear` — `0321d79`…`58dab6c`
 - [x] Resource alert spam → latch until 10 points below + 1h cooldown per metric/threshold — `27c3092`…`ccf78d0`
 
 **Performance**
