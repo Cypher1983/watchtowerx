@@ -42,7 +42,6 @@ const form = useForm({
     notes: '',
     is_active: true,
     verify_ssl: true,
-    enable_cron_monitoring: true,
     enable_beaconx_monitoring: false,
     http_checks_enabled: true,
     beacon_alerts_enabled: true,
@@ -71,14 +70,6 @@ const removeThreshold = (val) => {
 const toggleThresholdsEnabled = () => {
     thresholdsEnabled.value = !thresholdsEnabled.value;
     form.resource_alert_thresholds = thresholdsEnabled.value ? [50, 75, 90] : null;
-};
-
-const onCronMonitoringChange = (checked) => {
-    if (checked) form.enable_beaconx_monitoring = false;
-};
-
-const onBeaconxMonitoringChange = (checked) => {
-    if (checked) form.enable_cron_monitoring = false;
 };
 
 const submit = () => {
@@ -259,26 +250,13 @@ const hasTabErrors = (tabId) => {
 
                                         <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
                                             <Checkbox
-                                                id="enable_cron_monitoring"
-                                                v-model:checked="form.enable_cron_monitoring"
-                                                class="mt-0.5 shrink-0"
-                                                @change="onCronMonitoringChange(form.enable_cron_monitoring)"
-                                            />
-                                            <div>
-                                                <InputLabel for="enable_cron_monitoring" value="Cron Monitoring" class="mb-0!" />
-                                                <p class="text-xs text-muted mt-0.5">Run scheduled HTTP checks and uptime tracking for this site</p>
-                                            </div>
-                                        </div>
-
-                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
-                                            <Checkbox
                                                 id="http_checks_enabled"
                                                 v-model:checked="form.http_checks_enabled"
                                                 class="mt-0.5 shrink-0"
                                             />
                                             <div>
                                                 <InputLabel for="http_checks_enabled" value="HTTP Checks" class="mb-0!" />
-                                                <p class="text-xs text-muted mt-0.5">Disable for on-prem / VPN-only servers where the URL is not reachable externally</p>
+                                                <p class="text-xs text-muted mt-0.5">Probe the URL on a schedule for uptime, response time and down alerts. Disable for on-prem / VPN-only servers where the URL is not reachable externally</p>
                                             </div>
                                         </div>
 
@@ -287,7 +265,6 @@ const hasTabErrors = (tabId) => {
                                                 id="enable_beaconx_monitoring"
                                                 v-model:checked="form.enable_beaconx_monitoring"
                                                 class="mt-0.5 shrink-0"
-                                                @change="onBeaconxMonitoringChange(form.enable_beaconx_monitoring)"
                                             />
                                             <div>
                                                 <InputLabel for="enable_beaconx_monitoring" value="BeaconX Monitoring" class="mb-0!" />
