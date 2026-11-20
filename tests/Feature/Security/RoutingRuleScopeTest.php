@@ -63,3 +63,18 @@ it('only reaches a rule through the mailbox it belongs to', function () {
 
     expect($theirs->fresh())->not->toBeNull();
 });
+
+it('lets a non-admin with mailbox update rights reorder that mailbox\'s rules', function () {
+    $first = mailboxWithRule('mine');
+    $second = EmailRoutingRule::create([
+        'email_mailbox_id' => $first->email_mailbox_id, 'name' => 'second', 'priority' => 2,
+        'match_mode' => 'all', 'message_template' => '{subject}', 'is_active' => true,
+    ]);
+    $editor = tap(User::factory()->create())->givePermissionTo(['view email mailboxes', 'update email mailboxes']);
+
+    $this->actingAs($editor)
+        ->patch(route('settings.email-mailboxes.rules.reorder', $first->mailbox), ['ids' => [$second->id, $first->id]])
+        ->assertRedirect();
+
+    expect($second->fresh()->priority)->toBe(0)->and($first->fresh()->priority)->toBe(1);
+});
