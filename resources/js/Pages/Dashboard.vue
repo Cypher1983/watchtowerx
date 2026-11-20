@@ -10,6 +10,9 @@ import { VueDatePicker } from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import { useChartTheme } from '@/composables/useChartTheme.js';
+import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
+
+const { formatUptime } = useMonitoringFormatters();
 
 const props = defineProps({
     systems: Array,
@@ -168,8 +171,6 @@ watch(() => props.errorsPerIspChartData, () => {
 
 // Helper function for uptime status
 // Null means nothing was observed: unknown, not 0%.
-const formatUptime = (uptime) => (uptime === null || uptime === undefined ? 'N/A' : `${Number(uptime).toFixed(2)}%`);
-
 const getUptimeStatus = (uptime) => {
     if (uptime === null || uptime === undefined) return 'No data';
     if (uptime >= 99.5) return 'Excellent';
