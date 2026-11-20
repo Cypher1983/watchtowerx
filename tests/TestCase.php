@@ -3,6 +3,7 @@
 namespace Tests;
 
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Facade;
@@ -66,6 +67,12 @@ abstract class TestCase extends BaseTestCase
 
     protected function tearDown(): void
     {
+        // DatabaseTruncation only empties tables before a test, so the rows it commits
+        // would leak into the next RefreshDatabase test on the same (parallel) worker.
+        if (isset($this->app) && in_array(DatabaseTruncation::class, class_uses_recursive(static::class), true)) {
+            $this->truncateTablesForAllConnections();
+        }
+
         parent::tearDown();
 
         // Controllers may call set_time_limit() for slow web requests; in the shared
