@@ -25,7 +25,7 @@ class ClearLogFiles extends Command
     /**
      * Execute the console command.
      */
-    public function handle()
+    public function handle(): int
     {
         $logsPath = storage_path('logs');
         $keepFiles = $this->option('keep-files');
