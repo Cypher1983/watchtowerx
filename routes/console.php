@@ -35,8 +35,6 @@ Artisan::command('inspire', function () {
 
 // Schedule::command('monitor:urls')->everyMinute()->withoutOverlapping()->runInBackground();
 // Schedule::command('app:check-heartbeats')->everyMinute()->withoutOverlapping()->runInBackground();
-// Schedule::command('email:monitor-ra-support-email')->everyMinute()->withoutOverlapping()->runInBackground();
-// Schedule::command('email:monitor-sanral-email')->everyMinute()->withoutOverlapping()->runInBackground();
 
 if (Schema::hasTable('scheduled_tasks')) {
     $tasks = ScheduledTask::where('is_enabled', true)->get();

@@ -28,8 +28,6 @@ class ScheduledTask extends Model
         'monitor:urls',
         'app:check-heartbeats',
         'email:monitor-mailboxes',
-        'email:monitor-ra-support-email',
-        'email:monitor-sanral-email',
         'logs:clear',
         'logs:clear --keep-files',
         'stats:rollup',
