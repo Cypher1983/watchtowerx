@@ -56,6 +56,7 @@ class EmailRoutingRulesController extends Controller
 
     public function update(Request $request, EmailMailbox $emailMailbox, EmailRoutingRule $rule): RedirectResponse
     {
+        $this->ensureRuleBelongsTo($rule, $emailMailbox);
         $this->authorize('update', $rule);
 
         $validated = $request->validate([
@@ -111,6 +112,7 @@ class EmailRoutingRulesController extends Controller
 
     public function destroy(EmailMailbox $emailMailbox, EmailRoutingRule $rule): RedirectResponse
     {
+        $this->ensureRuleBelongsTo($rule, $emailMailbox);
         $this->authorize('delete', $rule);
 
         $rule->delete(); // cascades to email_field_extractions via DB constraint
@@ -137,5 +139,11 @@ class EmailRoutingRulesController extends Controller
         });
 
         return redirect()->back()->with('success', 'Rules reordered.');
+    }
+
+    /** A rule is only reachable through the mailbox it belongs to. */
+    private function ensureRuleBelongsTo(EmailRoutingRule $rule, EmailMailbox $emailMailbox): void
+    {
+        abort_unless((int) $rule->email_mailbox_id === (int) $emailMailbox->id, 404);
     }
 }
