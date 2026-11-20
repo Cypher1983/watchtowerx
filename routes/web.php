@@ -117,7 +117,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/users/{user}/toggle-status', [App\Http\Controllers\UserManagementController::class, 'toggleStatus'])->name('users.toggle-status');
     Route::resource('users', App\Http\Controllers\UserManagementController::class);
 
-    Route::resource('errors', App\Http\Controllers\ErrorsController::class);
+    // Error records are written by the monitors; the UI only lists them.
+    Route::resource('errors', App\Http\Controllers\ErrorsController::class)->only('index');
 
 });
 
