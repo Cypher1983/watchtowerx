@@ -399,8 +399,8 @@ const dbTypeLabels = {
                                             class="py-3 px-3 rounded-lg border border-white/5 bg-white/2"
                                         >
                                             <div class="flex items-center gap-2 mb-1">
-                                                <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full border" :class="getAlertTypeColor(alert.type)">
-                                                    {{ alert.type }}
+                                                <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full border" :class="getAlertTypeColor(alert.alert_type)">
+                                                    {{ alert.alert_type }}
                                                 </span>
                                                 <span class="text-xs text-muted">{{ formatDate(alert.created_at) }}</span>
                                             </div>
