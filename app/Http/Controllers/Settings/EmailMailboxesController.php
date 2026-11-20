@@ -5,15 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\EmailMailboxRequest;
 use App\Models\EmailMailbox;
 use App\Models\TelegramConfig;
-use App\Rules\PublicHost;
 use App\Services\EmailMonitorService;
 use App\Services\SystemServices\PublicAddressGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Webklex\IMAP\Facades\Client;
@@ -21,12 +19,6 @@ use Webklex\IMAP\Facades\Client;
 class EmailMailboxesController extends Controller
 {
     private const INDEX_ROUTE = 'settings.email-mailboxes.index';
-
-    /**
-     * Standard IMAP (STARTTLS) and IMAPS ports. Allowing any port let the
-     * connection test probe arbitrary services.
-     */
-    private const IMAP_PORTS = [143, 993];
 
     public function __construct(
         private readonly EmailMonitorService $emailMonitorService,
@@ -70,23 +62,11 @@ class EmailMailboxesController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(EmailMailboxRequest $request): RedirectResponse
     {
         $this->authorize('create', EmailMailbox::class);
 
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'host' => ['required', 'string', 'max:255', new PublicHost],
-            'port' => ['required', 'integer', Rule::in(self::IMAP_PORTS)],
-            'encryption' => 'required|in:ssl,tls,none',
-            'username' => 'required|string|max:500',
-            'password' => 'required|string|max:500',
-            'folder' => 'required|string|max:255',
-            'mark_as_seen' => 'boolean',
-            'is_active' => 'boolean',
-        ]);
-
-        EmailMailbox::create($validated);
+        EmailMailbox::create($request->attributesToSave());
 
         return redirect()->route(self::INDEX_ROUTE)
             ->with('success', 'Email mailbox created successfully.');
@@ -115,34 +95,11 @@ class EmailMailboxesController extends Controller
         ]);
     }
 
-    public function update(Request $request, EmailMailbox $emailMailbox): RedirectResponse
+    public function update(EmailMailboxRequest $request, EmailMailbox $emailMailbox): RedirectResponse
     {
         $this->authorize('update', $emailMailbox);
 
-        $rules = [
-            'name' => 'required|string|max:255',
-            'host' => ['required', 'string', 'max:255', new PublicHost],
-            'port' => ['required', 'integer', Rule::in(self::IMAP_PORTS)],
-            'encryption' => 'required|in:ssl,tls,none',
-            'folder' => 'required|string|max:255',
-            'mark_as_seen' => 'boolean',
-            'is_active' => 'boolean',
-            // Password optional on update — only update if provided
-            'username' => 'sometimes|string|max:500',
-            'password' => 'sometimes|nullable|string|max:500',
-        ];
-
-        $validated = $request->validate($rules);
-
-        // Only update credentials if explicitly provided
-        if (empty($validated['password'])) {
-            unset($validated['password']);
-        }
-        if (empty($validated['username'])) {
-            unset($validated['username']);
-        }
-
-        $emailMailbox->update($validated);
+        $emailMailbox->update($request->attributesToSave());
 
         return redirect()->route(self::INDEX_ROUTE)
             ->with('success', 'Email mailbox updated successfully.');
