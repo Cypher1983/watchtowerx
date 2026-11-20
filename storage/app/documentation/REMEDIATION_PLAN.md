@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-20 · Head: `5f553a6` · Suite: 450 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-20 · Head: `53ddd5b` · Suite: 454 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -208,6 +208,9 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] **IDOR**: routing-rule field extractions editable across rules; rules reachable through any mailbox — `1ca34af`, `de521e1`, `222c43c`
 - [x] FormRequests: `IspRequest`, `AlertContactRequest`, `EmailRoutingRuleRequest` (authorize before validating) — `904876d`…`7d1a890`
 - [x] Alert contact writes in a transaction — `a74d4d3`
+- [x] Rule reorder 500 for non-admins (class instead of instance) — `89eba9a`, `c333bd6`
+- [x] FormRequests: `EmailMailboxRequest`; my-profile reuses `ProfileUpdateRequest` — `5a78ad3`…`53ddd5b`
+- [x] Removed unrouted actions (settings bulkUpdate/resetToDefaults/toggleTelegramDisabled, Telegram index) — `c5da94f`, `16fb573`
 - [x] Telegram settings API update 500 for non-admins; Telegram page delete hit the JSON route — `42991c9`…`5f553a6`
 - [ ] `strict_types` (per directory) · return types · FormRequests · split `MonitoredSitesController` · shared Vue helpers composable · Spatie Role usage in commands
 
