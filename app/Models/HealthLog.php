@@ -50,7 +50,7 @@ class HealthLog extends Model
     /**
      * Get the monitored system that owns the health log.
      */
-    public function monitoredSystem()
+    public function monitoredSystem(): BelongsTo
     {
         return $this->belongsTo(MonitoredSystem::class);
     }
