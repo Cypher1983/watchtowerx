@@ -40,23 +40,11 @@ class ScheduledTaskSeeder extends Seeder
                 'updated_at' => now(),
             ],
             [
-                'task_name' => 'Monitor RASupport Email',
-                'command' => 'email:monitor-ra-support-email',
-                'cron_expression' => '*/2 * * * *',
-                'is_enabled' => true,
-                'options' => json_encode([
-                    'withoutOverlapping' => true,
-                    'runInBackground' => true,
-                    'appendOutputTo' => storage_path('logs/monitor.log'),
-                ]),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'task_name' => 'Monitor Sanral Email',
-                'command' => 'email:monitor-sanral-email',
-                'cron_expression' => '*/2 * * * *',
-                'is_enabled' => true,
+                // Disabled until mailboxes and routing rules are configured.
+                'task_name' => 'Monitor Mailboxes',
+                'command' => 'email:monitor-mailboxes',
+                'cron_expression' => '*/5 * * * *',
+                'is_enabled' => false,
                 'options' => json_encode([
                     'withoutOverlapping' => true,
                     'runInBackground' => true,
@@ -67,7 +55,7 @@ class ScheduledTaskSeeder extends Seeder
             ],
             [
                 'task_name' => 'Clear Logs',
-                'command' => 'log:clear',
+                'command' => 'logs:clear',
                 'cron_expression' => '0 2 * * 0', // Sundays at 2:00 AM
                 'is_enabled' => false,
                 'options' => json_encode([]),
