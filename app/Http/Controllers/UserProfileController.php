@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -49,22 +48,10 @@ class UserProfileController extends Controller
     /**
      * Update the user's profile information.
      */
-    public function update(Request $request)
+    public function update(ProfileUpdateRequest $request)
     {
-        $user = $request->user();
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
-            // A new login email needs the current password, as a password change does.
-            'current_password' => [
-                Rule::requiredIf(fn (): bool => $request->input('email') !== $user->email),
-                'nullable',
-                'current_password',
-            ],
-        ]);
-
-        $user->update(Arr::only($validated, ['name', 'email']));
+        // Same rules as the Breeze profile page, including the current password for a new email.
+        $request->user()->update($request->safe()->only(['name', 'email']));
 
         return back()->with('message', 'Profile updated successfully.');
     }
