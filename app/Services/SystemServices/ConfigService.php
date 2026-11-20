@@ -82,8 +82,9 @@ class ConfigService
     {
         $config = Config::getInstance();
 
-        // Validate that the field exists in the fillable array
-        if (!in_array($key, $config->getFillable())) {
+        // Only on/off settings can be toggled: negating a timeout or a threshold
+        // list would silently replace it with false.
+        if (! self::isBoolean($key) || ! in_array($key, $config->getFillable())) {
             return false;
         }
 
@@ -95,6 +96,14 @@ class ConfigService
         }
 
         return $success;
+    }
+
+    /**
+     * Whether the setting is a known on/off switch.
+     */
+    public static function isBoolean(string $key): bool
+    {
+        return (self::getMetadata()[$key]['type'] ?? null) === 'boolean';
     }
 
     /**
