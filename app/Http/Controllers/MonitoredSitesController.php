@@ -5,14 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Requests\DashboardRangeRequest;
 use App\Http\Requests\StoreMonitoredSiteRequest;
 use App\Http\Requests\UpdateMonitoredSiteRequest;
-use App\Models\Error;
-use App\Models\HealthLog;
 use App\Models\Isp;
 use App\Models\MonitoredSystem;
 use App\Models\TelegramConfig;
 use App\Services\AlertContactService;
-use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
+use App\Services\MonitoredSystemServices\SiteDashboardService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,13 +24,9 @@ class MonitoredSitesController extends Controller
     /** Latest status checks listed on the site page. */
     private const RECENT_CHECKS_SHOWN = 10;
 
-    private const HEALTH_LOG_WINDOW_HOURS = 24;
-
-    private const HEALTH_LOG_LIMIT = 120;
-
     public function __construct(
         private readonly IncidentCountingService $incidentCounting,
-        private readonly DashboardAnalyticsService $analytics,
+        private readonly SiteDashboardService $siteDashboard,
         private readonly AlertContactService $contactService,
     ) {}
 
@@ -47,146 +41,7 @@ class MonitoredSitesController extends Controller
         $endDate = $request->endDate($now);
         $startDate = $request->startDate($endDate);
 
-        // Get the specific monitored system
-        $system = MonitoredSystem::with(['isp', 'alerts' => function ($query) {
-            $query->latest()->take(10);
-        }])
-            ->findOrFail($system_id);
-
-        // Format the system data
-        $system->last_checked = $system->last_checked_at
-            ? Carbon::parse($system->last_checked_at)->format('d M Y H:i')
-            : 'Never';
-        // Get all monitored systems for the dropdown (bulk-load outages to avoid N+1)
-        $allSystems = MonitoredSystem::with('isp')->orderBy('name')->get();
-        $dashboardStart = $now->copy()->subDay();
-        $outagesBySystem = $this->incidentCounting->countOutagesForSystemsBulk(
-            $allSystems->pluck('id')->all(),
-            $dashboardStart,
-            $now
-        );
-
-        $system->errors_24h = $outagesBySystem[$system_id]['total'] ?? 0;
-        $system->errors_24h_http = $outagesBySystem[$system_id]['http'] ?? 0;
-        $system->errors_24h_beacon = $outagesBySystem[$system_id]['beacon'] ?? 0;
-
-        $missedBeaconsBySystem = $this->incidentCounting->countMissedBeaconsForSystemsBulk(
-            $allSystems->pluck('id')->all(),
-            $now->copy()->subDays(30),
-            $now
-        );
-        $system->missed_beacons_30d = $missedBeaconsBySystem[$system_id] ?? 0;
-
-        $allSystems = $allSystems->map(function ($t) use ($outagesBySystem) {
-            $t->last_checked = $t->last_checked_at
-                ? Carbon::parse($t->last_checked_at)->format('d M Y H:i')
-                : 'Never';
-            $t->status_logs_count_24h = $outagesBySystem[$t->id]['total'] ?? 0;
-
-            return $t;
-        });
-
-        // Get site-specific uptime data for the specified date range
-        // Pass $now to ensure chart and current uptime use the same timestamp
-        $uptimeChartData = $this->analytics->getSiteUptimeChartData($system_id, $startDate, $endDate, $now);
-
-        // Calculate current uptime for today using the same $now timestamp
-        $currentUptime = $this->analytics->calculateSiteCurrentUptime($system_id, $now);
-
-        // Get site-specific alerts and telegram activities
-        $alerts = $system->alerts;
-
-        // Get health logs for the system, evenly sampled across the last 24 hours
-        $healthLogsInWindow = $system->healthLogs()
-            ->where('created_at', '>=', $now->copy()->subHours(self::HEALTH_LOG_WINDOW_HOURS))
-            ->orderBy('created_at', 'asc')
-            ->with('agentSnapshot')
-            ->get();
-
-        $healthLogs = $this->sampleHealthLogs($healthLogsInWindow, self::HEALTH_LOG_LIMIT)
-            ->reverse()
-            ->values()
-            ->map(function ($log) use ($system) {
-                return [
-                    'id' => $log->id,
-                    'cpu_usage' => $log->cpu_usage,
-                    'ram_usage' => $log->ram_usage,
-                    'disk_usage' => $log->disk_usage,
-                    'status' => $log->status,
-                    'timestamp' => $log->created_at->format('H:i'),
-                    'metrics' => $this->buildHealthMetrics($log, $system),
-                ];
-            });
-
-        // Get latest health metrics for summary
-        $latestHealth = $system->healthLogs()
-            ->latest()
-            ->first();
-
-        // Process log files and database metrics from meta_data
-        $systemMetrics = $latestHealth ? $this->buildHealthMetrics($latestHealth, $system) : null;
-
-        // Get site-specific error data for the specified date range (incidents per day)
-        $incidentsPerDay = $this->incidentCounting->countOutagesPerDayForSystem($system_id, $startDate, $endDate);
-
-        // Fill in all days in the date range with data (0 for days with no incidents)
-        $errorData = [];
-        for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
-            $dateLabel = $date->format('M j');
-            $errorData[] = [
-                'label' => $dateLabel,
-                'value' => $incidentsPerDay[$dateLabel] ?? 0,
-            ];
-        }
-
-        // Site-specific summary data
-        $summary = [
-            'site_name' => $system->name,
-            'site_url' => $system->url,
-            'site_status' => $system->is_online ? 'Online' : 'Offline',
-            'site_uptime_30d' => $system->uptime_30d,
-            'is_beacon_only' => $system->is_beacon_only,
-            'missed_beacons_30d' => $system->missed_beacons_30d,
-            'last_checked' => $system->last_checked_at,
-            'errors_last_24h' => $system->errors_24h,
-            'total_alerts' => $system->alerts->count(),
-            'isp_name' => $system->isp ? $system->isp->name : 'Unknown',
-            'isp_support_phone' => $system->isp ? $system->isp->support_phone : null,
-            'isp_support_email' => $system->isp ? $system->isp->support_email : null,
-            'isp_website' => $system->isp ? $system->isp->website : null,
-            'isp_info_phone' => $system->isp ? $system->isp->info_phone : null,
-            'isp_info_email' => $system->isp ? $system->isp->info_email : null,
-            'isp_sales_phone' => $system->isp ? $system->isp->sales_phone : null,
-            'isp_sales_email' => $system->isp ? $system->isp->sales_email : null,
-            'response_time_avg' => $system->response_times ? round($system->averageResponseTime(), 2) : null,
-            'consecutive_failures' => $system->consecutive_failures,
-            'current_uptime' => $currentUptime,
-            'latest_health' => $latestHealth ? [
-                'cpu_usage' => $latestHealth->cpu_usage,
-                'ram_usage' => $latestHealth->ram_usage,
-                'disk_usage' => $latestHealth->disk_usage,
-                'status' => $latestHealth->status,
-                'timestamp' => $latestHealth->created_at,
-                'failed_jobs' => $latestHealth->meta_data['failed_jobs'] ?? 0,
-                'avg_response_time' => $latestHealth->meta_data['avg_response_time'] ?? null,
-            ] : null,
-        ];
-
-        return Inertia::render('MonitoredSites/MonitoredSiteDashboard', [
-            'systems' => [$system], // Keep as array for compatibility
-            'allSystems' => $allSystems,
-            'uptimeChartData' => $uptimeChartData,
-            'emailData' => [], // Not site-specific
-            'alerts' => $alerts,
-            'errorData' => $errorData,
-            'summary' => $summary,
-            'healthLogs' => $healthLogs,
-            'systemMetrics' => $systemMetrics,
-            'dateRange' => [
-                'start_date' => $startDate->format('Y-m-d'),
-                'end_date' => $endDate->format('Y-m-d'),
-            ],
-        ]);
+        return Inertia::render('MonitoredSites/MonitoredSiteDashboard', $this->siteDashboard->props((int) $system_id, $startDate, $endDate, $now));
     }
 
     /**
@@ -614,90 +469,6 @@ class MonitoredSitesController extends Controller
     /**
      * Build the database/cache/sessions/logs metrics payload for a single health log entry.
      */
-    private function buildHealthMetrics(HealthLog $healthLog, MonitoredSystem $system): ?array
-    {
-        if (! isset($healthLog->meta_data)) {
-            return null;
-        }
-
-        $metaData = $healthLog->fullMetaData();
-
-        $logs = $metaData['logs'] ?? [];
-        $totalLogSize = array_sum($logs);
-
-        $formattedLogs = [];
-        foreach ($logs as $filename => $size) {
-            $formattedLogs[] = [
-                'filename' => $filename,
-                'size' => $size,
-                'size_formatted' => $this->formatBytes($size),
-            ];
-        }
-
-        usort($formattedLogs, function ($a, $b) {
-            return $b['size'] - $a['size'];
-        });
-
-        return [
-            'logs' => $formattedLogs,
-            'total_log_size' => $totalLogSize,
-            'total_log_size_formatted' => $this->formatBytes($totalLogSize),
-            'failed_jobs' => $metaData['failed_jobs'] ?? 0,
-            'pending_jobs' => $metaData['pending_jobs'] ?? 0,
-            'processed_jobs_today' => $metaData['processed_jobs_today'] ?? 0,
-            'sessions' => $metaData['sessions'] ?? 0,
-            'database' => isset($metaData['database'])
-                ? array_merge($metaData['database'], [
-                    'driver' => $metaData['database']['driver'] ?? $system->db_type ?? null,
-                    'latency_ms' => isset($metaData['database']['latency_ms'])
-                        ? round((float) $metaData['database']['latency_ms'], 2)
-                        : null,
-                ])
-                : null,
-            'cache' => isset($metaData['cache']) ? [
-                'driver' => $metaData['cache']['driver'] ?? 'unknown',
-                'size' => $metaData['cache']['size'] ?? 0,
-                'hits' => $metaData['cache']['hits'] ?? 0,
-                'misses' => $metaData['cache']['misses'] ?? 0,
-            ] : null,
-            'timestamp' => $metaData['timestamp'] ?? $healthLog->created_at,
-        ];
-    }
-
-    private function formatBytes($bytes, $precision = 2)
-    {
-        if ($bytes === 0) {
-            return '0 B';
-        }
-
-        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
-        $bytes = max($bytes, 0);
-        $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
-        $pow = min($pow, count($units) - 1);
-
-        $bytes /= pow(1024, $pow);
-
-        return round($bytes, $precision).' '.$units[$pow];
-    }
-
-    /**
-     * Evenly sample a chronologically-ordered collection down to at most $limit items,
-     * preserving spread across the full range rather than truncating to the most recent.
-     */
-    private function sampleHealthLogs($logs, int $limit)
-    {
-        $total = $logs->count();
-
-        if ($total <= $limit) {
-            return $logs;
-        }
-
-        $step = $total / $limit;
-
-        return collect(range(0, $limit - 1))
-            ->map(fn ($i) => $logs[(int) floor($i * $step)]);
-    }
-
     /**
      * The edit form sends maintenance times as instants with an offset ("…Z").
      * Datetime columns hold app-timezone wall time, so convert before storing;
