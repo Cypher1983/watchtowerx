@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ScheduledTask;
 use App\Rules\ValidCronExpression;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
@@ -19,7 +20,7 @@ class ScheduledTasksController extends Controller
     /**
      * Execute the specified scheduled task immediately.
      */
-    public function execute(ScheduledTask $scheduledTask)
+    public function execute(ScheduledTask $scheduledTask): RedirectResponse
     {
         $this->authorize('execute', $scheduledTask);
 
@@ -95,7 +96,7 @@ class ScheduledTasksController extends Controller
     /**
      * Store a newly created scheduled task in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $this->authorize('create', ScheduledTask::class);
 
@@ -136,7 +137,7 @@ class ScheduledTasksController extends Controller
     /**
      * Update the specified scheduled task in storage.
      */
-    public function update(Request $request, ScheduledTask $scheduledTask)
+    public function update(Request $request, ScheduledTask $scheduledTask): RedirectResponse
     {
         $this->authorize('update', $scheduledTask);
 
@@ -152,7 +153,7 @@ class ScheduledTasksController extends Controller
     /**
      * Remove the specified scheduled task from storage.
      */
-    public function destroy(ScheduledTask $scheduledTask)
+    public function destroy(ScheduledTask $scheduledTask): RedirectResponse
     {
         $this->authorize('delete', $scheduledTask);
 
@@ -165,7 +166,7 @@ class ScheduledTasksController extends Controller
     /**
      * Toggle the enabled status of a scheduled task.
      */
-    public function toggleEnabled(ScheduledTask $scheduledTask)
+    public function toggleEnabled(ScheduledTask $scheduledTask): RedirectResponse
     {
         $this->authorize('toggleEnabled', $scheduledTask);
 
@@ -180,7 +181,7 @@ class ScheduledTasksController extends Controller
     /**
      * Restore the specified soft deleted scheduled task.
      */
-    public function restore($scheduledTask)
+    public function restore($scheduledTask): RedirectResponse
     {
         if (is_numeric($scheduledTask)) {
             $scheduledTask = ScheduledTask::withTrashed()->findOrFail($scheduledTask);
@@ -198,7 +199,7 @@ class ScheduledTasksController extends Controller
     /**
      * Permanently delete the specified scheduled task.
      */
-    public function forceDelete($scheduledTask)
+    public function forceDelete($scheduledTask): RedirectResponse
     {
         if (is_numeric($scheduledTask)) {
             $scheduledTask = ScheduledTask::withTrashed()->findOrFail($scheduledTask);
