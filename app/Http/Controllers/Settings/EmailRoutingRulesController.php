@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\EmailRoutingRuleRequest;
 use App\Models\EmailMailbox;
 use App\Models\EmailRoutingRule;
 use Illuminate\Http\RedirectResponse;
@@ -13,34 +14,11 @@ use Illuminate\Support\Facades\DB;
 
 class EmailRoutingRulesController extends Controller
 {
-    public function store(Request $request, EmailMailbox $emailMailbox): RedirectResponse
+    public function store(EmailRoutingRuleRequest $request, EmailMailbox $emailMailbox): RedirectResponse
     {
         $this->authorize('create', EmailRoutingRule::class);
 
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'priority' => 'integer|min:0',
-            'subject_contains' => 'nullable|string|max:500',
-            'subject_regex' => 'nullable|string|max:500',
-            'from_contains' => 'nullable|string|max:500',
-            'from_regex' => 'nullable|string|max:500',
-            'match_mode' => 'in:all,any',
-            'telegram_config_id' => 'nullable|exists:telegram_configs,id',
-            'header_text' => 'nullable|string|max:255',
-            'message_template' => 'required|string',
-            'stop_processing' => 'boolean',
-            'is_active' => 'boolean',
-            'disable_link_preview' => 'boolean',
-            'field_extractions' => 'nullable|array',
-            'field_extractions.*.field_name' => 'required|string|max:100',
-            'field_extractions.*.source' => 'required|in:html_body,text_body,subject,from_email,headers',
-            'field_extractions.*.extraction_type' => 'required|in:xpath,regex,css_selector,full_text,first_link',
-            'field_extractions.*.pattern' => 'nullable|string',
-            'field_extractions.*.attribute' => 'nullable|string|max:100',
-            'field_extractions.*.max_length' => 'nullable|integer|min:1|max:65535',
-            'field_extractions.*.fallback' => 'nullable|string|max:255',
-            'field_extractions.*.priority' => 'integer|min:0',
-        ]);
+        $validated = $request->validated();
 
         DB::transaction(function () use ($emailMailbox, $validated) {
             $rule = $emailMailbox->routingRules()->create(collect($validated)->except('field_extractions')->toArray());
@@ -54,36 +32,12 @@ class EmailRoutingRulesController extends Controller
             ->with('success', 'Routing rule created.');
     }
 
-    public function update(Request $request, EmailMailbox $emailMailbox, EmailRoutingRule $rule): RedirectResponse
+    public function update(EmailRoutingRuleRequest $request, EmailMailbox $emailMailbox, EmailRoutingRule $rule): RedirectResponse
     {
         $this->ensureRuleBelongsTo($rule, $emailMailbox);
         $this->authorize('update', $rule);
 
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'priority' => 'integer|min:0',
-            'subject_contains' => 'nullable|string|max:500',
-            'subject_regex' => 'nullable|string|max:500',
-            'from_contains' => 'nullable|string|max:500',
-            'from_regex' => 'nullable|string|max:500',
-            'match_mode' => 'in:all,any',
-            'telegram_config_id' => 'nullable|exists:telegram_configs,id',
-            'header_text' => 'nullable|string|max:255',
-            'message_template' => 'required|string',
-            'stop_processing' => 'boolean',
-            'is_active' => 'boolean',
-            'disable_link_preview' => 'boolean',
-            'field_extractions' => 'nullable|array',
-            'field_extractions.*.id' => 'nullable|integer',
-            'field_extractions.*.field_name' => 'required|string|max:100',
-            'field_extractions.*.source' => 'required|in:html_body,text_body,subject,from_email,headers',
-            'field_extractions.*.extraction_type' => 'required|in:xpath,regex,css_selector,full_text,first_link',
-            'field_extractions.*.pattern' => 'nullable|string',
-            'field_extractions.*.attribute' => 'nullable|string|max:100',
-            'field_extractions.*.max_length' => 'nullable|integer|min:1|max:65535',
-            'field_extractions.*.fallback' => 'nullable|string|max:255',
-            'field_extractions.*.priority' => 'integer|min:0',
-        ]);
+        $validated = $request->validated();
 
         DB::transaction(function () use ($rule, $validated) {
             $rule->update(collect($validated)->except('field_extractions')->toArray());
