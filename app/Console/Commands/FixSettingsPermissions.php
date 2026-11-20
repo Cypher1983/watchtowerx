@@ -25,8 +25,8 @@ class FixSettingsPermissions extends Command
      */
     public function handle(): void
     {
-        $managerRole = \Spatie\Permission\Models\Role::where('name', 'manager')->first();
-        $viewerRole = \Spatie\Permission\Models\Role::where('name', 'viewer')->first();
+        $managerRole = \App\Models\Role::where('name', 'manager')->first();
+        $viewerRole = \App\Models\Role::where('name', 'viewer')->first();
 
         if ($managerRole) {
             $managerRole->givePermissionTo('view system settings');
@@ -39,7 +39,7 @@ class FixSettingsPermissions extends Command
         }
 
         // Also ensure admin has all permissions
-        $adminRole = \Spatie\Permission\Models\Role::where('name', 'admin')->first();
+        $adminRole = \App\Models\Role::where('name', 'admin')->first();
         if ($adminRole) {
             $adminRole->syncPermissions(\Spatie\Permission\Models\Permission::all());
             $this->info('Synced all permissions to admin role');
