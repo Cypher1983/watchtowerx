@@ -23,7 +23,7 @@ class FixSettingsPermissions extends Command
     /**
      * Execute the console command.
      */
-    public function handle()
+    public function handle(): void
     {
         $managerRole = \Spatie\Permission\Models\Role::where('name', 'manager')->first();
         $viewerRole = \Spatie\Permission\Models\Role::where('name', 'viewer')->first();
