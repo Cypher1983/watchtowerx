@@ -6,7 +6,7 @@ use App\Enums\Permission as PermissionName;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use App\Models\Role;
 
 class EnsureAdminPermissions extends Command
 {
