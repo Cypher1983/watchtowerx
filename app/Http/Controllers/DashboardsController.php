@@ -26,7 +26,7 @@ class DashboardsController extends Controller
     {
         $this->authorize('viewAny', Alert::class);
 
-        $alerts = Alert::latest()->take(20)->get();
+        $alerts = Alert::with('system:id,name')->latest()->take(20)->get();
 
         return Inertia::render('RecentAlerts', [
             'alerts' => $alerts,
