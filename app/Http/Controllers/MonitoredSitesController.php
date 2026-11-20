@@ -19,6 +19,9 @@ use Inertia\Inertia;
 
 class MonitoredSitesController extends Controller
 {
+    /** Latest status checks listed on the site page. */
+    private const RECENT_CHECKS_SHOWN = 10;
+
     private const HEALTH_LOG_WINDOW_HOURS = 24;
 
     private const HEALTH_LOG_LIMIT = 120;
@@ -295,14 +298,10 @@ class MonitoredSitesController extends Controller
     {
         $this->authorize('view', $monitoredSite);
 
-        $monitoredSite->load(['uptimeLogs' => function ($query) {
-            $query->orderBy('created_at', 'desc')->limit(100);
-        }, 'alerts' => function ($query) {
+        $monitoredSite->load(['alerts' => function ($query) {
             $query->orderBy('created_at', 'desc')->limit(20);
         }, 'statusLogs' => function ($query) {
-            $query->where('status', '!=', 'Up')
-                ->where('created_at', '>=', now()->subDay())
-                ->orderBy('created_at', 'desc');
+            $query->latest('checked_at')->limit(self::RECENT_CHECKS_SHOWN);
         }, 'isp']);
 
         $counts = $this->incidentCounting->countOutagesForSystemsBulk([$monitoredSite->id], now()->subDay(), now());
