@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-20 · Head: `ccf78d0` · Suite: 427 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-20 · Head: `49f005c` · Suite: 431 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -175,13 +175,13 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 
 **Correctness**
 - [ ] **Reivilo (13):** agent silent since 2026-09-08 and no HTTP checks logged — investigate the agent / HTTP monitor (now visible as 0% uptime)
-- [ ] Scheduled task "Clear Logs" stores `log:clear`, allowlist has `logs:clear` — fix the row (task is disabled)
+- [x] Scheduled task "Clear Logs" `log:clear` → `logs:clear` (still disabled) — `0ceacff`, `34924dd`
 - [ ] Drop `set_time_limit(120)` in `DashboardsController::index` once prod timings confirm the rollup speed-up
 - [x] Maintenance window −2h drift: server stores instants in app tz, form shows local time — `fb95f46`, `b08000a`, `bae956a`
 - [x] Notes overwritten by probe errors → `last_error` column; 5 prod rows moved out of notes — `34117e0`, `c8bf5b1`, `8816178`, `11dfee6`, `e219af4`
 - [x] Incidents ignore beacon silences → confirmed silences counted as beacon outages — `dd5356b`, `01f8fca`, `5c2db5d`
 - [x] Alert jobs: mail failure no longer blocks Telegram (`SendsAlertEmail`); `retry_after` 90 → 180 — `a74ba92`…`a6cea26`
-- [ ] Alert rows are only written when Telegram notifications are enabled (email-only setups record no alert history)
+- [x] Alert rows written even when Telegram notifications are off — `09cc116`…`49f005c`
 - [x] `/recent-alerts` fake data; `alert.type` → `alert_type`; `Math.random()` fallback — `e2706ac`, `374d25e`, `348f61c`, `0cefab7`, `a83d7a9`
 - [x] Test isolation: `DatabaseTruncation` tests leaked rows into the next `RefreshDatabase` test — `19e1ad4`, `e5bdda2`
 - [x] `response_times` mixes HTTP + agent metric → HTTP only, rebuilt from status logs — `9d6c58f`, `a233596`, `a56c27b`
