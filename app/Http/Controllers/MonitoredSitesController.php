@@ -277,7 +277,11 @@ class MonitoredSitesController extends Controller
                 'consecutive_failures' => 0,
                 'isp_id' => $validated['isp_id'],
                 'env_type' => $validated['type'] ?? null,
-                'enable_beaconx_monitoring' => false,
+                'verify_ssl' => $validated['verify_ssl'] ?? true,
+                'http_checks_enabled' => $validated['http_checks_enabled'] ?? true,
+                'enable_beaconx_monitoring' => $validated['enable_beaconx_monitoring'] ?? false,
+                'beacon_alerts_enabled' => $validated['beacon_alerts_enabled'] ?? true,
+                'db_type' => $validated['db_type'] ?? null,
                 'resource_alert_thresholds' => $thresholds,
                 'beacon_silence_threshold_minutes' => $validated['beacon_silence_threshold_minutes'] ?? null,
             ]);
