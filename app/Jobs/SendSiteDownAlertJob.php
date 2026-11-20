@@ -45,6 +45,8 @@ class SendSiteDownAlertJob implements ShouldQueue
         $this->sendAlertEmail($this->recipients, new SiteDownAlert($this->site), $this->site->id);
 
         if (!is_feature_enabled('send_monitored_site_notifications')) {
+            $this->recordAlert(null);
+
             return;
         }
 
@@ -86,13 +88,7 @@ class SendSiteDownAlertJob implements ShouldQueue
             ]);
         }
 
-        Alert::create([
-            'system_id'  => $this->site->id,
-            'alert_type' => 'Critical',
-            'message'    => ($this->isReminder ? '[Reminder] ' : '') .
-                "Site down — consecutive failures: {$this->site->consecutive_failures}" .
-                ($delivered ? '' : ' [Telegram delivery failed]'),
-        ]);
+        $this->recordAlert($delivered);
 
         $screenshotPath = $screenshots->capture($this->site->url);
 
@@ -100,5 +96,20 @@ class SendSiteDownAlertJob implements ShouldQueue
             $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath);
             @unlink($screenshotPath);
         }
+    }
+
+    /**
+     * Recorded whether or not Telegram is on, so email-only setups keep alert history.
+     * $telegramDelivered is null when Telegram notifications are off.
+     */
+    private function recordAlert(?bool $telegramDelivered): void
+    {
+        Alert::create([
+            'system_id'  => $this->site->id,
+            'alert_type' => 'Critical',
+            'message'    => ($this->isReminder ? '[Reminder] ' : '') .
+                "Site down — consecutive failures: {$this->site->consecutive_failures}" .
+                ($telegramDelivered === false ? ' [Telegram delivery failed]' : ''),
+        ]);
     }
 }
