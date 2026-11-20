@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\DashboardRangeRequest;
 use App\Http\Requests\StoreMonitoredSiteRequest;
 use App\Http\Requests\UpdateMonitoredSiteRequest;
 use App\Models\Error;
@@ -33,23 +34,16 @@ class MonitoredSitesController extends Controller
         private readonly AlertContactService $contactService,
     ) {}
 
-    public function dashboard(Request $request, $system_id = null)
+    public function dashboard(DashboardRangeRequest $request, $system_id = null)
     {
         $this->authorize('viewAny', MonitoredSystem::class);
 
         // Capture current time once for consistency across calculations
         $now = Carbon::now();
 
-        // Get date range from request, default to last 30 days
-        $startDate = $request->get('start_date') ? Carbon::parse($request->get('start_date'))->startOfDay() : $now->copy()->subDays(30)->startOfDay();
-
-        // For end date: if provided and it's today, use $now; otherwise use end of day
-        if ($request->get('end_date')) {
-            $parsedEndDate = Carbon::parse($request->get('end_date'));
-            $endDate = $parsedEndDate->isToday() ? $now->copy() : $parsedEndDate->endOfDay();
-        } else {
-            $endDate = $now->copy();
-        }
+        // Validated and capped range; defaults to the last 30 days, and today ends now.
+        $endDate = $request->endDate($now);
+        $startDate = $request->startDate($endDate);
 
         // Get the specific monitored system
         $system = MonitoredSystem::with(['isp', 'alerts' => function ($query) {
