@@ -62,6 +62,8 @@ class SendBeaconSilentAlertJob implements ShouldQueue
         $this->sendAlertEmail($this->recipients, new SiteDownAlert($this->server), $this->server->id);
 
         if (!is_feature_enabled('send_monitored_site_notifications')) {
+            $this->recordAlert(null);
+
             return;
         }
 
@@ -108,14 +110,7 @@ class SendBeaconSilentAlertJob implements ShouldQueue
             ]);
         }
 
-        Alert::create([
-            'system_id'  => $this->server->id,
-            'alert_type' => 'Critical',
-            'message'    => ($this->isReminder ? '[Reminder] ' : '') .
-                "Beacon silent — {$this->missedChecks} missed heartbeat checks" .
-                ($httpStatus !== null ? " | HTTP: {$httpStatus}" : '') .
-                ($delivered ? '' : ' [Telegram delivery failed]'),
-        ]);
+        $this->recordAlert($delivered, $httpStatus);
     }
 
     /**
@@ -147,5 +142,21 @@ class SendBeaconSilentAlertJob implements ShouldQueue
         } catch (\Throwable $e) {
             return '❌ Not reachable (' . class_basename($e) . ')';
         }
+    }
+
+    /**
+     * Recorded whether or not Telegram is on, so email-only setups keep alert history.
+     * $telegramDelivered is null when Telegram notifications are off.
+     */
+    private function recordAlert(?bool $telegramDelivered, ?string $httpStatus = null): void
+    {
+        Alert::create([
+            'system_id'  => $this->server->id,
+            'alert_type' => 'Critical',
+            'message'    => ($this->isReminder ? '[Reminder] ' : '') .
+                "Beacon silent — {$this->missedChecks} missed heartbeat checks" .
+                ($httpStatus !== null ? " | HTTP: {$httpStatus}" : '') .
+                ($telegramDelivered === false ? ' [Telegram delivery failed]' : ''),
+        ]);
     }
 }
