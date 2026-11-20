@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -41,6 +42,13 @@ class MonitoredSystemBeaconError extends Model
     public function monitoredSystem(): BelongsTo
     {
         return $this->belongsTo(MonitoredSystem::class);
+    }
+
+    /** Silences that reached the miss threshold, i.e. real outages. */
+    public function scopeConfirmedSilences(Builder $query): Builder
+    {
+        return $query->where('type', 'silence')
+            ->where('consecutive_failures', '>=', self::CONFIRMED_AFTER_MISSES);
     }
 
     public function isConfirmedSilence(): bool

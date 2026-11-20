@@ -104,9 +104,8 @@ class UptimeEngine
             return [[], []];
         }
 
-        $silences = MonitoredSystemBeaconError::where('monitored_system_id', $system->id)
-            ->where('type', 'silence')
-            ->where('consecutive_failures', '>=', MonitoredSystemBeaconError::CONFIRMED_AFTER_MISSES)
+        $silences = MonitoredSystemBeaconError::confirmedSilences()
+            ->where('monitored_system_id', $system->id)
             ->where('occurred_at', '<', $to)
             ->where(fn ($query) => $query->whereNull('resolved_at')->orWhere('resolved_at', '>', $from))
             ->get(['occurred_at', 'resolved_at'])
