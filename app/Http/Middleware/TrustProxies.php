@@ -22,7 +22,7 @@ class TrustProxies extends Middleware
      *
      * @return array<int, string>|string|null
      */
-    protected function proxies()
+    protected function proxies(): array|string
     {
         $configured = trim((string) config('app.trusted_proxies', '*'));
 
