@@ -30,7 +30,7 @@ class Config extends Model
     /**
      * Get the single config instance (singleton pattern)
      */
-    public static function getInstance()
+    public static function getInstance(): self
     {
         $config = self::first();
 
@@ -65,7 +65,7 @@ class Config extends Model
     /**
      * Get a specific config value
      */
-    public static function getValue(string $key, $default = null)
+    public static function getValue(string $key, mixed $default = null): mixed
     {
         $config = self::getInstance();
         return $config->$key ?? $default;
