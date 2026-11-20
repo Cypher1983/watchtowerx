@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\SendsAlertEmail;
 use App\Mail\SiteUpAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
@@ -14,11 +15,10 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 class SendSiteUpAlertJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, SendsAlertEmail, SerializesModels;
 
     public int $tries   = 3;
     public int $timeout = 120;
@@ -33,9 +33,7 @@ class SendSiteUpAlertJob implements ShouldQueue
 
     public function handle(TelegramService $telegram, ScreenshotService $screenshots): void
     {
-        if (is_feature_enabled('send_monitored_site_email') && !empty($this->recipients)) {
-            Mail::to($this->recipients)->send(new SiteUpAlert($this->site));
-        }
+        $this->sendAlertEmail($this->recipients, new SiteUpAlert($this->site), $this->site->id);
 
         if (!is_feature_enabled('send_monitored_site_notifications')) {
             return;
