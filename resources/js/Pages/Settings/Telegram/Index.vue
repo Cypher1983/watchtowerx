@@ -219,8 +219,8 @@ const closeDeleteModal = () => {
 
 const deleteConfig = () => {
     if (configToDelete.value) {
-        router.delete(route('api.settings.telegram-configs'), {
-            data: { name: configToDelete.value.name },
+        // The Inertia route (redirects back); the api route answers JSON, which Inertia rejects.
+        router.delete(route('settings.telegram-configs.destroy', configToDelete.value.name), {
             onSuccess: () => closeDeleteModal(),
         });
     }
