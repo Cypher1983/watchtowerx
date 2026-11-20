@@ -13,7 +13,8 @@ it('links active logs to their monitored system via system_id', function () {
 
     $system->logActiveStateChange(false);
 
-    $log = MonitoredSystemActiveLog::first();
+    // Scoped to this system: DatabaseTruncation tests on the same worker can leave rows behind.
+    $log = MonitoredSystemActiveLog::where('system_id', $system->id)->sole();
 
     expect($log->system_id)->toBe($system->id)
         ->and($system->activeLogs()->count())->toBe(1)
