@@ -242,23 +242,6 @@ const dbTypeLabels = {
                                     <p class="text-xs font-medium text-muted uppercase tracking-wider mb-4">Monitoring Behaviour</p>
 
                                     <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2">
-                                        <div :class="site.enable_cron_monitoring ? 'text-green-400' : 'text-muted'" class="mt-0.5 shrink-0">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path v-if="site.enable_cron_monitoring" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                                                <path v-else stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                                            </svg>
-                                        </div>
-                                        <div>
-                                            <p class="text-sm font-medium text-light">Cron Monitoring</p>
-                                            <p class="text-xs text-muted mt-0.5">Run scheduled HTTP checks and uptime tracking for this site</p>
-                                        </div>
-                                        <span :class="site.enable_cron_monitoring ? 'text-green-400 bg-green-400/10 border-green-400/20' : 'text-muted bg-white/5 border-white/10'"
-                                              class="ml-auto shrink-0 px-2 py-1 text-xs rounded-full border">
-                                            {{ site.enable_cron_monitoring ? 'On' : 'Off' }}
-                                        </span>
-                                    </div>
-
-                                    <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2">
                                         <div :class="site.http_checks_enabled ? 'text-green-400' : 'text-muted'" class="mt-0.5 shrink-0">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path v-if="site.http_checks_enabled" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
@@ -267,7 +250,7 @@ const dbTypeLabels = {
                                         </div>
                                         <div>
                                             <p class="text-sm font-medium text-light">HTTP Checks</p>
-                                            <p class="text-xs text-muted mt-0.5">Disable for on-prem / VPN-only servers where the URL is not reachable externally</p>
+                                            <p class="text-xs text-muted mt-0.5">Probe the URL on a schedule for uptime, response time and down alerts</p>
                                         </div>
                                         <span :class="site.http_checks_enabled ? 'text-green-400 bg-green-400/10 border-green-400/20' : 'text-muted bg-white/5 border-white/10'"
                                               class="ml-auto shrink-0 px-2 py-1 text-xs rounded-full border">
