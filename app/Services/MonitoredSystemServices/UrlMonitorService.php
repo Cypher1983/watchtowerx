@@ -52,14 +52,15 @@ class UrlMonitorService
     }
 
     /**
-     * Monitor all active sites with cron monitoring enabled
+     * Probe every active site with HTTP checks enabled. http_checks_enabled is the
+     * only switch: a BeaconX system with HTTP checks on is probed as well, so its
+     * combined status covers both signals. (enable_cron_monitoring is no longer read.)
      */
     public function monitorAllSites(): array
     {
         $results = [];
         MonitoredSystem::where('is_active', 1)
             ->where('type', 'Website')
-            ->where('enable_cron_monitoring', 1)
             ->where('http_checks_enabled', true)
             ->each(function ($site) use (&$results) {
                 $results[] = $this->monitorSite($site);

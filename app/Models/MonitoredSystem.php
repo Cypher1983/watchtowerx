@@ -127,14 +127,11 @@ class MonitoredSystem extends Model
 
     /**
      * True when this system is monitored only via BeaconX heartbeats,
-     * with no HTTP check to derive an uptime percentage from. Uptime is
-     * still calculated whenever http_checks_enabled is on, even if the
-     * periodic cron loop is currently off.
+     * with no HTTP check to derive an uptime percentage from.
      */
     public function getIsBeaconOnlyAttribute(): bool
     {
         return (bool) $this->enable_beaconx_monitoring
-            && ! $this->enable_cron_monitoring
             && ! $this->http_checks_enabled;
     }
 
