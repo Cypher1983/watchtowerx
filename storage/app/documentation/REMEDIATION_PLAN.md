@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-20 · Head: `6b7a17d` · Suite: 420 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-20 · Head: `b7cebe4` · Suite: 424 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -192,7 +192,9 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] Create form options ignored by `store`; new beacon system token shown once — `db77f1f`, `2454481`, `dadad8d`, `f45e8b4`
 - [x] `url` unique index vs SoftDeletes → message points to restoring the deleted site — `32228f8`, `74596fb`, `a3f17ec`
 - [x] `toggleGeneric` on non-booleans — `ConfigService::toggle` booleans only (`SettingsController::bulkUpdate` is unrouted dead code)
-- [ ] Email monitor commands: feature flag, mark-seen on failure, exit code
+- [x] Email monitor: failed messages stay unseen and retry; exit code reflects failures; no feature flag needed (the scheduled task is the switch; "Monitor Mailboxes" is disabled in prod) — `2e4afb3`…`b7cebe4`
+- [ ] Mailboxes with `mark_as_seen` off re-send every unseen message on every run (no processed-message tracking)
+- [ ] Remove legacy `email:monitor-ra-support-email` / `email:monitor-sanral-email` (their tasks are deleted; mailboxes replaced them)
 - [ ] Resource alert spam → hysteresis + cooldown
 
 **Performance**
