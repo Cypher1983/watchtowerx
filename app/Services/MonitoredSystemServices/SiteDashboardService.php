@@ -62,14 +62,21 @@ class SiteDashboardService
         // Get site-specific alerts and telegram activities
         $alerts = $system->alerts;
 
-        // Get health logs for the system, evenly sampled across the last 24 hours
-        $healthLogsInWindow = $system->healthLogs()
+        // Health logs evenly sampled across the last 24 hours: pick the ids first, then
+        // load only those rows (each carries a large JSON payload).
+        $idsInWindow = $system->healthLogs()
             ->where('created_at', '>=', $now->copy()->subHours(self::HEALTH_LOG_WINDOW_HOURS))
             ->orderBy('created_at', 'asc')
+            ->orderBy('id', 'asc')
+            ->pluck('id');
+
+        $sampledLogs = HealthLog::whereKey($this->sampleEvenly($idsInWindow, self::HEALTH_LOG_LIMIT)->all())
             ->with('agentSnapshot')
+            ->orderBy('created_at', 'asc')
+            ->orderBy('id', 'asc')
             ->get();
 
-        $healthLogs = $this->sampleHealthLogs($healthLogsInWindow, self::HEALTH_LOG_LIMIT)
+        $healthLogs = $sampledLogs
             ->reverse()
             ->values()
             ->map(function ($log) use ($system) {
@@ -229,17 +236,17 @@ class SiteDashboardService
      * Evenly sample a chronologically-ordered collection down to at most $limit items,
      * preserving spread across the full range rather than truncating to the most recent.
      */
-    private function sampleHealthLogs(Collection $logs, int $limit): Collection
+    private function sampleEvenly(Collection $items, int $limit): Collection
     {
-        $total = $logs->count();
+        $total = $items->count();
 
         if ($total <= $limit) {
-            return $logs;
+            return $items;
         }
 
         $step = $total / $limit;
 
         return collect(range(0, $limit - 1))
-            ->map(fn ($i) => $logs[(int) floor($i * $step)]);
+            ->map(fn ($i) => $items[(int) floor($i * $step)]);
     }
 }
