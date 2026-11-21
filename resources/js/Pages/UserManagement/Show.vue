@@ -5,6 +5,9 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDate } = useDateTime();
 
 const props = defineProps({
     user: {
@@ -113,7 +116,7 @@ const getStatusText = (isActive) => {
                                         <p class="mt-1 text-sm text-light">
                                             {{ user.email_verified_at ? 'Yes' : 'No' }}
                                             <span v-if="user.email_verified_at" class="text-muted">
-                                                ({{ new Date(user.email_verified_at).toLocaleDateString() }})
+                                                ({{ formatDate(user.email_verified_at) }})
                                             </span>
                                         </p>
                                     </div>
