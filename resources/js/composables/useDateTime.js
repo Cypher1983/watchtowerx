@@ -112,5 +112,29 @@ export function useDateTime() {
         return relative.format(Math.round(seconds / size), unit);
     };
 
-    return { formatDate, formatTime, formatDateTime, formatRelative, parseDate: (value) => parseDate(value, timeZone()) };
+    // datetime-local inputs hold wall-clock time without a zone: fill them in the app
+    // timezone and turn what the user picks back into an exact instant.
+    const toInputValue = (value) => {
+        const date = parseDate(value, timeZone());
+        if (!date) return '';
+
+        const p = partsOf(date, timeZone(), {
+            year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+        });
+
+        return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+    };
+
+    const fromInputValue = (local) => parseDate(local, timeZone())?.toISOString() ?? null;
+
+    return {
+        formatDate,
+        formatTime,
+        formatDateTime,
+        formatRelative,
+        toInputValue,
+        fromInputValue,
+        parseDate: (value) => parseDate(value, timeZone()),
+        timeZone,
+    };
 }
