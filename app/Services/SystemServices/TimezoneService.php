@@ -9,6 +9,12 @@ use Illuminate\Support\Facades\Config;
 
 class TimezoneService
 {
+    /** How pages show a date and time: 21 Nov 2026 14:05 (useDateTime's formatDateTime). */
+    public const DISPLAY_DATETIME = 'd M Y H:i';
+
+    /** How pages show a date: 21 Nov 2026 (useDateTime's formatDate). */
+    public const DISPLAY_DATE = 'd M Y';
+
     /**
      * Get the application timezone
      */
