@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\DashboardRangeRequest;
 use App\Models\Alert;
 use App\Models\EmailProcessing;
-use App\Models\Error;
 use App\Models\MonitoredSystem;
 use App\Models\TelegramActivity;
 use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
@@ -131,14 +130,12 @@ class DashboardsController extends Controller
         $uptimeChartData = $this->analytics->getUptimeChartData($startDate, $endDate);
         $errorsPerIspChartData = $this->analytics->getErrorsPerIspChartData($startDate, $endDate);
 
-        $emailData = EmailProcessing::orderBy('process_date')->latest('process_date')->limit(60)->get();
         $alerts = Alert::latest()->take(5)->get();
         $telegram = TelegramActivity::orderBy('sent_at', 'desc')->take(5)->get()->map(function ($t) {
             $t->time = $t->sent_at->diffForHumans();
 
             return $t;
         });
-        $errorData = Error::latest('occurred_at')->limit(100)->get();
 
         // Calculate email totals for today and yesterday
         $today = Carbon::today();
@@ -185,11 +182,9 @@ class DashboardsController extends Controller
             'systems' => $systems,
             'uptimeChartData' => $uptimeChartData,
             'errorsPerIspChartData' => $errorsPerIspChartData,
-            'emailData' => $emailData,
             'alerts' => $alerts,
             'telegram' => $telegram,
             'summary' => $summary,
-            'errorData' => $errorData,
             'dateRange' => [
                 'start_date' => $startDate->format('Y-m-d'),
                 'end_date' => $endDate->format('Y-m-d'),
