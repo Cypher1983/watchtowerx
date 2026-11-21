@@ -265,7 +265,14 @@ class UrlMonitorService
         ];
 
         // Re-check right before fetching: DNS may have changed since the URL was validated.
-        if (! $this->addressGuard->isPublicUrl($site->url)) {
+        $addresses = $this->addressGuard->publicAddressesOfUrl($site->url);
+
+        if ($addresses !== []) {
+            // Sites without an assigned server are grouped by this for combined alerts.
+            $site->resolved_ip = $addresses[0];
+        }
+
+        if ($addresses === []) {
             $lastFailure['error'] = 'Blocked: URL does not resolve to a public address';
             $lastFailure['error_type'] = 'BlockedAddress';
             $lastFailure['error_message'] = $lastFailure['error'];
