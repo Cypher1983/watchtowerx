@@ -67,11 +67,17 @@ class SendServerDownAlertJob implements ShouldQueue
             $this->sendAlertEmail($this->recipientsBySite[$site->id] ?? [], new SiteDownAlert($site), $site->id);
         }
 
+        // The server itself is only down when none of its sites is responding.
+        $stillUp = MonitoredSystem::sharingServerWith($down->first())
+            ->whereKeyNot($down->modelKeys())
+            ->where('http_online', true)
+            ->count();
+
         $delivered = null; // null: Telegram notifications are off
 
         if (is_feature_enabled('send_monitored_site_notifications')) {
             $configName = $down->first()->telegramConfig?->name ?? 'support';
-            $result = $telegram->sendMessageByConfig($configName, $this->message($telegram, $down));
+            $result = $telegram->sendMessageByConfig($configName, $this->message($telegram, $down, $stillUp));
             $delivered = $result['success'];
 
             if (! $delivered) {
@@ -82,13 +88,16 @@ class SendServerDownAlertJob implements ShouldQueue
             }
         }
 
+        $context = $stillUp === 0
+            ? "all sites on {$this->serverLabel} down"
+            : "one of {$down->count()} sites down on {$this->serverLabel}; {$stillUp} still up";
+
         foreach ($down as $site) {
             Alert::create([
                 'system_id' => $site->id,
                 'alert_type' => 'Critical',
                 'message' => ($this->isReminder ? '[Reminder] ' : '')
-                    ."Site down — consecutive failures: {$site->consecutive_failures}"
-                    ." (one of {$down->count()} sites down on {$this->serverLabel})"
+                    ."Site down — consecutive failures: {$site->consecutive_failures} ({$context})"
                     .($delivered === false ? ' [Telegram delivery failed]' : ''),
             ]);
         }
@@ -96,19 +105,24 @@ class SendServerDownAlertJob implements ShouldQueue
 
     /**
      * @param  Collection<int, MonitoredSystem>  $down
+     * @param  int  $stillUp  other sites on the server that are still responding
      */
-    private function message(TelegramService $telegram, Collection $down): string
+    private function message(TelegramService $telegram, Collection $down, int $stillUp): string
     {
-        $title = $this->isReminder ? '⏰ *Server Still Down Reminder*' : '🚨 *Server Down Alert*';
+        $subject = $stillUp === 0 ? 'Server' : 'Sites';
+        $title = $this->isReminder ? "⏰ *{$subject} Still Down Reminder*" : "🚨 *{$subject} Down Alert*";
+        $summary = $stillUp === 0
+            ? "All sites on {$this->serverLabel} are down"
+            : "{$down->count()} sites on {$this->serverLabel} are down, {$stillUp} still up";
         $e = fn (?string $value) => $telegram->escapeMarkdownV2((string) $value);
 
         $lines = $down->map(fn (MonitoredSystem $site) => '• *'.$e($site->name).'* — '.$e($site->url)
             .($site->last_error ? "\n   _".$e($site->last_error).'_' : ''));
 
         return ">──────────────────────\n>{$title}\n>──────────────────────\n\n"
-            .'*'.$e("{$down->count()} sites on {$this->serverLabel} are down").'*'."\n\n"
+            .'*'.$e($summary).'*'."\n\n"
             .$lines->implode("\n")."\n\n"
             .'*Checked*: '.$e(TimezoneService::formatForTelegram(now()))."\n\n"
-            .'_Please investigate this server as soon as possible\\._';
+            .'_'.$e($stillUp === 0 ? 'Please investigate this server as soon as possible.' : 'Please investigate these sites as soon as possible.').'_';
     }
 }
