@@ -90,13 +90,23 @@ class TelegramService
     /**
      * Send a message using a specific configuration
      *
-     * @param string $configName
+     * @param string|null $configName null when no channel is configured (e.g. AlertChannelResolver found none)
      * @param string $message
      * @param string $parseMode
      * @return array
      */
-    public function sendMessageByConfig(string $configName, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false): array
+    public function sendMessageByConfig(?string $configName, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false): array
     {
+        if ($configName === null) {
+            Log::warning('Telegram message not sent: no channel configured');
+
+            return [
+                'success' => false,
+                'error' => 'No Telegram channel configured',
+                'message' => 'No Telegram channel configured',
+            ];
+        }
+
         $botToken = \App\Services\SystemServices\TelegramConfigService::getToken($configName);
         $chatId = \App\Services\SystemServices\TelegramConfigService::getChatId($configName);
 
