@@ -8,6 +8,7 @@ use App\Models\HealthLog;
 use App\Models\MonitoredSystem;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Inertia\Inertia;
 
 /**
  * Builds the props of a single system's dashboard (MonitoredSiteDashboard):
@@ -26,7 +27,8 @@ class SiteDashboardService
 
     /**
      * Every prop except the system itself is a closure, so a partial reload (e.g. the
-     * 30-second refresh) only computes the props it asks for.
+     * 30-second refresh) only computes the props it asks for. The charts and the health
+     * history are the slowest, so they load in follow-up requests once the page shows.
      *
      * @return array<string, mixed>
      */
@@ -52,11 +54,11 @@ class SiteDashboardService
             // The site switcher only shows each system's name and status.
             'allSystems' => fn () => MonitoredSystem::orderBy('name')->get(['id', 'name', 'is_online']),
             // $now keeps the chart and the current uptime on the same timestamp.
-            'uptimeChartData' => fn () => $this->analytics->getSiteUptimeChartData($systemId, $startDate, $endDate, $now),
+            'uptimeChartData' => Inertia::defer(fn () => $this->analytics->getSiteUptimeChartData($systemId, $startDate, $endDate, $now), 'charts'),
             'alerts' => fn () => $system->alerts,
-            'errorData' => fn () => $this->incidentsPerDay($systemId, $startDate, $endDate),
+            'errorData' => Inertia::defer(fn () => $this->incidentsPerDay($systemId, $startDate, $endDate), 'charts'),
             'summary' => fn () => $this->summary($system, $loadLatestHealth(), $this->analytics->calculateSiteCurrentUptime($systemId, $now)),
-            'healthLogs' => fn () => $this->sampledHealthLogs($system, $now),
+            'healthLogs' => Inertia::defer(fn () => $this->sampledHealthLogs($system, $now), 'health'),
             'systemMetrics' => function () use ($loadLatestHealth, $system): ?array {
                 $latestHealth = $loadLatestHealth();
 

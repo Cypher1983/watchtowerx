@@ -511,7 +511,7 @@ const formatDate = (dateString) => {
                     <section class="health-section">
                         <BeaconHealthMatrix
                             :latest-health="summary.latest_health"
-                            :health-logs="healthLogs"
+                            :health-logs="healthLogs || []"
                             :system-metrics="systemMetrics"
                         />
                     </section>
@@ -527,7 +527,7 @@ const formatDate = (dateString) => {
                                 <Chart
                                     :key="chartKey"
                                     chart-id="uptimeChart"
-                                    :title="siteUptimeChartTitle"
+                                    :title="props.uptimeChartData ? siteUptimeChartTitle : `${siteUptimeChartTitle} — loading…`"
                                     tooltip="This chart shows daily uptime for this site using known status windows only. If there is no status before a day starts, unknown time before the first check is excluded rather than treated as downtime. Days without enough known data are shown as no data."
                                     type="line"
                                     :data="safeUptimeChartData"
@@ -574,7 +574,7 @@ const formatDate = (dateString) => {
                                 <Chart
                                     :key="errorsChartKey"
                                     chart-id="errorsChart"
-                                    :title="siteErrorsChartTitle"
+                                    :title="props.errorData ? siteErrorsChartTitle : `${siteErrorsChartTitle} — loading…`"
                                     type="bar"
                                     :data="errorsChartData"
                                     :height="chartDimensions.chartHeight"
