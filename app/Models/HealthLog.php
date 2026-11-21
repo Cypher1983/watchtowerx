@@ -29,6 +29,7 @@ class HealthLog extends Model
         'agent_snapshot_id' => 'integer',
     ];
 
+    /** @return BelongsTo<MonitoredSystemAgentSnapshot, $this> */
     public function agentSnapshot(): BelongsTo
     {
         return $this->belongsTo(MonitoredSystemAgentSnapshot::class, 'agent_snapshot_id');
@@ -49,6 +50,8 @@ class HealthLog extends Model
 
     /**
      * Get the monitored system that owns the health log.
+     *
+     * @return BelongsTo<MonitoredSystem, $this>
      */
     public function monitoredSystem(): BelongsTo
     {

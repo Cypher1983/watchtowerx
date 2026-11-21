@@ -43,6 +43,8 @@ class Error extends Model
 
     /**
      * Get the monitored system that this error belongs to
+     *
+     * @return BelongsTo<MonitoredSystem, $this>
      */
     public function monitoredSystem(): BelongsTo
     {

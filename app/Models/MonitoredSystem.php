@@ -92,36 +92,43 @@ class MonitoredSystem extends Model
         'beacon_online' => 'boolean',
     ];
 
+    /** @return HasMany<Alert, $this> */
     public function alerts(): HasMany
     {
         return $this->hasMany(Alert::class, 'system_id');
     }
 
+    /** @return HasMany<MonitoredSystemStatusLog, $this> */
     public function statusLogs(): HasMany
     {
         return $this->hasMany(MonitoredSystemStatusLog::class, 'monitored_system_id');
     }
 
+    /** @return HasMany<MonitoredSystemActiveLog, $this> */
     public function activeLogs(): HasMany
     {
         return $this->hasMany(MonitoredSystemActiveLog::class, 'system_id');
     }
 
+    /** @return HasMany<Error, $this> */
     public function errors(): HasMany
     {
         return $this->hasMany(Error::class, 'system_id');
     }
 
+    /** @return HasMany<HealthLog, $this> */
     public function healthLogs(): HasMany
     {
         return $this->hasMany(HealthLog::class);
     }
 
+    /** @return HasMany<MonitoredSystemBeaconError, $this> */
     public function beaconErrors(): HasMany
     {
         return $this->hasMany(MonitoredSystemBeaconError::class);
     }
 
+    /** @return HasMany<MonitoredSystemAgentSnapshot, $this> */
     public function agentSnapshots(): HasMany
     {
         return $this->hasMany(MonitoredSystemAgentSnapshot::class);
@@ -137,6 +144,7 @@ class MonitoredSystem extends Model
             && ! $this->http_checks_enabled;
     }
 
+    /** @return BelongsToMany<AlertContact, $this> */
     public function alertContacts(): BelongsToMany
     {
         return $this->belongsToMany(AlertContact::class);
@@ -144,12 +152,15 @@ class MonitoredSystem extends Model
 
     /**
      * Get the ISP that this monitored system belongs to
+     *
+     * @return BelongsTo<Isp, $this>
      */
     public function isp(): BelongsTo
     {
         return $this->belongsTo(Isp::class);
     }
 
+    /** @return BelongsTo<TelegramConfig, $this> */
     public function telegramConfig(): BelongsTo
     {
         return $this->belongsTo(TelegramConfig::class);

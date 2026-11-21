@@ -29,6 +29,7 @@ class EmailFieldExtraction extends Model
         'priority' => 'integer',
     ];
 
+    /** @return BelongsTo<EmailRoutingRule, $this> */
     public function routingRule(): BelongsTo
     {
         return $this->belongsTo(EmailRoutingRule::class, 'email_routing_rule_id');

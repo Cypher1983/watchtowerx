@@ -104,6 +104,8 @@ class User extends Authenticatable
 
     /**
      * Get the errors associated with the user (if any tracking is needed).
+     *
+     * @return HasMany<Error, $this>
      */
     public function errors(): HasMany
     {

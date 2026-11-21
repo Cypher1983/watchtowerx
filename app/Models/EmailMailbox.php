@@ -60,6 +60,7 @@ class EmailMailbox extends Model
         return $query->where('is_active', true);
     }
 
+    /** @return HasMany<EmailRoutingRule, $this> */
     public function routingRules(): HasMany
     {
         return $this->hasMany(EmailRoutingRule::class)->orderBy('priority');

@@ -44,6 +44,8 @@ class Country extends Model
 
     /**
      * Get the ISPs for this country
+     *
+     * @return HasMany<Isp, $this>
      */
     public function isps(): HasMany
     {

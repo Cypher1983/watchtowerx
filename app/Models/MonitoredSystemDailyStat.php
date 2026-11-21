@@ -45,6 +45,7 @@ class MonitoredSystemDailyStat extends Model
         'max_response_time_ms' => 'integer',
     ];
 
+    /** @return BelongsTo<MonitoredSystem, $this> */
     public function monitoredSystem(): BelongsTo
     {
         return $this->belongsTo(MonitoredSystem::class);

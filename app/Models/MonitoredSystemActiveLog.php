@@ -33,6 +33,8 @@ class MonitoredSystemActiveLog extends Model
 
     /**
      * Get the monitored system that this log belongs to
+     *
+     * @return BelongsTo<MonitoredSystem, $this>
      */
     public function monitoredSystem(): BelongsTo
     {

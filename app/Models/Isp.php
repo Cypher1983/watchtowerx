@@ -53,6 +53,8 @@ class Isp extends Model
 
     /**
      * Get the country that this ISP belongs to
+     *
+     * @return BelongsTo<Country, $this>
      */
     public function country(): BelongsTo
     {

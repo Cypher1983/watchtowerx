@@ -14,6 +14,7 @@ class AlertContact extends Model
         'is_active' => 'boolean',
     ];
 
+    /** @return BelongsToMany<MonitoredSystem, $this> */
     public function monitoredSystems(): BelongsToMany
     {
         return $this->belongsToMany(MonitoredSystem::class);

@@ -27,6 +27,7 @@ class MonitoredSystemAgentSnapshot extends Model
         'last_seen_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<MonitoredSystem, $this> */
     public function monitoredSystem(): BelongsTo
     {
         return $this->belongsTo(MonitoredSystem::class);

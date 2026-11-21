@@ -42,16 +42,19 @@ class EmailRoutingRule extends Model
         return $query->where('is_active', true);
     }
 
+    /** @return BelongsTo<EmailMailbox, $this> */
     public function mailbox(): BelongsTo
     {
         return $this->belongsTo(EmailMailbox::class, 'email_mailbox_id');
     }
 
+    /** @return BelongsTo<TelegramConfig, $this> */
     public function telegramConfig(): BelongsTo
     {
         return $this->belongsTo(TelegramConfig::class);
     }
 
+    /** @return HasMany<EmailFieldExtraction, $this> */
     public function fieldExtractions(): HasMany
     {
         return $this->hasMany(EmailFieldExtraction::class)->orderBy('priority');

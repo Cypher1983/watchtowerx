@@ -39,6 +39,7 @@ class MonitoredSystemBeaconError extends Model
         'last_alert_sent_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<MonitoredSystem, $this> */
     public function monitoredSystem(): BelongsTo
     {
         return $this->belongsTo(MonitoredSystem::class);

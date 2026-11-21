@@ -33,6 +33,7 @@ class MonitoredSystemStatusLog extends Model
             TimezoneService::formatForDisplay($this->checked_at) : '';
     }
 
+    /** @return BelongsTo<MonitoredSystem, $this> */
     public function monitoredSystem(): BelongsTo
     {
         return $this->belongsTo(MonitoredSystem::class);
