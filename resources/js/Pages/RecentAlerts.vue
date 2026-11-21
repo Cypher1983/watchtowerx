@@ -44,6 +44,9 @@
 import { ref, onMounted } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head } from '@inertiajs/vue3';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDateTime } = useDateTime();
 
 defineProps({
     alerts: { type: Array, default: () => [] },
@@ -52,11 +55,11 @@ defineProps({
 const lastUpdated = ref('');
 
 onMounted(() => {
-    lastUpdated.value = new Date().toLocaleString();
+    lastUpdated.value = formatDateTime(new Date(), { seconds: true });
 });
 
 function formatTime(timestamp) {
-    return new Date(timestamp).toLocaleString();
+    return formatDateTime(timestamp);
 }
 
 // Stored as Critical / Warning / Info; the styles use lowercase levels.
