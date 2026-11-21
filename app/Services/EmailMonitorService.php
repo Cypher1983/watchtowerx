@@ -341,7 +341,7 @@ class EmailMonitorService
         foreach ($node->childNodes as $child) {
             $doc->appendChild($doc->importNode($child, true));
         }
-        $html = $doc->saveHTML() ?: $node->nodeValue;
+        $html = $doc->saveHTML() ?: (string) $node->nodeValue;
         $text = html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $text = strip_tags($text);
 
