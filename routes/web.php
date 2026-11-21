@@ -91,6 +91,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/isps/{ispId}/force-delete', [App\Http\Controllers\IspController::class, 'forceDelete'])->name('isps.force-delete');
     Route::get('/isps/export/csv', [App\Http\Controllers\IspController::class, 'export'])->name('isps.export');
 
+    // Servers the monitored systems are hosted on
+    Route::patch('/servers/{serverId}/restore', [App\Http\Controllers\ServerController::class, 'restore'])->name('servers.restore');
+    Route::resource('servers', App\Http\Controllers\ServerController::class);
+
     // Scheduled Tasks routes
     Route::resource('scheduled-tasks', ScheduledTasksController::class)->parameters([
         'scheduled-tasks' => 'scheduledTask'
