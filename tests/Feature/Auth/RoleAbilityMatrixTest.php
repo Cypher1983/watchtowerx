@@ -11,6 +11,7 @@ use App\Models\Isp;
 use App\Models\MonitoredSystem;
 use App\Models\Role;
 use App\Models\ScheduledTask;
+use App\Models\Server;
 use App\Models\TelegramActivity;
 use App\Models\TelegramConfig;
 use App\Models\User;
@@ -32,6 +33,8 @@ dataset('class abilities', [
     'export monitored systems' => ['export', MonitoredSystem::class, [true, true, true]],
     'view isps' => ['viewAny', Isp::class, [true, true, true]],
     'create isps' => ['create', Isp::class, [false, true, true]],
+    'view servers' => ['viewAny', Server::class, [true, true, true]],
+    'create servers' => ['create', Server::class, [false, true, true]],
     'view errors' => ['viewAny', Error::class, [true, true, true]],
     'view alerts' => ['viewAny', Alert::class, [true, true, true]],
     'create alerts' => ['create', Alert::class, [false, true, true]],
