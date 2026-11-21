@@ -77,13 +77,13 @@
                                 {{ selectedUsers.length }} user(s) selected
                             </span>
                             <div class="flex space-x-2">
-                                <SecondaryButton @click="bulkAction('activate')" size="sm">
+                                <SecondaryButton v-if="selectionAllows('toggle_status')" @click="bulkAction('activate')" size="sm">
                                     Activate
                                 </SecondaryButton>
-                                <SecondaryButton @click="bulkAction('deactivate')" size="sm">
+                                <SecondaryButton v-if="selectionAllows('toggle_status')" @click="bulkAction('deactivate')" size="sm">
                                     Deactivate
                                 </SecondaryButton>
-                                <DangerButton @click="bulkAction('delete')" size="sm">
+                                <DangerButton v-if="selectionAllows('delete')" @click="bulkAction('delete')" size="sm">
                                     Delete
                                 </DangerButton>
                                 <SecondaryButton @click="clearSelection" size="sm">
@@ -127,6 +127,7 @@
                                 <tr v-for="user in users.data" :key="user.id" class="hover:bg-white/5 transition-colors">
                                     <td class="px-6 py-4">
                                         <Checkbox
+                                            v-if="isSelectable(user)"
                                             :checked="selectedUsers.includes(user.id)"
                                             @change="toggleUserSelection(user.id)"
                                         />
@@ -190,6 +191,7 @@
                                                 </IconButton>
                                             </Link>
                                             <IconButton 
+                                                v-if="user.can.toggle_status"
                                                 :type="user.is_active ? 'danger' : 'success'" 
                                                 :title="user.is_active ? 'Deactivate User' : 'Activate User'" 
                                                 @click="toggleUserStatus(user)"
@@ -283,10 +285,19 @@ const filters = ref({
 
 const selectedUsers = ref([]);
 
+// Rows the signed-in user may act on (never their own account).
+const isSelectable = (user) => user.can.toggle_status || user.can.delete;
+const selectableUsers = computed(() => (props.users.data || []).filter(isSelectable));
+
+// A bulk action is offered only when every selected user allows it.
+const selectionAllows = (action) => selectableUsers.value
+    .filter(user => selectedUsers.value.includes(user.id))
+    .every(user => user.can[action]);
+
 const selectAll = computed({
-    get: () => props.users.data && selectedUsers.value.length === props.users.data.length,
+    get: () => selectableUsers.value.length > 0 && selectedUsers.value.length === selectableUsers.value.length,
     set: (value) => {
-        selectedUsers.value = value ? props.users.data.map(user => user.id) : [];
+        selectedUsers.value = value ? selectableUsers.value.map(user => user.id) : [];
     }
 });
 
