@@ -14,6 +14,9 @@ import '@vuepic/vue-datepicker/dist/main.css';
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import StatsPanel from '@/Components/Dashboard/StatsPanel.vue';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDate: formatDay, formatDateTime } = useDateTime();
 
 const { getEnvBadgeColor } = useMonitoringFormatters();
 
@@ -269,8 +272,8 @@ const siteUptimeChartTitle = computed(() => {
     if (diffDays === 30) {
         return `${siteName} Uptime % (last 30 days)`;
     } else {
-        const startStr = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        const endStr = end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const startStr = formatDay(startDate.value);
+        const endStr = formatDay(endDate.value);
         return `${siteName} Uptime % (${startStr} - ${endStr})`;
     }
 });
@@ -289,8 +292,8 @@ const siteErrorsChartTitle = computed(() => {
     if (diffDays === 30) {
         return `${siteName} Error Counts (last 30 days)`;
     } else {
-        const startStr = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        const endStr = end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const startStr = formatDay(startDate.value);
+        const endStr = formatDay(endDate.value);
         return `${siteName} Error Counts (${startStr} - ${endStr})`;
     }
 });
@@ -325,7 +328,7 @@ onUnmounted(() => {
 });
 
 function updateTimestamp() {
-    lastUpdated.value = new Date().toLocaleString();
+    lastUpdated.value = formatDateTime(new Date(), { seconds: true });
 }
 
 // Handle date change (for both start and end dates)
@@ -379,24 +382,7 @@ const formatDate = (dateString) => {
         dateString = dateString.date;
     }
     
-    try {
-        const date = new Date(dateString);
-        if (isNaN(date.getTime())) {
-            return 'Not checked yet';
-        }
-        
-        // Format as YYYY-MM-DD HH:MM:SS
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        const hours = String(date.getHours()).padStart(2, '0');
-        const minutes = String(date.getMinutes()).padStart(2, '0');
-        const seconds = String(date.getSeconds()).padStart(2, '0');
-        
-        return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
-    } catch (error) {
-        return 'Not checked yet';
-    }
+    return formatDateTime(dateString, { seconds: true }, 'Not checked yet');
 };
 </script>
 
