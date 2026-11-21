@@ -1,0 +1,259 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystemStatusLog\:\:\$bucket\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/CleanStatusLogs.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystemStatusLog\:\:\$cnt\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/CleanStatusLogs.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystemStatusLog\:\:\$keep_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/CleanStatusLogs.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Console/Commands/CleanStatusLogs.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Console/Commands/ListIsps.php
+
+		-
+			message: '#^Parameter \#1 \$user of class Illuminate\\Auth\\Events\\Verified constructor expects Illuminate\\Contracts\\Auth\\MustVerifyEmail, App\\Models\\User\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Auth/VerifyEmailController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$last_checked\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/DashboardsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$missed_beacons_30d\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/DashboardsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$status_logs_count_24h\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/DashboardsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\TelegramActivity\:\:\$time\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/DashboardsController.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: mixed$#'
+			identifier: match.unhandled
+			count: 2
+			path: app/Http/Controllers/EmailTestController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Error\:\:\$date_occurred\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/ErrorsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Error\:\:\$last_occurred\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ErrorsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Error\:\:\$system_env_type\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/ErrorsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Error\:\:\$system_isp\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/ErrorsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Error\:\:\$system_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/ErrorsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Error\:\:\$system_url\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/ErrorsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Controllers/ErrorsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Isp\:\:\$country_display\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/IspController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$errors_24h\.$#'
+			identifier: property.notFound
+			count: 7
+			path: app/Http/Controllers/MonitoredSitesController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$errors_24h_beacon\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/MonitoredSitesController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$errors_24h_http\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/MonitoredSitesController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$missed_beacons_30d\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Http/Controllers/MonitoredSitesController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Role\:\:\$deleted_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/RoleController.php
+
+		-
+			message: '#^Parameter \#1 \$value of static method Illuminate\\Support\\Str\:\:lower\(\) expects string, Illuminate\\Support\\Stringable given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Requests/Auth/LoginRequest.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Jobs/SendBeaconSilentAlertJob.php
+
+		-
+			message: '#^Property App\\Jobs\\SendResourceThresholdAlertJob\:\:\$previousMetrics is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Jobs/SendResourceThresholdAlertJob.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Jobs/SendResourceThresholdAlertJob.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Jobs/SendSiteDownAlertJob.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Jobs/SendSiteUpAlertJob.php
+
+		-
+			message: '#^Parameter \#2 \$syntax of method Carbon\\Carbon\:\:diffForHumans\(\) expects array\|int\|null, true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Mail/SiteUpAlert.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Models/Error.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Models/MonitoredSystemActiveLog.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Models/MonitoredSystemStatusLog.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\Role\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/Role.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\TelegramActivity\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/TelegramActivity.php
+
+		-
+			message: '#^Match arm comparison between ''first_link'' and ''first_link'' is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: app/Services/EmailMonitorService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$errors_24h\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MonitoredSystemServices/SiteDashboardService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$errors_24h_beacon\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MonitoredSystemServices/SiteDashboardService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$errors_24h_http\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MonitoredSystemServices/SiteDashboardService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$last_checked\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/MonitoredSystemServices/SiteDashboardService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$missed_beacons_30d\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MonitoredSystemServices/SiteDashboardService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$status_logs_count_24h\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MonitoredSystemServices/SiteDashboardService.php

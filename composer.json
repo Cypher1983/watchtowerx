@@ -72,6 +72,9 @@
         "security-audit": [
             "@composer audit",
             "npm audit --omit=dev --audit-level=high"
+        ],
+        "analyse": [
+            "@php -d memory_limit=2G vendor/bin/phpstan analyse --no-progress"
         ]
     },
     "extra": {

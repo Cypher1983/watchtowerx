@@ -1,5 +1,7 @@
 includes:
     - vendor/larastan/larastan/extension.neon
+    # Known findings (ad-hoc display attributes, intentional cases); new code must not add to it.
+    - phpstan-baseline.neon
 
 parameters:
     paths:
