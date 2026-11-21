@@ -25,22 +25,61 @@ class SiteDashboardService
     ) {}
 
     /**
+     * Every prop except the system itself is a closure, so a partial reload (e.g. the
+     * 30-second refresh) only computes the props it asks for.
+     *
      * @return array<string, mixed>
      */
     public function props(int $systemId, Carbon $startDate, Carbon $endDate, Carbon $now): array
     {
-        // Get the specific monitored system
+        // Loaded up front: most props need it, and a missing system must 404.
+        $system = $this->system($systemId, $now);
+
+        // Shared by the summary and the system metrics; loaded at most once per request.
+        $latestHealth = null;
+        $latestHealthLoaded = false;
+        $loadLatestHealth = function () use (&$latestHealth, &$latestHealthLoaded, $system): ?HealthLog {
+            if (! $latestHealthLoaded) {
+                $latestHealth = $system->healthLogs()->latest()->first();
+                $latestHealthLoaded = true;
+            }
+
+            return $latestHealth;
+        };
+
+        return [
+            'systems' => fn () => [$system], // Keep as array for compatibility
+            // The site switcher only shows each system's name and status.
+            'allSystems' => fn () => MonitoredSystem::orderBy('name')->get(['id', 'name', 'is_online']),
+            // $now keeps the chart and the current uptime on the same timestamp.
+            'uptimeChartData' => fn () => $this->analytics->getSiteUptimeChartData($systemId, $startDate, $endDate, $now),
+            'alerts' => fn () => $system->alerts,
+            'errorData' => fn () => $this->incidentsPerDay($systemId, $startDate, $endDate),
+            'summary' => fn () => $this->summary($system, $loadLatestHealth(), $this->analytics->calculateSiteCurrentUptime($systemId, $now)),
+            'healthLogs' => fn () => $this->sampledHealthLogs($system, $now),
+            'systemMetrics' => function () use ($loadLatestHealth, $system): ?array {
+                $latestHealth = $loadLatestHealth();
+
+                return $latestHealth ? $this->buildHealthMetrics($latestHealth, $system) : null;
+            },
+            'dateRange' => [
+                'start_date' => $startDate->format('Y-m-d'),
+                'end_date' => $endDate->format('Y-m-d'),
+            ],
+        ];
+    }
+
+    /** The system with its ISP, latest alerts and incident counts. */
+    private function system(int $systemId, Carbon $now): MonitoredSystem
+    {
         $system = MonitoredSystem::with(['isp', 'alerts' => function ($query) {
             $query->latest()->take(10);
         }])
             ->findOrFail($systemId);
 
-        // Format the system data
         $system->last_checked = $system->last_checked_at
             ? Carbon::parse($system->last_checked_at)->format('d M Y H:i')
             : 'Never';
-        // The site switcher only shows each system's name and status.
-        $allSystems = MonitoredSystem::orderBy('name')->get(['id', 'name', 'is_online']);
 
         // Incident counts for this system only.
         $outages = $this->incidentCounting->countOutagesForSystemsBulk([$systemId], $now->copy()->subDay(), $now);
@@ -52,57 +91,50 @@ class SiteDashboardService
         $missedBeacons = $this->incidentCounting->countMissedBeaconsForSystemsBulk([$systemId], $now->copy()->subDays(30), $now);
         $system->missed_beacons_30d = $missedBeacons[$systemId] ?? 0;
 
-        // Get site-specific uptime data for the specified date range
-        // Pass $now to ensure chart and current uptime use the same timestamp
-        $uptimeChartData = $this->analytics->getSiteUptimeChartData($systemId, $startDate, $endDate, $now);
+        return $system;
+    }
 
-        // Calculate current uptime for today using the same $now timestamp
-        $currentUptime = $this->analytics->calculateSiteCurrentUptime($systemId, $now);
-
-        // Get site-specific alerts and telegram activities
-        $alerts = $system->alerts;
-
-        // Health logs evenly sampled across the last 24 hours: pick the ids first, then
-        // load only those rows (each carries a large JSON payload).
+    /**
+     * Health logs evenly sampled across the last 24 hours, newest first: the ids are
+     * picked first and only those rows loaded (each carries a large JSON payload).
+     *
+     * @return Collection<int, array{id: int, cpu_usage: float, ram_usage: float, disk_usage: float, status: string, timestamp: string, metrics: array<mixed>|null}>
+     */
+    private function sampledHealthLogs(MonitoredSystem $system, Carbon $now): Collection
+    {
         $idsInWindow = $system->healthLogs()
             ->where('created_at', '>=', $now->copy()->subHours(self::HEALTH_LOG_WINDOW_HOURS))
             ->orderBy('created_at', 'asc')
             ->orderBy('id', 'asc')
             ->pluck('id');
 
-        $sampledLogs = HealthLog::whereKey($this->sampleEvenly($idsInWindow, self::HEALTH_LOG_LIMIT)->all())
+        return HealthLog::whereKey($this->sampleEvenly($idsInWindow, self::HEALTH_LOG_LIMIT)->all())
             ->with('agentSnapshot')
             ->orderBy('created_at', 'asc')
             ->orderBy('id', 'asc')
-            ->get();
-
-        $healthLogs = $sampledLogs
+            ->get()
             ->reverse()
             ->values()
-            ->map(function ($log) use ($system) {
-                return [
-                    'id' => $log->id,
-                    'cpu_usage' => $log->cpu_usage,
-                    'ram_usage' => $log->ram_usage,
-                    'disk_usage' => $log->disk_usage,
-                    'status' => $log->status,
-                    'timestamp' => $log->created_at->format('H:i'),
-                    'metrics' => $this->buildHealthMetrics($log, $system),
-                ];
-            });
+            ->map(fn (HealthLog $log) => [
+                'id' => $log->id,
+                'cpu_usage' => $log->cpu_usage,
+                'ram_usage' => $log->ram_usage,
+                'disk_usage' => $log->disk_usage,
+                'status' => $log->status,
+                'timestamp' => $log->created_at->format('H:i'),
+                'metrics' => $this->buildHealthMetrics($log, $system),
+            ]);
+    }
 
-        // Get latest health metrics for summary
-        $latestHealth = $system->healthLogs()
-            ->latest()
-            ->first();
-
-        // Process log files and database metrics from meta_data
-        $systemMetrics = $latestHealth ? $this->buildHealthMetrics($latestHealth, $system) : null;
-
-        // Get site-specific error data for the specified date range (incidents per day)
+    /**
+     * Incidents per day across the range, with 0 for days without any.
+     *
+     * @return list<array{label: string, value: int}>
+     */
+    private function incidentsPerDay(int $systemId, Carbon $startDate, Carbon $endDate): array
+    {
         $incidentsPerDay = $this->incidentCounting->countOutagesPerDayForSystem($systemId, $startDate, $endDate);
 
-        // Fill in all days in the date range with data (0 for days with no incidents)
         $errorData = [];
         for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
             $dateLabel = $date->format('M j');
@@ -112,8 +144,17 @@ class SiteDashboardService
             ];
         }
 
-        // Site-specific summary data
-        $summary = [
+        return $errorData;
+    }
+
+    /**
+     * The site summary cards.
+     *
+     * @return array<string, mixed>
+     */
+    private function summary(MonitoredSystem $system, ?HealthLog $latestHealth, ?float $currentUptime): array
+    {
+        return [
             'site_name' => $system->name,
             'site_url' => $system->url,
             'site_status' => $system->is_online ? 'Online' : 'Offline',
@@ -143,21 +184,6 @@ class SiteDashboardService
                 'failed_jobs' => $latestHealth->meta_data['failed_jobs'] ?? 0,
                 'avg_response_time' => $latestHealth->meta_data['avg_response_time'] ?? null,
             ] : null,
-        ];
-
-        return [
-            'systems' => [$system], // Keep as array for compatibility
-            'allSystems' => $allSystems,
-            'uptimeChartData' => $uptimeChartData,
-            'alerts' => $alerts,
-            'errorData' => $errorData,
-            'summary' => $summary,
-            'healthLogs' => $healthLogs,
-            'systemMetrics' => $systemMetrics,
-            'dateRange' => [
-                'start_date' => $startDate->format('Y-m-d'),
-                'end_date' => $endDate->format('Y-m-d'),
-            ],
         ];
     }
 
