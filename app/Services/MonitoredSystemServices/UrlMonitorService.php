@@ -6,6 +6,7 @@ namespace App\Services\MonitoredSystemServices;
 
 use App\Jobs\SendBeaconSilentAlertJob;
 use App\Jobs\SendServerDownAlertJob;
+use App\Jobs\SendServerUpAlertJob;
 use App\Jobs\SendSiteDownAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
 use App\Models\Error;
@@ -49,6 +50,13 @@ class UrlMonitorService
      */
     protected ?array $deferredDownAlerts = null;
 
+    /**
+     * Recovery alerts held back during monitorAllSites(); null outside a full run.
+     *
+     * @var list<array{site: MonitoredSystem, responseTime: float, statusCode: int, recipients: array<int, string>}>|null
+     */
+    protected ?array $deferredUpAlerts = null;
+
     protected int $maxAttempts = 3;
 
     protected array $retryDelaySeconds = [1, 2];
@@ -84,9 +92,10 @@ class UrlMonitorService
         // site goes out concurrently; retries and state changes stay per site.
         $firstAttempts = $this->fetchFirstAttempts($sites);
 
-        // Down alerts are collected during the run and sent at the end, so sites on
-        // one server that go down together produce one combined message.
+        // Down and recovery alerts are collected during the run and sent at the end,
+        // so sites on one server that change state together produce one message.
         $this->deferredDownAlerts = [];
+        $this->deferredUpAlerts = [];
 
         try {
             return $sites
@@ -94,7 +103,9 @@ class UrlMonitorService
                 ->all();
         } finally {
             $this->dispatchDeferredDownAlerts();
+            $this->dispatchDeferredUpAlerts();
             $this->deferredDownAlerts = null;
+            $this->deferredUpAlerts = null;
         }
     }
 
@@ -126,6 +137,40 @@ class UrlMonitorService
                 SendServerDownAlertJob::dispatch(
                     $sites,
                     $first['isReminder'],
+                    $alerts->mapWithKeys(fn (array $alert) => [$alert['site']->id => $alert['recipients']])->all(),
+                    $this->serverLabel($first['site']),
+                );
+            });
+    }
+
+    /**
+     * Sends the recovery alerts collected during a run, grouped like the down alerts.
+     */
+    protected function dispatchDeferredUpAlerts(): void
+    {
+        collect($this->deferredUpAlerts ?? [])
+            ->groupBy(fn (array $alert) => implode('|', [
+                $this->serverKey($alert['site']),
+                $alert['site']->telegramConfig?->name ?? 'support',
+            ]))
+            ->each(function (Collection $alerts) {
+                $first = $alerts->first();
+
+                if ($alerts->count() === 1) {
+                    SendSiteUpAlertJob::dispatch($first['site'], $first['responseTime'], $first['statusCode'], $first['recipients']);
+
+                    return;
+                }
+
+                /** @var EloquentCollection<int, MonitoredSystem> $sites */
+                $sites = new EloquentCollection($alerts->pluck('site')->values()->all());
+
+                SendServerUpAlertJob::dispatch(
+                    $sites,
+                    $alerts->mapWithKeys(fn (array $alert) => [$alert['site']->id => [
+                        'response_time' => $alert['responseTime'],
+                        'status_code' => $alert['statusCode'],
+                    ]])->all(),
                     $alerts->mapWithKeys(fn (array $alert) => [$alert['site']->id => $alert['recipients']])->all(),
                     $this->serverLabel($first['site']),
                 );
@@ -619,6 +664,13 @@ class UrlMonitorService
     protected function sendUpAlert(MonitoredSystem $site, float $responseTime, int $statusCode): void
     {
         $recipients = $this->contactService->getRecipientsForSystem($site)->all();
+
+        if ($this->deferredUpAlerts !== null) {
+            $this->deferredUpAlerts[] = ['site' => $site, 'responseTime' => $responseTime, 'statusCode' => $statusCode, 'recipients' => $recipients];
+
+            return;
+        }
+
         SendSiteUpAlertJob::dispatch($site, $responseTime, $statusCode, $recipients);
     }
 
