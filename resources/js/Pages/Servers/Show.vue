@@ -1,0 +1,141 @@
+<script setup>
+import { computed } from 'vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
+
+const props = defineProps({
+    server: { type: Object, required: true },
+    reportedStacks: { type: Array, default: () => [] },
+});
+
+const can = computed(() => usePage().props.auth.user.can ?? {});
+
+const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : '—');
+const show = (value, suffix = '') => (value === null || value === undefined || value === '' ? '—' : `${value}${suffix}`);
+
+const sections = computed(() => [
+    {
+        title: 'Identity & Access',
+        rows: [
+            ['Hostname', show(props.server.hostname)],
+            ['IP addresses', (props.server.ip_addresses ?? []).join(', ') || '—'],
+            ['Environment', show(props.server.env_type)],
+            ['Status', props.server.is_active ? 'Active' : 'Inactive'],
+        ],
+    },
+    {
+        title: 'Hosting',
+        rows: [
+            ['Provider', show(props.server.isp?.name)],
+            ['Location', show(props.server.location)],
+            ['Plan / contract', show(props.server.plan_reference)],
+            ['Monthly cost', show(props.server.monthly_cost)],
+        ],
+    },
+    {
+        title: 'Specs',
+        rows: [
+            ['CPU', show(props.server.cpu_cores, ' cores')],
+            ['RAM', show(props.server.ram_gb, ' GB')],
+            ['Disk', show(props.server.disk_gb, ' GB')],
+            ['OS', [props.server.os, props.server.os_version].filter(Boolean).join(' ') || '—'],
+        ],
+    },
+    {
+        title: 'Tech Stack',
+        rows: [
+            ['Web server', show(props.server.web_server)],
+            ['PHP', show(props.server.php_version)],
+            ['Database', show(props.server.database)],
+            ['Other', show(props.server.tech_notes)],
+        ],
+    },
+    {
+        title: 'Ownership & Lifecycle',
+        rows: [
+            ['Owner', show(props.server.owner)],
+            ['Contact', show(props.server.owner_contact)],
+            ['Purchased', formatDate(props.server.purchased_at)],
+            ['Renewal', formatDate(props.server.renewal_at)],
+            ['End of life', formatDate(props.server.end_of_life_at)],
+        ],
+    },
+]);
+
+const statusClass = (site) => {
+    if (!site.is_active) return 'text-muted';
+    return site.is_online ? 'text-green-400' : 'text-red-400';
+};
+</script>
+
+<template>
+    <Head :title="server.name" />
+
+    <AuthenticatedLayout>
+        <template #header>
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-semibold text-light">{{ server.name }}</h2>
+                    <p class="text-sm text-muted mt-1">{{ server.hostname || 'Server' }}</p>
+                </div>
+                <div class="flex gap-3">
+                    <Link :href="route('servers.index')"><SecondaryButton>All servers</SecondaryButton></Link>
+                    <Link v-if="can.manageServers" :href="route('servers.edit', server.id)"><PrimaryButton>Edit</PrimaryButton></Link>
+                </div>
+            </div>
+        </template>
+
+        <div class="py-12">
+            <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 content-start">
+                    <div v-for="section in sections" :key="section.title" class="bg-dark-card rounded-lg border border-white/10 p-5">
+                        <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-3">{{ section.title }}</h3>
+                        <dl class="space-y-2 text-sm">
+                            <div v-for="[label, value] in section.rows" :key="label" class="flex justify-between gap-4">
+                                <dt class="text-muted">{{ label }}</dt>
+                                <dd class="text-light text-right whitespace-pre-wrap break-words">{{ value }}</dd>
+                            </div>
+                        </dl>
+                    </div>
+                    <div v-if="server.notes" class="md:col-span-2 bg-dark-card rounded-lg border border-white/10 p-5">
+                        <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-3">Notes</h3>
+                        <p class="text-sm text-light whitespace-pre-wrap">{{ server.notes }}</p>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                        <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-3">Hosted Sites ({{ server.monitored_systems.length }})</h3>
+                        <ul v-if="server.monitored_systems.length" class="space-y-2">
+                            <li v-for="site in server.monitored_systems" :key="site.id" class="flex items-center justify-between text-sm">
+                                <Link :href="route('monitored-sites.show', site.id)" class="text-light hover:underline">{{ site.name }}</Link>
+                                <span :class="statusClass(site)">{{ site.is_active ? (site.is_online ? 'Up' : 'Down') : 'Inactive' }}</span>
+                            </li>
+                        </ul>
+                        <p v-else class="text-sm text-muted">No sites are assigned to this server yet. Assign one from its edit page.</p>
+                    </div>
+
+                    <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                        <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-1">Reported by BeaconX</h3>
+                        <p class="text-xs text-muted mb-3">What the agents on this server's sites report (read-only).</p>
+                        <div v-if="reportedStacks.length" class="space-y-3">
+                            <div v-for="stack in reportedStacks" :key="stack.system_id" class="text-sm">
+                                <p class="text-light font-medium">{{ stack.system }}</p>
+                                <p class="text-muted">
+                                    <span v-if="stack.php">PHP {{ stack.php }}</span>
+                                    <span v-if="stack.laravel"> · Laravel {{ stack.laravel }}</span>
+                                    <span v-if="stack.database"> · DB {{ stack.database }}</span>
+                                    <span v-if="stack.cache"> · cache {{ stack.cache }}</span>
+                                </p>
+                                <p v-if="stack.seen_at" class="text-xs text-muted">as of {{ new Date(stack.seen_at).toLocaleString() }}</p>
+                            </div>
+                        </div>
+                        <p v-else class="text-sm text-muted">No BeaconX agent on this server's sites has reported versions.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </AuthenticatedLayout>
+</template>
