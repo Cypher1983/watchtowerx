@@ -52,7 +52,6 @@ abstract class TestCase extends BaseTestCase
         // Disable specific middleware that can interfere with testing
         $this->withoutMiddleware([
             \App\Http\Middleware\EnsureAdminAccess::class,
-            \App\Http\Middleware\SetTimezone::class,
         ]);
         
         // Set up default app configuration for testing
