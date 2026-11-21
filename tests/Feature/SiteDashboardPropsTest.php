@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\HealthLog;
+use App\Models\MonitoredSystem;
+use App\Models\User;
+use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
+use App\Services\MonitoredSystemServices\IncidentCountingService;
+use App\Services\MonitoredSystemServices\SiteDashboardService;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->travelTo('2026-11-20 12:00:00');
+    $this->site = MonitoredSystem::factory()->create(['name' => 'Shop']);
+});
+
+/** A prop as the page receives it, whether built eagerly, lazily or deferred. */
+function siteProp(MonitoredSystem $site, string $name): mixed
+{
+    $prop = app(SiteDashboardService::class)->props($site->id, now()->subDays(7), now(), now())[$name];
+
+    return is_callable($prop) ? app()->call($prop) : $prop;
+}
+
+it('samples a day of health logs down to 120, spread across the whole day', function () {
+    // One log every 4 minutes for 24 hours: 360 logs, plus one from before the window.
+    foreach (range(0, 359) as $i) {
+        HealthLog::factory()->for($this->site, 'monitoredSystem')->create(['created_at' => now()->subMinutes(4 * $i)]);
+    }
+    HealthLog::factory()->for($this->site, 'monitoredSystem')->create(['created_at' => now()->subDays(2)]);
+
+    $logs = collect(siteProp($this->site, 'healthLogs'));
+
+    expect($logs)->toHaveCount(120)
+        ->and($logs->first()['timestamp'])->toBe(now()->subMinutes(8)->format('H:i')) // newest first
+        ->and($logs->last()['timestamp'])->toBe(now()->subMinutes(4 * 359)->format('H:i'));
+});
+
+it('shows the summary first and loads the charts and health history after', function () {
+    $this->seed(RolePermissionSeeder::class);
+    $viewer = tap(User::factory()->create())->assignRole('viewer');
+
+    $this->actingAs($viewer)->get(route('monitored-sites.dashboard', $this->site->id))
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('MonitoredSites/MonitoredSiteDashboard')
+            ->has('summary')->has('allSystems')
+            ->missing('uptimeChartData')->missing('errorData')->missing('healthLogs')
+            ->loadDeferredProps(['charts', 'health'], fn (AssertableInertia $reload) => $reload
+                ->has('uptimeChartData')->has('errorData')->has('healthLogs')));
+});
+
+it('builds neither the charts nor the site switcher for the 30-second refresh', function () {
+    $this->seed(RolePermissionSeeder::class);
+    $viewer = tap(User::factory()->create())->assignRole('viewer');
+    // Proxies around real instances: their other methods (and dependencies) stay real.
+    $analytics = Mockery::mock(app(DashboardAnalyticsService::class));
+    $analytics->shouldNotReceive('getSiteUptimeChartData');
+    $this->instance(DashboardAnalyticsService::class, $analytics);
+    $incidents = Mockery::mock(app(IncidentCountingService::class));
+    $incidents->shouldNotReceive('countOutagesPerDayForSystem');
+    $this->instance(IncidentCountingService::class, $incidents);
+
+    $this->actingAs($viewer)->get(route('monitored-sites.dashboard', $this->site->id))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->reloadOnly(['systems', 'alerts', 'summary', 'healthLogs', 'systemMetrics', 'dateRange'], fn (AssertableInertia $reload) => $reload
+                ->has('summary')->has('healthLogs')->missing('allSystems')->missing('uptimeChartData')));
+});
+
+it('gives the site switcher only names and status', function () {
+    MonitoredSystem::factory()->create(['name' => 'Blog', 'is_online' => false]);
+
+    $systems = collect(siteProp($this->site, 'allSystems'))->map(fn ($system) => $system->getAttributes());
+
+    expect($systems->pluck('name')->all())->toBe(['Blog', 'Shop'])
+        ->and(array_keys($systems->first()))->toEqualCanonicalizing(['id', 'name', 'is_online']);
+});
