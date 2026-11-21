@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-20 · Head: `0ca7f5f` · Suite: 464 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-20 · Head: `94aa53b` · Suite: 464 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -217,7 +217,8 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] Telegram settings API update 500 for non-admins; Telegram page delete hit the JSON route — `42991c9`…`5f553a6`
 - [x] Spatie Role → `App\Models\Role` in commands — `a75384a`…`bc0cf03`
 - [x] Shared Vue formatters composable; site page showed 0% uptime as N/A — `8fae49c`…`0ca7f5f`
-- [ ] `strict_types` (per directory) — last, by your choice
+- [x] `strict_types` in every file under `app/`, checked with Larastan (level 5 + a level-9 scalar pass); `composer analyse` with baseline — `b6a1157`…`94aa53b`
+- [x] Found on the way: unregistered `SetTimezone` middleware would crash every request (removed); six unused email handlers removed; `TimezoneService` implicit nullables
 
 **Enhancements**
 - [ ] Group alerts by shared host · agent `sent_at` · policy + email handler tests
