@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-21 · Head: `d32ac41` · Suite: 543 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-21 · Head: `dd1b7cd` · Suite: 550 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -193,7 +193,7 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] `url` unique index vs SoftDeletes → message points to restoring the deleted site — `32228f8`, `74596fb`, `a3f17ec`
 - [x] `toggleGeneric` on non-booleans — `ConfigService::toggle` booleans only (`SettingsController::bulkUpdate` is unrouted dead code)
 - [x] Email monitor: failed messages stay unseen and retry; exit code reflects failures; no feature flag needed (the scheduled task is the switch; "Monitor Mailboxes" is disabled in prod) — `2e4afb3`…`b7cebe4`
-- [ ] Mailboxes with `mark_as_seen` off re-send every unseen message on every run (no processed-message tracking)
+- [x] Mailboxes with `mark_as_seen` off re-sent every unseen message on every run — now tracked in `email_mailbox_processed_messages` (Message-ID, else folder+UID) — `5e03e90`…`dd1b7cd`
 - [x] Removed legacy per-inbox email commands; seeder now seeds the mailbox monitor (disabled) and `logs:clear` — `0321d79`…`58dab6c`
 - [x] Resource alert spam → latch until 10 points below + 1h cooldown per metric/threshold — `27c3092`…`ccf78d0`
 
@@ -228,6 +228,7 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [ ] Agent `sent_at` (needs a BeaconX agent change)
 - [x] Policy tests: record-level ability matrix for every policy; own-account, last-admin and role-deletion edge cases — `e844cd3`, `d32ac41`
 - [x] Nobody (admins included) can delete or deactivate their own account; activation has its own `toggleStatus` ability; the last active admin cannot be deactivated — `532899b`…`9329377`
+- [x] Users pages hide activation/delete controls the user may not use (own account, missing permission) and show refused-action errors — `c8a1fe2`…`40214b0`
 
 ## Housekeeping
 - [x] Stop local dev server on port 8765 (scratch DB)
