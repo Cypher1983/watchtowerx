@@ -10,17 +10,9 @@ import InputError from '@/Components/InputError.vue';
 import Textarea from '@/Components/Textarea.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import SelectInput from '@/Components/SelectInput.vue';
+import { useDateTime } from '@/composables/useDateTime.js';
 
-// datetime-local inputs show and return wall time in the browser's timezone.
-// Fill them in local time and send the exact instant back, so saving never shifts the window.
-const toLocalInputValue = (iso) => {
-    const date = new Date(iso);
-    const pad = (n) => String(n).padStart(2, '0');
-
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-};
-
-const toInstant = (local) => (local ? new Date(local).toISOString() : null);
+const { formatDateTime, toInputValue, fromInputValue, timeZone } = useDateTime();
 
 const props = defineProps({
     site: Object,
@@ -82,10 +74,10 @@ const form = useForm({
     server_id: props.site.server_id || '',
     telegram_config_id: props.site.telegram_config_id || '',
     maintenance_starts_at: props.site.maintenance_starts_at
-        ? toLocalInputValue(props.site.maintenance_starts_at)
+        ? toInputValue(props.site.maintenance_starts_at)
         : '',
     maintenance_ends_at: props.site.maintenance_ends_at
-        ? toLocalInputValue(props.site.maintenance_ends_at)
+        ? toInputValue(props.site.maintenance_ends_at)
         : '',
     maintenance_suppress_alerts: props.site.maintenance_suppress_alerts ?? true,
     maintenance_suppress_status_flips: props.site.maintenance_suppress_status_flips ?? false,
@@ -147,8 +139,8 @@ const submit = () => {
     form
         .transform((data) => ({
             ...data,
-            maintenance_starts_at: toInstant(data.maintenance_starts_at),
-            maintenance_ends_at: toInstant(data.maintenance_ends_at),
+            maintenance_starts_at: fromInputValue(data.maintenance_starts_at),
+            maintenance_ends_at: fromInputValue(data.maintenance_ends_at),
         }))
         .patch(route('monitored-sites.update', props.site.id));
 };
@@ -542,7 +534,7 @@ const hasTabErrors = (tabId) => {
 
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                                             <div>
-                                                <InputLabel for="maintenance_starts_at" value="Starts At" />
+                                                <InputLabel for="maintenance_starts_at" :value="`Starts At (${timeZone()})`" />
                                                 <input
                                                     id="maintenance_starts_at"
                                                     v-model="form.maintenance_starts_at"
@@ -552,7 +544,7 @@ const hasTabErrors = (tabId) => {
                                                 <InputError class="mt-1" :message="form.errors.maintenance_starts_at" />
                                             </div>
                                             <div>
-                                                <InputLabel for="maintenance_ends_at" value="Ends At" />
+                                                <InputLabel for="maintenance_ends_at" :value="`Ends At (${timeZone()})`" />
                                                 <input
                                                     id="maintenance_ends_at"
                                                     v-model="form.maintenance_ends_at"
@@ -697,19 +689,19 @@ const hasTabErrors = (tabId) => {
                             <dl class="space-y-3 text-sm">
                                 <div>
                                     <dt class="text-xs text-muted">Created</dt>
-                                    <dd class="text-light mt-0.5">{{ new Date(site.created_at).toLocaleString() }}</dd>
+                                    <dd class="text-light mt-0.5">{{ formatDateTime(site.created_at) }}</dd>
                                 </div>
                                 <div>
                                     <dt class="text-xs text-muted">Last Updated</dt>
-                                    <dd class="text-light mt-0.5">{{ new Date(site.updated_at).toLocaleString() }}</dd>
+                                    <dd class="text-light mt-0.5">{{ formatDateTime(site.updated_at) }}</dd>
                                 </div>
                                 <div v-if="site.last_checked_at">
                                     <dt class="text-xs text-muted">Last Checked</dt>
-                                    <dd class="text-light mt-0.5">{{ new Date(site.last_checked_at).toLocaleString() }}</dd>
+                                    <dd class="text-light mt-0.5">{{ formatDateTime(site.last_checked_at) }}</dd>
                                 </div>
                                 <div v-if="site.last_downtime_at">
                                     <dt class="text-xs text-muted">Last Downtime</dt>
-                                    <dd class="text-light mt-0.5">{{ new Date(site.last_downtime_at).toLocaleString() }}</dd>
+                                    <dd class="text-light mt-0.5">{{ formatDateTime(site.last_downtime_at) }}</dd>
                                 </div>
                                 <div>
                                     <dt class="text-xs text-muted">Consecutive Failures</dt>
