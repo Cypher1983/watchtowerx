@@ -149,7 +149,6 @@ class SiteDashboardService
             'systems' => [$system], // Keep as array for compatibility
             'allSystems' => $allSystems,
             'uptimeChartData' => $uptimeChartData,
-            'emailData' => [], // Not site-specific
             'alerts' => $alerts,
             'errorData' => $errorData,
             'summary' => $summary,

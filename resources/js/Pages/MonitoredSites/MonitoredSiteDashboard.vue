@@ -21,7 +21,6 @@ const props = defineProps({
     systems: Array,
     allSystems: Array,
     uptimeChartData: Object,
-    emailData: Array,
     alerts: Array,
     summary: Object,
     errorData: Array,
@@ -175,7 +174,7 @@ const refreshData = () => {
             start_date: startDateValue,
             end_date: endDateValue
         },
-        only: ['systems', 'uptimeChartData', 'emailData', 'alerts', 'summary', 'errorData', 'healthLogs', 'systemMetrics', 'dateRange'],
+        only: ['systems', 'uptimeChartData', 'alerts', 'summary', 'errorData', 'healthLogs', 'systemMetrics', 'dateRange'],
         preserveState: true,
         preserveScroll: true,
         onSuccess: () => {
