@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-21 · Head: `f0e476d` · Suite: 574 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-21 · Head: `5064e88` · Suite: 577 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -239,7 +239,8 @@ Three channels: **General Support** (support@consulteaze.com inbox), **Sasol** (
 - [ ] **Prod:** Settings → Email mailboxes → add the support@consulteaze.com inbox (host mail.consulteaze.com, IMAP 993/SSL) with one routing rule, no conditions (catch-all), channel **General Support**
 - [ ] **Prod:** check the RA Support mailbox is the rasupport@consulteaze.com inbox and its 3 rules (Request approval / Priority Upgraded / Resolved → Sasol) are what Sasol should get; add a catch-all rule if it should get everything
 - [ ] **Prod:** `php artisan email:monitor-mailboxes --skip-existing` once, then enable the "Monitor Mailboxes" scheduled task
-- [ ] **Prod:** send a test message to each channel (Settings → Telegram → Test)
+- [x] `telegram:test-routing` (one marked test per channel and per alert type, routed like real alerts; `--dry-run`) — `7d8d584`…`5064e88`; sent from local against the migrated scratch copy 2026-11-22: all 6 accepted by Telegram (General Support, Sasol, Server ×4)
+- [ ] **Prod:** after the steps above, `php artisan telegram:test-routing` (also checks each mailbox rule's channel)
 
 ## Housekeeping
 - [x] Stop local dev server on port 8765 (scratch DB)
