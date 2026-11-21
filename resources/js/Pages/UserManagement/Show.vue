@@ -1,5 +1,6 @@
 <script setup>
-import { Head, Link, router } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -10,6 +11,15 @@ const props = defineProps({
         type: Object,
         required: true
     }
+});
+
+const page = usePage();
+
+// Refused action (e.g. deactivating the last active admin).
+const actionError = computed(() => {
+    const errors = page.props.errors || {};
+
+    return errors.status || errors.delete || null;
 });
 
 const toggleStatus = () => {
@@ -164,7 +174,11 @@ const getStatusText = (isActive) => {
                         <!-- Quick Actions -->
                         <div class="bg-dark-card rounded-lg border border-white/10 p-6">
                             <h3 class="text-lg font-semibold text-light mb-4">Quick Actions</h3>
-                            
+
+                            <p v-if="actionError" class="mb-4 rounded-md bg-red-900/20 border border-red-600/20 p-3 text-sm text-red-300">
+                                {{ actionError }}
+                            </p>
+
                             <div class="space-y-3">
                                 <button
                                     v-if="user.can.toggle_status"

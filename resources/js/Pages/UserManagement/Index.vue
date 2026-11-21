@@ -69,6 +69,11 @@
                     </div>
                 </div>
 
+                <!-- Refused action (e.g. deactivating the last active admin) -->
+                <div v-if="actionError" class="mb-6 bg-red-900/20 border border-red-600/20 rounded-lg p-4 text-sm text-red-300">
+                    {{ actionError }}
+                </div>
+
                 <!-- Bulk Actions -->
                 <div v-if="selectedUsers.length > 0" class="mb-6">
                     <div class="bg-yellow-900/20 border border-yellow-600/20 rounded-lg p-4">
@@ -284,6 +289,12 @@ const filters = ref({
 });
 
 const selectedUsers = ref([]);
+
+const actionError = computed(() => {
+    const errors = page.props.errors || {};
+
+    return errors.status || errors.bulk_action || errors.delete || null;
+});
 
 // Rows the signed-in user may act on (never their own account).
 const isSelectable = (user) => user.can.toggle_status || user.can.delete;
