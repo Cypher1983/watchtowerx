@@ -4,6 +4,9 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDate: formatDay, formatDateTime } = useDateTime();
 
 const props = defineProps({
     server: { type: Object, required: true },
@@ -12,7 +15,7 @@ const props = defineProps({
 
 const can = computed(() => usePage().props.auth.user.can ?? {});
 
-const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : '—');
+const formatDate = (value) => formatDay(value);
 const show = (value, suffix = '') => (value === null || value === undefined || value === '' ? '—' : `${value}${suffix}`);
 
 const sections = computed(() => [
@@ -129,7 +132,7 @@ const statusClass = (site) => {
                                     <span v-if="stack.database"> · DB {{ stack.database }}</span>
                                     <span v-if="stack.cache"> · cache {{ stack.cache }}</span>
                                 </p>
-                                <p v-if="stack.seen_at" class="text-xs text-muted">as of {{ new Date(stack.seen_at).toLocaleString() }}</p>
+                                <p v-if="stack.seen_at" class="text-xs text-muted">as of {{ formatDateTime(stack.seen_at) }}</p>
                             </div>
                         </div>
                         <p v-else class="text-sm text-muted">No BeaconX agent on this server's sites has reported versions.</p>
