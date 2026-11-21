@@ -13,6 +13,7 @@ import SelectInput from '@/Components/SelectInput.vue';
 
 const props = defineProps({
     isps: Array,
+    servers: { type: Array, default: () => [] },
 });
 
 const activeTab = ref('general');
@@ -46,6 +47,7 @@ const form = useForm({
     http_checks_enabled: true,
     beacon_alerts_enabled: true,
     isp_id: '',
+    server_id: '',
     resource_alert_thresholds: null,
     db_type: '',
 });
@@ -93,7 +95,7 @@ const hasTabErrors = (tabId) => {
     const errorKeys = Object.keys(form.errors);
     if (!errorKeys.length) return false;
     const tabFields = {
-        general: ['name', 'url', 'isp_id', 'type', 'notes'],
+        general: ['name', 'url', 'isp_id', 'server_id', 'type', 'notes'],
         monitoring: ['resource_alert_thresholds'],
         beaconx: ['db_type'],
     };
@@ -194,6 +196,18 @@ const hasTabErrors = (tabId) => {
                                         />
                                         <InputError class="mt-2" :message="form.errors.isp_id" />
                                         <p class="mt-1 text-xs text-muted">The ISP that hosts this monitored site</p>
+                                    </div>
+                                    <div>
+                                        <InputLabel for="server_id" value="Server" />
+                                        <SelectInput
+                                            id="server_id"
+                                            v-model="form.server_id"
+                                            :options="[{ value: '', label: 'Not assigned' }, ...servers.map(server => ({ value: server.id, label: server.name }))]"
+                                            placeholder="Not assigned"
+                                            class="mt-1 block w-full"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.server_id" />
+                                        <p class="mt-1 text-xs text-muted">The server this site is hosted on; down alerts for sites on one server are combined</p>
                                     </div>
 
                                     <div>

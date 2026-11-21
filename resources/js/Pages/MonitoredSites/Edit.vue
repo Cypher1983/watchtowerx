@@ -25,6 +25,7 @@ const toInstant = (local) => (local ? new Date(local).toISOString() : null);
 const props = defineProps({
     site: Object,
     isps: Array,
+    servers: { type: Array, default: () => [] },
     siteContacts: { type: Array, default: () => [] },
     telegramConfigs: { type: Array, default: () => [] },
     canRegenerateApiToken: { type: Boolean, default: false },
@@ -78,6 +79,7 @@ const form = useForm({
     http_checks_enabled: props.site.http_checks_enabled ?? true,
     beacon_alerts_enabled: props.site.beacon_alerts_enabled ?? true,
     isp_id: props.site.isp_id || '',
+    server_id: props.site.server_id || '',
     telegram_config_id: props.site.telegram_config_id || '',
     maintenance_starts_at: props.site.maintenance_starts_at
         ? toLocalInputValue(props.site.maintenance_starts_at)
@@ -191,7 +193,7 @@ const hasTabErrors = (tabId) => {
     const errorKeys = Object.keys(form.errors);
     if (!errorKeys.length) return false;
     const tabFields = {
-        general: ['name', 'url', 'isp_id', 'type', 'notes'],
+        general: ['name', 'url', 'isp_id', 'server_id', 'type', 'notes'],
         monitoring: ['resource_alert_thresholds', 'telegram_config_id', 'maintenance_starts_at', 'maintenance_ends_at'],
         beaconx: ['db_type', 'beacon_silence_threshold_minutes'],
     };
@@ -342,6 +344,18 @@ const hasTabErrors = (tabId) => {
                                         />
                                         <InputError class="mt-2" :message="form.errors.isp_id" />
                                         <p class="mt-1 text-xs text-muted">The ISP that hosts this monitored site</p>
+                                    </div>
+                                    <div>
+                                        <InputLabel for="server_id" value="Server" />
+                                        <SelectInput
+                                            id="server_id"
+                                            v-model="form.server_id"
+                                            :options="[{ value: '', label: 'Not assigned' }, ...servers.map(server => ({ value: server.id, label: server.name }))]"
+                                            placeholder="Not assigned"
+                                            class="mt-1 block w-full"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.server_id" />
+                                        <p class="mt-1 text-xs text-muted">The server this site is hosted on; down alerts for sites on one server are combined</p>
                                     </div>
 
                                     <div>
