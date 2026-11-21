@@ -42,6 +42,7 @@ CREATE DATABASE watchtowerx_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicod
 ```powershell
 ./vendor/bin/pint          # Format with Laravel Pint (run before committing)
 ./vendor/bin/pint --check  # Check only
+composer analyse           # Larastan (PHPStan level 5) against phpstan-baseline.neon; must stay clean
 npm run build              # Production Vite build
 ```
 
