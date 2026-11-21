@@ -15,9 +15,7 @@ class PublicAddressGuard
 
     public function isPublicUrl(string $url): bool
     {
-        $host = parse_url($url, PHP_URL_HOST);
-
-        return is_string($host) && $this->isPublicHost($host);
+        return $this->publicAddressesOfUrl($url) !== [];
     }
 
     /**
@@ -25,25 +23,45 @@ class PublicAddressGuard
      */
     public function isPublicHost(string $host): bool
     {
+        return $this->publicAddresses($host) !== [];
+    }
+
+    /**
+     * The addresses a URL's host resolves to, sorted, when all of them are public;
+     * an empty list when it does not resolve or any address is private/reserved.
+     *
+     * @return list<string>
+     */
+    public function publicAddressesOfUrl(string $url): array
+    {
+        $host = parse_url($url, PHP_URL_HOST);
+
+        return is_string($host) ? $this->publicAddresses($host) : [];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function publicAddresses(string $host): array
+    {
         $host = trim($host, '[] ');
 
         if ($host === '') {
-            return false;
+            return [];
         }
 
         $addresses = $this->resolve($host);
 
-        if ($addresses === []) {
-            return false; // unresolvable: fail closed
-        }
-
+        // Unresolvable fails closed (empty list), as does any non-public address.
         foreach ($addresses as $address) {
             if (filter_var($address, FILTER_VALIDATE_IP, self::PUBLIC_ONLY) === false) {
-                return false;
+                return [];
             }
         }
 
-        return true;
+        sort($addresses);
+
+        return $addresses;
     }
 
     /**
