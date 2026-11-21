@@ -59,6 +59,13 @@ const showingNavigationDropdown = ref(false);
                                     ISPs
                                 </NavLink>
                                 <NavLink
+                                    v-if="$page.props.auth.user.can?.viewServers"
+                                    :href="route('servers.index')"
+                                    :active="route().current('servers.*')"
+                                >
+                                    Servers
+                                </NavLink>
+                                <NavLink
                                     v-if="$page.props.auth.user.can?.viewTelegramActivities"
                                     :href="route('telegram-activity')"
                                     :active="route().current('telegram-activity')"
@@ -222,6 +229,13 @@ const showingNavigationDropdown = ref(false);
                             :active="route().current('isps.*')"
                         >
                             ISPs
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="$page.props.auth.user.can?.viewServers"
+                            :href="route('servers.index')"
+                            :active="route().current('servers.*')"
+                        >
+                            Servers
                         </ResponsiveNavLink>
                         <ResponsiveNavLink
                             v-if="$page.props.auth.user.can?.viewTelegramActivities"
