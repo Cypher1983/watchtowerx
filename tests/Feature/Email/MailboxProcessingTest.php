@@ -139,3 +139,32 @@ it('keeps no record for a mailbox that marks messages seen', function () {
 
     expect($this->mailbox->processedMessages()->exists())->toBeFalse();
 });
+it('skips the messages already waiting without forwarding them, so the next run sends nothing', function () {
+    $this->mailbox->update(['mark_as_seen' => false]);
+    inboxWithOneMessage();
+    $this->partialMock(TelegramService::class, fn ($mock) => $mock->shouldNotReceive('sendMessageByConfig'));
+
+    $service = app(EmailMonitorService::class);
+
+    expect($service->skipExisting($this->mailbox))->toBe(1)
+        ->and($service->processMailbox($this->mailbox))->toBe(0)
+        ->and($this->mailbox->processedMessages()->count())->toBe(1);
+});
+
+it('marks waiting messages seen when skipping a mailbox that marks messages seen', function () {
+    $message = inboxWithOneMessage();
+    $this->partialMock(TelegramService::class, fn ($mock) => $mock->shouldNotReceive('sendMessageByConfig'));
+    $message->shouldReceive('setFlag')->once()->with('Seen');
+
+    expect(app(EmailMonitorService::class)->skipExisting($this->mailbox))->toBe(1);
+});
+
+it('skips waiting messages from the command line', function () {
+    $this->mailbox->update(['mark_as_seen' => false]);
+    inboxWithOneMessage();
+    $this->partialMock(TelegramService::class, fn ($mock) => $mock->shouldNotReceive('sendMessageByConfig'));
+
+    $this->artisan('email:monitor-mailboxes --skip-existing')
+        ->expectsOutputToContain('1 waiting message(s) marked handled, none forwarded.')
+        ->assertSuccessful();
+});
