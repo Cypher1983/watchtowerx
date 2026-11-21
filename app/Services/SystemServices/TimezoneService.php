@@ -18,7 +18,7 @@ class TimezoneService
     /**
      * Convert UTC time to application timezone
      */
-    public static function toAppTimezone($datetime, string $format = null): Carbon|string
+    public static function toAppTimezone($datetime, ?string $format = null): Carbon|string
     {
         if (!$datetime) {
             return $datetime;
@@ -46,7 +46,7 @@ class TimezoneService
     /**
      * Get current time in application timezone
      */
-    public static function now(string $format = null): Carbon|string
+    public static function now(?string $format = null): Carbon|string
     {
         $now = Carbon::now(self::getAppTimezone());
         return $format ? $now->format($format) : $now;
