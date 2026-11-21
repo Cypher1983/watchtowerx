@@ -43,6 +43,8 @@ class HandleInertiaRequests extends Middleware
             // Share application configurations globally
             'appConfig' => ConfigService::all(),
             'configMeta' => ConfigService::getMetadata(),
+            // Every page shows dates in the app timezone, whatever the browser's is.
+            'appTimezone' => config('app.timezone'),
             // Share theme configuration
             'theme' => [
                 'current' => $user ? ThemeService::getUserTheme($user) : ThemeService::getDefaultTheme(),
