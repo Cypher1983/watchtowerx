@@ -24,7 +24,6 @@ class EmailMonitorService
 
     public function __construct(
         private readonly TelegramService $telegramService,
-        private readonly EmailProcessedService $emailProcessedService,
         private readonly PublicAddressGuard $addressGuard,
     ) {}
 

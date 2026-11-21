@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\EmailMailboxRequest;
 use App\Models\EmailMailbox;
 use App\Models\TelegramConfig;
-use App\Services\EmailMonitorService;
 use App\Services\SystemServices\PublicAddressGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +20,6 @@ class EmailMailboxesController extends Controller
     private const INDEX_ROUTE = 'settings.email-mailboxes.index';
 
     public function __construct(
-        private readonly EmailMonitorService $emailMonitorService,
         private readonly PublicAddressGuard $addressGuard,
     ) {}
 
