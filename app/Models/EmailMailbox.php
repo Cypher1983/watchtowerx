@@ -65,4 +65,10 @@ class EmailMailbox extends Model
     {
         return $this->hasMany(EmailRoutingRule::class)->orderBy('priority');
     }
+
+    /** @return HasMany<EmailMailboxProcessedMessage, $this> */
+    public function processedMessages(): HasMany
+    {
+        return $this->hasMany(EmailMailboxProcessedMessage::class);
+    }
 }
