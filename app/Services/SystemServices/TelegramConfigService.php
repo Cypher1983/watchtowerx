@@ -98,6 +98,7 @@ class TelegramConfigService
     {
         return TelegramConfig::all()->map(function ($config) {
             return [
+                'id' => $config->id,
                 'name' => $config->name,
                 'chat_id' => $config->chat_id,
                 'description' => $config->description,
