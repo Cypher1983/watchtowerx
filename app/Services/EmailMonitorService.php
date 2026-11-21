@@ -223,9 +223,9 @@ class EmailMonitorService
             default => '',
         };
 
-        // Fallback if empty
-        if ($result === '' || $result === null) {
-            $result = $extraction->fallback;
+        // Fallback if empty (the fallback itself is optional)
+        if ($result === '') {
+            $result = (string) $extraction->fallback;
         }
 
         // Truncate if max_length is set
