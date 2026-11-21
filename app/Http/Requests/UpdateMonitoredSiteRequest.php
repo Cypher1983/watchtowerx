@@ -37,6 +37,7 @@ class UpdateMonitoredSiteRequest extends FormRequest
             'url' => ['required', 'url', new UniqueMonitoredUrl((int) $monitoredSiteId),
                 Rule::when($this->boolean('http_checks_enabled', true), [new PublicUrl])],
             'isp_id' => 'required|exists:isps,id',
+            'server_id' => 'nullable|exists:servers,id',
             'type' => 'nullable|string|in:Production,Staging,Development',
             'notes' => 'nullable|string|max:255',
             'is_active' => 'boolean',

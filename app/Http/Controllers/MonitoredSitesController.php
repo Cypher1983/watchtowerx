@@ -9,6 +9,7 @@ use App\Http\Requests\StoreMonitoredSiteRequest;
 use App\Http\Requests\UpdateMonitoredSiteRequest;
 use App\Models\Isp;
 use App\Models\MonitoredSystem;
+use App\Models\Server;
 use App\Models\TelegramConfig;
 use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
@@ -99,6 +100,7 @@ class MonitoredSitesController extends Controller
 
         return Inertia::render('MonitoredSites/Create', [
             'isps' => $isps,
+            'servers' => Server::active()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -130,6 +132,7 @@ class MonitoredSitesController extends Controller
                 'is_online' => true,
                 'consecutive_failures' => 0,
                 'isp_id' => $validated['isp_id'],
+                'server_id' => $validated['server_id'] ?? null,
                 'env_type' => $validated['type'] ?? null,
                 'verify_ssl' => $validated['verify_ssl'] ?? true,
                 'http_checks_enabled' => $validated['http_checks_enabled'] ?? true,
@@ -166,7 +169,7 @@ class MonitoredSitesController extends Controller
             $query->orderBy('created_at', 'desc')->limit(20);
         }, 'statusLogs' => function ($query) {
             $query->latest('checked_at')->limit(self::RECENT_CHECKS_SHOWN);
-        }, 'isp']);
+        }, 'isp', 'server:id,name']);
 
         $counts = $this->incidentCounting->countOutagesForSystemsBulk([$monitoredSite->id], now()->subDay(), now());
         $monitoredSite->errors_24h = $counts[$monitoredSite->id]['total'] ?? 0;
@@ -197,6 +200,7 @@ class MonitoredSitesController extends Controller
         return Inertia::render('MonitoredSites/Edit', [
             'site' => $monitoredSite,
             'isps' => $isps,
+            'servers' => Server::active()->orderBy('name')->get(['id', 'name']),
             'siteContacts' => $this->contactService->getContactsForSystem($monitoredSite),
             'telegramConfigs' => $telegramConfigs,
             'canRegenerateApiToken' => request()->user()->can('regenerateApiToken', $monitoredSite),
@@ -232,6 +236,7 @@ class MonitoredSitesController extends Controller
                 'type' => 'Website',
                 'notes' => $validated['notes'] ?? null,
                 'isp_id' => $validated['isp_id'],
+                'server_id' => $validated['server_id'] ?? null,
                 'env_type' => $validated['type'] ?? null,
                 'verify_ssl' => $validated['verify_ssl'] ?? true,
                 'enable_beaconx_monitoring' => $validated['enable_beaconx_monitoring'] ?? false,
