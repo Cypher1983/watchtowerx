@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Error;
+use App\Services\SystemServices\TimezoneService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -57,7 +58,7 @@ class ErrorsController extends Controller
                 $t->system_url     = $t->monitoredSystem ? $t->monitoredSystem->url : 'N/A';
                 $t->system_isp     = $t->monitoredSystem ? ($t->monitoredSystem->isp?->name ?? 'N/A') : 'N/A';
                 $t->system_env_type = $t->monitoredSystem ? $t->monitoredSystem->env_type : 'N/A';
-                $t->date_occurred  = Carbon::parse($t->occurred_at)->format('d M Y H:i');
+                $t->date_occurred  = Carbon::parse($t->occurred_at)->format(TimezoneService::DISPLAY_DATETIME);
                 return $t;
             });
         } else {
@@ -72,7 +73,7 @@ class ErrorsController extends Controller
                 $t->system_url     = $t->monitoredSystem ? $t->monitoredSystem->url : 'N/A';
                 $t->system_isp     = $t->monitoredSystem ? ($t->monitoredSystem->isp?->name ?? 'N/A') : 'N/A';
                 $t->system_env_type = $t->monitoredSystem ? $t->monitoredSystem->env_type : 'N/A';
-                $t->date_occurred  = Carbon::parse($t->last_occurred)->format('d M Y H:i');
+                $t->date_occurred  = Carbon::parse($t->last_occurred)->format(TimezoneService::DISPLAY_DATETIME);
                 return $t;
             });
         }
