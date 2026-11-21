@@ -76,18 +76,6 @@ class TelegramService
     }
 
     /**
-     * Send a message using default configuration
-     *
-     * @param string $message
-     * @param string $parseMode
-     * @return array
-     */
-    public function sendDefaultMessage(string $message, string $parseMode = 'MarkdownV2'): array
-    {
-        return $this->sendMessageByConfig('support', $message, $parseMode);
-    }
-
-    /**
      * Send a message using a specific configuration
      *
      * @param string|null $configName null when no channel is configured (e.g. AlertChannelResolver found none)
@@ -154,11 +142,6 @@ class TelegramService
     private function redactToken(string $text, string $botToken): string
     {
         return $botToken === '' ? $text : str_replace($botToken, '[bot-token]', $text);
-    }
-
-    public function sendDefaultPhoto(string $filePath): array
-    {
-        return $this->sendPhotoByConfig('support', $filePath);
     }
 
     public function sendPhotoByConfig(?string $configName, string $filePath): array
