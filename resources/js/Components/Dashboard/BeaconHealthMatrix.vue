@@ -117,6 +117,9 @@ import Chart from './Chart.vue';
 import Modal from '@/Components/Modal.vue';
 import SystemMetricsPanel from './SystemMetricsPanel.vue';
 import { useChartTheme } from '@/composables/useChartTheme.js';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDate, parseDate } = useDateTime();
 
 const props = defineProps({
     latestHealth: Object,
@@ -146,17 +149,15 @@ const getUsageClass = (percentage) => {
 };
 
 const formatTimestamp = (timestamp) => {
-    if (!timestamp) return 'Never';
-    const date = new Date(timestamp);
-    const now = new Date();
-    const diffMs = now - date;
-    const diffMins = Math.floor(diffMs / 60000);
+    const date = parseDate(timestamp);
+    if (!date) return 'Never';
+    const diffMins = Math.floor((Date.now() - date.getTime()) / 60000);
 
     if (diffMins < 1) return 'Just now';
     if (diffMins < 60) return `${diffMins}m ago`;
     const diffHours = Math.floor(diffMins / 60);
     if (diffHours < 24) return `${diffHours}h ago`;
-    return date.toLocaleDateString();
+    return formatDate(date);
 };
 
 const healthChartData = computed(() => {

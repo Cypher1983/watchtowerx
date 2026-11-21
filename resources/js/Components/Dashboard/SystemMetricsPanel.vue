@@ -293,6 +293,9 @@
 
 <script setup>
 import { computed } from 'vue';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDateTime } = useDateTime();
 
 const props = defineProps({
     metrics: Object,
@@ -314,18 +317,7 @@ const formatSeconds = (secs) => {
     return `${Math.floor(secs / 3600)}h`;
 };
 
-const formatMetricsTimestamp = (timestamp) => {
-    if (!timestamp) return 'N/A';
-    const date = new Date(timestamp);
-    return date.toLocaleString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-    });
-};
+const formatMetricsTimestamp = (timestamp) => formatDateTime(timestamp, { seconds: true }, 'N/A');
 
 const getDatabaseStatusClass = (status) => {
     const statusLower = status?.toLowerCase() || '';
