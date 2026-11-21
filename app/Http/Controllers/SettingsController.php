@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use App\Models\AlertContact;
 use App\Models\MonitoredSystem;
@@ -143,6 +144,26 @@ class SettingsController extends Controller
         }
 
         return redirect()->back()->with('status', 'Beacon silence threshold updated.');
+    }
+
+    /**
+     * Choose the Telegram channel for site and server alerts (null: none).
+     */
+    public function updateMonitoringTelegramChannel(Request $request): RedirectResponse
+    {
+        Gate::authorize('update-system-settings');
+
+        $validated = $request->validate([
+            'monitoring_telegram_config_id' => ['nullable', 'integer', Rule::exists('telegram_configs', 'id')->where('is_active', true)],
+        ]);
+
+        $success = ConfigService::set('monitoring_telegram_config_id', $validated['monitoring_telegram_config_id'] ?? null);
+
+        if (! $success) {
+            return redirect()->back()->withErrors(['monitoring_telegram_config_id' => 'Failed to update the monitoring alerts channel.']);
+        }
+
+        return redirect()->back()->with('status', 'Monitoring alerts channel updated.');
     }
 
     /**
