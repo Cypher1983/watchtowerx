@@ -11,6 +11,9 @@ import '@vuepic/vue-datepicker/dist/main.css';
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import { useChartTheme } from '@/composables/useChartTheme.js';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDate: formatDay, formatDateTime } = useDateTime();
 
 const { formatUptime } = useMonitoringFormatters();
 
@@ -353,8 +356,8 @@ const uptimeChartTitle = computed(() => {
     if (diffDays === 30) {
         return 'Monitored Sites Uptime % (last 30 days)';
     } else {
-        const startStr = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        const endStr = end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const startStr = formatDay(startDate.value);
+        const endStr = formatDay(endDate.value);
         return `Monitored Sites Uptime % (${startStr} - ${endStr})`;
     }
 });
@@ -379,8 +382,8 @@ const errorsChartTitle = computed(() => {
     if (diffDays === 30) {
         return 'Incidents per ISP (last 30 days)';
     } else {
-        const startStr = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        const endStr = end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const startStr = formatDay(startDate.value);
+        const endStr = formatDay(endDate.value);
         return `Incidents per ISP (${startStr} - ${endStr})`;
     }
 });
@@ -429,7 +432,7 @@ onUnmounted(() => {
 });
 
 function updateTimestamp() {
-    lastUpdated.value = new Date().toLocaleString();
+    lastUpdated.value = formatDateTime(new Date(), { seconds: true });
 }
 
 // Handle date change (for both start and end dates)
