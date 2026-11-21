@@ -47,8 +47,9 @@ class UserManagementController extends Controller
 
         $users = $query->paginate($perPage)->withQueryString();
 
-        $users->getCollection()->transform(function ($user) {
+        $users->getCollection()->transform(function ($user) use ($request) {
             return [
+                'can' => $this->allowedActions($request->user(), $user),
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
@@ -122,7 +123,7 @@ class UserManagementController extends Controller
     /**
      * Display the specified user.
      */
-    public function show($user): Response
+    public function show(Request $request, $user): Response
     {
         if (is_numeric($user)) {
             $user = User::findOrFail($user);
@@ -133,6 +134,7 @@ class UserManagementController extends Controller
 
         return Inertia::render('UserManagement/Show', [
             'user' => [
+                'can' => $this->allowedActions($request->user(), $user),
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
@@ -328,6 +330,19 @@ class UserManagementController extends Controller
         }
 
         return back()->with('message', $message);
+    }
+
+    /**
+     * Which per-user controls the signed-in user may see (e.g. not on their own account).
+     *
+     * @return array{toggle_status: bool, delete: bool}
+     */
+    private function allowedActions(User $viewer, User $user): array
+    {
+        return [
+            'toggle_status' => $viewer->can('toggleStatus', $user),
+            'delete' => $viewer->can('delete', $user),
+        ];
     }
 
     /**
