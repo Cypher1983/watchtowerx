@@ -80,6 +80,32 @@ class EmailMonitorService
     }
 
     /**
+     * Marks every message waiting in the mailbox as handled without forwarding any,
+     * so switching monitoring on does not send a backlog. Returns how many it skipped.
+     */
+    public function skipExisting(EmailMailbox $mailbox): int
+    {
+        $messages = $this->unseenMessages($mailbox);
+
+        $tracksHandled = ! $mailbox->mark_as_seen;
+        $handledKeys = $tracksHandled ? $this->handledKeys($mailbox, $messages) : [];
+        $skipped = 0;
+
+        foreach ($messages as $message) {
+            $key = $tracksHandled ? $this->messageKey($message, $mailbox) : null;
+
+            if ($key !== null && isset($handledKeys[$key])) {
+                continue;
+            }
+
+            $this->markHandled($mailbox, $message, $key);
+            $skipped++;
+        }
+
+        return $skipped;
+    }
+
+    /**
      * Connects to the mailbox and fetches its unseen messages.
      */
     private function unseenMessages(EmailMailbox $mailbox): iterable
