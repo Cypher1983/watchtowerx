@@ -8,6 +8,7 @@ use App\Jobs\Concerns\SendsAlertEmail;
 use App\Mail\SiteDownAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
+use App\Services\MonitoredSystemServices\AlertChannelResolver;
 use App\Services\SystemServices\TimezoneService;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
@@ -44,7 +45,7 @@ class SendServerDownAlertJob implements ShouldQueue
         private readonly string $serverLabel,
     ) {}
 
-    public function handle(TelegramService $telegram): void
+    public function handle(TelegramService $telegram, AlertChannelResolver $channels): void
     {
         // Re-fetched when the job runs: a site may have recovered or been deactivated
         // while the job waited in the queue.
@@ -76,7 +77,7 @@ class SendServerDownAlertJob implements ShouldQueue
         $delivered = null; // null: Telegram notifications are off
 
         if (is_feature_enabled('send_monitored_site_notifications')) {
-            $configName = $down->first()->telegramConfig?->name ?? 'support';
+            $configName = $channels->nameFor($down->first());
             $result = $telegram->sendMessageByConfig($configName, $this->message($telegram, $down, $stillUp));
             $delivered = $result['success'];
 
