@@ -65,6 +65,7 @@ class UrlMonitorService
         protected readonly AlertContactService $contactService,
         protected readonly UptimeCalculatorService $uptimeCalculator,
         protected readonly PublicAddressGuard $addressGuard,
+        protected readonly AlertChannelResolver $channels,
     ) {
         // Load timeout from DB-backed app config with safe fallback.
         try {
@@ -119,7 +120,7 @@ class UrlMonitorService
         collect($this->deferredDownAlerts ?? [])
             ->groupBy(fn (array $alert) => implode('|', [
                 $this->serverKey($alert['site']),
-                $alert['site']->telegramConfig?->name ?? 'support',
+                $this->channels->nameFor($alert['site']) ?? '',
                 $alert['isReminder'] ? 'reminder' : 'first',
             ]))
             ->each(function (Collection $alerts) {
@@ -151,7 +152,7 @@ class UrlMonitorService
         collect($this->deferredUpAlerts ?? [])
             ->groupBy(fn (array $alert) => implode('|', [
                 $this->serverKey($alert['site']),
-                $alert['site']->telegramConfig?->name ?? 'support',
+                $this->channels->nameFor($alert['site']) ?? '',
             ]))
             ->each(function (Collection $alerts) {
                 $first = $alerts->first();
