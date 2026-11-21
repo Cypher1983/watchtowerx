@@ -32,24 +32,7 @@ class EmailMonitorService
 
     public function processMailbox(EmailMailbox $mailbox): int
     {
-        // Checked right before connecting: DNS can change after the host was validated.
-        if (! $this->addressGuard->isPublicHost((string) $mailbox->host)) {
-            throw new RuntimeException("Mailbox host for {$mailbox->name} does not resolve to a public address.");
-        }
-
-        $client = Client::make([
-            'host' => $mailbox->host,
-            'port' => $mailbox->port,
-            'encryption' => $mailbox->encryption === 'none' ? false : $mailbox->encryption,
-            'validate_cert' => true,
-            'username' => $mailbox->username,
-            'password' => $mailbox->password,
-            'protocol' => 'imap',
-        ]);
-
-        $client->connect();
-        $folder = $client->getFolder($mailbox->folder);
-        $messages = $folder->query()->unseen()->get();
+        $messages = $this->unseenMessages($mailbox);
 
         $rules = $mailbox->routingRules()->with('fieldExtractions', 'telegramConfig')->active()->get();
         $processedCount = 0;
@@ -94,6 +77,31 @@ class EmailMonitorService
         $mailbox->update(['last_checked_at' => now()]);
 
         return $processedCount;
+    }
+
+    /**
+     * Connects to the mailbox and fetches its unseen messages.
+     */
+    private function unseenMessages(EmailMailbox $mailbox): iterable
+    {
+        // Checked right before connecting: DNS can change after the host was validated.
+        if (! $this->addressGuard->isPublicHost((string) $mailbox->host)) {
+            throw new RuntimeException("Mailbox host for {$mailbox->name} does not resolve to a public address.");
+        }
+
+        $client = Client::make([
+            'host' => $mailbox->host,
+            'port' => $mailbox->port,
+            'encryption' => $mailbox->encryption === 'none' ? false : $mailbox->encryption,
+            'validate_cert' => true,
+            'username' => $mailbox->username,
+            'password' => $mailbox->password,
+            'protocol' => 'imap',
+        ]);
+
+        $client->connect();
+
+        return $client->getFolder($mailbox->folder)->query()->unseen()->get();
     }
 
     /**
