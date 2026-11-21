@@ -10,6 +10,9 @@ import InputError from '@/Components/InputError.vue';
 import Textarea from '@/Components/Textarea.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import SelectInput from '@/Components/SelectInput.vue';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDateTime } = useDateTime();
 
 const props = defineProps({
     isp: {
@@ -318,8 +321,8 @@ const submit = () => {
                             </div>
 
                             <div class="border-t border-white/10 pt-4 text-xs text-muted">
-                                <p>Created: {{ new Date(isp.created_at).toLocaleString() }}</p>
-                                <p>Last updated: {{ new Date(isp.updated_at).toLocaleString() }}</p>
+                                <p>Created: {{ formatDateTime(isp.created_at) }}</p>
+                                <p>Last updated: {{ formatDateTime(isp.updated_at) }}</p>
                             </div>
                         </div>
                     </div>

@@ -4,6 +4,9 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDateTime } = useDateTime();
 
 const props = defineProps({
     isp: {
@@ -243,15 +246,15 @@ const props = defineProps({
                             <div class="space-y-3 text-sm">
                                 <div class="flex justify-between">
                                     <span class="text-muted">Created</span>
-                                    <span class="text-light">{{ new Date(isp.created_at).toLocaleString() }}</span>
+                                    <span class="text-light">{{ formatDateTime(isp.created_at) }}</span>
                                 </div>
                                 <div class="flex justify-between">
                                     <span class="text-muted">Last Updated</span>
-                                    <span class="text-light">{{ new Date(isp.updated_at).toLocaleString() }}</span>
+                                    <span class="text-light">{{ formatDateTime(isp.updated_at) }}</span>
                                 </div>
                                 <div v-if="isp.deleted_at" class="flex justify-between">
                                     <span class="text-muted">Deleted</span>
-                                    <span class="text-red-400">{{ new Date(isp.deleted_at).toLocaleString() }}</span>
+                                    <span class="text-red-400">{{ formatDateTime(isp.deleted_at) }}</span>
                                 </div>
                             </div>
                         </div>

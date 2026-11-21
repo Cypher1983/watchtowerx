@@ -9,6 +9,9 @@ import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import TextInput from '@/Components/TextInput.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDateTime } = useDateTime();
 
 // Simple debounce function
 const debounce = (func, wait) => {
@@ -111,10 +114,7 @@ const getStatusBadgeColor = (isActive) => {
         : 'bg-red-400/10 text-red-400 border-red-400/20';
 };
 
-const formatDate = (dateString) => {
-    if (!dateString) return 'Never';
-    return new Date(dateString).toLocaleString();
-};
+const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
 </script>
 
 <template>
