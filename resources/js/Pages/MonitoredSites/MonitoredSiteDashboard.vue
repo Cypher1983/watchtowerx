@@ -164,8 +164,16 @@ const getUptimeStatus = (uptime) => {
     return 'Needs attention';
 };
 
+// Live data (status, alerts, summary, health) refreshes every 30 s; the charts are
+// the slowest to build and change slowly, so the auto-refresh includes them only
+// every CHART_REFRESH_EVERY ticks (5 minutes).
+const LIVE_PROPS = ['systems', 'alerts', 'summary', 'healthLogs', 'systemMetrics', 'dateRange'];
+const CHART_PROPS = ['uptimeChartData', 'errorData'];
+const CHART_REFRESH_EVERY = 10;
+let refreshTicks = 0;
+
 // Auto-refresh function
-const refreshData = () => {
+const refreshData = (includeCharts = true) => {
     const startDateValue = startDate.value || getDefaultStartDate();
     const endDateValue = endDate.value || getDefaultEndDate();
     
@@ -174,7 +182,7 @@ const refreshData = () => {
             start_date: startDateValue,
             end_date: endDateValue
         },
-        only: ['systems', 'uptimeChartData', 'alerts', 'summary', 'errorData', 'healthLogs', 'systemMetrics', 'dateRange'],
+        only: includeCharts ? [...LIVE_PROPS, ...CHART_PROPS] : LIVE_PROPS,
         preserveState: true,
         preserveScroll: true,
         onSuccess: () => {
@@ -296,7 +304,8 @@ onMounted(() => {
     // Auto-refresh data every 30 seconds, but not while the tab is in the background:
     // each refresh recomputes the dashboard on the server.
     refreshInterval.value = setInterval(() => {
-        if (!document.hidden) refreshData();
+        refreshTicks++;
+        if (!document.hidden) refreshData(refreshTicks % CHART_REFRESH_EVERY === 0);
     }, 30000);
 });
 
