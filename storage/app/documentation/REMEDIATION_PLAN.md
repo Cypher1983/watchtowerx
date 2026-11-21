@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-20 · Head: `94aa53b` · Suite: 464 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-20 · Head: `3e7203e` · Suite: 475 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -221,7 +221,10 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] Found on the way: unregistered `SetTimezone` middleware would crash every request (removed); six unused email handlers removed; `TimezoneService` implicit nullables
 
 **Enhancements**
-- [ ] Group alerts by shared host · agent `sent_at` · policy + email handler tests
+- [x] **Servers** (new): CRUD with identity, hosting, specs, tech stack, lifecycle; agent-reported versions; sites assignable; permissions mirror monitored systems — `780328a`…`3fdda63`
+- [x] Combined down alerts per server (assigned server, else resolved IP; per Telegram channel); one message lists the affected sites — `fa27be5`…`3e7203e`
+- [ ] Combined recovery ("back online") alerts per server — not built yet
+- [ ] Agent `sent_at` (needs a BeaconX agent change) · policy tests (email handler tests dropped: handlers removed)
 
 ## Housekeeping
 - [x] Stop local dev server on port 8765 (scratch DB)
