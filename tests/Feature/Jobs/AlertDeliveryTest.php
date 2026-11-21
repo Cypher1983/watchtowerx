@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Jobs\SendBeaconSilentAlertJob;
 use App\Jobs\SendResourceThresholdAlertJob;
 use App\Jobs\SendServerDownAlertJob;
+use App\Jobs\SendServerUpAlertJob;
 use App\Jobs\SendSiteDownAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
 use App\Models\Alert;
@@ -53,6 +54,7 @@ it('gives every alert job time to finish before the queue hands it to another wo
         SendBeaconSilentAlertJob::class,
         SendResourceThresholdAlertJob::class,
         SendServerDownAlertJob::class,
+        SendServerUpAlertJob::class,
     ])->max(fn (string $job) => (new ReflectionClass($job))->getProperty('timeout')->getDefaultValue());
 
     expect(config('queue.connections.database.retry_after'))->toBeGreaterThan($longestTimeout);
