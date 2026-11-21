@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -68,11 +69,18 @@ class SendServerUpAlertJob implements ShouldQueue
             $this->sendAlertEmail($this->recipientsBySite[$site->id] ?? [], new SiteUpAlert($site), $site->id);
         }
 
+        // The server has only fully recovered once none of its sites is still down.
+        $stillDown = MonitoredSystem::sharingServerWith($up->first())
+            ->whereKeyNot($up->modelKeys())
+            ->where('http_online', false)
+            ->orderBy('name')
+            ->pluck('name');
+
         $delivered = null; // null: Telegram notifications are off
 
         if (is_feature_enabled('send_monitored_site_notifications')) {
             $configName = $up->first()->telegramConfig?->name ?? 'support';
-            $result = $telegram->sendMessageByConfig($configName, $this->message($telegram, $up));
+            $result = $telegram->sendMessageByConfig($configName, $this->message($telegram, $up, $stillDown));
             $delivered = $result['success'];
 
             if (! $delivered) {
@@ -83,13 +91,16 @@ class SendServerUpAlertJob implements ShouldQueue
             }
         }
 
+        $context = $stillDown->isEmpty()
+            ? "all sites on {$this->serverLabel} back online"
+            : "one of {$up->count()} sites back on {$this->serverLabel}; {$stillDown->count()} still down";
+
         foreach ($up as $site) {
             $check = $this->check($site);
             Alert::create([
                 'system_id' => $site->id,
                 'alert_type' => 'Info',
-                'message' => "Site back online — response {$check['response_time']}ms HTTP {$check['status_code']}"
-                    ." (one of {$up->count()} sites back on {$this->serverLabel})"
+                'message' => "Site back online — response {$check['response_time']}ms HTTP {$check['status_code']} ({$context})"
                     .($delivered === false ? ' [Telegram delivery failed]' : ''),
             ]);
         }
@@ -105,8 +116,9 @@ class SendServerUpAlertJob implements ShouldQueue
 
     /**
      * @param  Collection<int, MonitoredSystem>  $up
+     * @param  SupportCollection<int, string>  $stillDown  names of the server's other sites still down
      */
-    private function message(TelegramService $telegram, Collection $up): string
+    private function message(TelegramService $telegram, Collection $up, SupportCollection $stillDown): string
     {
         $e = fn (?string $value) => $telegram->escapeMarkdownV2((string) $value);
 
@@ -119,9 +131,16 @@ class SendServerUpAlertJob implements ShouldQueue
             return $site->is_online ? $line : $line."\n   _".$e('Still '.$site->overallStatusSummary()).'_';
         });
 
-        return ">──────────────────────\n>✅ *Server Back Online*\n>──────────────────────\n\n"
-            .'*'.$e("{$up->count()} sites on {$this->serverLabel} are back online").'*'."\n\n"
+        $fully = $stillDown->isEmpty();
+        $title = $fully ? '✅ *Server Back Online*' : '✅ *Sites Back Online*';
+        $summary = $fully
+            ? "All sites on {$this->serverLabel} are back online"
+            : "{$up->count()} sites on {$this->serverLabel} are back online";
+
+        return ">──────────────────────\n>{$title}\n>──────────────────────\n\n"
+            .'*'.$e($summary).'*'."\n\n"
             .$lines->implode("\n")."\n\n"
+            .($fully ? '' : '⚠️ *Still down*: '.$e($stillDown->implode(', '))."\n\n")
             .'*Checked*: '.$e(TimezoneService::formatForTelegram(now()));
     }
 }
