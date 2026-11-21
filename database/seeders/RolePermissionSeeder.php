@@ -41,6 +41,8 @@ class RolePermissionSeeder extends Seeder
 
             P::ViewIsps, P::CreateIsps, P::UpdateIsps, P::DeleteIsps, P::ToggleIsps, P::ExportIsps,
 
+            P::ViewServers, P::CreateServers, P::UpdateServers, P::DeleteServers,
+
             P::ViewErrors, P::CreateErrors, P::UpdateErrors, P::DeleteErrors,
 
             P::ViewAlerts, P::CreateAlerts, P::UpdateAlerts, P::DeleteAlerts,
@@ -61,6 +63,7 @@ class RolePermissionSeeder extends Seeder
             P::ViewDashboard,
             P::ViewMonitoredSystems, P::ExportMonitoredSystems,
             P::ViewIsps, P::ExportIsps,
+            P::ViewServers,
             P::ViewErrors,
             P::ViewAlerts,
             P::ViewAlertContacts,

@@ -31,6 +31,11 @@ enum Permission: string
     case UpdateIsps = 'update isps';
     case ViewIsps = 'view isps';
 
+    case CreateServers = 'create servers';
+    case DeleteServers = 'delete servers';
+    case UpdateServers = 'update servers';
+    case ViewServers = 'view servers';
+
     case CreateErrors = 'create errors';
     case DeleteErrors = 'delete errors';
     case UpdateErrors = 'update errors';
