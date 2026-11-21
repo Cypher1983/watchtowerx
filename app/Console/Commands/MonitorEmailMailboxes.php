@@ -12,7 +12,8 @@ use Illuminate\Console\Command;
 class MonitorEmailMailboxes extends Command
 {
     protected $signature = 'email:monitor-mailboxes
-                            {--mailbox= : Process only the mailbox with this name}';
+                            {--mailbox= : Process only the mailbox with this name}
+                            {--skip-existing : Mark the messages already waiting as handled without forwarding them (run once before switching monitoring on)}';
 
     protected $description = 'Process all active email mailboxes using configured routing rules';
 
@@ -45,6 +46,13 @@ class MonitorEmailMailboxes extends Command
             $this->info("Processing mailbox: {$mailbox->name}");
 
             try {
+                if ($this->option('skip-existing')) {
+                    $skipped = $this->emailMonitorService->skipExisting($mailbox);
+                    $this->line("  → {$skipped} waiting message(s) marked handled, none forwarded.");
+
+                    continue;
+                }
+
                 $count = $this->emailMonitorService->processMailbox($mailbox);
 
                 if ($count > 0) {
