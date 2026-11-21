@@ -178,6 +178,13 @@ const dbTypeLabels = {
                                         <dd class="mt-0.5 text-light">{{ site.isp?.name ?? '—' }}</dd>
                                     </div>
                                     <div>
+                                        <dt class="text-xs text-muted">Server</dt>
+                                        <dd class="mt-0.5 text-light">
+                                            <Link v-if="site.server" :href="route('servers.show', site.server.id)" class="hover:underline">{{ site.server.name }}</Link>
+                                            <span v-else>—</span>
+                                        </dd>
+                                    </div>
+                                    <div>
                                         <dt class="text-xs text-muted">Status</dt>
                                         <dd class="mt-0.5">
                                             <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full border" :class="getStatusColor(site.status)">
