@@ -316,18 +316,12 @@ class RoleController extends Controller
             ]);
         }
 
-        $count = 0;
-        switch ($validated['action']) {
-            case 'delete':
-                foreach ($deletableRoles as $role) {
-                    $role->delete();
-                    $count++;
-                }
-                $message = "Successfully deleted {$count} role(s).";
-                break;
+        // 'delete' is the only bulk action the validation allows.
+        foreach ($deletableRoles as $role) {
+            $role->delete();
         }
 
-        return back()->with('message', $message);
+        return back()->with('message', "Successfully deleted {$deletableRoles->count()} role(s).");
     }
 
     /**
