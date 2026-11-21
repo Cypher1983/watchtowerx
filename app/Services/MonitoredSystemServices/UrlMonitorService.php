@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\MonitoredSystemServices;
 
 use App\Jobs\SendBeaconSilentAlertJob;
+use App\Jobs\SendServerDownAlertJob;
 use App\Jobs\SendSiteDownAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
 use App\Models\Error;
@@ -13,6 +14,7 @@ use App\Models\MonitoredSystemBeaconError;
 use App\Models\MonitoredSystemStatusLog;
 use App\Services\AlertContactService;
 use App\Services\SystemServices\PublicAddressGuard;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
@@ -39,6 +41,13 @@ class UrlMonitorService
     ];
 
     protected int $failureThreshold = 2;
+
+    /**
+     * Down alerts held back during monitorAllSites(); null outside a full run.
+     *
+     * @var list<array{site: MonitoredSystem, isReminder: bool, recipients: array<int, string>}>|null
+     */
+    protected ?array $deferredDownAlerts = null;
 
     protected int $maxAttempts = 3;
 
@@ -75,9 +84,67 @@ class UrlMonitorService
         // site goes out concurrently; retries and state changes stay per site.
         $firstAttempts = $this->fetchFirstAttempts($sites);
 
-        return $sites
-            ->map(fn (MonitoredSystem $site) => $this->monitorSite($site, $firstAttempts[$site->id] ?? null))
-            ->all();
+        // Down alerts are collected during the run and sent at the end, so sites on
+        // one server that go down together produce one combined message.
+        $this->deferredDownAlerts = [];
+
+        try {
+            return $sites
+                ->map(fn (MonitoredSystem $site) => $this->monitorSite($site, $firstAttempts[$site->id] ?? null))
+                ->all();
+        } finally {
+            $this->dispatchDeferredDownAlerts();
+            $this->deferredDownAlerts = null;
+        }
+    }
+
+    /**
+     * Sends the down alerts collected during a run: one combined alert per server
+     * (assigned server, else the address the URL resolves to) and Telegram channel,
+     * or the usual single-site alert when a server has only one site down.
+     */
+    protected function dispatchDeferredDownAlerts(): void
+    {
+        collect($this->deferredDownAlerts ?? [])
+            ->groupBy(fn (array $alert) => implode('|', [
+                $this->serverKey($alert['site']),
+                $alert['site']->telegramConfig?->name ?? 'support',
+                $alert['isReminder'] ? 'reminder' : 'first',
+            ]))
+            ->each(function (Collection $alerts) {
+                $first = $alerts->first();
+
+                if ($alerts->count() === 1) {
+                    SendSiteDownAlertJob::dispatch($first['site'], $first['isReminder'], $first['recipients']);
+
+                    return;
+                }
+
+                /** @var EloquentCollection<int, MonitoredSystem> $sites */
+                $sites = new EloquentCollection($alerts->pluck('site')->values()->all());
+
+                SendServerDownAlertJob::dispatch(
+                    $sites,
+                    $first['isReminder'],
+                    $alerts->mapWithKeys(fn (array $alert) => [$alert['site']->id => $alert['recipients']])->all(),
+                    $this->serverLabel($first['site']),
+                );
+            });
+    }
+
+    /** Which server a site is on: its assigned server, else its resolved address, else itself. */
+    protected function serverKey(MonitoredSystem $site): string
+    {
+        return match (true) {
+            $site->server_id !== null => "server:{$site->server_id}",
+            $site->resolved_ip !== null => "ip:{$site->resolved_ip}",
+            default => "site:{$site->id}",
+        };
+    }
+
+    protected function serverLabel(MonitoredSystem $site): string
+    {
+        return $site->server?->name ?? "server {$site->resolved_ip}";
     }
 
     /**
@@ -539,6 +606,13 @@ class UrlMonitorService
         $site->save();
 
         $recipients = $this->contactService->getRecipientsForSystem($site)->all();
+
+        if ($this->deferredDownAlerts !== null) {
+            $this->deferredDownAlerts[] = ['site' => $site, 'isReminder' => $isReminder, 'recipients' => $recipients];
+
+            return;
+        }
+
         SendSiteDownAlertJob::dispatch($site, $isReminder, $recipients);
     }
 
