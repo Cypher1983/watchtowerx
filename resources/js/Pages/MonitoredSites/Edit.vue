@@ -449,12 +449,12 @@ const hasTabErrors = (tabId) => {
                                             id="telegram_config_id"
                                             v-model="form.telegram_config_id"
                                             :options="telegramConfigs.map(c => ({ value: c.id, label: c.name + (c.description ? ' — ' + c.description : '') }))"
-                                            placeholder="Use default (support)..."
+                                            placeholder="Use the monitoring alerts channel..."
                                             class="mt-1 block w-full"
                                         />
                                         <InputError class="mt-2" :message="form.errors.telegram_config_id" />
                                         <p class="mt-1 text-xs text-muted">
-                                            Override which Telegram channel receives alerts for this site. Leave blank to use the global default.
+                                            Override which Telegram channel receives alerts for this site. Leave blank to use the monitoring alerts channel chosen in Settings.
                                         </p>
                                     </div>
 
