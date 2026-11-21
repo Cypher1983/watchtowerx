@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Config extends Model
 {
@@ -18,6 +19,7 @@ class Config extends Model
         'url_monitor_timeout_seconds',
         'beacon_silence_threshold_minutes',
         'resource_alert_thresholds',
+        'monitoring_telegram_config_id',
     ];
 
     protected $casts = [
@@ -27,6 +29,7 @@ class Config extends Model
         'url_monitor_timeout_seconds' => 'integer',
         'beacon_silence_threshold_minutes' => 'integer',
         'resource_alert_thresholds' => 'array',
+        'monitoring_telegram_config_id' => 'integer',
     ];
 
     /**
@@ -85,5 +88,15 @@ class Config extends Model
         }
 
         return $config->update([$key => $value]);
+    }
+
+    /**
+     * The Telegram channel site and server alerts go to unless a site names its own.
+     *
+     * @return BelongsTo<TelegramConfig, $this>
+     */
+    public function monitoringTelegramConfig(): BelongsTo
+    {
+        return $this->belongsTo(TelegramConfig::class, 'monitoring_telegram_config_id');
     }
 }

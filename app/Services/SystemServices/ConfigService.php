@@ -32,6 +32,7 @@ class ConfigService
                 'url_monitor_timeout_seconds' => $config->url_monitor_timeout_seconds,
                 'beacon_silence_threshold_minutes' => $config->beacon_silence_threshold_minutes,
                 'resource_alert_thresholds' => $config->resource_alert_thresholds ?? [50, 75, 90],
+                'monitoring_telegram_config_id' => $config->monitoring_telegram_config_id,
             ];
         });
     }
@@ -165,6 +166,12 @@ class ConfigService
                 'title' => 'Resource Alert Thresholds (%)',
                 'description' => 'CPU/RAM/Disk percentage levels that trigger alerts when crossed (global default; can be overridden per server)',
                 'type' => 'array',
+                'category' => 'monitoring'
+            ],
+            'monitoring_telegram_config_id' => [
+                'title' => 'Monitoring Alerts Channel',
+                'description' => 'Telegram channel for site and server alerts (a site can name its own instead)',
+                'type' => 'select',
                 'category' => 'monitoring'
             ],
         ];
