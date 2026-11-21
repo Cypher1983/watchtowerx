@@ -6,7 +6,7 @@ namespace App\Services\MonitoredSystemServices;
 
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemAgentSnapshot;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonInterface;
 
 /**
  * Stores the slow-changing part of a BeaconX payload once per distinct value
@@ -29,7 +29,7 @@ class AgentSnapshotService
      * @param  array<string, mixed>  $payload
      * @return array{0: array<string, mixed>, 1: MonitoredSystemAgentSnapshot}
      */
-    public function store(MonitoredSystem $system, array $payload, Carbon $seenAt): array
+    public function store(MonitoredSystem $system, array $payload, CarbonInterface $seenAt): array
     {
         [$metrics, $facts] = $this->splitter->split($payload);
 
@@ -64,7 +64,7 @@ class AgentSnapshotService
      * Conditional updates, so a writer holding a stale copy (the backfill running
      * alongside live beacons) can only widen the range, never narrow it.
      */
-    private function widenSeenRange(MonitoredSystemAgentSnapshot $snapshot, Carbon $seenAt): void
+    private function widenSeenRange(MonitoredSystemAgentSnapshot $snapshot, CarbonInterface $seenAt): void
     {
         if ($seenAt->lessThan($snapshot->first_seen_at)) {
             MonitoredSystemAgentSnapshot::whereKey($snapshot->id)
