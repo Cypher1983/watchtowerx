@@ -22,7 +22,7 @@ class TrustProxies extends Middleware
      * set X-Forwarded-For/Host/Proto, i.e. spoof its IP (dodging per-IP throttles)
      * and the host used in generated links; list the real proxies to prevent that.
      *
-     * @return array<int, string>|string|null
+     * @return array<int, string>|string
      */
     protected function proxies(): array|string
     {
