@@ -57,6 +57,15 @@ class UserPolicy extends BasePolicy
     }
 
     /**
+     * Determine whether the user can activate or deactivate the model. Editing your
+     * own profile is allowed; switching your own account off is not.
+     */
+    public function toggleStatus(User $user, User $model): bool
+    {
+        return $user->id !== $model->id && $this->allows($user, Permission::UpdateUsers);
+    }
+
+    /**
      * Determine whether the user can restore the model.
      */
     public function restore(User $user, User $model): bool

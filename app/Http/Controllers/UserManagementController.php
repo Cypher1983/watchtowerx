@@ -257,7 +257,7 @@ class UserManagementController extends Controller
         if (is_numeric($user)) {
             $user = User::findOrFail($user);
         }
-        $this->authorize('update', $user);
+        $this->authorize('toggleStatus', $user);
 
         $user->update(['is_active' => !$user->is_active]);
 
@@ -280,7 +280,7 @@ class UserManagementController extends Controller
         $users = User::whereIn('id', $validated['user_ids'])->get();
 
         // Fail closed: every targeted user must be authorized, or nothing happens.
-        $ability = $validated['action'] === 'delete' ? 'delete' : 'update';
+        $ability = $validated['action'] === 'delete' ? 'delete' : 'toggleStatus';
         foreach ($users as $user) {
             $this->authorize($ability, $user);
         }
