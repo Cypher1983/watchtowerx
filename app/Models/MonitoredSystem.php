@@ -36,6 +36,7 @@ class MonitoredSystem extends Model
     protected $fillable = [
         'name',
         'url',
+        'resolved_ip',
         'type',
         'status',
         'uptime_30d',
