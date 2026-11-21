@@ -77,6 +77,19 @@
                             <div class="space-y-4">
                                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3 border-b border-white/5">
                                     <div class="flex-1">
+                                        <h5 class="text-sm font-medium text-light">Monitoring Alerts Channel</h5>
+                                        <p class="text-xs text-muted mt-1">Telegram channel for site and server alerts (down, recovered, silent beacon, resource levels). A site can name its own channel instead.</p>
+                                    </div>
+                                    <form class="flex items-center gap-2" @submit.prevent="saveMonitoringChannel">
+                                        <select v-model="monitoringChannelId" class="timeout-input channel-select" :disabled="isSavingMonitoringChannel" aria-label="Monitoring alerts channel">
+                                            <option :value="null">None — no Telegram alerts</option>
+                                            <option v-for="channel in activeTelegramChannels" :key="channel.id" :value="channel.id">{{ channel.name }}</option>
+                                        </select>
+                                        <button type="submit" class="save-btn" :disabled="isSavingMonitoringChannel">{{ isSavingMonitoringChannel ? 'Saving...' : 'Save' }}</button>
+                                    </form>
+                                </div>
+                                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3 border-b border-white/5">
+                                    <div class="flex-1">
                                         <h5 class="text-sm font-medium text-light">URL Monitor Timeout (Seconds)</h5>
                                         <p class="text-xs text-muted mt-1">Per-request timeout for each URL monitoring attempt. Lower values improve alert speed.</p>
                                     </div>
@@ -1086,6 +1099,21 @@ const saveUrlMonitorTimeout = () => {
     });
 };
 
+// Only active channels can send, so only those are offered.
+const activeTelegramChannels = computed(() => props.telegramConfigs.filter((channel) => channel.is_active));
+const monitoringChannelId = ref(getConfig('monitoring_telegram_config_id', null));
+const isSavingMonitoringChannel = ref(false);
+
+const saveMonitoringChannel = () => {
+    if (isSavingMonitoringChannel.value) return;
+    isSavingMonitoringChannel.value = true;
+    router.patch(route('settings.update-monitoring-telegram-channel'), { monitoring_telegram_config_id: monitoringChannelId.value }, {
+        onSuccess: () => { localConfig.monitoring_telegram_config_id = monitoringChannelId.value; isSavingMonitoringChannel.value = false; },
+        onError:   () => { isSavingMonitoringChannel.value = false; },
+        preserveState: true, preserveScroll: true,
+    });
+};
+
 const beaconSilenceThresholdMinutes = ref(Number(getConfig('beacon_silence_threshold_minutes', 5)));
 const isSavingBeaconSilenceThreshold = ref(false);
 
@@ -1603,6 +1631,7 @@ const submitTaskForm = () => {
     border-radius: 8px; padding: 0.5rem 0.625rem;
     color: var(--text-primary); font-size: 0.875rem;
 }
+.channel-select { width: auto; min-width: 14rem; }
 .timeout-input:focus { outline: none; border-color: rgba(110, 231, 183, 0.5); box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.15); }
 
 /* ── Theme buttons ───────────────────────────────────────────────────────── */
