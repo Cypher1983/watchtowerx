@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\User;
+use App\Services\SystemServices\TimezoneService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -32,8 +33,8 @@ class UserProfileController extends Controller
                 'is_active' => $user->is_active,
                 'roles' => $user->getRoleNames(),
                 'permissions' => $user->getAllPermissions()->pluck('name'),
-                'created_at' => $user->created_at->format('M j, Y g:i A'),
-                'updated_at' => $user->updated_at->format('M j, Y g:i A'),
+                'created_at' => $user->created_at->format(TimezoneService::DISPLAY_DATETIME),
+                'updated_at' => $user->updated_at->format(TimezoneService::DISPLAY_DATETIME),
             ],
         ]);
     }

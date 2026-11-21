@@ -10,6 +10,7 @@ use App\Mail\WelcomeEmail;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\SystemServices\CsvExporter;
+use App\Services\SystemServices\TimezoneService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,7 +56,7 @@ class UserManagementController extends Controller
                 'email' => $user->email,
                 'email_verified_at' => $user->email_verified_at,
                 'roles' => $user->getRoleNames(),
-                'created_at' => $user->created_at->format('M j, Y'),
+                'created_at' => $user->created_at->format(TimezoneService::DISPLAY_DATE),
                 'is_active' => $user->is_active,
             ];
         });
@@ -142,8 +143,8 @@ class UserManagementController extends Controller
                 'is_active' => $user->is_active,
                 'roles' => $user->getRoleNames(),
                 'permissions' => $user->getAllPermissions()->pluck('name'),
-                'created_at' => $user->created_at->format('M j, Y g:i A'),
-                'updated_at' => $user->updated_at->format('M j, Y g:i A'),
+                'created_at' => $user->created_at->format(TimezoneService::DISPLAY_DATETIME),
+                'updated_at' => $user->updated_at->format(TimezoneService::DISPLAY_DATETIME),
             ],
         ]);
     }
