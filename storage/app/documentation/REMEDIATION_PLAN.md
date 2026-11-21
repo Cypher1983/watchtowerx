@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-21 · Head: `dd1b7cd` · Suite: 550 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-21 · Head: `2f0233d` · Suite: 557 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -202,7 +202,7 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] Date-range validation + 366-day cap on both dashboards — `a8ef7d8`…`6cc0372`
 - [x] ~~`api_token` index~~ — `1c94919`
 - [x] `Http::pool` for URL checks (first attempts concurrent, max 10) — `f644325`, `40437fe`
-- [ ] Lazy Inertia props
+- [x] Lazy Inertia props — dashboards build props as closures (partial reloads compute only what they name), defer the charts (and the site health history), refresh charts every 5 min; dropped unused `emailData`/`errorData`; site dashboard counts incidents for one system and loads only the 120 sampled health logs — `e255512`…`2f0233d`
 
 **Code health**
 - [x] **CSV injection** in all four exports → shared `CsvExporter` — `49b83ce`…`4c82022`
