@@ -10,6 +10,24 @@ use Illuminate\Auth\Access\Response;
 
 class UserPolicy extends BasePolicy
 {
+    /** Abilities nobody may use on their own account — admins included. */
+    private const NOT_ON_YOURSELF = ['delete', 'forceDelete', 'toggleStatus'];
+
+    /**
+     * Admins bypass every check, except that they too cannot delete or deactivate
+     * their own account; another admin has to do it.
+     */
+    public function before(User $user, string $ability, mixed ...$arguments): ?bool
+    {
+        $model = $arguments[0] ?? null;
+
+        if (in_array($ability, self::NOT_ON_YOURSELF, true) && $model instanceof User && $model->is($user)) {
+            return false;
+        }
+
+        return parent::before($user, $ability);
+    }
+
     /**
      * Determine whether the user can view any models.
      */
