@@ -8,6 +8,7 @@ use App\Jobs\Concerns\SendsAlertEmail;
 use App\Mail\SiteDownAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
+use App\Services\MonitoredSystemServices\AlertChannelResolver;
 use App\Services\ScreenshotService;
 use App\Services\TelegramService;
 use App\Services\SystemServices\TimezoneService;
@@ -32,7 +33,7 @@ class SendSiteDownAlertJob implements ShouldQueue
         private readonly array $recipients,
     ) {}
 
-    public function handle(TelegramService $telegram, ScreenshotService $screenshots): void
+    public function handle(TelegramService $telegram, ScreenshotService $screenshots, AlertChannelResolver $channels): void
     {
         // The model is re-fetched when the job runs; after queue delay the site may
         // already be back up (or deactivated), and a "down" alert would be false.
@@ -77,7 +78,7 @@ class SendSiteDownAlertJob implements ShouldQueue
 
         $message .= "\n\n_Please investigate this issue as soon as possible\\._";
 
-        $telegramConfigName = $this->site->telegramConfig?->name ?? 'support';
+        $telegramConfigName = $channels->nameFor($this->site);
 
         $result = $telegram->sendMessageByConfig($telegramConfigName, $message);
 

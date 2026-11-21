@@ -8,6 +8,7 @@ use App\Jobs\Concerns\SendsAlertEmail;
 use App\Mail\SiteUpAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
+use App\Services\MonitoredSystemServices\AlertChannelResolver;
 use App\Services\ScreenshotService;
 use App\Services\TelegramService;
 use App\Services\SystemServices\TimezoneService;
@@ -33,7 +34,7 @@ class SendSiteUpAlertJob implements ShouldQueue
         private readonly array $recipients,
     ) {}
 
-    public function handle(TelegramService $telegram, ScreenshotService $screenshots): void
+    public function handle(TelegramService $telegram, ScreenshotService $screenshots, AlertChannelResolver $channels): void
     {
         $this->sendAlertEmail($this->recipients, new SiteUpAlert($this->site), $this->site->id);
 
@@ -56,7 +57,7 @@ class SendSiteUpAlertJob implements ShouldQueue
                 ? "_No further action required\\._"
                 : "_This signal recovered, but the system is still down\\._");
 
-        $telegramConfigName = $this->site->telegramConfig?->name ?? 'support';
+        $telegramConfigName = $channels->nameFor($this->site);
 
         $result = $telegram->sendMessageByConfig($telegramConfigName, $message);
 
