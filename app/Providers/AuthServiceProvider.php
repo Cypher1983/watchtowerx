@@ -12,6 +12,7 @@ use App\Models\Alert;
 use App\Models\Error;
 use App\Models\Isp;
 use App\Models\ScheduledTask;
+use App\Models\Server;
 use App\Models\User;
 use App\Models\Role;
 use App\Policies\MonitoredSystemPolicy;
@@ -19,6 +20,7 @@ use App\Policies\AlertPolicy;
 use App\Policies\ErrorPolicy;
 use App\Policies\IspPolicy;
 use App\Policies\ScheduledTaskPolicy;
+use App\Policies\ServerPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\RolePolicy;
 
@@ -34,6 +36,7 @@ class AuthServiceProvider extends ServiceProvider
         Alert::class => AlertPolicy::class,
         Error::class => ErrorPolicy::class,
         Isp::class => IspPolicy::class,
+        Server::class => ServerPolicy::class,
         ScheduledTask::class => ScheduledTaskPolicy::class,
         User::class => UserPolicy::class,
         Role::class => RolePolicy::class,
