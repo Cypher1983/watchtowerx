@@ -22,6 +22,8 @@ class EmailMonitorService
 
     private const TELEGRAM_MAX_LENGTH = 4096;
 
+    private const HANDLED_LOOKUP_CHUNK = 500;
+
     public function __construct(
         private readonly TelegramService $telegramService,
         private readonly PublicAddressGuard $addressGuard,
@@ -51,13 +53,22 @@ class EmailMonitorService
         $rules = $mailbox->routingRules()->with('fieldExtractions', 'telegramConfig')->active()->get();
         $processedCount = 0;
 
+        // A mailbox that leaves messages unseen gets them back on every run, so it
+        // remembers which ones it has handled instead.
+        $tracksHandled = ! $mailbox->mark_as_seen;
+        $handledKeys = $tracksHandled ? $this->handledKeys($mailbox, $messages) : [];
+
         foreach ($messages as $message) {
+            $key = $tracksHandled ? $this->messageKey($message, $mailbox) : null;
+
+            if ($key !== null && isset($handledKeys[$key])) {
+                continue;
+            }
+
             $rule = $this->matchRule($message, $rules);
 
             if ($rule === null) {
-                if ($mailbox->mark_as_seen) {
-                    $message->setFlag('Seen');
-                }
+                $this->markHandled($mailbox, $message, $key);
 
                 continue;
             }
@@ -76,15 +87,62 @@ class EmailMonitorService
             }
 
             $processedCount++;
-
-            if ($mailbox->mark_as_seen) {
-                $message->setFlag('Seen');
-            }
+            $this->markHandled($mailbox, $message, $key);
         }
 
         $mailbox->update(['last_checked_at' => now()]);
 
         return $processedCount;
+    }
+
+    /**
+     * Flags the message seen, or — for a mailbox that leaves messages unseen —
+     * records it as handled so the next run skips it.
+     */
+    private function markHandled(EmailMailbox $mailbox, $message, ?string $key): void
+    {
+        if ($mailbox->mark_as_seen) {
+            $message->setFlag('Seen');
+
+            return;
+        }
+
+        if ($key !== null) {
+            $mailbox->processedMessages()->firstOrCreate(['message_key' => $key], ['processed_at' => now()]);
+        }
+    }
+
+    /**
+     * The keys of the fetched messages this mailbox has already handled.
+     *
+     * @return array<string, bool>
+     */
+    private function handledKeys(EmailMailbox $mailbox, iterable $messages): array
+    {
+        $keys = [];
+
+        foreach ($messages as $message) {
+            $keys[] = $this->messageKey($message, $mailbox);
+        }
+
+        return collect($keys)
+            ->chunk(self::HANDLED_LOOKUP_CHUNK)
+            ->flatMap(fn ($chunk) => $mailbox->processedMessages()->whereIn('message_key', $chunk->all())->pluck('message_key'))
+            ->mapWithKeys(fn (string $key) => [$key => true])
+            ->all();
+    }
+
+    /**
+     * Identifies a message across runs: its Message-ID header, else its UID in the
+     * mailbox folder. Hashed to a fixed length.
+     */
+    private function messageKey($message, EmailMailbox $mailbox): string
+    {
+        $messageId = trim((string) $message->getMessageId());
+
+        return hash('sha256', $messageId !== ''
+            ? "id:{$messageId}"
+            : "uid:{$mailbox->folder}:{$message->getUid()}");
     }
 
     private function matchRule($message, $rules): ?EmailRoutingRule
