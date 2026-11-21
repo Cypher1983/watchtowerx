@@ -2,15 +2,15 @@
 import { Head, Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDateTime } = useDateTime();
 
 const props = defineProps({
     activity: Object,
 });
 
-const formatDate = (dateString) => {
-    if (!dateString) return 'Never';
-    return new Date(dateString).toLocaleString();
-};
+const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
 </script>
 
 <template>

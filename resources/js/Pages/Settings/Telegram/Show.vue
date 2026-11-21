@@ -107,6 +107,9 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import axios from 'axios';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDateTime } = useDateTime();
 
 const props = defineProps({
     telegramConfig: {
@@ -135,10 +138,7 @@ const toggleActive = async () => {
     }
 };
 
-const formatDate = (dateString) => {
-    if (!dateString) return 'Never';
-    return new Date(dateString).toLocaleString();
-};
+const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
 </script>
 
 <style scoped>
