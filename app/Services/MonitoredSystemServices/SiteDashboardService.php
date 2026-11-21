@@ -6,6 +6,7 @@ namespace App\Services\MonitoredSystemServices;
 
 use App\Models\HealthLog;
 use App\Models\MonitoredSystem;
+use App\Services\SystemServices\TimezoneService;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -80,7 +81,7 @@ class SiteDashboardService
             ->findOrFail($systemId);
 
         $system->last_checked = $system->last_checked_at
-            ? Carbon::parse($system->last_checked_at)->format('d M Y H:i')
+            ? Carbon::parse($system->last_checked_at)->format(TimezoneService::DISPLAY_DATETIME)
             : 'Never';
 
         // Incident counts for this system only.
