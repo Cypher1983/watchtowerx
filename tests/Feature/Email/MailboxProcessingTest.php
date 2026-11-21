@@ -31,9 +31,11 @@ beforeEach(function () {
 });
 
 /** One unseen message in a fake IMAP inbox; returns the message mock. */
-function inboxWithOneMessage(): MockInterface
+function inboxWithOneMessage(string $messageId = '<alert-1@example.com>'): MockInterface
 {
     $message = Mockery::mock();
+    $message->shouldReceive('getMessageId')->andReturn($messageId);
+    $message->shouldReceive('getUid')->andReturn(42);
     $message->shouldReceive('getSubject')->andReturn('Server down');
     $message->shouldReceive('getFrom')->andReturn([(object) ['mailbox' => 'ops', 'host' => 'example.com', 'personal' => 'Ops']]);
     $message->shouldReceive('getTextBody')->andReturn('Body');
@@ -87,4 +89,53 @@ it('exits with failure when a mailbox could not be processed', function () {
     $this->mailbox->update(['host' => '127.0.0.1']); // refused before connecting
 
     $this->artisan('email:monitor-mailboxes')->assertFailed();
+});
+
+it('forwards a message only once when the mailbox leaves messages unseen', function () {
+    $this->mailbox->update(['mark_as_seen' => false]);
+    $message = inboxWithOneMessage();
+    telegramReturns(['success' => true]); // once, across both runs
+    $message->shouldNotReceive('setFlag');
+
+    $service = app(EmailMonitorService::class);
+
+    expect($service->processMailbox($this->mailbox))->toBe(1)
+        ->and($service->processMailbox($this->mailbox))->toBe(0)
+        ->and($this->mailbox->processedMessages()->count())->toBe(1);
+});
+
+it('retries an unseen-mailbox message whose delivery failed', function () {
+    $this->mailbox->update(['mark_as_seen' => false]);
+    inboxWithOneMessage();
+    $this->partialMock(TelegramService::class, fn ($mock) => $mock
+        ->shouldReceive('sendMessageByConfig')->twice()
+        ->andReturn(['success' => false, 'error' => 'Bad Gateway'], ['success' => true]));
+
+    $service = app(EmailMonitorService::class);
+
+    expect($service->processMailbox($this->mailbox))->toBe(0)
+        ->and($service->processMailbox($this->mailbox))->toBe(1)
+        ->and($this->mailbox->processedMessages()->count())->toBe(1);
+});
+
+it('recognises a message without a Message-ID by its UID in the folder', function () {
+    $this->mailbox->update(['mark_as_seen' => false]);
+    inboxWithOneMessage(messageId: '');
+    telegramReturns(['success' => true]);
+
+    $service = app(EmailMonitorService::class);
+    $service->processMailbox($this->mailbox);
+
+    expect($service->processMailbox($this->mailbox))->toBe(0)
+        ->and($this->mailbox->processedMessages()->value('message_key'))->toBe(hash('sha256', 'uid:INBOX:42'));
+});
+
+it('keeps no record for a mailbox that marks messages seen', function () {
+    $message = inboxWithOneMessage();
+    telegramReturns(['success' => true]);
+    $message->shouldReceive('setFlag')->once()->with('Seen');
+
+    app(EmailMonitorService::class)->processMailbox($this->mailbox);
+
+    expect($this->mailbox->processedMessages()->exists())->toBeFalse();
 });
