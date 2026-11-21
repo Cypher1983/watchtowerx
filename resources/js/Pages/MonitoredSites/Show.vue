@@ -5,6 +5,9 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDateTime } = useDateTime();
 
 const { formatUptime, formatMissedBeacons } = useMonitoringFormatters();
 
@@ -46,10 +49,7 @@ const getStatusColor = (status) => {
     }
 };
 
-const formatDate = (dateString) => {
-    if (!dateString) return 'Never';
-    return new Date(dateString).toLocaleString();
-};
+const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
 
 const averageResponseTime = computed(() => {
     if (!props.site.response_times || props.site.response_times.length === 0) return 'N/A';
@@ -149,7 +149,7 @@ const dbTypeLabels = {
                                     <div>
                                         <p class="font-medium text-amber-300">Maintenance window active</p>
                                         <p class="text-xs text-amber-400/80 mt-0.5">
-                                            Until {{ new Date(site.maintenance_ends_at).toLocaleString() }}
+                                            Until {{ formatDateTime(site.maintenance_ends_at) }}
                                             <span v-if="site.maintenance_suppress_alerts"> · Alerts suppressed</span>
                                             <span v-if="site.maintenance_suppress_status_flips"> · Status flips suppressed</span>
                                         </p>

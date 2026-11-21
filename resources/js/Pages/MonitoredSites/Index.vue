@@ -12,6 +12,9 @@ import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDateTime } = useDateTime();
 
 const { formatUptime, formatMissedBeacons } = useMonitoringFormatters();
 
@@ -176,10 +179,7 @@ const getEnvBadgeColor = (env) => {
     }
 };
 
-const formatDate = (dateString) => {
-    if (!dateString) return 'Never';
-    return new Date(dateString).toLocaleString();
-};
+const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
 
 const getErrorBadgeColor = (errorCount) => {
     if (errorCount === 0) {
