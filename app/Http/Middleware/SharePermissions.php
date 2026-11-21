@@ -42,6 +42,8 @@ class SharePermissions
                     'viewTelegramActivities' => $gate->allows('viewAny', \App\Models\TelegramActivity::class),
                     'viewIsps' => $gate->allows('viewAny', \App\Models\Isp::class),
                     'manageIsps' => $gate->allows('create', \App\Models\Isp::class),
+                    'viewServers' => $gate->allows('viewAny', \App\Models\Server::class),
+                    'manageServers' => $gate->allows('create', \App\Models\Server::class),
                     'viewTelegramSettings' => $gate->allows('viewAny', \App\Models\TelegramConfig::class),
                     'manageTelegramSettings' => $gate->allows('create', \App\Models\TelegramConfig::class),
                     'manageRoles' => $gate->allows('viewAny', \App\Models\Role::class),
