@@ -39,34 +39,18 @@ class SiteDashboardService
         $system->last_checked = $system->last_checked_at
             ? Carbon::parse($system->last_checked_at)->format('d M Y H:i')
             : 'Never';
-        // Get all monitored systems for the dropdown (bulk-load outages to avoid N+1)
-        $allSystems = MonitoredSystem::with('isp')->orderBy('name')->get();
-        $dashboardStart = $now->copy()->subDay();
-        $outagesBySystem = $this->incidentCounting->countOutagesForSystemsBulk(
-            $allSystems->pluck('id')->all(),
-            $dashboardStart,
-            $now
-        );
+        // The site switcher only shows each system's name and status.
+        $allSystems = MonitoredSystem::orderBy('name')->get(['id', 'name', 'is_online']);
 
-        $system->errors_24h = $outagesBySystem[$systemId]['total'] ?? 0;
-        $system->errors_24h_http = $outagesBySystem[$systemId]['http'] ?? 0;
-        $system->errors_24h_beacon = $outagesBySystem[$systemId]['beacon'] ?? 0;
+        // Incident counts for this system only.
+        $outages = $this->incidentCounting->countOutagesForSystemsBulk([$systemId], $now->copy()->subDay(), $now);
 
-        $missedBeaconsBySystem = $this->incidentCounting->countMissedBeaconsForSystemsBulk(
-            $allSystems->pluck('id')->all(),
-            $now->copy()->subDays(30),
-            $now
-        );
-        $system->missed_beacons_30d = $missedBeaconsBySystem[$systemId] ?? 0;
+        $system->errors_24h = $outages[$systemId]['total'] ?? 0;
+        $system->errors_24h_http = $outages[$systemId]['http'] ?? 0;
+        $system->errors_24h_beacon = $outages[$systemId]['beacon'] ?? 0;
 
-        $allSystems = $allSystems->map(function ($t) use ($outagesBySystem) {
-            $t->last_checked = $t->last_checked_at
-                ? Carbon::parse($t->last_checked_at)->format('d M Y H:i')
-                : 'Never';
-            $t->status_logs_count_24h = $outagesBySystem[$t->id]['total'] ?? 0;
-
-            return $t;
-        });
+        $missedBeacons = $this->incidentCounting->countMissedBeaconsForSystemsBulk([$systemId], $now->copy()->subDays(30), $now);
+        $system->missed_beacons_30d = $missedBeacons[$systemId] ?? 0;
 
         // Get site-specific uptime data for the specified date range
         // Pass $now to ensure chart and current uptime use the same timestamp
