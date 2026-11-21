@@ -9,6 +9,7 @@ use App\Models\Alert;
 use App\Models\Config;
 use App\Models\MonitoredSystem;
 use App\Services\AlertContactService;
+use App\Services\MonitoredSystemServices\AlertChannelResolver;
 use App\Services\SystemServices\TimezoneService;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
@@ -47,7 +48,7 @@ class SendResourceThresholdAlertJob implements ShouldQueue
         private readonly array $previousMetrics = [],
     ) {}
 
-    public function handle(TelegramService $telegram, AlertContactService $contacts): void
+    public function handle(TelegramService $telegram, AlertContactService $contacts, AlertChannelResolver $channels): void
     {
         // Issue 5: honour per-server beacon alert toggle.
         if (!$this->server->is_active || !$this->server->beacon_alerts_enabled) {
@@ -68,7 +69,7 @@ class SendResourceThresholdAlertJob implements ShouldQueue
         }
 
         if ($telegramEnabled) {
-            $this->sendTelegram($telegram, $allCrossings);
+            $this->sendTelegram($telegram, $channels, $allCrossings);
         }
 
         if ($emailEnabled) {
@@ -144,7 +145,7 @@ class SendResourceThresholdAlertJob implements ShouldQueue
         return !empty($global) ? $global : self::DEFAULT_THRESHOLDS;
     }
 
-    private function sendTelegram(TelegramService $telegram, array $crossings): void
+    private function sendTelegram(TelegramService $telegram, AlertChannelResolver $channels, array $crossings): void
     {
         $lines = array_map(fn ($c) =>
             "• " . $telegram->escapeMarkdownV2($c['label']) . ": " .
@@ -158,7 +159,7 @@ class SendResourceThresholdAlertJob implements ShouldQueue
             "*Threshold Crossings:*\n" . implode("\n", $lines) . "\n" .
             "*Reported At*: " . $telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now()));
 
-        $configName = $this->server->telegramConfig?->name ?? 'support';
+        $configName = $channels->nameFor($this->server);
         $result     = $telegram->sendMessageByConfig($configName, $message);
 
         if (!$result['success']) {

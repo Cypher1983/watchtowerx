@@ -8,6 +8,7 @@ use App\Jobs\Concerns\SendsAlertEmail;
 use App\Mail\SiteDownAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
+use App\Services\MonitoredSystemServices\AlertChannelResolver;
 use App\Services\SystemServices\PublicAddressGuard;
 use App\Services\TelegramService;
 use App\Services\SystemServices\TimezoneService;
@@ -47,7 +48,7 @@ class SendBeaconSilentAlertJob implements ShouldQueue
         private readonly int $missedChecks = 0,
     ) {}
 
-    public function handle(TelegramService $telegram): void
+    public function handle(TelegramService $telegram, AlertChannelResolver $channels): void
     {
         // The model is re-fetched when the job runs; after queue delay the agent may
         // already have reported again (or the system was deactivated).
@@ -97,7 +98,7 @@ class SendBeaconSilentAlertJob implements ShouldQueue
 
         $message .= "\n\n_The BeaconX agent on this server has stopped reporting\\._";
 
-        $telegramConfigName = $this->server->telegramConfig?->name ?? 'support';
+        $telegramConfigName = $channels->nameFor($this->server);
 
         $result = $telegram->sendMessageByConfig($telegramConfigName, $message);
 
