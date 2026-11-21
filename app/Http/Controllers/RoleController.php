@@ -8,6 +8,7 @@ use App\Http\Requests\StoreRoleRequest;
 use App\Http\Requests\UpdateRoleRequest;
 use App\Models\Role;
 use App\Services\SystemServices\CsvExporter;
+use App\Services\SystemServices\TimezoneService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,8 +52,8 @@ class RoleController extends Controller
                 'users_count' => $role->users()->count(),
                 'can_be_deleted' => $role->canBeDeleted(),
                 'is_admin' => $role->isAdmin(),
-                'deleted_at' => $role->deleted_at?->format('M j, Y'),
-                'created_at' => $role->created_at->format('M j, Y'),
+                'deleted_at' => $role->deleted_at?->format(TimezoneService::DISPLAY_DATE),
+                'created_at' => $role->created_at->format(TimezoneService::DISPLAY_DATE),
             ];
         });
 
@@ -150,8 +151,8 @@ class RoleController extends Controller
                 'users_count' => $role->users->count(),
                 'can_be_deleted' => $role->canBeDeleted(),
                 'is_admin' => $role->isAdmin(),
-                'created_at' => $role->created_at ? $role->created_at->format('M j, Y g:i A') : 'N/A',
-                'updated_at' => $role->updated_at ? $role->updated_at->format('M j, Y g:i A') : 'N/A',
+                'created_at' => $role->created_at ? $role->created_at->format(TimezoneService::DISPLAY_DATETIME) : 'N/A',
+                'updated_at' => $role->updated_at ? $role->updated_at->format(TimezoneService::DISPLAY_DATETIME) : 'N/A',
             ],
         ]);
     }
