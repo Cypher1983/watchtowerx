@@ -237,7 +237,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$errors_24h\.$#'
 			identifier: property.notFound
-			count: 1
+			count: 2
 			path: app/Services/MonitoredSystemServices/SiteDashboardService.php
 
 		-
@@ -255,19 +255,13 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$last_checked\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Services/MonitoredSystemServices/SiteDashboardService.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$missed_beacons_30d\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Services/MonitoredSystemServices/SiteDashboardService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\MonitoredSystem\:\:\$status_logs_count_24h\.$#'
-			identifier: property.notFound
-			count: 1
+			count: 2
 			path: app/Services/MonitoredSystemServices/SiteDashboardService.php
 
 		-
