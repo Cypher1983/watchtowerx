@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Services\MonitoredSystemServices\UptimeCalculatorService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -162,6 +163,27 @@ class MonitoredSystem extends Model
     public function server(): BelongsTo
     {
         return $this->belongsTo(Server::class);
+    }
+
+    /**
+     * HTTP-monitored sites on the same server as $site (including $site): the same
+     * assigned server, else — for sites without one — the same resolved address.
+     * Matches how combined alerts are grouped.
+     *
+     * @param  Builder<MonitoredSystem>  $query
+     * @return Builder<MonitoredSystem>
+     */
+    public function scopeSharingServerWith(Builder $query, MonitoredSystem $site): Builder
+    {
+        $query->where('is_active', true)
+            ->where('type', 'Website')
+            ->where('http_checks_enabled', true);
+
+        return match (true) {
+            $site->server_id !== null => $query->where('server_id', $site->server_id),
+            $site->resolved_ip !== null => $query->whereNull('server_id')->where('resolved_ip', $site->resolved_ip),
+            default => $query->whereKey($site->id),
+        };
     }
 
     /**
