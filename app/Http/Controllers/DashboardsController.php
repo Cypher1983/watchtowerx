@@ -98,11 +98,12 @@ class DashboardsController extends Controller
         };
 
         // Every prop is a closure, so a partial reload (e.g. the 30-second refresh)
-        // only computes the props it asks for.
+        // only computes the props it asks for. The charts are the slowest part, so
+        // they load in a second request once the page is on screen.
         return Inertia::render('Dashboard', [
             'systems' => fn () => $loadSystems(),
-            'uptimeChartData' => fn () => $this->analytics->getUptimeChartData($startDate, $endDate),
-            'errorsPerIspChartData' => fn () => $this->analytics->getErrorsPerIspChartData($startDate, $endDate),
+            'uptimeChartData' => Inertia::defer(fn () => $this->analytics->getUptimeChartData($startDate, $endDate), 'charts'),
+            'errorsPerIspChartData' => Inertia::defer(fn () => $this->analytics->getErrorsPerIspChartData($startDate, $endDate), 'charts'),
             'alerts' => fn () => Alert::latest()->take(5)->get(),
             'telegram' => fn () => TelegramActivity::orderBy('sent_at', 'desc')->take(5)->get()->map(function ($t) {
                 $t->time = $t->sent_at->diffForHumans();

@@ -562,7 +562,7 @@ const selectMonitoredSite = (systemId) => {
                         <Chart 
                             :key="chartKey"
                             chart-id="uptimeChart"
-                            :title="uptimeChartTitle"
+                            :title="props.uptimeChartData ? uptimeChartTitle : `${uptimeChartTitle} — loading…`"
                             tooltip="This chart shows daily uptime across active sites using coverage-aware calculations. For each site/day, uptime is calculated from known status windows only. If no prior status exists before a day, unknown time before the first check is excluded (shown as no data). Daily platform values are then coverage-weighted so newly added or low-history sites do not skew results."
                             type="line"
                             :data="safeUptimeChartData"
@@ -616,7 +616,7 @@ const selectMonitoredSite = (systemId) => {
                         <HorizontalChart
                             :key="chartKey"
                             chart-id="errorsPerIspChart"
-                            :title="errorsChartTitle"
+                            :title="props.errorsPerIspChartData ? errorsChartTitle : `${errorsChartTitle} — loading…`"
                             :data="errorsPerIspChartData"
                             :height="chartDimensions.uptimeHeight"
                             :options="{
