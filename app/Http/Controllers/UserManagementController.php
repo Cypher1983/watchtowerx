@@ -259,6 +259,12 @@ class UserManagementController extends Controller
         }
         $this->authorize('toggleStatus', $user);
 
+        if ($user->is_active && $this->wouldLeaveNoActiveAdmin([$user->id])) {
+            return back()->withErrors([
+                'status' => 'Cannot deactivate the last active admin user.',
+            ]);
+        }
+
         $user->update(['is_active' => !$user->is_active]);
 
         $message = $user->is_active ? 'User activated successfully.' : 'User deactivated successfully.';
@@ -295,6 +301,12 @@ class UserManagementController extends Controller
                 break;
 
             case 'deactivate':
+                if ($this->wouldLeaveNoActiveAdmin($validated['user_ids'])) {
+                    return back()->withErrors([
+                        'bulk_action' => 'Cannot deactivate every active admin user.',
+                    ]);
+                }
+
                 $count = User::whereIn('id', $validated['user_ids'])->update(['is_active' => false]);
                 $message = "Successfully deactivated {$count} user(s).";
                 break;
@@ -316,6 +328,19 @@ class UserManagementController extends Controller
         }
 
         return back()->with('message', $message);
+    }
+
+    /**
+     * Whether switching these users off would leave no active admin able to sign in.
+     *
+     * @param  array<int, int|string>  $userIds
+     */
+    private function wouldLeaveNoActiveAdmin(array $userIds): bool
+    {
+        $activeAdmins = fn () => User::role('admin')->where('is_active', true);
+
+        return $activeAdmins()->whereIn('id', $userIds)->exists()
+            && ! $activeAdmins()->whereNotIn('id', $userIds)->exists();
     }
 
     /**
