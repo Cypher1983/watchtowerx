@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-21 · Head: `872c865` · Suite: 561 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-21 · Head: `f0e476d` · Suite: 574 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -229,6 +229,17 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] Policy tests: record-level ability matrix for every policy; own-account, last-admin and role-deletion edge cases — `e844cd3`, `d32ac41`
 - [x] Nobody (admins included) can delete or deactivate their own account; activation has its own `toggleStatus` ability; the last active admin cannot be deactivated — `532899b`…`9329377`
 - [x] Users pages hide activation/delete controls the user may not use (own account, missing permission) and show refused-action errors — `c8a1fe2`…`40214b0`
+
+## Telegram channels (user request 2026-11-22) ✅ code · ⏳ prod steps
+Three channels: **General Support** (support@consulteaze.com inbox), **Sasol** (rasupport@consulteaze.com inbox, "RA Support" mailbox), **Server** (every site and server alert). Decisions: watch each inbox; all site alerts to Server; retire `sanral` and `Watchtower Testing`.
+- [x] "Monitoring alerts channel" setting (Settings → General → Monitoring); `AlertChannelResolver` = site's own active channel, else that setting; all 7 hard-coded `'support'` fallbacks gone — `11b5ece`…`acea298`
+- [x] `email:monitor-mailboxes --skip-existing` marks waiting mail handled without forwarding (no backlog flood) — `cb9af62`…`cf2aca8`
+- [x] Data migration `2026_11_22_000002`: support→General Support, sasol→Sasol (activated), Server & Site Monitoring→Server; sanral/Watchtower Testing off; Server = monitoring channel; per-site overrides cleared; RA Support mailbox on, i-Technologies off — `142da2a`; tests `ffe58f7`…`f0e476d`
+- [ ] **Prod:** deploy + `php artisan migrate`
+- [ ] **Prod:** Settings → Email mailboxes → add the support@consulteaze.com inbox (host mail.consulteaze.com, IMAP 993/SSL) with one routing rule, no conditions (catch-all), channel **General Support**
+- [ ] **Prod:** check the RA Support mailbox is the rasupport@consulteaze.com inbox and its 3 rules (Request approval / Priority Upgraded / Resolved → Sasol) are what Sasol should get; add a catch-all rule if it should get everything
+- [ ] **Prod:** `php artisan email:monitor-mailboxes --skip-existing` once, then enable the "Monitor Mailboxes" scheduled task
+- [ ] **Prod:** send a test message to each channel (Settings → Telegram → Test)
 
 ## Housekeeping
 - [x] Stop local dev server on port 8765 (scratch DB)
