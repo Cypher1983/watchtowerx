@@ -9,6 +9,7 @@ use App\Http\Requests\EmailMailboxRequest;
 use App\Models\EmailMailbox;
 use App\Models\TelegramConfig;
 use App\Services\SystemServices\PublicAddressGuard;
+use App\Services\SystemServices\TimezoneService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -41,7 +42,7 @@ class EmailMailboxesController extends Controller
                 'folder' => $m->folder,
                 'mark_as_seen' => $m->mark_as_seen,
                 'is_active' => $m->is_active,
-                'last_checked_at' => $m->last_checked_at?->format('d M Y H:i'),
+                'last_checked_at' => $m->last_checked_at?->format(TimezoneService::DISPLAY_DATETIME),
                 'routing_rules_count' => $m->routing_rules_count,
                 'deleted_at' => $m->deleted_at,
             ]);
@@ -201,7 +202,7 @@ class EmailMailboxesController extends Controller
             'folder' => $mailbox->folder,
             'mark_as_seen' => $mailbox->mark_as_seen,
             'is_active' => $mailbox->is_active,
-            'last_checked_at' => $mailbox->last_checked_at?->format('d M Y H:i'),
+            'last_checked_at' => $mailbox->last_checked_at?->format(TimezoneService::DISPLAY_DATETIME),
             'routing_rules' => $mailbox->routingRules->map(fn ($rule) => [
                 'id' => $rule->id,
                 'name' => $rule->name,

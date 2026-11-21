@@ -9,6 +9,7 @@ use App\Models\EmailFieldExtraction;
 use App\Models\EmailMailbox;
 use App\Models\EmailRoutingRule;
 use App\Services\SystemServices\PublicAddressGuard;
+use App\Services\SystemServices\TimezoneService;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Support\Facades\Log;
@@ -228,7 +229,7 @@ class EmailMonitorService
             'subject' => (string) $message->getSubject(),
             'from_email' => $fromEmail,
             'from_name' => $fromName ?: $fromEmail,
-            'received_at' => now()->format('d M Y H:i'),
+            'received_at' => now()->format(TimezoneService::DISPLAY_DATETIME),
             'mailbox_name' => $mailboxName,
             'body_text' => $this->buildBodyPreview($message),
         ];
