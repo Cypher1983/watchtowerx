@@ -11,6 +11,7 @@ use App\Models\MonitoredSystem;
 use App\Models\TelegramActivity;
 use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
+use App\Services\SystemServices\TimezoneService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -75,7 +76,7 @@ class DashboardsController extends Controller
                 'id' => $telegramActivity->id,
                 'message_text' => $telegramActivity->message_text,
                 'sent_at' => $telegramActivity->sent_at,
-                'formatted_sent_at' => $telegramActivity->sent_at->format('M j, Y \a\t g:i A'),
+                'formatted_sent_at' => $telegramActivity->sent_at->format(TimezoneService::DISPLAY_DATETIME),
                 'time_ago' => $telegramActivity->sent_at->diffForHumans(),
             ],
         ]);
@@ -132,7 +133,7 @@ class DashboardsController extends Controller
             ->get()
             ->map(function ($t) {
                 $t->last_checked = $t->last_checked_at
-                    ? Carbon::parse($t->last_checked_at)->format('d M Y H:i')
+                    ? Carbon::parse($t->last_checked_at)->format(TimezoneService::DISPLAY_DATETIME)
                     : 'Never';
 
                 return $t;
