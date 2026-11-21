@@ -13,6 +13,7 @@ use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -90,7 +91,40 @@ class DashboardsController extends Controller
         $endDate = $request->endDate(Carbon::now());
         $startDate = $request->startDate($endDate);
 
-        // Load monitored systems
+        // Shared by the systems list and the summary; loaded at most once per request.
+        $systems = null;
+        $loadSystems = function () use (&$systems): Collection {
+            return $systems ??= $this->activeSystemsWithIncidents();
+        };
+
+        // Every prop is a closure, so a partial reload (e.g. the 30-second refresh)
+        // only computes the props it asks for.
+        return Inertia::render('Dashboard', [
+            'systems' => fn () => $loadSystems(),
+            'uptimeChartData' => fn () => $this->analytics->getUptimeChartData($startDate, $endDate),
+            'errorsPerIspChartData' => fn () => $this->analytics->getErrorsPerIspChartData($startDate, $endDate),
+            'alerts' => fn () => Alert::latest()->take(5)->get(),
+            'telegram' => fn () => TelegramActivity::orderBy('sent_at', 'desc')->take(5)->get()->map(function ($t) {
+                $t->time = $t->sent_at->diffForHumans();
+
+                return $t;
+            }),
+            'summary' => fn () => $this->summary($loadSystems(), $startDate, $endDate),
+            'dateRange' => [
+                'start_date' => $startDate->format('Y-m-d'),
+                'end_date' => $endDate->format('Y-m-d'),
+            ],
+        ]);
+    }
+
+    /**
+     * Active systems with their incidents in the last 24 hours and missed beacons in
+     * the last 30 days, most incidents first.
+     *
+     * @return Collection<int, MonitoredSystem>
+     */
+    private function activeSystemsWithIncidents(): Collection
+    {
         $systems = MonitoredSystem::where('is_active', 1)
             ->with('isp')
             ->orderBy('uptime_30d', 'asc')
@@ -103,13 +137,11 @@ class DashboardsController extends Controller
                 return $t;
             });
 
-        // Count incidents for each system in the last 24 hours (single bulk query)
-        $start24h = now()->subDay();
-        $end24h = now();
+        // Bulk queries rather than one per system.
         $outagesBySystem = $this->incidentCounting->countOutagesForSystemsBulk(
             $systems->pluck('id')->all(),
-            $start24h,
-            $end24h
+            now()->subDay(),
+            now()
         );
         $missedBeaconsBySystem = $this->incidentCounting->countMissedBeaconsForSystemsBulk(
             $systems->pluck('id')->all(),
@@ -117,37 +149,29 @@ class DashboardsController extends Controller
             now()
         );
 
-        $totalIncidents = 0;
         foreach ($systems as $system) {
             $system->status_logs_count_24h = $outagesBySystem[$system->id]['total'] ?? 0;
             $system->missed_beacons_30d = $missedBeaconsBySystem[$system->id] ?? 0;
-            $totalIncidents += $system->status_logs_count_24h;
         }
 
-        // Order systems by incidents descending
-        $systems = $systems->sortByDesc('status_logs_count_24h')->values();
+        return $systems->sortByDesc('status_logs_count_24h')->values();
+    }
 
-        $uptimeChartData = $this->analytics->getUptimeChartData($startDate, $endDate);
-        $errorsPerIspChartData = $this->analytics->getErrorsPerIspChartData($startDate, $endDate);
-
-        $alerts = Alert::latest()->take(5)->get();
-        $telegram = TelegramActivity::orderBy('sent_at', 'desc')->take(5)->get()->map(function ($t) {
-            $t->time = $t->sent_at->diffForHumans();
-
-            return $t;
-        });
-
-        // Calculate email totals for today and yesterday
-        $today = Carbon::today();
-        $yesterday = Carbon::yesterday();
-
-        $todayEmailTotal = EmailProcessing::whereDate('process_date', $today)
+    /**
+     * The summary cards: system counts, incidents, email volume and uptime.
+     *
+     * @param  Collection<int, MonitoredSystem>  $systems
+     * @return array<string, mixed>
+     */
+    private function summary(Collection $systems, Carbon $startDate, Carbon $endDate): array
+    {
+        $todayEmailTotal = EmailProcessing::whereDate('process_date', Carbon::today())
             ->sum('emails_processed');
 
-        $yesterdayEmailTotal = EmailProcessing::whereDate('process_date', $yesterday)
+        $yesterdayEmailTotal = EmailProcessing::whereDate('process_date', Carbon::yesterday())
             ->sum('emails_processed');
 
-        // Calculate if today was more or less than yesterday
+        // Whether today was more or less than yesterday
         $emailTrend = 'same';
         $emailDifference = 0;
         if ($todayEmailTotal > $yesterdayEmailTotal) {
@@ -158,37 +182,17 @@ class DashboardsController extends Controller
             $emailDifference = $yesterdayEmailTotal - $todayEmailTotal;
         }
 
-        $avgUptime = $this->analytics->calculateAverageUptimeForDateRange($startDate, $endDate);
-        $currentUptime = $this->analytics->calculateCurrentUptime();
-
-        // Count systems by status
-        $onlineSystems = MonitoredSystem::where('is_active', 1)->where('is_online', 1)->count();
-        $totalActiveSystems = MonitoredSystem::where('is_active', 1)->count();
-
-        $summary = [
+        return [
             'total_systems' => $systems->count(),
-            'online_systems' => $onlineSystems,
-            'total_active_systems' => $totalActiveSystems,
-            'errors_last_24h' => $totalIncidents,
+            'online_systems' => MonitoredSystem::where('is_active', 1)->where('is_online', 1)->count(),
+            'total_active_systems' => MonitoredSystem::where('is_active', 1)->count(),
+            'errors_last_24h' => $systems->sum('status_logs_count_24h'),
             'total_emails' => $todayEmailTotal,
             'yesterday_emails' => $yesterdayEmailTotal,
             'email_trend' => $emailTrend,
             'email_difference' => $emailDifference,
-            'average_uptime' => $avgUptime, // already rounded; null = nothing observed
-            'current_uptime' => $currentUptime,
+            'average_uptime' => $this->analytics->calculateAverageUptimeForDateRange($startDate, $endDate), // already rounded; null = nothing observed
+            'current_uptime' => $this->analytics->calculateCurrentUptime(),
         ];
-
-        return Inertia::render('Dashboard', [
-            'systems' => $systems,
-            'uptimeChartData' => $uptimeChartData,
-            'errorsPerIspChartData' => $errorsPerIspChartData,
-            'alerts' => $alerts,
-            'telegram' => $telegram,
-            'summary' => $summary,
-            'dateRange' => [
-                'start_date' => $startDate->format('Y-m-d'),
-                'end_date' => $endDate->format('Y-m-d'),
-            ],
-        ]);
     }
 }
