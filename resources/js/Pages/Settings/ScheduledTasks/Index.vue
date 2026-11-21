@@ -11,6 +11,9 @@ import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import TextInput from '@/Components/TextInput.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDateTime } = useDateTime();
 
 const props = defineProps({
     tasks: {
@@ -229,7 +232,7 @@ function closeExecuteModal() {
                                         </span>
                                     </td>
                                     <td class="px-6 py-4">
-                                        <span class="text-sm text-muted">{{ task.updated_at ? new Date(task.updated_at).toLocaleString() : 'Never' }}</span>
+                                        <span class="text-sm text-muted">{{ formatDateTime(task.updated_at, {}, 'Never') }}</span>
                                     </td>
                                     <td class="px-6 py-4">
                                         <ToggleSwitch

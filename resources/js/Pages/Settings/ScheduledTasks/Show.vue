@@ -3,6 +3,9 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDate, formatDateTime } = useDateTime();
 
 const props = defineProps({
     task: {
@@ -152,7 +155,7 @@ const formatOptions = (options) => {
                             <div class="ml-5 w-0 flex-1">
                                 <dl>
                                     <dt class="text-sm font-medium text-muted truncate">Last Updated</dt>
-                                    <dd class="text-sm font-medium text-light">{{ new Date(task.updated_at).toLocaleDateString() }}</dd>
+                                    <dd class="text-sm font-medium text-light">{{ formatDate(task.updated_at) }}</dd>
                                 </dl>
                             </div>
                         </div>
@@ -276,7 +279,7 @@ const formatOptions = (options) => {
                             <div>
                                 <label class="block text-sm font-medium text-light mb-2">Created</label>
                                 <div class="p-3 bg-white/5 rounded-lg">
-                                    <p class="text-light text-sm">{{ new Date(task.created_at).toLocaleString() }}</p>
+                                    <p class="text-light text-sm">{{ formatDateTime(task.created_at) }}</p>
                                 </div>
                             </div>
 
@@ -284,7 +287,7 @@ const formatOptions = (options) => {
                             <div>
                                 <label class="block text-sm font-medium text-light mb-2">Last Modified</label>
                                 <div class="p-3 bg-white/5 rounded-lg">
-                                    <p class="text-light text-sm">{{ new Date(task.updated_at).toLocaleString() }}</p>
+                                    <p class="text-light text-sm">{{ formatDateTime(task.updated_at) }}</p>
                                 </div>
                             </div>
                         </div>

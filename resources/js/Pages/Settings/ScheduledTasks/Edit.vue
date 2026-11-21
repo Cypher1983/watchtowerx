@@ -9,6 +9,9 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import Modal from '@/Components/Modal.vue';
 import { ref } from 'vue';
+import { useDateTime } from '@/composables/useDateTime.js';
+
+const { formatDate, formatDateTime } = useDateTime();
 
 const props = defineProps({
     task: {
@@ -211,11 +214,11 @@ const cronExamples = [
                             <div class="grid grid-cols-2 gap-4 text-xs">
                                 <div>
                                     <span class="text-muted">Created:</span>
-                                    <span class="text-light ml-2">{{ new Date(task.created_at).toLocaleString() }}</span>
+                                    <span class="text-light ml-2">{{ formatDateTime(task.created_at) }}</span>
                                 </div>
                                 <div>
                                     <span class="text-muted">Last Updated:</span>
-                                    <span class="text-light ml-2">{{ new Date(task.updated_at).toLocaleString() }}</span>
+                                    <span class="text-light ml-2">{{ formatDateTime(task.updated_at) }}</span>
                                 </div>
                             </div>
                         </div>
@@ -242,7 +245,7 @@ const cronExamples = [
                         <div class="space-y-4 text-sm text-muted">
                             <div>
                                 <h4 class="font-medium text-light mb-2">Current Task Status</h4>
-                                <p>This task is currently <span class="font-medium" :class="task.is_enabled ? 'text-green-400' : 'text-red-400'">{{ task.is_enabled ? 'enabled' : 'disabled' }}</span> and was last updated on {{ new Date(task.updated_at).toLocaleDateString() }}.</p>
+                                <p>This task is currently <span class="font-medium" :class="task.is_enabled ? 'text-green-400' : 'text-red-400'">{{ task.is_enabled ? 'enabled' : 'disabled' }}</span> and was last updated on {{ formatDate(task.updated_at) }}.</p>
                             </div>
                             <div>
                                 <h4 class="font-medium text-light mb-2">Cron Expression Format</h4>
