@@ -1,7 +1,7 @@
 # WatchTowerX — Remediation Plan Tracker
 
 Source plan: audit of app + deployed DB (flicker fix, history-preserving data, permissions, upgrades).
-Last updated: 2026-11-21 · Head: `2f0233d` · Suite: 557 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
+Last updated: 2026-11-21 · Head: `872c865` · Suite: 561 tests passing · `composer audit` 0 · `npm audit --omit=dev` 0
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` open · `[-]` dropped / superseded
 
@@ -185,7 +185,7 @@ average ≈ 94% because of Reivilo. Uncached timings: 30-day chart ~1 s, average
 - [x] `/recent-alerts` fake data; `alert.type` → `alert_type`; `Math.random()` fallback — `e2706ac`, `374d25e`, `348f61c`, `0cefab7`, `a83d7a9`
 - [x] Test isolation: `DatabaseTruncation` tests leaked rows into the next `RefreshDatabase` test — `19e1ad4`, `e5bdda2`
 - [x] `response_times` mixes HTTP + agent metric → HTTP only, rebuilt from status logs — `9d6c58f`, `a233596`, `a56c27b`
-- [ ] Timestamps in two conventions
+- [x] Timestamps in two conventions → every page shows `21 Nov 2026 14:05` in the app timezone (user decision 2026-11-21): shared `appTimezone`, `useDateTime` composable, `TimezoneService::DISPLAY_*` server formats; maintenance window entered in app time — `b2897ae`…`872c865`
 - [x] Dead code: `uptime_logs` model (table kept), `Route::resource('errors')` → index only, ExampleController; site page "Recent checks" now real — `06f9978`…`9c20792`
 - [x] `enable_cron_monitoring` vs `http_checks_enabled` overlap → `http_checks_enabled` is the single switch (user decision 2026-11-20); hybrid systems are now probed — Reivilo (13) starts being probed after deploy — `f422cc8`…`ecfc10d`
 - [x] **Stored XSS** in delete/restore confirmation modals (`v-html` with user-controlled names) — `694b674`, `816a2d0`, `b4dbd10`
