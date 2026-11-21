@@ -49,6 +49,7 @@ class MonitoredSystem extends Model
         'consecutive_failures',
         'response_times',
         'isp_id',
+        'server_id',
         'env_type',
         'last_alert_sent_at',
         'enable_cron_monitoring',
@@ -151,6 +152,16 @@ class MonitoredSystem extends Model
     public function alertContacts(): BelongsToMany
     {
         return $this->belongsToMany(AlertContact::class);
+    }
+
+    /**
+     * The server this system is hosted on.
+     *
+     * @return BelongsTo<Server, $this>
+     */
+    public function server(): BelongsTo
+    {
+        return $this->belongsTo(Server::class);
     }
 
     /**
