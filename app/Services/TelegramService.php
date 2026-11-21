@@ -161,8 +161,12 @@ class TelegramService
         return $this->sendPhotoByConfig('support', $filePath);
     }
 
-    public function sendPhotoByConfig(string $configName, string $filePath): array
+    public function sendPhotoByConfig(?string $configName, string $filePath): array
     {
+        if ($configName === null) {
+            return ['success' => false, 'error' => 'No Telegram channel configured'];
+        }
+
         $botToken = \App\Services\SystemServices\TelegramConfigService::getToken($configName);
         $chatId   = \App\Services\SystemServices\TelegramConfigService::getChatId($configName);
 
