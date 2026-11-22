@@ -20,7 +20,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref, onUnmounted, computed } from 'vue';
+import { onMounted, ref, onUnmounted, computed, watch } from 'vue';
 import { useChartTheme } from '@/composables/useChartTheme.js';
 
 const props = defineProps({
@@ -158,6 +158,17 @@ onMounted(async () => {
             value: chartRef.value.data.datasets?.[datasetIndex]?.data?.[index]
         });
     });
+});
+
+// Redraw in place when the parent passes refreshed data (e.g. live polling),
+// so callers don't need a :key bump to remount the chart.
+watch(chartData, (data) => {
+    if (!chartRef.value) {
+        return;
+    }
+
+    chartRef.value.data = data;
+    chartRef.value.update('none');
 });
 
 onUnmounted(() => {
