@@ -10,6 +10,7 @@ import InputError from '@/Components/InputError.vue';
 import Textarea from '@/Components/Textarea.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import SelectInput from '@/Components/SelectInput.vue';
+import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 
 const { formatDateTime, toInputValue, fromInputValue, timeZone } = useDateTime();
@@ -144,6 +145,9 @@ const submit = () => {
         }))
         .patch(route('monitored-sites.update', props.site.id));
 };
+
+// Regenerating invalidates the token the live BeaconX agent is using, so ask first.
+const showRegenerateTokenModal = ref(false);
 
 const regenerateToken = () => {
     router.post(route('monitored-sites.regenerate-api-token', props.site.id));
@@ -651,7 +655,7 @@ const hasTabErrors = (tabId) => {
                                                 </svg>
                                                 {{ tokenDisplayCopied ? 'Copied!' : 'Copy' }}
                                             </SecondaryButton>
-                                            <SecondaryButton v-if="canRegenerateApiToken" @click="regenerateToken" type="button">
+                                            <SecondaryButton v-if="canRegenerateApiToken" @click="showRegenerateTokenModal = true" type="button">
                                                 <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                                                 </svg>
@@ -854,6 +858,17 @@ const hasTabErrors = (tabId) => {
                 </div>
             </div>
         </div>
+
+        <ConfirmationModal
+            :show="showRegenerateTokenModal"
+            title="Regenerate API Token"
+            message="The current token stops working immediately. The BeaconX agent will stop reporting until it is given the new token."
+            confirm-text="Regenerate Token"
+            cancel-text="Cancel"
+            type="warning"
+            @confirm="regenerateToken"
+            @close="showRegenerateTokenModal = false"
+        />
     </AuthenticatedLayout>
 </template>
 
