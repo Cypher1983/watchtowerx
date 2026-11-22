@@ -88,6 +88,15 @@ class User extends Authenticatable
     }
 
     /**
+     * Check if the user is the only remaining admin, so removing them would
+     * leave nobody able to administer the system.
+     */
+    public function isLastAdmin(): bool
+    {
+        return $this->isAdmin() && static::role('admin')->count() <= 1;
+    }
+
+    /**
      * Check if the user can manage a specific resource type.
      */
     public function canManage(string $resource): bool
