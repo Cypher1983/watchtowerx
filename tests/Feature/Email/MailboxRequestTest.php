@@ -45,3 +45,8 @@ it('refuses users without mailbox rights before validating', function () {
 
     $this->actingAs($viewer)->put(route('settings.email-mailboxes.update', $this->mailbox), [])->assertForbidden();
 });
+
+it('sends the mailbox show url to its edit page, as there is no show page', function () {
+    $this->actingAs($this->admin)->get(route('settings.email-mailboxes.show', $this->mailbox))
+        ->assertRedirect(route('settings.email-mailboxes.edit', $this->mailbox));
+});

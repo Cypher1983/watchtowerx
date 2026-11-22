@@ -71,15 +71,14 @@ class EmailMailboxesController extends Controller
             ->with('success', 'Email mailbox created successfully.');
     }
 
-    public function show(EmailMailbox $emailMailbox): Response
+    /**
+     * There is no read-only mailbox page; the edit page shows everything.
+     */
+    public function show(EmailMailbox $emailMailbox): RedirectResponse
     {
         $this->authorize('view', $emailMailbox);
 
-        $emailMailbox->load(['routingRules.fieldExtractions', 'routingRules.telegramConfig']);
-
-        return Inertia::render('Settings/EmailMailboxes/Show', [
-            'mailbox' => $this->formatMailboxForFrontend($emailMailbox),
-        ]);
+        return redirect()->route('settings.email-mailboxes.edit', $emailMailbox);
     }
 
     public function edit(EmailMailbox $emailMailbox): Response
