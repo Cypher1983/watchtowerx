@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
-use App\Models\User;
 use App\Services\SystemServices\TimezoneService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -88,14 +87,10 @@ class UserProfileController extends Controller
 
         $user = $request->user();
 
-        // Prevent deletion if user is the last admin
-        if ($user->hasRole('admin')) {
-            $adminCount = User::role('admin')->count();
-            if ($adminCount <= 1) {
-                return back()->withErrors([
-                    'password' => 'Cannot delete the last admin account.',
-                ]);
-            }
+        if ($user->isLastAdmin()) {
+            return back()->withErrors([
+                'password' => 'Cannot delete the last admin account.',
+            ]);
         }
 
         auth()->guard()->logout();

@@ -215,14 +215,10 @@ class UserManagementController extends Controller
         }
         $this->authorize('delete', $user);
 
-        // Prevent deletion of the last admin user
-        if ($user->hasRole('admin')) {
-            $adminCount = User::role('admin')->count();
-            if ($adminCount <= 1) {
-                return back()->withErrors([
-                    'delete' => 'Cannot delete the last admin user.'
-                ]);
-            }
+        if ($user->isLastAdmin()) {
+            return back()->withErrors([
+                'delete' => 'Cannot delete the last admin user.',
+            ]);
         }
 
         $user->delete();
