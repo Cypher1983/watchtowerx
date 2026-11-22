@@ -1,6 +1,6 @@
 <template>
     <div class="health-matrix">
-        <h3 class="section-title">System Health Matrix (Last Update: {{ formatTimestamp(latestHealth.timestamp) }})</h3>
+        <h3 class="section-title">System Health Matrix (Last Update: {{ formatTimestamp(latestHealth?.timestamp) }})</h3>
 
         <!-- Current Health Status -->
         <div v-if="latestHealth" class="current-health">
