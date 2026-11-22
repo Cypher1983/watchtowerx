@@ -53,6 +53,12 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        if ($user->isLastAdmin()) {
+            return back()->withErrors([
+                'password' => 'Cannot delete the last admin account.',
+            ]);
+        }
+
         Auth::logout();
 
         $user->delete();
