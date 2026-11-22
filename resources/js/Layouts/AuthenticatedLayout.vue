@@ -7,6 +7,7 @@ import DropdownSeparator from '@/Components/DropdownSeparator.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import ThemeSelector from '@/Components/ThemeSelector.vue';
 import { Link } from '@inertiajs/vue3';
 
 const showingNavigationDropdown = ref(false);
