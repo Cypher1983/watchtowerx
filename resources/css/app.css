@@ -53,6 +53,16 @@
   border-color: var(--border-secondary);
 }
 
+/* Main and secondary text, used across pages. Defined once here instead of in
+   each component's scoped styles. */
+@utility text-light {
+  color: var(--text-primary);
+}
+
+@utility text-muted {
+  color: var(--text-secondary);
+}
+
 @layer base {
     /* Z-index scale */
     :root {
