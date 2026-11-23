@@ -43,14 +43,14 @@ class ScheduledTasksTest extends TestCase
         }
     }
 
-    public function test_admin_can_view_scheduled_tasks_index()
+    public function test_old_tasks_list_url_redirects_to_the_settings_tab()
     {
         $admin = User::factory()->create();
         $admin->assignRole('admin');
 
         $response = $this->actingAs($admin)->get('/scheduled-tasks');
 
-        $response->assertStatus(200);
+        $response->assertRedirect(route('settings.index', ['tab' => 'scheduled-tasks']));
     }
 
     public function test_admin_can_create_scheduled_task()
@@ -77,7 +77,7 @@ class ScheduledTasksTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_view_scheduled_task_details()
+    public function test_old_task_details_url_redirects_to_the_settings_tab()
     {
         $admin = User::factory()->create();
         $admin->assignRole('admin');
@@ -91,7 +91,7 @@ class ScheduledTasksTest extends TestCase
 
         $response = $this->actingAs($admin)->get("/scheduled-tasks/{$task->id}");
 
-        $response->assertStatus(200);
+        $response->assertRedirect(route('settings.index', ['tab' => 'scheduled-tasks']));
     }
 
     public function test_admin_can_update_scheduled_task()
@@ -347,7 +347,7 @@ class ScheduledTasksTest extends TestCase
         $response->assertRedirect('/login');
     }
 
-    public function test_edit_form_loads_task_data()
+    public function test_old_edit_form_url_redirects_to_the_settings_tab()
     {
         $admin = User::factory()->create();
         $admin->assignRole('admin');
@@ -362,17 +362,17 @@ class ScheduledTasksTest extends TestCase
 
         $response = $this->actingAs($admin)->get("/scheduled-tasks/{$task->id}/edit");
 
-        $response->assertStatus(200);
+        $response->assertRedirect(route('settings.index', ['tab' => 'scheduled-tasks']));
     }
 
-    public function test_create_form_accessible()
+    public function test_old_create_form_url_redirects_to_the_settings_tab()
     {
         $admin = User::factory()->create();
         $admin->assignRole('admin');
 
         $response = $this->actingAs($admin)->get('/scheduled-tasks/create');
 
-        $response->assertStatus(200);
+        $response->assertRedirect(route('settings.index', ['tab' => 'scheduled-tasks']));
     }
 
     public function test_settings_task_form_offers_the_allowed_commands()

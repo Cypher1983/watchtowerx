@@ -11,8 +11,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class ScheduledTasksController extends Controller
 {
@@ -69,30 +67,22 @@ class ScheduledTasksController extends Controller
             ->with('task_name', $scheduledTask->task_name);
     }
 
-    /**
-     * Display a listing of scheduled tasks.
-     */
-    public function index(): Response
+    // The old task pages (list, create, view, edit) live on the Settings
+    // Scheduled Tasks tab now. Their URLs keep the same permission checks,
+    // then redirect there, so bookmarks work and the 403s still apply.
+
+    public function index(): RedirectResponse
     {
         $this->authorize('viewAny', ScheduledTask::class);
 
-        $tasks = ScheduledTask::withTrashed()->orderBy('task_name')->get();
-
-        return Inertia::render('Settings/ScheduledTasks/Index', [
-            'tasks' => $tasks,
-        ]);
+        return $this->toTasksTab();
     }
 
-    /**
-     * Show the form for creating a new scheduled task.
-     */
-    public function create(): Response
+    public function create(): RedirectResponse
     {
         $this->authorize('create', ScheduledTask::class);
 
-        return Inertia::render('Settings/ScheduledTasks/Create', [
-            'allowedCommands' => ScheduledTask::ALLOWED_COMMANDS,
-        ]);
+        return $this->toTasksTab();
     }
 
     /**
@@ -111,29 +101,23 @@ class ScheduledTasksController extends Controller
             ->with('success', 'Scheduled task created successfully.');
     }
 
-    /**
-     * Display the specified scheduled task.
-     */
-    public function show(ScheduledTask $scheduledTask): Response
+    public function show(ScheduledTask $scheduledTask): RedirectResponse
     {
         $this->authorize('view', $scheduledTask);
 
-        return Inertia::render('Settings/ScheduledTasks/Show', [
-            'task' => $scheduledTask,
-        ]);
+        return $this->toTasksTab();
     }
 
-    /**
-     * Show the form for editing the specified scheduled task.
-     */
-    public function edit(ScheduledTask $scheduledTask): Response
+    public function edit(ScheduledTask $scheduledTask): RedirectResponse
     {
         $this->authorize('update', $scheduledTask);
 
-        return Inertia::render('Settings/ScheduledTasks/Edit', [
-            'task' => $scheduledTask,
-            'allowedCommands' => ScheduledTask::ALLOWED_COMMANDS,
-        ]);
+        return $this->toTasksTab();
+    }
+
+    private function toTasksTab(): RedirectResponse
+    {
+        return redirect()->route('settings.index', ['tab' => 'scheduled-tasks']);
     }
 
     /**
