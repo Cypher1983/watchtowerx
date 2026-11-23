@@ -928,6 +928,7 @@ import IconButton from '@/Components/IconButton.vue';
 import MultiSelectCombobox from '@/Components/MultiSelectCombobox.vue';
 import { useAppConfig } from '@/composables/useAppConfig.js';
 import { useTheme } from '@/composables/useTheme.js';
+import { useConfirm } from '@/composables/useConfirm.js';
 
 const props = defineProps({
     initialTab:      { type: String,  default: 'general' },
@@ -996,6 +997,7 @@ onUnmounted(() => {
 // ── App config & theme ───────────────────────────────────────────────────────
 
 const { config, configMeta, getConfig } = useAppConfig();
+const { confirm } = useConfirm();
 
 const {
     currentTheme, themeOptions, resolvedTheme,
@@ -1179,8 +1181,13 @@ const submitContactForm = () => {
 const toggleContactActive = (contact) => {
     router.patch(route('settings.contacts.toggle-active', contact.id), {}, { preserveScroll: true });
 };
-const destroyContact = (contact) => {
-    if (!confirm(`Remove ${contact.name} (${contact.email})?`)) return;
+const destroyContact = async (contact) => {
+    const confirmed = await confirm({
+        title: 'Delete Contact',
+        message: `Delete ${contact.name} (${contact.email})? They will stop receiving alerts for every site. This cannot be undone.`,
+        confirmText: 'Delete Contact',
+    });
+    if (!confirmed) return;
     router.delete(route('settings.contacts.destroy', contact.id), { preserveScroll: true });
 };
 
