@@ -78,3 +78,17 @@ it('gives the site switcher only names and status', function () {
     expect($systems->pluck('name')->all())->toBe(['Blog', 'Shop'])
         ->and(array_keys($systems->first()))->toEqualCanonicalizing(['id', 'name', 'is_online']);
 });
+
+it('flags beacon data older than the site silence threshold as silent', function (?string $lastBeacon, bool $silent) {
+    $this->site->update([
+        'enable_beaconx_monitoring' => true,
+        'beacon_silence_threshold_minutes' => 15,
+        'last_beacon_at' => $lastBeacon === null ? null : now()->sub($lastBeacon),
+    ]);
+
+    expect(siteProp($this->site, 'summary')['beacon_silent'])->toBe($silent);
+})->with([
+    'fresh' => ['5 minutes', false],
+    'past the threshold' => ['20 minutes', true],
+    'never reported' => [null, false],
+]);

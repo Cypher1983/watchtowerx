@@ -178,6 +178,10 @@ class SiteDashboardService
             'response_time_avg' => $system->response_times ? round($system->averageResponseTime(), 2) : null,
             'consecutive_failures' => $system->consecutive_failures,
             'current_uptime' => $currentUptime,
+            // The latest health values are past the silence threshold, so they may be out of date.
+            'beacon_silent' => $system->isBeaconSilent(
+                (int) app_config('beacon_silence_threshold_minutes', MonitoredSystem::DEFAULT_BEACON_SILENCE_THRESHOLD_MINUTES),
+            ),
             'latest_health' => $latestHealth ? [
                 'cpu_usage' => $latestHealth->cpu_usage,
                 'ram_usage' => $latestHealth->ram_usage,
