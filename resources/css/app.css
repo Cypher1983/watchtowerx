@@ -197,9 +197,9 @@
         --border-secondary: rgba(0, 0, 0, 0.05);
 
         /* Status colors */
-        --status-success: #059669;
-        --status-error: #dc2626;
-        --status-warning: #d97706;
+        --status-success: #047857; /* 5.5:1 on white (WCAG AA) */
+        --status-error: #dc2626;   /* 4.8:1 */
+        --status-warning: #b45309; /* 5.0:1 */
         --status-info: #2563eb;
 
         /* Button tokens */
