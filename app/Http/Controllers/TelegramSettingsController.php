@@ -26,7 +26,6 @@ class TelegramSettingsController extends Controller
 
         return Inertia::render('Settings/Telegram/Index', [
             'telegramConfigs' => $configs,
-            'status' => session('status'),
         ]);
     }
 
@@ -37,9 +36,7 @@ class TelegramSettingsController extends Controller
     {
         Gate::authorize('create', TelegramConfig::class);
 
-        return Inertia::render('Settings/Telegram/Create', [
-            'status' => session('status'),
-        ]);
+        return Inertia::render('Settings/Telegram/Create');
     }
 
     /**
@@ -60,7 +57,7 @@ class TelegramSettingsController extends Controller
         TelegramConfigService::create($validated);
 
         return redirect()->route('settings.telegram-configs.index')
-            ->with('status', 'Telegram configuration created successfully');
+            ->with('success', 'Telegram configuration created successfully');
     }
 
     /**
@@ -85,7 +82,6 @@ class TelegramSettingsController extends Controller
                 'created_at' => $telegramConfig->created_at,
                 'updated_at' => $telegramConfig->updated_at,
             ],
-            'status' => session('status'),
         ]);
     }
 
@@ -109,7 +105,6 @@ class TelegramSettingsController extends Controller
                 'is_active' => $telegramConfig->is_active,
                 'bot_token_masked' => '••••••••••••••••',
             ],
-            'status' => session('status'),
         ]);
     }
 
@@ -139,7 +134,7 @@ class TelegramSettingsController extends Controller
         }
 
         return redirect()->route('settings.telegram-configs.index')
-            ->with('status', 'Telegram configuration updated successfully');
+            ->with('success', 'Telegram configuration updated successfully');
     }
 
     /**
@@ -161,7 +156,7 @@ class TelegramSettingsController extends Controller
         }
 
         return redirect()->route('settings.telegram-configs.index')
-            ->with('status', 'Telegram configuration deleted successfully');
+            ->with('success', 'Telegram configuration deleted successfully');
     }
 
     /**

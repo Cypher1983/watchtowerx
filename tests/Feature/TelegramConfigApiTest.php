@@ -40,3 +40,12 @@ it('deletes a config through the Inertia destroy route by name', function () {
 
     expect(TelegramConfig::where('name', 'support')->exists())->toBeFalse();
 });
+
+it('reports a deleted config as a success message for the toast', function () {
+    $admin = tap(User::factory()->create())->assignRole('admin');
+
+    $this->actingAs($admin)
+        ->delete(route('settings.telegram-configs.destroy', 'support'))
+        ->assertRedirect(route('settings.telegram-configs.index'))
+        ->assertSessionHas('success', 'Telegram configuration deleted successfully');
+});
