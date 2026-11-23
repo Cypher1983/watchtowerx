@@ -15,7 +15,7 @@
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
 
                 <!-- Tab Navigation -->
-                <div class="flex gap-1 mb-6 border-b border-white/10 overflow-x-auto overflow-y-hidden">
+                <div class="flex gap-1 mb-6 border-b border-(--border-primary) overflow-x-auto overflow-y-hidden">
                     <button
                         v-for="tab in tabs"
                         :key="tab.id"
@@ -62,7 +62,7 @@
                             <h4 class="settings-card-title">Monitoring</h4>
                             <p class="settings-card-desc">Global defaults for URL checks and resource alerting</p>
                             <div class="space-y-4">
-                                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3 border-b border-white/5">
+                                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3 border-b border-(--border-secondary)">
                                     <div class="flex-1">
                                         <h5 class="text-sm font-medium text-light">Monitoring Alerts Channel</h5>
                                         <p class="text-xs text-muted mt-1">Telegram channel for site and server alerts (down, recovered, silent beacon, resource levels). A site can name its own channel instead.</p>
@@ -75,7 +75,7 @@
                                         <button type="submit" class="save-btn" :disabled="isSavingMonitoringChannel">{{ isSavingMonitoringChannel ? 'Saving...' : 'Save' }}</button>
                                     </form>
                                 </div>
-                                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3 border-b border-white/5">
+                                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3 border-b border-(--border-secondary)">
                                     <div class="flex-1">
                                         <h5 class="text-sm font-medium text-light">URL Monitor Timeout (Seconds)</h5>
                                         <p class="text-xs text-muted mt-1">Per-request timeout for each URL monitoring attempt. Lower values improve alert speed.</p>
@@ -85,7 +85,7 @@
                                         <button type="submit" class="save-btn" :disabled="isSavingUrlMonitorTimeout">{{ isSavingUrlMonitorTimeout ? 'Saving...' : 'Save' }}</button>
                                     </form>
                                 </div>
-                                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3 border-b border-white/5">
+                                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3 border-b border-(--border-secondary)">
                                     <div class="flex-1">
                                         <h5 class="text-sm font-medium text-light">Beacon Silence Threshold (Minutes)</h5>
                                         <p class="text-xs text-muted mt-1">Minutes without a beacon signal before a missing-beacon alert fires. Global default — can be overridden per server.</p>
@@ -125,7 +125,7 @@
                         <!-- Alert Contacts (with master enable toggle at top) -->
                         <div class="settings-card">
                             <!-- Master enable toggle -->
-                            <div v-for="setting in emailNotificationSettings" :key="setting.key" class="flex items-center justify-between pb-4 mb-4 border-b border-white/10">
+                            <div v-for="setting in emailNotificationSettings" :key="setting.key" class="flex items-center justify-between pb-4 mb-4 border-b border-(--border-primary)">
                                 <div class="flex-1">
                                     <h5 class="text-sm font-medium text-light">{{ setting.title }}</h5>
                                     <p class="text-xs text-muted mt-0.5">{{ setting.description }}</p>
@@ -148,7 +148,7 @@
                             <!-- Contacts table -->
                             <div class="overflow-x-auto">
                                 <table class="w-full">
-                                    <thead class="bg-white/5 border-b border-white/10">
+                                    <thead class="bg-(--surface-subtle) border-b border-(--border-primary)">
                                         <tr>
                                             <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Name</th>
                                             <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Email</th>
@@ -157,11 +157,11 @@
                                             <th class="px-4 py-3 text-right text-xs font-medium text-muted uppercase tracking-wider">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody class="divide-y divide-white/10">
+                                    <tbody class="divide-y divide-(--border-primary)">
                                         <tr v-if="contacts.length === 0">
                                             <td colspan="5" class="px-4 py-8 text-center text-muted text-sm">No contacts yet. Click "Add Contact" to create one.</td>
                                         </tr>
-                                        <tr v-for="contact in contacts" :key="contact.id" class="hover:bg-white/5 transition-colors">
+                                        <tr v-for="contact in contacts" :key="contact.id" class="hover:bg-(--surface-subtle) transition-colors">
                                             <td class="px-4 py-3 text-sm text-light font-medium">{{ contact.name }}</td>
                                             <td class="px-4 py-3 text-sm text-muted">{{ contact.email }}</td>
                                             <td class="px-4 py-3">
@@ -212,7 +212,7 @@
                                     <button v-for="tab in emailTestTabs" :key="tab.key" type="button"
                                         @click="activeEmailTestTab = tab.key"
                                         class="px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors"
-                                        :class="activeEmailTestTab === tab.key ? 'border-theme-accent bg-white/5 text-light' : 'border-white/10 text-muted hover:text-light hover:bg-white/5'"
+                                        :class="activeEmailTestTab === tab.key ? 'border-theme-accent bg-(--surface-subtle) text-light' : 'border-(--border-primary) text-muted hover:text-light hover:bg-(--surface-subtle)'"
                                     >
                                         {{ tab.label }}
                                     </button>
@@ -261,8 +261,8 @@
                                 <div v-if="systems.length === 0" class="text-muted text-sm">No monitored systems found.</div>
                                 <div v-else class="space-y-3">
                                     <p class="text-muted text-xs uppercase tracking-wide">Select servers and configure metrics to include</p>
-                                    <div v-for="system in systems" :key="system.id" class="border border-white/10 rounded-lg overflow-hidden">
-                                        <div class="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-white/5 transition-colors" @click="toggleSystem(system.id)">
+                                    <div v-for="system in systems" :key="system.id" class="border border-(--border-primary) rounded-lg overflow-hidden">
+                                        <div class="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-(--surface-subtle) transition-colors" @click="toggleSystem(system.id)">
                                             <Checkbox :checked="serverState[system.id]?.enabled" @click.stop="toggleSystem(system.id)" />
                                             <div class="flex-1 min-w-0">
                                                 <p class="text-sm font-medium text-light truncate">{{ system.name }}</p>
@@ -271,7 +271,7 @@
                                             <span v-if="serverState[system.id]?.enabled" class="text-xs text-theme-accent">{{ activeMetricCount(system.id) }} metric{{ activeMetricCount(system.id) !== 1 ? 's' : '' }} selected</span>
                                             <svg class="w-4 h-4 text-muted transition-transform" :class="serverState[system.id]?.enabled ? 'rotate-90' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
                                         </div>
-                                        <div v-if="serverState[system.id]?.enabled" class="border-t border-white/10 divide-y divide-white/5">
+                                        <div v-if="serverState[system.id]?.enabled" class="border-t border-(--border-primary) divide-y divide-(--border-secondary)">
                                             <div v-for="metric in metrics" :key="metric.key" class="flex flex-wrap items-center gap-3 px-4 py-3">
                                                 <label class="flex items-center gap-2 min-w-[110px] cursor-pointer">
                                                     <Checkbox v-model:checked="serverState[system.id].metrics[metric.key].enabled" />
@@ -314,7 +314,7 @@
                             <h4 class="settings-card-title">Notifications</h4>
                             <p class="settings-card-desc">Control when and how Telegram alerts are sent</p>
                             <div class="space-y-4">
-                                <div v-for="setting in [...telegramNotificationSettings, ...telegramSettings]" :key="setting.key" class="flex items-center justify-between py-3 border-b border-white/5 last:border-b-0">
+                                <div v-for="setting in [...telegramNotificationSettings, ...telegramSettings]" :key="setting.key" class="flex items-center justify-between py-3 border-b border-(--border-secondary) last:border-b-0">
                                     <div class="flex-1">
                                         <h5 class="text-sm font-medium text-light">{{ setting.title }}</h5>
                                         <p class="text-xs text-muted mt-1">{{ setting.description }}</p>
@@ -339,7 +339,7 @@
 
                             <div class="overflow-x-auto">
                                 <table class="w-full">
-                                    <thead class="bg-white/5 border-b border-white/10">
+                                    <thead class="bg-(--surface-subtle) border-b border-(--border-primary)">
                                         <tr>
                                             <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Configuration</th>
                                             <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Chat ID</th>
@@ -347,7 +347,7 @@
                                             <th class="px-4 py-3 text-right text-xs font-medium text-muted uppercase tracking-wider">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody class="divide-y divide-white/10">
+                                    <tbody class="divide-y divide-(--border-primary)">
                                         <tr v-if="localTelegramConfigs.length === 0">
                                             <td colspan="4" class="px-4 py-12 text-center">
                                                 <div class="text-muted">
@@ -357,7 +357,7 @@
                                                 </div>
                                             </td>
                                         </tr>
-                                        <tr v-for="cfg in localTelegramConfigs" :key="cfg.name" class="hover:bg-white/5 transition-colors">
+                                        <tr v-for="cfg in localTelegramConfigs" :key="cfg.name" class="hover:bg-(--surface-subtle) transition-colors">
                                             <td class="px-4 py-3">
                                                 <p class="text-sm font-medium text-light">{{ cfg.name }}</p>
                                                 <p v-if="cfg.description" class="text-xs text-muted mt-0.5">{{ cfg.description }}</p>
@@ -403,15 +403,15 @@
                                     <div v-for="cfg in localTelegramConfigs" :key="cfg.name"
                                         class="flex items-center gap-3 px-4 py-3 rounded-lg border transition-colors cursor-pointer"
                                         :class="tgTestForm.config_name === cfg.name && cfg.is_active
-                                            ? 'border-theme-accent bg-white/5'
-                                            : 'border-white/10 hover:bg-white/5'"
+                                            ? 'border-theme-accent bg-(--surface-subtle)'
+                                            : 'border-(--border-primary) hover:bg-(--surface-subtle)'"
                                         @click="cfg.is_active ? tgTestForm.config_name = cfg.name : null"
                                     >
-                                        <input type="radio" :value="cfg.name" v-model="tgTestForm.config_name" :disabled="!cfg.is_active" class="text-primary focus:ring-primary border-white/20 bg-dark-card" />
+                                        <input type="radio" :value="cfg.name" v-model="tgTestForm.config_name" :disabled="!cfg.is_active" class="text-primary focus:ring-primary border-(--btn-default-border) bg-dark-card" />
                                         <div class="flex-1 min-w-0">
                                             <div class="flex items-center gap-2">
                                                 <span class="text-sm font-medium text-light">{{ cfg.name }}</span>
-                                                <span class="text-xs px-1.5 py-0.5 rounded-sm font-medium" :class="cfg.is_active ? 'bg-green-500/20 text-green-400' : 'bg-white/10 text-muted'">{{ cfg.is_active ? 'Active' : 'Inactive' }}</span>
+                                                <span class="text-xs px-1.5 py-0.5 rounded-sm font-medium" :class="cfg.is_active ? 'bg-green-500/20 text-green-400' : 'bg-(--surface-strong) text-muted'">{{ cfg.is_active ? 'Active' : 'Inactive' }}</span>
                                             </div>
                                             <p v-if="cfg.description" class="text-xs text-muted mt-0.5">{{ cfg.description }}</p>
                                             <p class="text-xs text-muted mt-0.5">Chat ID: {{ cfg.chat_id }}</p>
@@ -425,7 +425,7 @@
                                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                         <button v-for="mt in tgMessageTypes" :key="mt.key" type="button" @click="tgTestForm.message_type = mt.key"
                                             class="px-3 py-2 rounded-lg border text-sm transition-colors text-left"
-                                            :class="tgTestForm.message_type === mt.key ? 'border-theme-accent bg-white/5 text-light' : 'border-white/10 text-muted hover:text-light hover:bg-white/5'"
+                                            :class="tgTestForm.message_type === mt.key ? 'border-theme-accent bg-(--surface-subtle) text-light' : 'border-(--border-primary) text-muted hover:text-light hover:bg-(--surface-subtle)'"
                                         >
                                             <span class="block text-base leading-none mb-1">{{ mt.icon }}</span>
                                             {{ mt.label }}
@@ -462,7 +462,7 @@
                         <!-- Tasks card: toolbar + table in one -->
                         <div class="settings-card p-0! overflow-hidden">
                             <!-- Toolbar -->
-                            <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between px-4 py-3 border-b border-white/10">
+                            <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between px-4 py-3 border-b border-(--border-primary)">
                                 <div class="flex flex-1 gap-3 items-center">
                                     <div class="relative flex-1 max-w-xs">
                                         <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
@@ -483,7 +483,7 @@
                             <!-- Table -->
                             <div class="overflow-x-auto">
                                 <table class="w-full">
-                                    <thead class="bg-white/5 border-b border-white/10">
+                                    <thead class="bg-(--surface-subtle) border-b border-(--border-primary)">
                                         <tr>
                                             <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Task</th>
                                             <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Schedule</th>
@@ -492,7 +492,7 @@
                                             <th class="px-4 py-3 text-right text-xs font-medium text-muted uppercase tracking-wider">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody class="divide-y divide-white/10">
+                                    <tbody class="divide-y divide-(--border-primary)">
                                         <tr v-if="filteredTasks.length === 0">
                                             <td colspan="5" class="px-4 py-12 text-center">
                                                 <div class="text-muted">
@@ -503,7 +503,7 @@
                                             </td>
                                         </tr>
                                         <tr v-for="task in filteredTasks" :key="task.id"
-                                            class="hover:bg-white/5 transition-colors"
+                                            class="hover:bg-(--surface-subtle) transition-colors"
                                             :class="{ 'opacity-60': task.deleted_at }"
                                         >
                                             <td class="px-4 py-3">
@@ -613,12 +613,12 @@
     >
         <div v-if="contactFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[420px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid rgba(255,255,255,0.1);">
             <!-- Header -->
-            <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-(--border-primary)">
                 <div>
                     <h3 class="text-base font-semibold text-light">{{ contactFormMode === 'create' ? 'New Contact' : 'Edit Contact' }}</h3>
                     <p class="text-xs text-muted mt-0.5">{{ contactFormMode === 'create' ? 'Add a new alert contact' : `Editing: ${editingContact?.name}` }}</p>
                 </div>
-                <button @click="closeContactForm" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-white/10 transition-colors">
+                <button @click="closeContactForm" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -647,7 +647,7 @@
                     <p v-if="contactForm.errors.monitored_system_ids" class="text-red-400 text-xs mt-1">{{ contactForm.errors.monitored_system_ids }}</p>
                 </div>
 
-                <div class="flex items-center justify-between py-3 border border-white/10 rounded-lg px-4">
+                <div class="flex items-center justify-between py-3 border border-(--border-primary) rounded-lg px-4">
                     <div>
                         <p class="text-sm font-medium text-light">Active</p>
                         <p class="text-xs text-muted mt-0.5">{{ contactForm.is_active ? 'Contact will receive alert emails.' : 'Contact is disabled and will not receive emails.' }}</p>
@@ -657,7 +657,7 @@
             </div>
 
             <!-- Footer -->
-            <div class="px-6 py-4 border-t border-white/10 flex justify-end gap-3">
+            <div class="px-6 py-4 border-t border-(--border-primary) flex justify-end gap-3">
                 <button @click="closeContactForm" class="cancel-btn">Cancel</button>
                 <button @click="submitContactForm" :disabled="contactForm.processing" class="save-btn">
                     {{ contactForm.processing ? 'Saving...' : contactFormMode === 'create' ? 'Add Contact' : 'Save Changes' }}
@@ -688,12 +688,12 @@
     >
         <div v-if="telegramFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[480px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid rgba(255,255,255,0.1);">
             <!-- Header -->
-            <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-(--border-primary)">
                 <div>
                     <h3 class="text-base font-semibold text-light">{{ telegramFormMode === 'create' ? 'New Configuration' : 'Edit Configuration' }}</h3>
                     <p class="text-xs text-muted mt-0.5">{{ telegramFormMode === 'create' ? 'Add a new Telegram bot' : `Editing: ${editingConfig?.name}` }}</p>
                 </div>
-                <button @click="closeTelegramForm" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-white/10 transition-colors">
+                <button @click="closeTelegramForm" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -716,7 +716,7 @@
                 </div>
 
                 <!-- Active status -->
-                <div class="flex items-center justify-between py-3 border border-white/10 rounded-lg px-4">
+                <div class="flex items-center justify-between py-3 border border-(--border-primary) rounded-lg px-4">
                     <div>
                         <p class="text-sm font-medium text-light">Active</p>
                         <p class="text-xs text-muted mt-0.5">{{ telegramForm.is_active ? 'This config will be used for sending notifications.' : 'This config is disabled and will not send messages.' }}</p>
@@ -749,7 +749,7 @@
             </div>
 
             <!-- Footer -->
-            <div class="px-6 py-4 border-t border-white/10 flex justify-end gap-3">
+            <div class="px-6 py-4 border-t border-(--border-primary) flex justify-end gap-3">
                 <button @click="closeTelegramForm" class="cancel-btn">Cancel</button>
                 <button @click="submitTelegramForm" :disabled="telegramFormSaving" class="save-btn">
                     {{ telegramFormSaving ? 'Saving...' : telegramFormMode === 'create' ? 'Create Configuration' : 'Update Configuration' }}
@@ -780,12 +780,12 @@
     >
         <div v-if="taskFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[540px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid rgba(255,255,255,0.1);">
             <!-- Header -->
-            <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-(--border-primary)">
                 <div>
                     <h3 class="text-base font-semibold text-light">{{ taskFormMode === 'create' ? 'New Scheduled Task' : 'Edit Task' }}</h3>
                     <p class="text-xs text-muted mt-0.5">{{ taskFormMode === 'create' ? 'Schedule a new artisan command' : `Editing: ${editingTask?.task_name}` }}</p>
                 </div>
-                <button @click="closeTaskForm" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-white/10 transition-colors">
+                <button @click="closeTaskForm" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -823,7 +823,7 @@
                         <button v-for="ex in cronExamples" :key="ex.expression" type="button"
                             @click="taskForm.cron_expression = ex.expression"
                             class="flex items-center gap-1.5 px-2 py-1 rounded-sm border text-xs transition-colors"
-                            :class="taskForm.cron_expression === ex.expression ? 'border-theme-accent bg-white/5 text-green-300' : 'border-white/10 text-muted hover:text-light hover:bg-white/5'"
+                            :class="taskForm.cron_expression === ex.expression ? 'border-theme-accent bg-(--surface-subtle) text-green-300' : 'border-(--border-primary) text-muted hover:text-light hover:bg-(--surface-subtle)'"
                         >
                             <code>{{ ex.expression }}</code>
                             <span class="text-muted">{{ ex.description }}</span>
@@ -833,7 +833,7 @@
                 </div>
 
                 <!-- Enabled toggle -->
-                <div class="flex items-center justify-between py-3 border border-white/10 rounded-lg px-4">
+                <div class="flex items-center justify-between py-3 border border-(--border-primary) rounded-lg px-4">
                     <div>
                         <p class="text-sm font-medium text-light">Enabled</p>
                         <p class="text-xs text-muted mt-0.5">{{ taskForm.is_enabled ? 'Task will run on schedule.' : 'Task is paused and will not run.' }}</p>
@@ -867,7 +867,7 @@
             </div>
 
             <!-- Footer -->
-            <div class="px-6 py-4 border-t border-white/10 flex justify-end gap-3">
+            <div class="px-6 py-4 border-t border-(--border-primary) flex justify-end gap-3">
                 <button @click="closeTaskForm" class="cancel-btn">Cancel</button>
                 <button @click="submitTaskForm" :disabled="taskForm.processing" class="save-btn">
                     {{ taskForm.processing ? 'Saving...' : taskFormMode === 'create' ? 'Create Task' : 'Update Task' }}
@@ -886,14 +886,14 @@
         leave-to-class="opacity-0"
     >
         <div v-if="showExecuteModal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-            <div class="w-full max-w-xl rounded-xl border border-white/10 flex flex-col max-h-[80vh]" style="background: var(--bg-card);">
+            <div class="w-full max-w-xl rounded-xl border border-(--border-primary) flex flex-col max-h-[80vh]" style="background: var(--bg-card);">
                 <!-- Header -->
-                <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+                <div class="flex items-center justify-between px-5 py-4 border-b border-(--border-primary)">
                     <div>
                         <h3 class="text-base font-semibold text-light">Task Output</h3>
                         <p class="text-xs text-muted mt-0.5">{{ executeTaskTitle }}</p>
                     </div>
-                    <button @click="closeExecuteModal" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-white/10 transition-colors">
+                    <button @click="closeExecuteModal" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>
@@ -912,11 +912,11 @@
                                 :class="executeSuccess ? 'bg-green-400/10 text-green-400 border-green-400/20' : 'bg-red-400/10 text-red-400 border-red-400/20'"
                             >{{ executeSuccess ? 'Success' : 'Failed' }}</span>
                         </div>
-                        <pre class="text-xs font-mono text-light bg-black/30 border border-white/10 rounded-lg p-4 overflow-auto whitespace-pre-wrap max-h-64">{{ executeOutput }}</pre>
+                        <pre class="text-xs font-mono text-light bg-black/30 border border-(--border-primary) rounded-lg p-4 overflow-auto whitespace-pre-wrap max-h-64">{{ executeOutput }}</pre>
                     </template>
                 </div>
                 <!-- Footer -->
-                <div class="px-5 py-4 border-t border-white/10 flex justify-end">
+                <div class="px-5 py-4 border-t border-(--border-primary) flex justify-end">
                     <button @click="closeExecuteModal" class="save-btn">Close</button>
                 </div>
             </div>
