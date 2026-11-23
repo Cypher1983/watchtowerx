@@ -18,7 +18,8 @@ it('toggles an on/off setting', function () {
     ConfigService::set('telegram_disabled', false);
 
     $this->actingAs($this->admin)->patch(route('settings.toggle-generic', 'telegram_disabled'))
-        ->assertSessionHasNoErrors();
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('success');
 
     expect(ConfigService::get('telegram_disabled'))->toBeTrue();
 });

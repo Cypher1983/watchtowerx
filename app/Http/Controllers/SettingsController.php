@@ -59,7 +59,7 @@ class SettingsController extends Controller
             return redirect()->back()->withErrors(['error' => 'Invalid setting field.']);
         }
 
-        return redirect()->back()->with('status', $settingName . ' setting updated.');
+        return redirect()->back()->with('success', $settingName . ' setting updated.');
     }
 
     /**
@@ -99,7 +99,7 @@ class SettingsController extends Controller
             return redirect()->back()->withErrors(['url_monitor_timeout_seconds' => 'Failed to update URL monitor timeout.']);
         }
 
-        return redirect()->back()->with('status', 'URL monitor timeout updated.');
+        return redirect()->back()->with('success', 'URL monitor timeout updated.');
     }
 
     /**
@@ -123,7 +123,7 @@ class SettingsController extends Controller
             return redirect()->back()->withErrors(['resource_alert_thresholds' => 'Failed to update thresholds.']);
         }
 
-        return redirect()->back()->with('status', 'Resource alert thresholds updated.');
+        return redirect()->back()->with('success', 'Resource alert thresholds updated.');
     }
 
     /**
@@ -143,7 +143,7 @@ class SettingsController extends Controller
             return redirect()->back()->withErrors(['beacon_silence_threshold_minutes' => 'Failed to update beacon silence threshold.']);
         }
 
-        return redirect()->back()->with('status', 'Beacon silence threshold updated.');
+        return redirect()->back()->with('success', 'Beacon silence threshold updated.');
     }
 
     /**
@@ -163,7 +163,7 @@ class SettingsController extends Controller
             return redirect()->back()->withErrors(['monitoring_telegram_config_id' => 'Failed to update the monitoring alerts channel.']);
         }
 
-        return redirect()->back()->with('status', 'Monitoring alerts channel updated.');
+        return redirect()->back()->with('success', 'Monitoring alerts channel updated.');
     }
 
     /**
@@ -201,6 +201,6 @@ class SettingsController extends Controller
             return redirect()->back()->withErrors(['theme' => 'Invalid theme selected.']);
         }
 
-        return redirect()->back()->with('status', 'Theme updated successfully.');
+        return redirect()->back()->with('success', 'Theme updated successfully.');
     }
 }
