@@ -11,9 +11,11 @@ import Textarea from '@/Components/Textarea.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import SelectInput from '@/Components/SelectInput.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+import { useConfirm } from '@/composables/useConfirm.js';
 import { useDateTime } from '@/composables/useDateTime.js';
 
 const { formatDateTime, toInputValue, fromInputValue, timeZone } = useDateTime();
+const { confirm } = useConfirm();
 
 const props = defineProps({
     site: Object,
@@ -180,8 +182,14 @@ function toggleContactActive(contact) {
     router.patch(route('monitored-sites.contacts.toggle-active', { monitoredSite: props.site.id, alertContact: contact.id }), {}, { preserveScroll: true });
 }
 
-function destroyContact(contact) {
-    if (!confirm(`Remove ${contact.name} (${contact.email})?`)) return;
+async function destroyContact(contact) {
+    const confirmed = await confirm({
+        title: 'Remove Contact',
+        message: `Stop sending this site's alerts to ${contact.name} (${contact.email})? The contact itself is kept.`,
+        confirmText: 'Remove',
+        type: 'warning',
+    });
+    if (!confirmed) return;
     router.delete(route('monitored-sites.contacts.destroy', { monitoredSite: props.site.id, alertContact: contact.id }), { preserveScroll: true });
 }
 
