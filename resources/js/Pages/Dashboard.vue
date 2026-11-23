@@ -104,8 +104,8 @@ const emailsChartData = ref({
 });
 
 const lastUpdated = ref('');
+const refreshFailed = ref(false);
 const refreshInterval = ref(null);
-let timestampInterval = null;
 const chartKey = ref(0);
 
 // Helper to get default start date as string
@@ -210,10 +210,21 @@ const refreshData = (includeCharts = true) => {
         only: includeCharts ? [...LIVE_PROPS, ...CHART_PROPS] : LIVE_PROPS,
         preserveState: true,
         preserveScroll: true,
+        // "Last Updated" is when the data was last fetched, so it only moves on
+        // success. A failed refresh keeps the old data and says so; returning
+        // false stops Inertia's error modal popping up over a background refresh.
         onSuccess: () => {
-            // Update timestamp when data refresh completes
+            refreshFailed.value = false;
             updateTimestamp();
-        }
+        },
+        onHttpException: () => {
+            refreshFailed.value = true;
+            return false;
+        },
+        onNetworkError: () => {
+            refreshFailed.value = true;
+            return false;
+        },
     });
 };
 
@@ -391,10 +402,8 @@ const errorsChartTitle = computed(() => {
 onMounted(() => {
     // Generate sample data
     // generateSampleData();
+    // The page props were fetched just now.
     updateTimestamp();
-    
-    // Update timestamp every minute
-    timestampInterval = setInterval(updateTimestamp, 60000);
 
     // Auto-refresh data every 30 seconds, but not while the tab is in the background:
     // each refresh recomputes the dashboard on the server.
@@ -412,8 +421,7 @@ watch(() => props.systems, (newSystems) => {
 });
 
 onUnmounted(() => {
-    // Clear both timers; in an SPA they would otherwise keep running after navigation.
-    clearInterval(timestampInterval);
+    // Clear the timer; in an SPA it would otherwise keep running after navigation.
     if (refreshInterval.value) {
         clearInterval(refreshInterval.value);
     }
@@ -457,7 +465,10 @@ const selectMonitoredSite = (systemId) => {
                     <h2 class="dashboard-title">Dashboard</h2>
                     <div class="dashboard-subtitle">Overview of websites, email processing and notifications</div>
                 </div>
-                <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
+                <div v-if="refreshFailed" class="dashboard-meta dashboard-meta--stale" role="status">
+                    Refresh failed, showing data from {{ lastUpdated }}
+                </div>
+                <div v-else class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
             </div>
         </template>
 
@@ -803,6 +814,11 @@ const selectMonitoredSite = (systemId) => {
 .dashboard-meta {
     color: var(--text-secondary);
     font-size: 0.8125rem;
+}
+
+.dashboard-meta--stale {
+    color: var(--status-warning);
+    font-weight: 600;
 }
 
 .date-pickers {
