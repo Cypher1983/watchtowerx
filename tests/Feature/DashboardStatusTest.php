@@ -40,3 +40,16 @@ it('lists down sites first, then agent-pending ones, then the rest by name', fun
             ->where('systems.2.name', 'Alpha')
             ->where('systems.3.name', 'Bravo'));
 });
+
+it('counts the sites that are down right now and the paused ones', function () {
+    dashboardSite('Up site');
+    dashboardSite('Down one', ['status' => 'Down', 'is_online' => false, 'http_online' => false]);
+    dashboardSite('Down two', ['status' => 'Down', 'is_online' => false, 'beacon_online' => false]);
+    dashboardSite('Paused and down', ['is_active' => false, 'status' => 'Down', 'is_online' => false]);
+
+    $this->actingAs($this->viewer)->get(route('dashboard'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.down_now', 2)
+            ->where('summary.paused_systems', 1)
+            ->where('summary.total_systems', 3));
+});

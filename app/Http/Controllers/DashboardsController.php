@@ -214,6 +214,9 @@ class DashboardsController extends Controller
 
         return [
             'total_systems' => $systems->count(),
+            // What an on-call operator needs first: how many active sites are down now.
+            'down_now' => $systems->where('status', 'Down')->count(),
+            'paused_systems' => MonitoredSystem::where('is_active', 0)->count(),
             'online_systems' => MonitoredSystem::where('is_active', 1)->where('is_online', 1)->count(),
             'total_active_systems' => MonitoredSystem::where('is_active', 1)->count(),
             'errors_last_24h' => $systems->sum('status_logs_count_24h'),
