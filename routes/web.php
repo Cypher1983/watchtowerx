@@ -14,12 +14,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardsController::class, 'index'])->name('dashboard');
     Route::get('/monitored-sites/dashboard/{system_id}', [MonitoredSitesController::class, 'dashboard'])->name('monitored-sites.dashboard');
 
-    // User Profile routes (extended)
-    Route::get('/my-profile', [App\Http\Controllers\UserProfileController::class, 'show'])->name('my-profile.show');
-    Route::get('/my-profile/edit', [App\Http\Controllers\UserProfileController::class, 'edit'])->name('my-profile.edit');
-    Route::patch('/my-profile', [App\Http\Controllers\UserProfileController::class, 'update'])->name('my-profile.update');
-    Route::patch('/my-profile/password', [App\Http\Controllers\UserProfileController::class, 'updatePassword'])->name('my-profile.update-password');
-    Route::delete('/my-profile', [App\Http\Controllers\UserProfileController::class, 'destroy'])->name('my-profile.destroy');
     Route::get('/recent-alerts', [DashboardsController::class, 'recentalerts'])->name('recent-alerts');
     Route::get('/telegram-activity', [DashboardsController::class, 'telegramactivity'])->name('telegram-activity');
     Route::get('/telegram-activity/{telegramActivity}', [DashboardsController::class, 'showtelegramactivity'])->name('telegram-activity.show');

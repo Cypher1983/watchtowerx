@@ -147,7 +147,7 @@ class UserManagementTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->get('/my-profile');
+        $response = $this->actingAs($user)->get('/profile');
 
         $response->assertStatus(200);
     }
@@ -165,7 +165,7 @@ class UserManagementTest extends TestCase
             'current_password' => 'password',
         ];
 
-        $response = $this->actingAs($user)->patch('/my-profile', $updateData);
+        $response = $this->actingAs($user)->patch('/profile', $updateData);
 
         $response->assertRedirect();
         $this->assertDatabaseHas('users', [

@@ -34,12 +34,12 @@ it('refuses to delete the last admin from user management', function () {
     expect($this->admin->fresh())->not->toBeNull();
 });
 
-it('refuses to let the last admin delete their own account from my profile', function () {
+it('refuses to let the last admin delete their own account from their profile', function () {
     $this->actingAs($this->admin)
-        ->from(route('my-profile.show'))
-        ->delete(route('my-profile.destroy'), ['password' => 'password'])
+        ->from(route('profile.edit'))
+        ->delete(route('profile.destroy'), ['password' => 'password'])
         ->assertSessionHasErrors('password')
-        ->assertRedirect(route('my-profile.show'));
+        ->assertRedirect(route('profile.edit'));
 
     expect($this->admin->fresh())->not->toBeNull();
 });

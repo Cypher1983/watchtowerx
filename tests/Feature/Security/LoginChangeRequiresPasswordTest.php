@@ -22,7 +22,6 @@ it('refuses a new profile email without the current password', function (string 
 })->with([
     'profile, missing' => ['/profile', []],
     'profile, wrong' => ['/profile', ['current_password' => 'not-my-password']],
-    'my-profile, missing' => ['/my-profile', []],
 ]);
 
 it('lets the name change without a password', function () {
