@@ -174,13 +174,6 @@ const deselectAllInGroup = (groupName) => {
 </script>
 
 <style scoped>
-.text-light {
-    color: var(--text-primary);
-}
-
-.text-muted {
-    color: var(--text-secondary);
-}
 
 .bg-dark-card {
     background: var(--bg-card);

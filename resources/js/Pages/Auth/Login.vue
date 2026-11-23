@@ -101,11 +101,4 @@ const submit = () => {
 </template>
 
 <style scoped>
-.text-light {
-    color: var(--text-primary);
-}
-
-.text-muted {
-    color: var(--text-secondary);
-}
 </style>

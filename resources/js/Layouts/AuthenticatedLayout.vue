@@ -423,14 +423,6 @@ const showingNavigationDropdown = ref(false);
     color: var(--text-primary) !important;
 }
 
-.text-light {
-    color: var(--text-primary);
-}
-
-.text-muted {
-    color: var(--text-secondary);
-}
-
 /* Mobile responsive adjustments for sticky header */
 @media (max-width: 640px) {
     .dashboard-nav {

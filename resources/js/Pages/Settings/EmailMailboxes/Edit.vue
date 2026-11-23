@@ -552,7 +552,5 @@ function moveRule(index, direction) {
 </template>
 
 <style scoped>
-.text-light   { color: var(--text-primary); }
-.text-muted   { color: var(--text-secondary); }
 .bg-dark-card { background: var(--bg-card); }
 </style>

@@ -95,9 +95,6 @@ const updatePassword = () => {
 </template>
 
 <style scoped>
-.text-muted {
-    color: var(--text-secondary);
-}
 .bg-dark-card {
     background: var(--bg-card);
 }

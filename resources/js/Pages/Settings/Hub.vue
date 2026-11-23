@@ -1691,8 +1691,4 @@ const submitTaskForm = () => {
     text-transform: uppercase; color: var(--text-secondary);
     opacity: 0.6; white-space: nowrap;
 }
-
-/* ── Text helpers ────────────────────────────────────────────────────────── */
-.text-light { color: var(--text-primary); }
-.text-muted  { color: var(--text-secondary); }
 </style>
