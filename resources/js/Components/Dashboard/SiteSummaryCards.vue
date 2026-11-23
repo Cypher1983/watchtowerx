@@ -4,7 +4,8 @@
         <div class="summary-card">
             <div class="sum-title">Status</div>
             <div class="sum-value">
-                <span :class="data.siteStatus === 'Online' ? 'status-up' : 'status-down'">
+                <!-- Only a known Offline is red; Unknown (no data yet) is neutral. -->
+                <span :class="{ Online: 'status-up', Offline: 'status-down' }[data.siteStatus] ?? 'status-unknown'">
                     {{ data.siteStatus }}
                 </span>
             </div>
@@ -195,6 +196,11 @@ const formatDate = (dateString) => {
 
 .status-down {
     color: var(--status-error) !important;
+    font-weight: 700;
+}
+
+.status-unknown {
+    color: var(--text-secondary) !important;
     font-weight: 700;
 }
 
