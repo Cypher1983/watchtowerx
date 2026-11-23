@@ -252,6 +252,7 @@ import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import Checkbox from '@/Components/Checkbox.vue';
+import { useConfirm } from '@/composables/useConfirm.js';
 import Pagination from '@/Components/Pagination.vue';
 // Simple debounce function
 const debounce = (func, wait) => {
@@ -337,16 +338,34 @@ const clearSelection = () => {
     selectedUsers.value = [];
 };
 
-const bulkAction = (action) => {
-    if (selectedUsers.value.length === 0) return;
+const { confirm } = useConfirm();
 
-    const actionText = {
-        activate: 'activate',
-        deactivate: 'deactivate',
-        delete: 'delete'
+const bulkAction = async (action) => {
+    const count = selectedUsers.value.length;
+    if (count === 0) return;
+
+    const dialogs = {
+        activate: {
+            title: 'Activate Users',
+            message: `Activate ${count} user(s)? They will be able to sign in again.`,
+            confirmText: `Activate ${count} User(s)`,
+            type: 'info',
+        },
+        deactivate: {
+            title: 'Deactivate Users',
+            message: `Deactivate ${count} user(s)? They won't be able to sign in until reactivated.`,
+            confirmText: `Deactivate ${count} User(s)`,
+            type: 'warning',
+        },
+        delete: {
+            title: 'Delete Users',
+            message: `Permanently delete ${count} user(s)? This cannot be undone.`,
+            confirmText: `Delete ${count} User(s)`,
+            type: 'danger',
+        },
     };
 
-    if (confirm(`Are you sure you want to ${actionText[action]} ${selectedUsers.value.length} user(s)?`)) {
+    if (await confirm(dialogs[action])) {
         router.post(route('users.bulk-action'), {
             action,
             user_ids: selectedUsers.value
