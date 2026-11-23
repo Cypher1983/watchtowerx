@@ -63,6 +63,33 @@
   color: var(--text-secondary);
 }
 
+/* Vue Datepicker ships its own fixed palette (white light theme, #212121 dark
+   theme), so the From/To inputs and calendar ignored the app theme. Point its
+   variables at the theme tokens. :root raises specificity above the library's
+   own .dp--theme-* rules, which load after this file. */
+:root .dp--theme-light,
+:root .dp--theme-dark {
+  --dp-background-color: var(--bg-solid);
+  --dp-text-color: var(--text-primary);
+  --dp-hover-color: var(--bg-hover);
+  --dp-hover-text-color: var(--text-primary);
+  --dp-hover-icon-color: var(--text-primary);
+  --dp-primary-color: var(--btn-primary-bg);
+  --dp-primary-disabled-color: var(--surface-strong);
+  --dp-primary-text-color: var(--btn-primary-text);
+  --dp-secondary-color: var(--text-muted);
+  --dp-border-color: var(--border-primary);
+  --dp-menu-border-color: var(--border-primary);
+  --dp-border-color-hover: var(--text-secondary);
+  --dp-border-color-focus: var(--text-accent);
+  --dp-icon-color: var(--text-secondary);
+  --dp-disabled-color: var(--surface-strong);
+  --dp-disabled-color-text: var(--text-muted);
+  --dp-highlight-color: color-mix(in srgb, var(--btn-primary-bg) 20%, transparent);
+  --dp-scroll-bar-background: var(--bg-solid);
+  --dp-scroll-bar-color: var(--border-primary);
+}
+
 @layer base {
     /* Z-index scale */
     :root {
