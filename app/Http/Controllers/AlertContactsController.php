@@ -46,7 +46,7 @@ class AlertContactsController extends Controller
             $contact->monitoredSystems()->sync($validated['monitored_system_ids'] ?? []);
         });
 
-        return redirect()->back()->with('status', 'Contact added.');
+        return redirect()->back()->with('success', 'Contact added.');
     }
 
     public function update(AlertContactRequest $request, AlertContact $alertContact): RedirectResponse
@@ -65,7 +65,7 @@ class AlertContactsController extends Controller
             $alertContact->monitoredSystems()->sync($validated['monitored_system_ids'] ?? []);
         });
 
-        return redirect()->back()->with('status', 'Contact updated.');
+        return redirect()->back()->with('success', 'Contact updated.');
     }
 
     public function toggleActive(AlertContact $alertContact): RedirectResponse
@@ -74,7 +74,7 @@ class AlertContactsController extends Controller
 
         $alertContact->update(['is_active' => !$alertContact->is_active]);
 
-        return redirect()->back()->with('status', 'Contact updated.');
+        return redirect()->back()->with('success', 'Contact updated.');
     }
 
     public function destroy(AlertContact $alertContact): RedirectResponse
@@ -83,7 +83,7 @@ class AlertContactsController extends Controller
 
         $alertContact->delete();
 
-        return redirect()->back()->with('status', 'Contact removed.');
+        return redirect()->back()->with('success', 'Contact removed.');
     }
 
     // ── Site-level contacts (MonitoredSite > Contacts) ─────────────────────────
@@ -108,7 +108,7 @@ class AlertContactsController extends Controller
             $contact->monitoredSystems()->attach($monitoredSite->id);
         });
 
-        return redirect()->back()->with('status', 'Site contact added.');
+        return redirect()->back()->with('success', 'Site contact added.');
     }
 
     public function siteToggleActive(MonitoredSystem $monitoredSite, AlertContact $alertContact): RedirectResponse
@@ -117,7 +117,7 @@ class AlertContactsController extends Controller
 
         $alertContact->update(['is_active' => !$alertContact->is_active]);
 
-        return redirect()->back()->with('status', 'Contact updated.');
+        return redirect()->back()->with('success', 'Contact updated.');
     }
 
     public function siteDestroy(MonitoredSystem $monitoredSite, AlertContact $alertContact): RedirectResponse
@@ -126,6 +126,6 @@ class AlertContactsController extends Controller
 
         $alertContact->monitoredSystems()->detach($monitoredSite->id);
 
-        return redirect()->back()->with('status', 'Site contact removed.');
+        return redirect()->back()->with('success', 'Site contact removed.');
     }
 }

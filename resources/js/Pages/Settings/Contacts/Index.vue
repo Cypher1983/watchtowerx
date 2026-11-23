@@ -8,7 +8,6 @@ import IconButton from '@/Components/IconButton.vue';
 
 const props = defineProps({
     contacts: Array,
-    status: String,
 });
 
 const showAddForm = ref(false);
@@ -57,12 +56,6 @@ function destroy(contact) {
 
         <div class="py-12">
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
-
-                <div v-if="$page.props.flash?.status || status" class="mb-6">
-                    <div class="bg-green-400/10 border border-green-400/20 text-green-400 px-4 py-3 rounded-lg">
-                        {{ $page.props.flash?.status || status }}
-                    </div>
-                </div>
 
                 <div class="bg-dark-card border border-white/10 overflow-hidden shadow-xs sm:rounded-lg">
                     <div class="p-6 text-light">

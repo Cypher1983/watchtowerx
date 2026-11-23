@@ -30,7 +30,7 @@ it('validates an update and syncs the contact to the chosen systems', function (
 
     $this->actingAs($user)->patch(route('settings.contacts.update', $this->contact), [
         'name' => 'Ops team', 'email' => 'team@example.com', 'monitored_system_ids' => $systems->pluck('id')->all(),
-    ])->assertSessionHasNoErrors();
+    ])->assertSessionHasNoErrors()->assertSessionHas('success', 'Contact updated.');
 
     expect($this->contact->fresh()->email)->toBe('team@example.com')
         ->and($this->contact->monitoredSystems()->pluck('monitored_systems.id')->sort()->values()->all())
