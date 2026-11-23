@@ -306,6 +306,7 @@ import DangerButton from '@/Components/DangerButton.vue';
 import Pagination from '@/Components/Pagination.vue';
 import TextInput from '@/Components/TextInput.vue';
 import Checkbox from '@/Components/Checkbox.vue';
+import { useConfirm } from '@/composables/useConfirm.js';
 // Simple debounce function
 const debounce = (func, wait) => {
     let timeout;
@@ -507,13 +508,18 @@ const confirmForceDeleteRole = () => {
     }
 };
 
-const bulkAction = (action) => {
-    const actionText = {
-        'delete': 'delete'
-    };
-    
-    // For bulk actions, we'll use a simple confirm for now since it's multiple items
-    if (confirm(`Are you sure you want to ${actionText[action]} ${selectedRoles.value.length} role(s)?`)) {
+const { confirm } = useConfirm();
+
+const bulkAction = async (action) => {
+    // 'delete' is the only bulk action the server accepts.
+    const count = selectedRoles.value.length;
+    const confirmed = await confirm({
+        title: 'Delete Roles',
+        message: `Delete ${count} role(s)? Deleted roles can be restored later.`,
+        confirmText: `Delete ${count} Role(s)`,
+    });
+
+    if (confirmed) {
         router.post(route('roles.bulk-action'), {
             action,
             role_ids: selectedRoles.value
