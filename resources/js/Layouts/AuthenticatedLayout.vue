@@ -8,6 +8,7 @@ import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import ThemeSelector from '@/Components/ThemeSelector.vue';
+import FlashToast from '@/Components/FlashToast.vue';
 import { Link } from '@inertiajs/vue3';
 
 const showingNavigationDropdown = ref(false);
@@ -294,6 +295,8 @@ const showingNavigationDropdown = ref(false);
             <main class="relative">
                 <slot />
             </main>
+
+            <FlashToast />
         </div>
         </div>
 </template>
