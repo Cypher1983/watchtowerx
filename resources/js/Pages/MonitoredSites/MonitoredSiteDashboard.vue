@@ -714,7 +714,7 @@ const formatDate = (dateString) => {
 }
 
 .dashboard-title {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 1.25rem;
     font-weight: 600;
     margin: 0;
@@ -743,7 +743,7 @@ const formatDate = (dateString) => {
 }
 
 .dashboard-subtitle {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.875rem;
     margin-top: 0.25rem;
 }
@@ -866,7 +866,7 @@ const formatDate = (dateString) => {
 }
 
 .dashboard-meta {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.8125rem;
 }
 
@@ -889,7 +889,7 @@ const formatDate = (dateString) => {
 }
 
 .date-picker-label {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.75rem;
     font-weight: 500;
     text-transform: uppercase;
@@ -1128,7 +1128,7 @@ const formatDate = (dateString) => {
 }
 
 .card-title {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 0.875rem;
     font-weight: 600;
     text-transform: uppercase;
@@ -1154,48 +1154,48 @@ const formatDate = (dateString) => {
 }
 
 .site-url {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.875rem;
     word-break: break-all;
     margin: 0;
 }
 
 .last-checked {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.75rem;
     margin: 0;
 }
 
 .uptime-value {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 1.5rem;
     font-weight: 700;
 }
 
 .uptime-status {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.875rem;
 }
 
 .error-count {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 1.5rem;
     font-weight: 700;
 }
 
 .error-details {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.875rem;
 }
 
 .response-time {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 1.25rem;
     font-weight: 700;
 }
 
 .isp-info {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.875rem;
 }
 
@@ -1241,7 +1241,7 @@ const formatDate = (dateString) => {
 }
 
 .isp-title {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 1.125rem;
     font-weight: 600;
     margin: 0;
@@ -1255,7 +1255,7 @@ const formatDate = (dateString) => {
 .status-indicator {
     display: flex;
     align-items: center;
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.875rem;
     font-weight: 500;
 }
@@ -1273,7 +1273,7 @@ const formatDate = (dateString) => {
 }
 
 .metric-label {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
@@ -1281,7 +1281,7 @@ const formatDate = (dateString) => {
 }
 
 .metric-value {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 1rem;
     font-weight: 500;
 }
@@ -1347,7 +1347,7 @@ const formatDate = (dateString) => {
 
 /* No data styling */
 .no-data {
-    color: #9aa4b2;
+    color: var(--text-secondary);
     font-style: italic;
 }
 </style>
