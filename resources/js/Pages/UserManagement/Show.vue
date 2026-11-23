@@ -6,6 +6,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
+import { useConfirm } from '@/composables/useConfirm.js';
 
 const { formatDate } = useDateTime();
 
@@ -29,8 +30,15 @@ const toggleStatus = () => {
     router.patch(route('users.toggle-status', props.user.id));
 };
 
-const deleteUser = () => {
-    if (confirm(`Are you sure you want to delete ${props.user.name}? This action cannot be undone.`)) {
+const { confirm } = useConfirm();
+
+const deleteUser = async () => {
+    const confirmed = await confirm({
+        title: 'Delete User',
+        message: `Permanently delete ${props.user.name}? This cannot be undone.`,
+        confirmText: 'Delete User',
+    });
+    if (confirmed) {
         router.delete(route('users.destroy', props.user.id));
     }
 };
