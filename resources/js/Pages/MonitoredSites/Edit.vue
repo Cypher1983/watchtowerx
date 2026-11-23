@@ -211,27 +211,22 @@ const hasTabErrors = (tabId) => {
     <!-- One-time API token modal -->
     <Teleport to="body">
         <div v-if="newApiToken" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 max-w-md w-full mx-4">
-                <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">New API Token</h3>
-                <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+            <!-- Theme tokens and the app's buttons, so it reads correctly in every theme. -->
+            <div class="rounded-lg shadow-xl p-6 max-w-md w-full mx-4 border border-(--border-primary) bg-(--bg-solid)">
+                <h3 class="text-lg font-semibold text-light mb-2">New API Token</h3>
+                <p class="text-sm text-muted mb-4">
                     Copy this token now — it will not be shown again.
                 </p>
-                <div class="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 rounded-sm px-3 py-2 mb-4 break-all font-mono text-sm">
+                <div class="flex items-center gap-2 bg-(--surface-strong) text-light rounded-sm px-3 py-2 mb-4 break-all font-mono text-sm">
                     <span class="flex-1 select-all">{{ newApiToken }}</span>
                 </div>
                 <div class="flex gap-3">
-                    <button
-                        @click="copyNewToken"
-                        class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-sm px-4 py-2 transition"
-                    >
+                    <PrimaryButton type="button" class="flex-1 justify-center" @click="copyNewToken">
                         {{ tokenCopied ? 'Copied!' : 'Copy Token' }}
-                    </button>
-                    <button
-                        @click="dismissToken"
-                        class="flex-1 bg-gray-200 hover:bg-gray-300 dark:bg-gray-600 dark:hover:bg-gray-500 text-gray-800 dark:text-gray-100 text-sm font-medium rounded-sm px-4 py-2 transition"
-                    >
+                    </PrimaryButton>
+                    <SecondaryButton class="flex-1 justify-center" @click="dismissToken">
                         I've copied it
-                    </button>
+                    </SecondaryButton>
                 </div>
             </div>
         </div>
