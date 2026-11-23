@@ -141,9 +141,10 @@
 
         /* Text colors */
         --text-primary: #1e293b;
-        --text-secondary: #64748b;
+        /* WCAG AA (≥ 4.5:1) on both white cards and the #f1f5f9 page */
+        --text-secondary: #475569; /* 7.6 / 6.9 */
         --text-accent: #059669;
-        --text-muted: #94a3b8;
+        --text-muted: #606b7d;     /* 5.4 / 4.9 */
 
         /* Border colors */
         --border-primary: rgba(0, 0, 0, 0.1);
