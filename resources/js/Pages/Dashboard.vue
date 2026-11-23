@@ -166,21 +166,11 @@ const applyPreset = (days) => {
     refreshData();
 };
 
-// Log initial date state
-console.log('Dashboard: Initial date state', {
-    propsStartDate: props.dateRange?.start_date,
-    propsEndDate: props.dateRange?.end_date,
-    startDateRef: startDate.value,
-    endDateRef: endDate.value,
-});
-
 // Format function for datepicker to display only date
 const formatDate = (date) => {
-    console.log('formatDate called with:', date, typeof date);
     if (!date) return '';
     // If it's already a string in yyyy-MM-dd format, return it
     if (typeof date === 'string') {
-        console.log('Returning string:', date);
         return date;
     }
     // If it's a Date object, format it
@@ -188,11 +178,8 @@ const formatDate = (date) => {
         const year = date.getFullYear();
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const day = String(date.getDate()).padStart(2, '0');
-        const formatted = `${year}-${month}-${day}`;
-        console.log('Formatted Date object to:', formatted);
-        return formatted;
+        return `${year}-${month}-${day}`;
     }
-    console.log('Returning as string:', String(date));
     return String(date);
 };
 
@@ -230,14 +217,7 @@ const refreshData = (includeCharts = true) => {
     // Use string values directly
     const startDateValue = startDate.value || getDefaultStartDate();
     const endDateValue = endDate.value || getDefaultEndDate();
-    
-    console.log('Dashboard: refreshData called', {
-        startDate: startDate.value,
-        endDate: endDate.value,
-        startDateValue,
-        endDateValue,
-    });
-    
+
     router.reload({
         data: {
             start_date: startDateValue,
@@ -313,12 +293,10 @@ const safeUptimeChartData = computed(() => {
 
 // Computed property for safe errors per ISP chart data
 const errorsPerIspChartData = computed(() => {
-    console.log('Dashboard: Computing errorsPerIspChartData from props', props.errorsPerIspChartData);
     const errorFill = statusColors.value?.error?.fill || 'rgba(255, 123, 123, 0.8)';
     const errorBorder = statusColors.value?.error?.border || 'rgba(255, 123, 123, 1)';
     
     if (!props.errorsPerIspChartData) {
-        console.log('Dashboard: No errorsPerIspChartData in props, returning empty');
         return {
             labels: [],
             datasets: [{
@@ -351,7 +329,6 @@ const errorsPerIspChartData = computed(() => {
             borderRadius: 4,
         }]
     };
-    console.log('Dashboard: Returning errorsPerIspChartData', result);
     return result;
 });
 
@@ -391,15 +368,7 @@ const uptimeChartTitle = computed(() => {
     const end = new Date(endDate.value + 'T00:00:00');
     const diffTime = Math.abs(end - start);
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    
-    console.log('uptimeChartTitle computed', {
-        startDateValue: startDate.value,
-        endDateValue: endDate.value,
-        startObj: start,
-        endObj: end,
-        diffDays,
-    });
-    
+
     if (diffDays === 30) {
         return 'Monitored Sites Uptime % (last 30 days)';
     } else {
@@ -417,15 +386,7 @@ const errorsChartTitle = computed(() => {
     const end = new Date(endDate.value + 'T00:00:00');
     const diffTime = Math.abs(end - start);
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    
-    console.log('errorsChartTitle computed', {
-        startDateValue: startDate.value,
-        endDateValue: endDate.value,
-        startObj: start,
-        endObj: end,
-        diffDays,
-    });
-    
+
     if (diffDays === 30) {
         return 'Incidents per ISP (last 30 days)';
     } else {
