@@ -199,9 +199,10 @@ onMounted(async () => {
     Chart.register(...registerables);
     chartConstructor.value = Chart;
 
+    // The parent may have replaced this chart (e.g. a :key bump when data
+    // arrives) while Chart.js was loading; then there is nothing to draw.
     const canvas = canvasRef.value;
-    if (!canvas) {
-        console.error('Canvas element not found for chart:', props.title);
+    if (!isMounted.value || !canvas) {
         return;
     }
 
