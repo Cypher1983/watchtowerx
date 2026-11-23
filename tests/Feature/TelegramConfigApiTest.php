@@ -32,20 +32,21 @@ it('refuses the API update without update rights', function () {
         ->assertForbidden();
 });
 
-it('deletes a config through the Inertia destroy route by name', function () {
+it('deletes a config through the settings API by name', function () {
     $user = tap(User::factory()->create())->givePermissionTo(['view telegram settings', 'delete telegram settings']);
 
-    $this->actingAs($user)->delete(route('settings.telegram-configs.destroy', 'support'))
-        ->assertRedirectToRoute('settings.telegram-configs.index');
+    $this->actingAs($user)->deleteJson(route('api.settings.telegram-configs.delete'), ['name' => 'support'])
+        ->assertOk()
+        ->assertJson(['message' => 'Telegram configuration deleted successfully']);
 
     expect(TelegramConfig::where('name', 'support')->exists())->toBeFalse();
 });
 
-it('reports a deleted config as a success message for the toast', function () {
-    $admin = tap(User::factory()->create())->assignRole('admin');
+it('refuses the API delete without delete rights', function () {
+    $user = tap(User::factory()->create())->givePermissionTo('view telegram settings');
 
-    $this->actingAs($admin)
-        ->delete(route('settings.telegram-configs.destroy', 'support'))
-        ->assertRedirect(route('settings.telegram-configs.index'))
-        ->assertSessionHas('success', 'Telegram configuration deleted successfully');
+    $this->actingAs($user)->deleteJson(route('api.settings.telegram-configs.delete'), ['name' => 'support'])
+        ->assertForbidden();
+
+    expect(TelegramConfig::where('name', 'support')->exists())->toBeTrue();
 });

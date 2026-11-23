@@ -54,15 +54,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Generic route for future settings
     Route::patch('/settings/toggle/{field}', [App\Http\Controllers\SettingsController::class, 'toggleGeneric'])->name('settings.toggle-generic');
 
-    // Telegram settings routes
+    // Old Telegram page URLs: they redirect to the Settings Telegram tab, which
+    // saves through the /api/settings/telegram-configs routes below.
     Route::get('/settings/telegram', [App\Http\Controllers\TelegramSettingsController::class, 'configsIndex'])->name('settings.telegram');
     Route::get('/settings/telegram-configs', [App\Http\Controllers\TelegramSettingsController::class, 'configsIndex'])->name('settings.telegram-configs.index');
     Route::get('/settings/telegram-configs/create', [App\Http\Controllers\TelegramSettingsController::class, 'configsCreate'])->name('settings.telegram-configs.create');
-    Route::post('/settings/telegram-configs', [App\Http\Controllers\TelegramSettingsController::class, 'configsStore'])->name('settings.telegram-configs.store');
     Route::get('/settings/telegram-configs/{telegramConfig}', [App\Http\Controllers\TelegramSettingsController::class, 'configsShow'])->name('settings.telegram-configs.show');
     Route::get('/settings/telegram-configs/{telegramConfig}/edit', [App\Http\Controllers\TelegramSettingsController::class, 'configsEdit'])->name('settings.telegram-configs.edit');
-    Route::put('/settings/telegram-configs/{telegramConfig}', [App\Http\Controllers\TelegramSettingsController::class, 'configsUpdate'])->name('settings.telegram-configs.update');
-    Route::delete('/settings/telegram-configs/{telegramConfig}', [App\Http\Controllers\TelegramSettingsController::class, 'configsDestroy'])->name('settings.telegram-configs.destroy');
 
     // Telegram configuration API routes
     Route::get('/api/settings/telegram-configs', [App\Http\Controllers\TelegramSettingsController::class, 'getConfigs'])->name('api.settings.telegram-configs');

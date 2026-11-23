@@ -31,27 +31,6 @@ class TelegramSettingsController extends Controller
         return $this->toTelegramTab();
     }
 
-    /**
-     * Store a newly created telegram configuration.
-     */
-    public function configsStore(Request $request): RedirectResponse
-    {
-        Gate::authorize('create', TelegramConfig::class);
-
-        $validated = $request->validate([
-            'name' => 'required|string|unique:telegram_configs,name',
-            'bot_token' => 'required|string',
-            'chat_id' => 'required|string',
-            'description' => 'nullable|string',
-            'is_active' => 'boolean',
-        ]);
-
-        TelegramConfigService::create($validated);
-
-        return redirect()->route('settings.telegram-configs.index')
-            ->with('success', 'Telegram configuration created successfully');
-    }
-
     public function configsShow($telegramConfig): RedirectResponse
     {
         // Handle route model binding manually if needed
@@ -79,57 +58,6 @@ class TelegramSettingsController extends Controller
     private function toTelegramTab(): RedirectResponse
     {
         return redirect()->route('settings.index', ['tab' => 'telegram']);
-    }
-
-    /**
-     * Update the specified telegram configuration.
-     */
-    public function configsUpdate(Request $request, $telegramConfig): RedirectResponse
-    {
-        // Handle route model binding manually if needed
-        if (is_string($telegramConfig)) {
-            $telegramConfig = TelegramConfig::where('name', $telegramConfig)->firstOrFail();
-        }
-
-        Gate::authorize('update', $telegramConfig);
-
-        $validated = $request->validate([
-            'bot_token' => 'required|string',
-            'chat_id' => 'required|string',
-            'description' => 'nullable|string',
-            'is_active' => 'boolean',
-        ]);
-
-        $success = TelegramConfigService::update($telegramConfig->name, $validated);
-
-        if (!$success) {
-            return redirect()->back()->withErrors(['error' => 'Failed to update Telegram configuration']);
-        }
-
-        return redirect()->route('settings.telegram-configs.index')
-            ->with('success', 'Telegram configuration updated successfully');
-    }
-
-    /**
-     * Remove the specified telegram configuration.
-     */
-    public function configsDestroy($telegramConfig): RedirectResponse
-    {
-        // Handle route model binding manually if needed
-        if (is_string($telegramConfig)) {
-            $telegramConfig = TelegramConfig::where('name', $telegramConfig)->firstOrFail();
-        }
-
-        Gate::authorize('delete', $telegramConfig);
-
-        $success = TelegramConfigService::delete($telegramConfig->name);
-
-        if (!$success) {
-            return redirect()->back()->withErrors(['error' => 'Failed to delete Telegram configuration']);
-        }
-
-        return redirect()->route('settings.telegram-configs.index')
-            ->with('success', 'Telegram configuration deleted successfully');
     }
 
     /**
