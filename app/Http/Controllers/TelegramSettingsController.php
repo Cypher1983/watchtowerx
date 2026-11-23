@@ -7,36 +7,28 @@ namespace App\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use App\Services\SystemServices\TelegramConfigService;
 use App\Models\TelegramConfig;
 use Illuminate\Support\Facades\Gate;
-use Inertia\Response;
 
 class TelegramSettingsController extends Controller
 {
-    /**
-     * Display a listing of telegram configurations.
-     */
-    public function configsIndex(): Response
+    // The old Telegram pages (list, create, view, edit) live on the Settings
+    // Telegram tab now. Their URLs keep the same permission checks, then
+    // redirect there, so bookmarks work and the 403s still apply.
+
+    public function configsIndex(): RedirectResponse
     {
         Gate::authorize('viewAny', TelegramConfig::class);
 
-        $configs = TelegramConfigService::getForFrontend();
-
-        return Inertia::render('Settings/Telegram/Index', [
-            'telegramConfigs' => $configs,
-        ]);
+        return $this->toTelegramTab();
     }
 
-    /**
-     * Show the form for creating a new telegram configuration.
-     */
-    public function configsCreate(): Response
+    public function configsCreate(): RedirectResponse
     {
         Gate::authorize('create', TelegramConfig::class);
 
-        return Inertia::render('Settings/Telegram/Create');
+        return $this->toTelegramTab();
     }
 
     /**
@@ -60,10 +52,7 @@ class TelegramSettingsController extends Controller
             ->with('success', 'Telegram configuration created successfully');
     }
 
-    /**
-     * Display the specified telegram configuration.
-     */
-    public function configsShow($telegramConfig): Response
+    public function configsShow($telegramConfig): RedirectResponse
     {
         // Handle route model binding manually if needed
         if (is_string($telegramConfig)) {
@@ -72,23 +61,10 @@ class TelegramSettingsController extends Controller
 
         Gate::authorize('view', $telegramConfig);
 
-        return Inertia::render('Settings/Telegram/Show', [
-            'telegramConfig' => [
-                'name' => $telegramConfig->name,
-                'chat_id' => $telegramConfig->chat_id,
-                'description' => $telegramConfig->description,
-                'is_active' => $telegramConfig->is_active,
-                'bot_token_masked' => '••••••••••••••••',
-                'created_at' => $telegramConfig->created_at,
-                'updated_at' => $telegramConfig->updated_at,
-            ],
-        ]);
+        return $this->toTelegramTab();
     }
 
-    /**
-     * Show the form for editing the specified telegram configuration.
-     */
-    public function configsEdit($telegramConfig): Response
+    public function configsEdit($telegramConfig): RedirectResponse
     {
         // Handle route model binding manually if needed
         if (is_string($telegramConfig)) {
@@ -97,15 +73,12 @@ class TelegramSettingsController extends Controller
 
         Gate::authorize('update', $telegramConfig);
 
-        return Inertia::render('Settings/Telegram/Edit', [
-            'telegramConfig' => [
-                'name' => $telegramConfig->name,
-                'chat_id' => $telegramConfig->chat_id,
-                'description' => $telegramConfig->description,
-                'is_active' => $telegramConfig->is_active,
-                'bot_token_masked' => '••••••••••••••••',
-            ],
-        ]);
+        return $this->toTelegramTab();
+    }
+
+    private function toTelegramTab(): RedirectResponse
+    {
+        return redirect()->route('settings.index', ['tab' => 'telegram']);
     }
 
     /**
