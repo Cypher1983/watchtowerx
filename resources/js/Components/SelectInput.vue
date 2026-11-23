@@ -50,7 +50,7 @@ defineExpose({ focus: () => select.value?.focus() });
 <style scoped>
 .select-input {
     background: var(--bg-card);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--btn-default-border);
     border-radius: 6px;
     padding: 6px 10px;
     color: var(--text-primary);
@@ -67,17 +67,19 @@ defineExpose({ focus: () => select.value?.focus() });
 }
 
 .select-input:hover {
-    border-color: rgba(255, 255, 255, 0.2);
+    border-color: var(--text-secondary);
 }
 
+/* --primary was never defined, so focus showed no colour at all. */
 .select-input:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 1px var(--primary);
+    border-color: var(--text-accent);
+    box-shadow: 0 0 0 1px var(--text-accent);
 }
 
+/* Native option lists need an opaque background. */
 .select-input option {
-    background: var(--bg-card);
+    background: var(--bg-solid);
     color: var(--text-primary);
 }
 </style>
