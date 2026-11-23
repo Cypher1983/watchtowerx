@@ -131,8 +131,8 @@ const errorsChartData = computed(() => {
 });
 
 const lastUpdated = ref('');
+const refreshFailed = ref(false);
 const refreshInterval = ref(null);
-let timestampInterval = null;
 const chartKey = ref(0);
 const errorsChartKey = ref(0);
 
@@ -199,10 +199,21 @@ const refreshData = (includeCharts = true) => {
         only: includeCharts ? [...LIVE_PROPS, ...CHART_PROPS] : LIVE_PROPS,
         preserveState: true,
         preserveScroll: true,
+        // "Last updated" is when the data was last fetched, so it only moves on
+        // success. A failed refresh keeps the old data and says so; returning
+        // false stops Inertia's error modal popping up over a background refresh.
         onSuccess: () => {
-            // Update timestamp when data refresh completes
+            refreshFailed.value = false;
             updateTimestamp();
-        }
+        },
+        onHttpException: () => {
+            refreshFailed.value = true;
+            return false;
+        },
+        onNetworkError: () => {
+            refreshFailed.value = true;
+            return false;
+        },
     });
 };
 
@@ -312,9 +323,6 @@ const siteErrorsChartTitle = computed(() => {
 onMounted(() => {
     updateTimestamp();
     
-    // Update timestamp every minute
-    timestampInterval = setInterval(updateTimestamp, 60000);
-
     // Auto-refresh data every 30 seconds, but not while the tab is in the background:
     // each refresh recomputes the dashboard on the server.
     refreshInterval.value = setInterval(() => {
@@ -331,8 +339,7 @@ watch(() => props.alerts, (newAlerts) => {
 });
 
 onUnmounted(() => {
-    // Clear both timers; in an SPA they would otherwise keep running after navigation.
-    clearInterval(timestampInterval);
+    // Clear the timer; in an SPA it would otherwise keep running after navigation.
     if (refreshInterval.value) {
         clearInterval(refreshInterval.value);
     }
@@ -419,6 +426,10 @@ const formatDate = (dateString) => {
                         <a v-if="site?.url" :href="site.url" target="_blank" rel="noopener noreferrer" class="hover:underline">{{ site.url }}</a>
                     </div>
                 </div>
+                <div v-if="refreshFailed" class="dashboard-meta dashboard-meta--stale" role="status">
+                    Refresh failed, showing data from {{ lastUpdated }}
+                </div>
+                <div v-else class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
             </div>
         </template>
 
@@ -860,6 +871,11 @@ const formatDate = (dateString) => {
 .dashboard-meta {
     color: #9aa4b2;
     font-size: 0.8125rem;
+}
+
+.dashboard-meta--stale {
+    color: var(--status-warning);
+    font-weight: 600;
 }
 
 .date-pickers {
