@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
+import SignalBadges from '@/Components/SignalBadges.vue';
 import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
 import HorizontalChart from '@/Components/Dashboard/HorizontalChart.vue';
@@ -64,6 +65,7 @@ const summaryData = computed(() => {
 });
 
 const systemsHealth = ref(props.systems || []);
+const downSystems = computed(() => systemsHealth.value.filter((system) => system.status === 'Down'));
 const monitoredSiteSearch = ref('');
 
 const filteredSystemsHealth = computed(() => {
@@ -461,6 +463,22 @@ const selectMonitoredSite = (systemId) => {
 
         <div class="dashboard-content">
             <div class="dashboard-grid">
+                <!-- Down sites: what needs attention, before anything else -->
+                <section v-if="downSystems.length" class="down-banner" aria-label="Sites that are down">
+                    <div class="down-banner__title">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                        </svg>
+                        {{ downSystems.length }} {{ downSystems.length === 1 ? 'site is' : 'sites are' }} down
+                    </div>
+                    <ul class="down-banner__list">
+                        <li v-for="system in downSystems" :key="system.id" class="down-banner__item">
+                            <Link :href="route('monitored-sites.dashboard', system.id)" class="down-banner__link">{{ system.name }}</Link>
+                            <SignalBadges :down-sources="system.down_sources || []" :beacon-pending="system.beacon_pending" />
+                        </li>
+                    </ul>
+                </section>
+
                 <!-- Summary Cards -->
                 <div class="summary-section">
                     <!-- Filters Section -->
@@ -877,6 +895,53 @@ const selectMonitoredSite = (systemId) => {
     display: grid;
     grid-template-columns: repeat(12, 1fr);
     gap: 16px;
+}
+
+.down-banner {
+    grid-column: span 12;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 12px 16px;
+    border: 1px solid var(--status-error);
+    border-left-width: 4px;
+    border-radius: 12px;
+    background: var(--bg-card);
+}
+
+.down-banner__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    color: var(--status-error);
+}
+
+.down-banner__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.down-banner__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.down-banner__link {
+    color: var(--text-primary);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.down-banner__link:hover {
+    color: var(--status-error);
 }
 
 .summary-section {
