@@ -280,12 +280,12 @@
                                                 <template v-if="serverState[system.id].metrics[metric.key].enabled">
                                                     <div class="flex items-center gap-1">
                                                         <span class="text-xs text-muted">Value</span>
-                                                        <input type="number" v-model.number="serverState[system.id].metrics[metric.key].value" min="0" max="100" step="0.1" class="w-20 rounded-sm border text-sm px-2 py-1 focus:outline-hidden" style="background: var(--bg-card); color: var(--text-primary); border-color: rgba(255,255,255,0.15);" />
+                                                        <input type="number" v-model.number="serverState[system.id].metrics[metric.key].value" min="0" max="100" step="0.1" class="w-20 rounded-sm border text-sm px-2 py-1 focus:outline-hidden" style="background: var(--bg-card); color: var(--text-primary); border-color: var(--btn-default-border);" />
                                                         <span class="text-xs text-muted">%</span>
                                                     </div>
                                                     <div class="flex items-center gap-1">
                                                         <span class="text-xs text-muted">Threshold</span>
-                                                        <select v-model.number="serverState[system.id].metrics[metric.key].threshold" class="rounded-sm border text-sm px-2 py-1 focus:outline-hidden" style="background: var(--bg-card); color: var(--text-primary); border-color: rgba(255,255,255,0.15);">
+                                                        <select v-model.number="serverState[system.id].metrics[metric.key].threshold" class="rounded-sm border text-sm px-2 py-1 focus:outline-hidden" style="background: var(--bg-card); color: var(--text-primary); border-color: var(--btn-default-border);">
                                                             <option :value="50">50%</option>
                                                             <option :value="75">75%</option>
                                                             <option :value="90">90%</option>
@@ -436,7 +436,7 @@
                                 <!-- Custom message textarea -->
                                 <div v-if="tgTestForm.message_type === 'custom'" class="space-y-1 mb-5">
                                     <label class="block text-xs text-muted">Custom message (plain text)</label>
-                                    <textarea v-model="tgTestForm.custom_message" rows="4" placeholder="Enter your message here…" class="w-full rounded-lg border text-sm px-3 py-2 focus:outline-hidden resize-none" style="background: var(--bg-card); color: var(--text-primary); border-color: rgba(255,255,255,0.15);"></textarea>
+                                    <textarea v-model="tgTestForm.custom_message" rows="4" placeholder="Enter your message here…" class="w-full rounded-lg border text-sm px-3 py-2 focus:outline-hidden resize-none" style="background: var(--bg-card); color: var(--text-primary); border-color: var(--btn-default-border);"></textarea>
                                     <p class="text-xs text-muted">Plain text only — special characters are sent as-is.</p>
                                     <p v-if="tgTestForm.errors.custom_message" class="text-red-400 text-xs">{{ tgTestForm.errors.custom_message }}</p>
                                 </div>
@@ -611,7 +611,7 @@
         leave-from-class="translate-x-0"
         leave-to-class="translate-x-full"
     >
-        <div v-if="contactFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[420px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid rgba(255,255,255,0.1);">
+        <div v-if="contactFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[420px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid var(--border-primary);">
             <!-- Header -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-(--border-primary)">
                 <div>
@@ -686,7 +686,7 @@
         leave-from-class="translate-x-0"
         leave-to-class="translate-x-full"
     >
-        <div v-if="telegramFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[480px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid rgba(255,255,255,0.1);">
+        <div v-if="telegramFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[480px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid var(--border-primary);">
             <!-- Header -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-(--border-primary)">
                 <div>
@@ -778,7 +778,7 @@
         leave-from-class="translate-x-0"
         leave-to-class="translate-x-full"
     >
-        <div v-if="taskFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[540px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid rgba(255,255,255,0.1);">
+        <div v-if="taskFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[540px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid var(--border-primary);">
             <!-- Header -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-(--border-primary)">
                 <div>
@@ -1552,7 +1552,7 @@ const submitTaskForm = () => {
 /* ── Layout ─────────────────────────────────────────────────────────────── */
 .settings-card {
     background: var(--bg-card);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--border-primary);
     border-radius: 8px;
     padding: 1.25rem;
 }
@@ -1586,42 +1586,42 @@ const submitTaskForm = () => {
     margin-bottom: -1px;
 }
 .tab-btn:hover { color: var(--text-primary); }
-.tab-btn-active { color: rgb(110, 231, 183); border-bottom-color: rgb(110, 231, 183); }
+.tab-btn-active { color: var(--text-accent); border-bottom-color: var(--text-accent); }
 
 /* ── Action link ─────────────────────────────────────────────────────────── */
 .action-link {
     display: inline-flex; align-items: center; gap: 0.375rem;
     font-size: 0.875rem; font-weight: 500;
-    color: rgb(110, 231, 183); opacity: 0.85;
+    color: var(--text-accent); opacity: 0.85;
     transition: opacity 150ms; flex-shrink: 0;
 }
 .action-link:hover { opacity: 1; }
 
 /* ── Buttons ─────────────────────────────────────────────────────────────── */
 .save-btn {
-    border: 1px solid rgba(110, 231, 183, 0.35);
-    background: rgba(110, 231, 183, 0.12);
-    color: rgb(167, 243, 208);
+    border: 1px solid color-mix(in srgb, var(--text-accent) 35%, transparent);
+    background: color-mix(in srgb, var(--text-accent) 12%, transparent);
+    color: var(--text-accent);
     border-radius: 8px; padding: 0.5rem 0.75rem;
     font-size: 0.875rem; font-weight: 600;
     transition: all 150ms; cursor: pointer;
 }
-.save-btn:hover:not(:disabled) { background: rgba(110, 231, 183, 0.18); border-color: rgba(110, 231, 183, 0.45); }
+.save-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--text-accent) 18%, transparent); border-color: color-mix(in srgb, var(--text-accent) 45%, transparent); }
 .save-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .secondary-btn {
     display: inline-flex; align-items: center; gap: 0.375rem;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--btn-default-border);
+    background: var(--surface-subtle);
     color: var(--text-secondary);
     border-radius: 8px; padding: 0.5rem 0.75rem;
     font-size: 0.875rem; font-weight: 500;
     transition: all 150ms; cursor: pointer; flex-shrink: 0;
 }
-.secondary-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--text-primary); }
+.secondary-btn:hover { background: var(--surface-strong); color: var(--text-primary); }
 
 .cancel-btn {
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--border-primary);
     background: transparent; color: var(--text-secondary);
     border-radius: 8px; padding: 0.5rem 0.75rem;
     font-size: 0.875rem; transition: all 150ms; cursor: pointer;
@@ -1630,23 +1630,23 @@ const submitTaskForm = () => {
 
 /* ── Inputs ──────────────────────────────────────────────────────────────── */
 .form-input {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: var(--surface-subtle);
+    border: 1px solid var(--btn-default-border);
     border-radius: 8px; padding: 0.5rem 0.625rem;
     color: var(--text-primary); font-size: 0.875rem;
 }
 .form-input::placeholder { color: var(--text-secondary); opacity: 0.6; }
-.form-input:focus { outline: none; border-color: rgba(110, 231, 183, 0.5); box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.15); }
+.form-input:focus { outline: none; border-color: color-mix(in srgb, var(--text-accent) 50%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-accent) 15%, transparent); }
 
 .timeout-input {
     width: 88px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: var(--surface-subtle);
+    border: 1px solid var(--btn-default-border);
     border-radius: 8px; padding: 0.5rem 0.625rem;
     color: var(--text-primary); font-size: 0.875rem;
 }
 .channel-select { width: auto; min-width: 14rem; }
-.timeout-input:focus { outline: none; border-color: rgba(110, 231, 183, 0.5); box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.15); }
+.timeout-input:focus { outline: none; border-color: color-mix(in srgb, var(--text-accent) 50%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-accent) 15%, transparent); }
 
 /* ── Theme buttons ───────────────────────────────────────────────────────── */
 .theme-btn {
@@ -1656,22 +1656,22 @@ const submitTaskForm = () => {
     background: var(--bg-hover); color: var(--text-secondary);
     transition: all 150ms; cursor: pointer;
 }
-.theme-btn:hover:not(:disabled) { background: rgba(110, 231, 183, 0.1); border-color: rgba(110, 231, 183, 0.2); color: var(--text-accent); }
-.theme-btn-active { background: rgba(110, 231, 183, 0.15) !important; border-color: rgba(110, 231, 183, 0.3) !important; color: var(--text-accent) !important; }
+.theme-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--text-accent) 10%, transparent); border-color: color-mix(in srgb, var(--text-accent) 20%, transparent); color: var(--text-accent); }
+.theme-btn-active { background: color-mix(in srgb, var(--text-accent) 15%, transparent) !important; border-color: color-mix(in srgb, var(--text-accent) 30%, transparent) !important; color: var(--text-accent) !important; }
 .theme-btn-disabled, .theme-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ── Threshold tags ──────────────────────────────────────────────────────── */
 .threshold-tag {
     display: inline-flex; align-items: center; gap: 0.25rem;
     padding: 0.25rem 0.625rem; border-radius: 9999px;
-    border: 1px solid rgba(110, 231, 183, 0.3);
-    background: rgba(110, 231, 183, 0.1);
-    color: rgb(167, 243, 208); font-size: 0.8125rem; font-weight: 500;
+    border: 1px solid color-mix(in srgb, var(--text-accent) 30%, transparent);
+    background: color-mix(in srgb, var(--text-accent) 10%, transparent);
+    color: var(--text-accent); font-size: 0.8125rem; font-weight: 500;
 }
 .threshold-tag-remove {
     display: inline-flex; align-items: center; justify-content: center;
     width: 1rem; height: 1rem; border-radius: 9999px;
-    background: transparent; color: rgb(167, 243, 208);
+    background: transparent; color: var(--text-accent);
     font-size: 1rem; line-height: 1; opacity: 0.6; cursor: pointer; transition: opacity 150ms;
 }
 .threshold-tag-remove:hover:not(:disabled) { opacity: 1; }
@@ -1684,7 +1684,7 @@ const submitTaskForm = () => {
 .section-divider::before,
 .section-divider::after {
     content: ''; flex: 1;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid var(--border-primary);
 }
 .section-divider-label {
     font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em;
