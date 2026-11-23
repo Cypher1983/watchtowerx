@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import Modal from '@/Components/Modal.vue';
 import DangerButton from '@/Components/DangerButton.vue';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 
 const props = defineProps({
@@ -87,9 +88,13 @@ const handleCancel = () => {
                 </div>
             </div>
             <div class="mt-6 flex flex-col sm:flex-row-reverse gap-2">
-                <DangerButton @click="handleConfirm" class="w-full sm:w-auto">
+                <!-- Only destructive actions get the red button; warning/info confirm normally. -->
+                <DangerButton v-if="type === 'danger'" @click="handleConfirm" class="w-full sm:w-auto">
                     {{ confirmText }}
                 </DangerButton>
+                <PrimaryButton v-else type="button" @click="handleConfirm" class="w-full sm:w-auto justify-center">
+                    {{ confirmText }}
+                </PrimaryButton>
                 <SecondaryButton @click="handleCancel" class="w-full sm:w-auto">
                     {{ cancelText }}
                 </SecondaryButton>
