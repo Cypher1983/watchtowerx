@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router } from '@inertiajs/vue3';
+import SignalBadges from '@/Components/SignalBadges.vue';
 import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
 import SiteSummaryCards from '@/Components/Dashboard/SiteSummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
@@ -31,6 +32,16 @@ const props = defineProps({
     systemMetrics: Object,
     dateRange: Object
 });
+const site = computed(() => props.systems?.[0] ?? null);
+
+// Header status: paused (monitoring off) wins over Up/Down, which may be stale then.
+const siteStatus = computed(() => {
+    if (site.value && !site.value.is_active) return { label: 'Paused', tone: 'muted' };
+    return site.value?.status === 'Down'
+        ? { label: 'Down', tone: 'down' }
+        : { label: 'Up', tone: 'up' };
+});
+
 // Summary data for dashboard cards - site-specific
 const summaryData = computed(() => {
     if (!props.summary) {
@@ -387,18 +398,26 @@ const formatDate = (dateString) => {
 </script>
 
 <template>
-    <Head title="Dashboard" />
+    <Head :title="site?.name ?? 'Site Dashboard'" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="dashboard-header">
                 <div>
-                    <h2 class="dashboard-title">Dashboard ({{ props.systems && props.systems[0] ? props.systems[0].name : 'Unknown Site' }})</h2>
-                    <div class="dashboard-subtitle">Overview {{ props.systems && props.systems[0] ? props.systems[0].name : 'Unknown Site' }} <span 
-                                class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"
-                                :class="getEnvBadgeColor(props.systems && props.systems[0] ? props.systems[0].env_type : 'Unknown')"
-                                :title="props.systems && props.systems[0] ? props.systems[0].env_type : 'Unknown'"
-                            >{{ props.systems && props.systems[0] ? props.systems[0].env_type : 'Unknown' }}</span></div>
+                    <!-- The site's name once, with its current status beside it. -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="dashboard-title">{{ site?.name ?? 'Unknown Site' }}</h2>
+                        <span v-if="site" class="site-status-badge" :class="`site-status-badge--${siteStatus.tone}`">{{ siteStatus.label }}</span>
+                        <SignalBadges v-if="site" :down-sources="site.down_sources || []" :beacon-pending="site.beacon_pending" />
+                    </div>
+                    <div class="dashboard-subtitle flex flex-wrap items-center gap-2">
+                        <span
+                            class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"
+                            :class="getEnvBadgeColor(site?.env_type ?? 'Unknown')"
+                            :title="site?.env_type ?? 'Unknown'"
+                        >{{ site?.env_type ?? 'Unknown' }}</span>
+                        <a v-if="site?.url" :href="site.url" target="_blank" rel="noopener noreferrer" class="hover:underline">{{ site.url }}</a>
+                    </div>
                 </div>
             </div>
         </template>
@@ -691,6 +710,28 @@ const formatDate = (dateString) => {
     font-size: 1.25rem;
     font-weight: 600;
     margin: 0;
+}
+
+.site-status-badge {
+    padding: 2px 10px;
+    border: 1px solid currentColor;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.site-status-badge--up {
+    color: var(--status-success);
+}
+
+.site-status-badge--down {
+    color: var(--status-error);
+}
+
+.site-status-badge--muted {
+    color: var(--text-secondary);
 }
 
 .dashboard-subtitle {
