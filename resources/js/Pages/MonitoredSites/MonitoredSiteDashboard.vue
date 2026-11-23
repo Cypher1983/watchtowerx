@@ -2,18 +2,13 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router } from '@inertiajs/vue3';
 import SignalBadges from '@/Components/SignalBadges.vue';
-import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
 import SiteSummaryCards from '@/Components/Dashboard/SiteSummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
-import AlertsFeed from '@/Components/Dashboard/AlertsFeed.vue';
-import InfoPanel from '@/Components/Dashboard/InfoPanel.vue';
-import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
 import BeaconHealthMatrix from '@/Components/Dashboard/BeaconHealthMatrix.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
-import StatsPanel from '@/Components/Dashboard/StatsPanel.vue';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 import { useDateTime } from '@/composables/useDateTime.js';
 
