@@ -33,7 +33,7 @@ it('requires update system settings to open the email test page', function () {
         ->assertForbidden();
     $this->actingAs(tap(User::factory()->create())->assignRole('admin'))
         ->get(route('settings.email-test.index'))
-        ->assertOk();
+        ->assertRedirect(route('settings.index', ['tab' => 'email']));
 });
 
 it('requires update system settings to change settings', function () {

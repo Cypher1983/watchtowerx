@@ -9,38 +9,24 @@ use App\Mail\SiteDownAlert;
 use App\Mail\SiteUpAlert;
 use App\Mail\WelcomeEmail;
 use App\Models\MonitoredSystem;
-use App\Models\TelegramConfig;
 use App\Models\User;
 use App\Services\TelegramService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class EmailTestController extends Controller
 {
-    public function index(): Response
+    /**
+     * Test sends live on the Settings Email tab; this old page URL sends you
+     * there (after the same permission check, so it still 403s without it).
+     */
+    public function index(): RedirectResponse
     {
         $this->checkPermission();
 
-        $systems = MonitoredSystem::select('id', 'name', 'url')
-            ->orderBy('name')
-            ->get();
-
-        $telegramConfigs = TelegramConfig::select('id', 'name', 'chat_id', 'description', 'is_active')
-            ->orderBy('name')
-            ->get();
-
-        $mailer = config('mail.default');
-
-        return Inertia::render('Settings/EmailTest', [
-            'systems'         => $systems,
-            'telegramConfigs' => $telegramConfigs,
-            'mailer'          => $mailer,
-            'mailerHost'      => config("mail.mailers.{$mailer}.host", 'n/a'),
-        ]);
+        return redirect()->route('settings.index', ['tab' => 'email']);
     }
 
     public function send(Request $request): RedirectResponse
