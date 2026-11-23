@@ -25,7 +25,6 @@ const props = defineProps({
     systems: Array,
     allSystems: Array,
     uptimeChartData: Object,
-    alerts: Array,
     summary: Object,
     errorData: Array,
     healthLogs: Array,
@@ -108,8 +107,6 @@ const summaryData = computed(() => {
     };
 });
 
-const alerts = ref(props.alerts || []);
-
 // Current system information for panels
 const currentSystem = computed(() => {
     return props.systems && props.systems.length > 0 ? [props.systems[0]] : [];
@@ -178,10 +175,10 @@ const getUptimeStatus = (uptime) => {
     return 'Needs attention';
 };
 
-// Live data (status, alerts, summary, health) refreshes every 30 s; the charts are
+// Live data (status, summary, health) refreshes every 30 s; the charts are
 // the slowest to build and change slowly, so the auto-refresh includes them only
 // every CHART_REFRESH_EVERY ticks (5 minutes).
-const LIVE_PROPS = ['systems', 'alerts', 'summary', 'healthLogs', 'systemMetrics', 'dateRange'];
+const LIVE_PROPS = ['systems', 'summary', 'healthLogs', 'systemMetrics', 'dateRange'];
 const CHART_PROPS = ['uptimeChartData', 'errorData'];
 const CHART_REFRESH_EVERY = 10;
 let refreshTicks = 0;
@@ -329,13 +326,6 @@ onMounted(() => {
         refreshTicks++;
         if (!document.hidden) refreshData(refreshTicks % CHART_REFRESH_EVERY === 0);
     }, 30000);
-});
-
-// Watch for changes in props and update reactive data
-watch(() => props.alerts, (newAlerts) => {
-    if (newAlerts) {
-        alerts.value = newAlerts;
-    }
 });
 
 onUnmounted(() => {
@@ -694,14 +684,6 @@ const formatDate = (dateString) => {
                         </div>
                     </section>
                 </div>
-                
-                <!-- <div class="col-span-10 md:col-span-10 flex flex-col gap-4">
-                    <SystemHealth :systems="systemsHealth" />
-                </div> -->
-                <!-- Sidebar (Right) -->
-                <aside class="col-span-8 md:col-span-8 flex flex-col gap-4 md:gap-6 feeds-section">
-                    <!-- <AlertsFeed :alerts="alerts" /> -->
-                </aside>
             </div>
         </div>
     </AuthenticatedLayout>
@@ -1043,13 +1025,6 @@ const formatDate = (dateString) => {
         flex: 1;
         width: auto;
     }
-}
-
-.feeds-section {
-    grid-column: span 8;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
 }
 
 /* Status styling for monitored sites */

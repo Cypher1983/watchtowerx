@@ -56,7 +56,6 @@ class SiteDashboardService
             'allSystems' => fn () => MonitoredSystem::orderBy('name')->get(['id', 'name', 'is_online']),
             // $now keeps the chart and the current uptime on the same timestamp.
             'uptimeChartData' => Inertia::defer(fn () => $this->analytics->getSiteUptimeChartData($systemId, $startDate, $endDate, $now), 'charts'),
-            'alerts' => fn () => $system->alerts,
             'errorData' => Inertia::defer(fn () => $this->incidentsPerDay($systemId, $startDate, $endDate), 'charts'),
             'summary' => fn () => $this->summary($system, $loadLatestHealth(), $this->analytics->calculateSiteCurrentUptime($systemId, $now)),
             'healthLogs' => Inertia::defer(fn () => $this->sampledHealthLogs($system, $now), 'health'),

@@ -47,7 +47,7 @@ it('shows the summary first and loads the charts and health history after', func
 
     $this->actingAs($viewer)->get(route('monitored-sites.dashboard', $this->site->id))
         ->assertInertia(fn (AssertableInertia $page) => $page->component('MonitoredSites/MonitoredSiteDashboard')
-            ->has('summary')->has('allSystems')
+            ->has('summary')->has('allSystems')->missing('alerts')
             ->missing('uptimeChartData')->missing('errorData')->missing('healthLogs')
             ->loadDeferredProps(['charts', 'health'], fn (AssertableInertia $reload) => $reload
                 ->has('uptimeChartData')->has('errorData')->has('healthLogs')));
@@ -66,7 +66,7 @@ it('builds neither the charts nor the site switcher for the 30-second refresh', 
 
     $this->actingAs($viewer)->get(route('monitored-sites.dashboard', $this->site->id))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->reloadOnly(['systems', 'alerts', 'summary', 'healthLogs', 'systemMetrics', 'dateRange'], fn (AssertableInertia $reload) => $reload
+            ->reloadOnly(['systems', 'summary', 'healthLogs', 'systemMetrics', 'dateRange'], fn (AssertableInertia $reload) => $reload
                 ->has('summary')->has('healthLogs')->missing('allSystems')->missing('uptimeChartData')));
 });
 
