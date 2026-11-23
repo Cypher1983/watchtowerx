@@ -1275,7 +1275,12 @@ const toggleTelegramConfig = async (cfg) => {
 };
 
 const deleteTelegramConfig = async (cfg) => {
-    if (!confirm(`Delete "${cfg.name}"? This cannot be undone.`)) return;
+    const confirmed = await confirm({
+        title: 'Delete Telegram Channel',
+        message: `Delete the Telegram channel "${cfg.name}"? This cannot be undone.`,
+        confirmText: 'Delete Channel',
+    });
+    if (!confirmed) return;
     try {
         await axios.delete(route('api.settings.telegram-configs.delete'), { data: { name: cfg.name } });
         localTelegramConfigs.value = localTelegramConfigs.value.filter(c => c.name !== cfg.name);
