@@ -247,6 +247,13 @@ const showingNavigationDropdown = ref(false);
                         >
                             Telegram Activities
                         </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="$page.props.auth.user.can?.manageErrors"
+                            :href="route('errors.index')"
+                            :active="route().current('errors.*')"
+                        >
+                            Errors
+                        </ResponsiveNavLink>
                     </div>
 
                     <!-- Responsive Settings Options -->
@@ -263,6 +270,20 @@ const showingNavigationDropdown = ref(false);
                         <div class="mt-3 space-y-1">
                             <ResponsiveNavLink :href="route('profile.edit')">
                                 Profile
+                            </ResponsiveNavLink>
+                            <ResponsiveNavLink
+                                v-if="$page.props.auth.user.can?.manageRoles"
+                                :href="route('roles.index')"
+                                :active="route().current('roles.*')"
+                            >
+                                Roles
+                            </ResponsiveNavLink>
+                            <ResponsiveNavLink
+                                v-if="$page.props.auth.user.can?.manageUsers"
+                                :href="route('users.index')"
+                                :active="route().current('users.*')"
+                            >
+                                Users
                             </ResponsiveNavLink>
                             <ResponsiveNavLink
                                 v-if="$page.props.auth.user.can?.viewSystemSettings"
