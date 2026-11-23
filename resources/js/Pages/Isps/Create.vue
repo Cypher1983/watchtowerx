@@ -311,14 +311,6 @@ const submit = () => {
 </template>
 
 <style scoped>
-.text-light {
-    color: #e6eef6;
-}
-
-.text-muted {
-    color: #9aa4b2;
-}
-
 .bg-dark-card {
     background: #0b1220;
 }

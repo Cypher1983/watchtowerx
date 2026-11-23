@@ -107,12 +107,4 @@ const handleCancel = () => {
 .bg-dark-card {
     background: linear-gradient(180deg, #071021 0%, #071829 100%);
 }
-
-.text-light {
-    color: #e6eef6;
-}
-
-.text-muted {
-    color: #9aa4b2;
-}
 </style>
