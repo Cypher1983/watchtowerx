@@ -652,10 +652,11 @@ const formatDate = (dateString) => {
                                     <div class="metric-value">{{ summaryData.responseTimeAvg }}</div>
                                 </div>
                                 <div class="isp-metric">
-                                    <div class="metric-label">Connection Status</div>
+                                    <!-- Up/Down, not Active/Inactive: elsewhere "active" means not paused. -->
+                                    <div class="metric-label">Status</div>
                                     <div class="metric-value">
                                         <span :class="summaryData.siteStatus === 'Online' ? 'status-online' : 'status-offline'">
-                                            {{ summaryData.siteStatus === 'Online' ? 'Active' : 'Inactive' }}
+                                            {{ summaryData.siteStatus === 'Online' ? 'Up' : 'Down' }}
                                         </span>
                                     </div>
                                 </div>
