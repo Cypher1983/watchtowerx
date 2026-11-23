@@ -271,10 +271,10 @@ const hasTabErrors = (tabId) => {
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
                     <!-- Tabbed Form (2/3 width) -->
-                    <div class="lg:col-span-2 bg-dark-card rounded-lg border border-white/10 overflow-hidden">
+                    <div class="lg:col-span-2 bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
 
                         <!-- Tab Bar -->
-                        <div class="flex border-b border-white/10">
+                        <div class="flex border-b border-(--border-primary)">
                             <button
                                 v-for="tab in tabs"
                                 :key="tab.id"
@@ -388,7 +388,7 @@ const hasTabErrors = (tabId) => {
                                         <p class="mt-1 text-xs text-muted">Optional notes or description for this monitored site</p>
                                     </div>
 
-                                    <div class="pt-2 border-t border-white/10 space-y-3">
+                                    <div class="pt-2 border-t border-(--border-primary) space-y-3">
                                         <p class="text-xs font-medium text-muted uppercase tracking-wider">Status</p>
 
                                         <div class="flex items-center">
@@ -415,7 +415,7 @@ const hasTabErrors = (tabId) => {
                                         <p class="text-xs font-medium text-muted uppercase tracking-wider">Monitoring Behaviour</p>
 
                                         <!-- HTTP Checks -->
-                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-(--border-secondary) bg-(--surface-subtle) hover:bg-(--surface-subtle) transition-colors">
                                             <Checkbox
                                                 id="http_checks_enabled"
                                                 v-model:checked="form.http_checks_enabled"
@@ -428,7 +428,7 @@ const hasTabErrors = (tabId) => {
                                         </div>
 
                                         <!-- BeaconX Monitoring -->
-                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-(--border-secondary) bg-(--surface-subtle) hover:bg-(--surface-subtle) transition-colors">
                                             <Checkbox
                                                 id="enable_beaconx_monitoring"
                                                 v-model:checked="form.enable_beaconx_monitoring"
@@ -441,7 +441,7 @@ const hasTabErrors = (tabId) => {
                                         </div>
 
                                         <!-- Beacon Alerts -->
-                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-(--border-secondary) bg-(--surface-subtle) hover:bg-(--surface-subtle) transition-colors">
                                             <Checkbox
                                                 id="beacon_alerts_enabled"
                                                 v-model:checked="form.beacon_alerts_enabled"
@@ -455,7 +455,7 @@ const hasTabErrors = (tabId) => {
                                     </div>
 
                                     <!-- Telegram Channel -->
-                                    <div class="pt-2 border-t border-white/10">
+                                    <div class="pt-2 border-t border-(--border-primary)">
                                         <InputLabel for="telegram_config_id" value="Telegram Channel" />
                                         <SelectInput
                                             id="telegram_config_id"
@@ -471,7 +471,7 @@ const hasTabErrors = (tabId) => {
                                     </div>
 
                                     <!-- Resource Alert Thresholds -->
-                                    <div class="pt-2 border-t border-white/10">
+                                    <div class="pt-2 border-t border-(--border-primary)">
                                         <div class="flex items-center justify-between mb-2">
                                             <div>
                                                 <InputLabel value="Resource Alert Thresholds (%)" />
@@ -484,7 +484,7 @@ const hasTabErrors = (tabId) => {
                                                 @click="toggleThresholdsEnabled"
                                                 :class="thresholdsEnabled
                                                     ? 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400'
-                                                    : 'bg-white/5 border-white/10 text-muted'"
+                                                    : 'bg-(--surface-subtle) border-(--border-primary) text-muted'"
                                                 class="ml-4 shrink-0 px-3 py-1 text-xs rounded-full border transition-colors"
                                             >
                                                 {{ thresholdsEnabled ? 'Override on' : 'Use global' }}
@@ -519,21 +519,21 @@ const hasTabErrors = (tabId) => {
                                                     max="99"
                                                     step="1"
                                                     placeholder="e.g. 85"
-                                                    class="w-24 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-light placeholder-muted focus:outline-hidden focus:border-emerald-500/50"
+                                                    class="w-24 bg-(--surface-subtle) border border-(--border-primary) rounded-lg px-3 py-1.5 text-sm text-light placeholder-muted focus:outline-hidden focus:border-emerald-500/50"
                                                     @keydown.enter.prevent="addThreshold"
                                                 >
                                                 <button
                                                     type="button"
                                                     @click="addThreshold"
                                                     :disabled="!newThreshold"
-                                                    class="px-3 py-1.5 text-xs border border-white/10 text-muted hover:text-light rounded-lg transition-colors disabled:opacity-40"
+                                                    class="px-3 py-1.5 text-xs border border-(--border-primary) text-muted hover:text-light rounded-lg transition-colors disabled:opacity-40"
                                                 >Add</button>
                                             </div>
                                             <InputError class="mt-1" :message="form.errors.resource_alert_thresholds" />
                                         </div>
                                     </div>
                                     <!-- Maintenance Window -->
-                                    <div class="pt-2 border-t border-white/10">
+                                    <div class="pt-2 border-t border-(--border-primary)">
                                         <div class="flex items-center gap-2 mb-3">
                                             <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
@@ -551,7 +551,7 @@ const hasTabErrors = (tabId) => {
                                                     id="maintenance_starts_at"
                                                     v-model="form.maintenance_starts_at"
                                                     type="datetime-local"
-                                                    class="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
+                                                    class="mt-1 block w-full bg-(--surface-subtle) border border-(--border-primary) rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
                                                 />
                                                 <InputError class="mt-1" :message="form.errors.maintenance_starts_at" />
                                             </div>
@@ -561,14 +561,14 @@ const hasTabErrors = (tabId) => {
                                                     id="maintenance_ends_at"
                                                     v-model="form.maintenance_ends_at"
                                                     type="datetime-local"
-                                                    class="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
+                                                    class="mt-1 block w-full bg-(--surface-subtle) border border-(--border-primary) rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
                                                 />
                                                 <InputError class="mt-1" :message="form.errors.maintenance_ends_at" />
                                             </div>
                                         </div>
 
                                         <div class="space-y-3">
-                                            <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
+                                            <div class="flex items-start gap-3 p-3 rounded-lg border border-(--border-secondary) bg-(--surface-subtle) hover:bg-(--surface-subtle) transition-colors">
                                                 <Checkbox
                                                     id="maintenance_suppress_alerts"
                                                     v-model:checked="form.maintenance_suppress_alerts"
@@ -580,7 +580,7 @@ const hasTabErrors = (tabId) => {
                                                 </div>
                                             </div>
 
-                                            <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
+                                            <div class="flex items-start gap-3 p-3 rounded-lg border border-(--border-secondary) bg-(--surface-subtle) hover:bg-(--surface-subtle) transition-colors">
                                                 <Checkbox
                                                     id="maintenance_suppress_status_flips"
                                                     v-model:checked="form.maintenance_suppress_status_flips"
@@ -613,7 +613,7 @@ const hasTabErrors = (tabId) => {
                                     </div>
 
                                     <!-- Beacon Silence Threshold -->
-                                    <div class="pt-4 border-t border-white/10">
+                                    <div class="pt-4 border-t border-(--border-primary)">
                                         <InputLabel for="beacon_silence_threshold_minutes" value="Beacon Silence Threshold (minutes)" />
                                         <input
                                             id="beacon_silence_threshold_minutes"
@@ -623,7 +623,7 @@ const hasTabErrors = (tabId) => {
                                             max="60"
                                             step="1"
                                             placeholder="Use global"
-                                            class="mt-1 block w-32 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
+                                            class="mt-1 block w-32 bg-(--surface-subtle) border border-(--border-primary) rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
                                         />
                                         <InputError class="mt-2" :message="form.errors.beacon_silence_threshold_minutes" />
                                         <p class="mt-1 text-xs text-muted">
@@ -644,7 +644,7 @@ const hasTabErrors = (tabId) => {
                                     </div>
 
                                     <!-- API Token -->
-                                    <div class="pt-4 border-t border-white/10">
+                                    <div class="pt-4 border-t border-(--border-primary)">
                                         <h4 class="text-sm font-medium text-light mb-1">API Token</h4>
                                         <p class="text-xs text-muted mb-3">
                                             Used by the BeaconX agent to authenticate reports. Keep it secure — it grants write access to this site's metrics.
@@ -671,7 +671,7 @@ const hasTabErrors = (tabId) => {
                                             </SecondaryButton>
                                         </div>
                                         <p class="mt-2 text-xs text-muted">
-                                            Send as <code class="px-1 py-0.5 rounded-sm bg-white/5 text-blue-300 font-mono">X-Beacon-Token</code> header in your agent requests.
+                                            Send as <code class="px-1 py-0.5 rounded-sm bg-(--surface-subtle) text-blue-300 font-mono">X-Beacon-Token</code> header in your agent requests.
                                         </p>
                                     </div>
                                 </template>
@@ -679,7 +679,7 @@ const hasTabErrors = (tabId) => {
                             </div>
 
                             <!-- Submit Footer -->
-                            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-white/10 bg-white/2">
+                            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-(--border-primary) bg-(--surface-subtle)">
                                 <Link :href="route('monitored-sites.index')">
                                     <SecondaryButton type="button">Cancel</SecondaryButton>
                                 </Link>
@@ -696,7 +696,7 @@ const hasTabErrors = (tabId) => {
 
                     <!-- Right: Site Information (persistent) -->
                     <div class="space-y-6">
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                             <h3 class="text-sm font-medium text-muted uppercase tracking-wider mb-4">Site Information</h3>
                             <dl class="space-y-3 text-sm">
                                 <div>
@@ -731,7 +731,7 @@ const hasTabErrors = (tabId) => {
                         </div>
 
                         <!-- Quick nav hint -->
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-4">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-4">
                             <p class="text-xs text-muted mb-3 font-medium uppercase tracking-wider">Tab Guide</p>
                             <ul class="space-y-2 text-xs text-muted">
                                 <li class="flex items-start gap-2">
@@ -752,7 +752,7 @@ const hasTabErrors = (tabId) => {
                 </div>
 
                 <!-- Alert Contacts (full width) -->
-                <div class="mt-8 bg-dark-card rounded-lg border border-white/10 p-6">
+                <div class="mt-8 bg-dark-card rounded-lg border border-(--border-primary) p-6">
                     <div class="flex items-center justify-between mb-6">
                         <div>
                             <h3 class="text-lg font-medium text-light">Alert Contacts</h3>
@@ -768,7 +768,7 @@ const hasTabErrors = (tabId) => {
                         </SecondaryButton>
                     </div>
 
-                    <div v-if="showContactForm" class="mb-6 p-4 border border-white/10 rounded-lg bg-white/5">
+                    <div v-if="showContactForm" class="mb-6 p-4 border border-(--border-primary) rounded-lg bg-(--surface-subtle)">
                         <h4 class="text-sm font-medium text-light mb-4">New Site Contact</h4>
                         <form @submit.prevent="submitContact" class="flex flex-col sm:flex-row gap-3">
                             <div class="flex-1">
@@ -777,7 +777,7 @@ const hasTabErrors = (tabId) => {
                                     type="text"
                                     placeholder="Full name"
                                     required
-                                    class="w-full bg-dark-input border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500"
+                                    class="w-full bg-dark-input border border-(--border-primary) rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500"
                                 />
                                 <p v-if="contactForm.errors.name" class="text-red-400 text-xs mt-1">{{ contactForm.errors.name }}</p>
                             </div>
@@ -787,7 +787,7 @@ const hasTabErrors = (tabId) => {
                                     type="email"
                                     placeholder="email@example.com"
                                     required
-                                    class="w-full bg-dark-input border border-white/10 rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500"
+                                    class="w-full bg-dark-input border border-(--border-primary) rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500"
                                 />
                                 <p v-if="contactForm.errors.email" class="text-red-400 text-xs mt-1">{{ contactForm.errors.email }}</p>
                             </div>
@@ -806,7 +806,7 @@ const hasTabErrors = (tabId) => {
                                 <button
                                     type="button"
                                     @click="showContactForm = false; contactForm.reset()"
-                                    class="px-4 py-2 border border-white/10 text-muted hover:text-light text-sm rounded-lg transition-colors"
+                                    class="px-4 py-2 border border-(--border-primary) text-muted hover:text-light text-sm rounded-lg transition-colors"
                                 >
                                     Cancel
                                 </button>
@@ -816,7 +816,7 @@ const hasTabErrors = (tabId) => {
 
                     <div class="overflow-x-auto">
                         <table class="w-full">
-                            <thead class="bg-white/5 border-b border-white/10">
+                            <thead class="bg-(--surface-subtle) border-b border-(--border-primary)">
                                 <tr>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">Name</th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">Email</th>
@@ -824,7 +824,7 @@ const hasTabErrors = (tabId) => {
                                     <th class="px-6 py-4 text-right text-xs font-medium text-muted uppercase tracking-wider">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-white/10">
+                            <tbody class="divide-y divide-(--border-primary)">
                                 <tr v-if="siteContacts.length === 0">
                                     <td colspan="4" class="px-6 py-8 text-center text-muted text-sm">
                                         No site-specific contacts yet. Add one above.
@@ -833,7 +833,7 @@ const hasTabErrors = (tabId) => {
                                 <tr
                                     v-for="contact in siteContacts"
                                     :key="contact.id"
-                                    class="hover:bg-white/5 transition-colors"
+                                    class="hover:bg-(--surface-subtle) transition-colors"
                                 >
                                     <td class="px-6 py-4 text-sm text-light font-medium">{{ contact.name }}</td>
                                     <td class="px-6 py-4 text-sm text-muted">{{ contact.email }}</td>
