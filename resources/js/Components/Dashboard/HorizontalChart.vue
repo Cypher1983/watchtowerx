@@ -49,10 +49,7 @@ const chartConstructor = ref(null);
 
 // Computed property to create a stable data structure for horizontal bar chart
 const chartData = computed(() => {
-    console.log('HorizontalChart: Computing chartData', props.data);
-    
     if (!props.data || !props.data.datasets || !Array.isArray(props.data.datasets)) {
-        console.log('HorizontalChart: Returning default data');
         const palette = getColorPalette(1);
         return {
             labels: [],
@@ -69,7 +66,6 @@ const chartData = computed(() => {
     }
 
     const palette = getColorPalette(props.data.datasets.length);
-    console.log('HorizontalChart: Processing data', props.data);
 
     return {
         labels: props.data.labels || [],
