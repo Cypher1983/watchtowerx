@@ -21,6 +21,13 @@ use Inertia\Response;
 
 class DashboardsController extends Controller
 {
+    /** Dashboard site order: what needs attention first. */
+    private const RANK_DOWN = 0;
+
+    private const RANK_PENDING = 1;
+
+    private const RANK_HEALTHY = 2;
+
     public function __construct(
         private readonly IncidentCountingService $incidentCounting,
         private readonly DashboardAnalyticsService $analytics,
@@ -156,7 +163,28 @@ class DashboardsController extends Controller
             $system->missed_beacons_30d = $missedBeaconsBySystem[$system->id] ?? 0;
         }
 
-        return $systems->sortByDesc('status_logs_count_24h')->values();
+        // What needs attention now comes first: down, then agent pending, then the
+        // healthy ones by recent incidents. Sorting by incidents alone ranked a site
+        // that has been down for days (no new transitions) among the healthy ones.
+        return $systems
+            ->sort(fn (MonitoredSystem $a, MonitoredSystem $b) => $this->dashboardSortKey($a) <=> $this->dashboardSortKey($b))
+            ->values();
+    }
+
+    /**
+     * Status rank (lower first), then most incidents in 24h, then name.
+     *
+     * @return array{int, int, string}
+     */
+    private function dashboardSortKey(MonitoredSystem $system): array
+    {
+        $rank = match (true) {
+            $system->status === 'Down' => self::RANK_DOWN,
+            $system->beacon_pending => self::RANK_PENDING,
+            default => self::RANK_HEALTHY,
+        };
+
+        return [$rank, -(int) $system->getAttribute('status_logs_count_24h'), (string) $system->name];
     }
 
     /**
