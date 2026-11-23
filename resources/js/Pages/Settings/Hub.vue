@@ -1419,8 +1419,14 @@ const toggleTask = (task) => {
     router.patch(route('scheduled-tasks.toggle-enabled', task.id), {}, { preserveScroll: true });
 };
 
-const deleteTask = (task) => {
-    if (!confirm(`Delete "${task.task_name}"? It can be restored later.`)) return;
+const deleteTask = async (task) => {
+    const confirmed = await confirm({
+        title: 'Delete Scheduled Task',
+        message: `Delete "${task.task_name}"? It stops running, and can be restored later.`,
+        confirmText: 'Delete Task',
+        type: 'warning',
+    });
+    if (!confirmed) return;
     router.delete(route('scheduled-tasks.destroy', task.id), { preserveScroll: true });
 };
 
@@ -1428,8 +1434,13 @@ const restoreTask = (task) => {
     router.patch(route('scheduled-tasks.restore', task.id), {}, { preserveScroll: true });
 };
 
-const forceDeleteTask = (task) => {
-    if (!confirm(`Permanently delete "${task.task_name}"? This cannot be undone.`)) return;
+const forceDeleteTask = async (task) => {
+    const confirmed = await confirm({
+        title: 'Permanently Delete Scheduled Task',
+        message: `Permanently delete "${task.task_name}"? This cannot be undone.`,
+        confirmText: 'Delete Permanently',
+    });
+    if (!confirmed) return;
     router.delete(route('scheduled-tasks.force-delete', task.id), { preserveScroll: true });
 };
 
