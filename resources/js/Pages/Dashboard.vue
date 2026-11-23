@@ -572,6 +572,9 @@ const selectMonitoredSite = (systemId) => {
                     <SummaryCards :data="summaryData" />
                 </div>
 
+                <!-- System Health Table: current status before history -->
+                <SystemHealth :systems="systemsHealth" />
+
                 <!-- Charts Section -->
                 <section class="charts-section">
                     <div class="chart-row">
@@ -661,9 +664,6 @@ const selectMonitoredSite = (systemId) => {
                         />
                     </div>
                 </section>
-
-                <!-- System Health Table -->
-                <SystemHealth :systems="systemsHealth" />
             </div>
         </div>
     </AuthenticatedLayout>
