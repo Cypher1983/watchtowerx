@@ -87,9 +87,10 @@ onUnmounted(() => stopListening.forEach((stop) => stop()));
 </template>
 
 <style scoped>
+/* Bottom-right, so it never covers the page header's action buttons. */
 .flash-toast-stack {
     position: fixed;
-    top: 6rem;
+    bottom: 1.5rem;
     left: 1rem;
     right: 1rem;
     z-index: var(--z-toast);
