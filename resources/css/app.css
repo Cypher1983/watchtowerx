@@ -102,7 +102,7 @@
         --text-primary: #e6eef6;
         --text-secondary: #9aa4b2;
         --text-accent: #6ee7b7;
-        --text-muted: #64748b;
+        --text-muted: #8592a5; /* 5.9:1 on cards (WCAG AA ≥ 4.5), still dimmer than secondary */
 
         /* Border colors */
         --border-primary: rgba(255, 255, 255, 0.1);
