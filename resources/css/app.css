@@ -115,8 +115,9 @@
         --status-info: #3b82f6;
 
         /* Button tokens */
-        --btn-primary-bg: #059669;
-        --btn-primary-hover: #10b981;
+        /* Text on these meets WCAG AA: 5.2:1 at rest, 7.3:1 on hover (hover darkens) */
+        --btn-primary-bg: #047857;
+        --btn-primary-hover: #065f46;
         --btn-primary-text: #ecfdf5;
         --btn-default-bg: rgba(255, 255, 255, 0.07);
         --btn-default-border: rgba(255, 255, 255, 0.15);
