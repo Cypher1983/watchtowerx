@@ -605,7 +605,7 @@ const selectMonitoredSite = (systemId) => {
                                     <button type="button" class="dropdown-item dropdown-item-button" @click="selectMonitoredSite('all'); close()">
                                         <div class="flex items-center justify-between">
                                             <span class="dropdown-item-label font-semibold">All Sites</span>
-                                            <span class="status-dot all"></span>
+                                            <span class="status-dot all" aria-hidden="true"></span>
                                         </div>
                                     </button>
 
@@ -618,7 +618,12 @@ const selectMonitoredSite = (systemId) => {
                                     >
                                         <div class="flex items-center justify-between">
                                             <span class="dropdown-item-label">{{ system.name }}</span>
-                                            <span :class="system.is_online ? 'status-dot up' : 'status-dot down'"></span>
+                                            <span
+                                                :class="system.is_online ? 'status-dot up' : 'status-dot down'"
+                                                role="img"
+                                                :aria-label="system.is_online ? 'Up' : 'Down'"
+                                                :title="system.is_online ? 'Up' : 'Down'"
+                                            ></span>
                                         </div>
                                     </button>
 
