@@ -40,7 +40,8 @@ const proxyChecked = computed({
     width: 1rem;
     height: 1rem;
     background-color: var(--bg-card);
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    /* A control's outline needs ≥ 3:1 to be seen; --text-muted is ≥ 4.5:1 in every theme. */
+    border: 1px solid var(--text-muted);
     flex-shrink: 0;
 }
 
