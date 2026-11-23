@@ -45,9 +45,13 @@ const summaryData = computed(() => {
         emailsDelta = `${difference.toLocaleString()} less than yesterday`;
     }
     
+    const paused = props.summary?.paused_systems || 0;
+
     return {
+        downNow: props.summary?.down_now || 0,
         sitesCount: props.summary?.total_systems || 0,
-        sitesCountDelta: `${props.summary?.online_systems || 0}/${props.summary?.total_active_systems || 0} online`,
+        sitesCountDelta: `${props.summary?.online_systems || 0}/${props.summary?.total_active_systems || 0} online`
+            + (paused > 0 ? ` · ${paused} paused` : ''),
         emailsToday: todayEmails.toLocaleString(),
         emailsDelta: emailsDelta,
         uptimeAvg: formatUptime(props.summary?.average_uptime),

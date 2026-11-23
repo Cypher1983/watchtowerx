@@ -1,9 +1,13 @@
 <template>
     <div class="summary-cards">
-        <div class="summary-card">
-            <div class="sum-title">Monitored Websites</div>
-            <div class="sum-value">{{ data.sitesCount }}</div>
-            <div class="sum-delta">{{ data.sitesCountDelta }}</div>
+        <!-- First, because it is the question an operator opens the dashboard to answer. -->
+        <div class="summary-card" :class="{ 'summary-card--alert': data.downNow > 0 }">
+            <div class="sum-title">Down Now</div>
+            <div class="sum-value" :class="{ 'sum-value--down': data.downNow > 0 }">{{ data.downNow }}</div>
+            <div class="sum-delta" :class="data.downNow > 0 ? 'negative' : 'positive'">
+                {{ data.downNow > 0 ? `${data.downNow} of ${data.sitesCount} sites down` : 'All sites up' }}
+            </div>
+            <div class="sum-meta">{{ data.sitesCountDelta }}</div>
         </div>
         <div class="summary-card">
             <div class="sum-title">
@@ -146,6 +150,21 @@ function getEmailDeltaClass(deltaText) {
     font-size: 12px;
     color: var(--text-accent);
     margin-top: 6px;
+}
+
+.summary-card--alert {
+    border-color: var(--status-error);
+    box-shadow: inset 4px 0 0 var(--status-error);
+}
+
+.sum-value--down {
+    color: var(--status-error);
+}
+
+.sum-meta {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 2px;
 }
 
 .sum-delta.critical {
