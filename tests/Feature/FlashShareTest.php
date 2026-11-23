@@ -48,6 +48,19 @@ it('shares no messages when nothing was flashed', function () {
     $this->actingAs($this->viewer)
         ->get(route('monitored-sites.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('flash.id', null)
             ->where('flash.success', null)
             ->where('flash.error', null));
+});
+
+it('tags each flashed message with a fresh id so the toast shows it once', function () {
+    $flashIdAfter = fn (): string => $this->actingAs($this->viewer)
+        ->withSession(['success' => 'Saved.'])
+        ->get(route('monitored-sites.index'))
+        ->viewData('page')['props']['flash']['id'];
+
+    $first = $flashIdAfter();
+
+    expect($first)->toBeString()->not->toBeEmpty()
+        ->and($flashIdAfter())->not->toBe($first);
 });

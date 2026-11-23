@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Middleware;
 use App\Services\SystemServices\ConfigService;
 use App\Services\SystemServices\ThemeService;
@@ -51,14 +52,29 @@ class HandleInertiaRequests extends Middleware
                 'options' => ThemeService::getThemeOptions(),
                 'default' => ThemeService::getDefaultTheme(),
             ],
-            // One success and one error message for the layout toast. 'message' is
-            // the older key most controllers still flash, so it counts as success.
-            'flash' => [
-                'success'     => session('success') ?? session('message'),
-                // withErrors(['error' => ...]) is a page-level failure with no form field to show it under.
-                'error'       => session('error') ?? (session('errors')?->first('error') ?: null),
-                'newApiToken' => session('newApiToken'),
-            ],
+            'flash' => $this->flash(),
+        ];
+    }
+
+    /**
+     * One success and one error message for the layout toast, tagged with an id
+     * so the toast shows each message once, even when a partial reload or the
+     * browser history brings the same props back.
+     *
+     * @return array{id: ?string, success: ?string, error: ?string, newApiToken: ?string}
+     */
+    private function flash(): array
+    {
+        // 'message' is the older key most controllers still flash, so it counts as success.
+        $success = session('success') ?? session('message');
+        // withErrors(['error' => ...]) is a page-level failure with no form field to show it under.
+        $error = session('error') ?? (session('errors')?->first('error') ?: null);
+
+        return [
+            'id'          => ($success !== null || $error !== null) ? (string) Str::uuid() : null,
+            'success'     => $success,
+            'error'       => $error,
+            'newApiToken' => session('newApiToken'),
         ];
     }
 }
