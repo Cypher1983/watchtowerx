@@ -9,24 +9,6 @@
         <div class="py-12">
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8 space-y-6">
 
-                <!-- Flash: email success -->
-                <div v-if="$page.props.flash?.success"
-                    class="bg-green-400/10 border border-green-400/20 text-green-400 px-4 py-3 rounded-lg">
-                    {{ $page.props.flash.success }}
-                </div>
-
-                <!-- Flash: telegram success -->
-                <div v-if="$page.props.flash?.telegram_success"
-                    class="bg-green-400/10 border border-green-400/20 text-green-400 px-4 py-3 rounded-lg">
-                    ✓ {{ $page.props.flash.telegram_success }}
-                </div>
-
-                <!-- Flash: telegram error -->
-                <div v-if="$page.props.flash?.telegram_error"
-                    class="bg-red-400/10 border border-red-400/20 text-red-400 px-4 py-3 rounded-lg">
-                    ✗ {{ $page.props.flash.telegram_error }}
-                </div>
-
                 <!-- Mailer info banner (email tabs only) -->
                 <div v-if="activeTab !== 'telegram'"
                     class="bg-yellow-400/10 border border-yellow-400/20 text-yellow-300 px-4 py-3 rounded-lg text-sm">

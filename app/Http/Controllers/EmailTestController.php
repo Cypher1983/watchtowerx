@@ -107,10 +107,10 @@ class EmailTestController extends Controller
         $result = $telegram->sendMessageByConfig($validated['config_name'], $message);
 
         if ($result['success']) {
-            return back()->with('telegram_success', "Message sent via '{$validated['config_name']}'.");
+            return back()->with('success', "Message sent via '{$validated['config_name']}'.");
         }
 
-        return back()->with('telegram_error', $result['error'] ?? 'Telegram API returned an error.');
+        return back()->with('error', $result['error'] ?? 'Telegram API returned an error.');
     }
 
     private function sendSiteDown(Request $request): void
