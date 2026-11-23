@@ -9,6 +9,7 @@ import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import ThemeSelector from '@/Components/ThemeSelector.vue';
 import FlashToast from '@/Components/FlashToast.vue';
+import ConfirmDialog from '@/Components/ConfirmDialog.vue';
 import { Link } from '@inertiajs/vue3';
 
 const showingNavigationDropdown = ref(false);
@@ -297,6 +298,7 @@ const showingNavigationDropdown = ref(false);
             </main>
 
             <FlashToast />
+            <ConfirmDialog />
         </div>
         </div>
 </template>
