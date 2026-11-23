@@ -14,7 +14,7 @@
             </button>
         </h3>
         <div class="chart-wrapper" :style="{ height: height + 'px' }">
-            <canvas :id="chartId"></canvas>
+            <canvas ref="canvasRef" :id="chartId"></canvas>
         </div>
     </div>
 </template>
@@ -61,6 +61,8 @@ const props = defineProps({
 const emit = defineEmits(['point-click']);
 
 const chartRef = ref(null);
+const canvasRef = ref(null);
+let isUnmounted = false;
 const { getDefaultChartOptions, getDefaultDataset, primaryColors, textColors, gridColors } = useChartTheme();
 
 // Computed property to create a stable data structure
@@ -109,12 +111,13 @@ onMounted(async () => {
     // Import Chart.js dynamically
     const { Chart, registerables } = await import('chart.js');
     Chart.register(...registerables);
-    
-    const canvas = document.getElementById(props.chartId);
-    
-    // Check if canvas exists and can get context
-    if (!canvas) {
-        console.error(`Canvas element with id "${props.chartId}" not found`);
+
+    // The parent may have replaced this chart (e.g. a :key bump when data
+    // arrives) while Chart.js was loading. Use this instance's own canvas, and
+    // stop if it is gone: looking it up by id found the replacement's canvas
+    // and failed with "Canvas is already in use".
+    const canvas = canvasRef.value;
+    if (isUnmounted || !canvas) {
         return;
     }
     
@@ -160,8 +163,8 @@ onMounted(async () => {
     });
 });
 
-// Redraw in place when the parent passes refreshed data (e.g. live polling),
-// so callers don't need a :key bump to remount the chart.
+// Redraw in place when the parent passes refreshed data (e.g. live polling).
+// Only data is applied; changed options still need a remount.
 watch(chartData, (data) => {
     if (!chartRef.value) {
         return;
@@ -172,6 +175,7 @@ watch(chartData, (data) => {
 });
 
 onUnmounted(() => {
+    isUnmounted = true;
     if (chartRef.value) {
         chartRef.value.destroy();
     }
