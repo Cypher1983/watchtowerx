@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ScheduledTask;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -372,5 +373,16 @@ class ScheduledTasksTest extends TestCase
         $response = $this->actingAs($admin)->get('/scheduled-tasks/create');
 
         $response->assertStatus(200);
+    }
+
+    public function test_settings_task_form_offers_the_allowed_commands()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $this->actingAs($admin)->get(route('settings.index', ['tab' => 'scheduled-tasks']))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Settings/Hub')
+                ->where('allowedCommands', ScheduledTask::ALLOWED_COMMANDS));
     }
 }

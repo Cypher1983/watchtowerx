@@ -38,6 +38,8 @@ class SettingsController extends Controller
             'mailerHost'      => config("mail.mailers.{$mailer}.host", 'n/a'),
             'telegramConfigs' => TelegramConfigService::getForFrontend(),
             'tasks'           => ScheduledTask::withTrashed()->orderBy('task_name')->get(),
+            // The task form picks from these; store/update enforce the same list.
+            'allowedCommands' => ScheduledTask::ALLOWED_COMMANDS,
             'taskOutput'      => session('task_output'),
             'taskSuccess'     => session('task_success'),
             'taskName'        => session('task_name'),

@@ -803,8 +803,15 @@
                 <!-- Command -->
                 <div>
                     <label class="block text-sm font-medium text-light mb-1">Artisan Command <span class="text-red-400">*</span></label>
-                    <input v-model="taskForm.command" type="text" placeholder="e.g. monitor:urls" class="form-input w-full font-mono" required />
-                    <p class="text-xs text-muted mt-1">Without the <code class="text-green-300">php artisan</code> prefix.</p>
+                    <select v-model="taskForm.command" class="form-input w-full font-mono" required>
+                        <option value="" disabled>Select a command…</option>
+                        <!-- An existing task's command that has since left the allowlist stays visible, but can't be re-saved. -->
+                        <option v-if="taskForm.command && !allowedCommands.includes(taskForm.command)" :value="taskForm.command" disabled>
+                            {{ taskForm.command }} (no longer allowed)
+                        </option>
+                        <option v-for="cmd in allowedCommands" :key="cmd" :value="cmd">{{ cmd }}</option>
+                    </select>
+                    <p class="text-xs text-muted mt-1">Only approved Artisan commands can be scheduled.</p>
                     <p v-if="taskForm.errors.command" class="text-red-400 text-xs mt-1">{{ taskForm.errors.command }}</p>
                 </div>
 
@@ -938,6 +945,7 @@ const props = defineProps({
     mailerHost:      { type: String,  default: '' },
     telegramConfigs: { type: Array,   default: () => [] },
     tasks:           { type: Array,   default: () => [] },
+    allowedCommands: { type: Array,   default: () => [] },
     taskOutput:      { type: String,  default: null },
     taskSuccess:     { type: Boolean, default: null },
     taskName:        { type: String,  default: null },
