@@ -689,10 +689,6 @@ const formatDate = (dateString) => {
                                         <span v-else class="no-data">Not available</span>
                                     </div>
                                 </div>
-                                <div class="isp-metric">
-                                    <div class="metric-label">Support Hours</div>
-                                    <div class="metric-value">24/7</div>
-                                </div>
                             </div>
                         </div>
                     </section>
