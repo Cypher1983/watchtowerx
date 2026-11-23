@@ -21,7 +21,8 @@ it('requires view alert contacts to list contacts', function () {
 
     $user->givePermissionTo('view alert contacts');
 
-    $this->actingAs($user)->get(route('settings.contacts.index'))->assertOk();
+    $this->actingAs($user)->get(route('settings.contacts.index'))
+        ->assertRedirect(route('settings.index', ['tab' => 'email']));
 });
 
 it('requires manage alert contacts to change contacts', function () {

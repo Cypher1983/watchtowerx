@@ -22,13 +22,6 @@ class AlertContactService
             ->values();
     }
 
-    public function getGlobalContacts(): Collection
-    {
-        return AlertContact::doesntHave('monitoredSystems')
-            ->orderBy('name')
-            ->get();
-    }
-
     public function getContactsForSystem(MonitoredSystem $system): Collection
     {
         return AlertContact::whereHas('monitoredSystems', fn ($q) => $q->where('monitored_systems.id', $system->id))

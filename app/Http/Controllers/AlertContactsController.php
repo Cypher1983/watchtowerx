@@ -7,26 +7,23 @@ namespace App\Http\Controllers;
 use App\Http\Requests\AlertContactRequest;
 use App\Models\AlertContact;
 use App\Models\MonitoredSystem;
-use App\Services\AlertContactService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class AlertContactsController extends Controller
 {
-    public function __construct(private readonly AlertContactService $contactService) {}
+    // ── Global contacts (Settings > Email tab) ──────────────────────────────────
 
-    // ── Global contacts (Settings > Contacts) ──────────────────────────────────
-
-    public function index(): Response
+    /**
+     * Contacts are managed on the Settings Email tab; this old page URL sends
+     * you there (after the same permission check, so it still 403s without it).
+     */
+    public function index(): RedirectResponse
     {
         $this->authorize('viewAny', AlertContact::class);
 
-        return Inertia::render('Settings/Contacts/Index', [
-            'contacts' => $this->contactService->getGlobalContacts(),
-        ]);
+        return redirect()->route('settings.index', ['tab' => 'email']);
     }
 
     public function store(AlertContactRequest $request): RedirectResponse
