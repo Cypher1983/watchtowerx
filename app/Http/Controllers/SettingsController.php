@@ -31,10 +31,6 @@ class SettingsController extends Controller
         $mailer = config('mail.default');
 
         return Inertia::render('Settings/Hub', [
-            'status'         => session('status'),
-            'flashSuccess'   => session('success'),
-            'flashTgSuccess' => session('telegram_success'),
-            'flashTgError'   => session('telegram_error'),
             'initialTab'     => $tab,
             'contacts'        => AlertContact::with('monitoredSystems:id,name')->orderBy('name')->get(),
             'systems'         => MonitoredSystem::select('id', 'name', 'url')->orderBy('name')->get(),

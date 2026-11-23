@@ -14,19 +14,6 @@
         <div class="pt-6">
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
 
-                <!-- Flash messages -->
-                <template v-if="status || flashSuccess || flashTgSuccess || flashTgError">
-                    <div v-if="status || flashSuccess" class="mb-4 bg-green-400/10 border border-green-400/20 text-green-400 px-4 py-3 rounded-lg">
-                        {{ status || flashSuccess }}
-                    </div>
-                    <div v-if="flashTgSuccess" class="mb-4 bg-green-400/10 border border-green-400/20 text-green-400 px-4 py-3 rounded-lg">
-                        ✓ {{ flashTgSuccess }}
-                    </div>
-                    <div v-if="flashTgError" class="mb-4 bg-red-400/10 border border-red-400/20 text-red-400 px-4 py-3 rounded-lg">
-                        ✗ {{ flashTgError }}
-                    </div>
-                </template>
-
                 <!-- Tab Navigation -->
                 <div class="flex gap-1 mb-6 border-b border-white/10 overflow-x-auto overflow-y-hidden">
                     <button
@@ -943,10 +930,6 @@ import { useAppConfig } from '@/composables/useAppConfig.js';
 import { useTheme } from '@/composables/useTheme.js';
 
 const props = defineProps({
-    status:          { type: String,  default: null },
-    flashSuccess:    { type: String,  default: null },
-    flashTgSuccess:  { type: String,  default: null },
-    flashTgError:    { type: String,  default: null },
     initialTab:      { type: String,  default: 'general' },
     contacts:        { type: Array,   default: () => [] },
     systems:         { type: Array,   default: () => [] },
