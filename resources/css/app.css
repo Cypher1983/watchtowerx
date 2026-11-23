@@ -185,9 +185,10 @@
 
         /* Text colors */
         --text-primary: #adbac7;
-        --text-secondary: #768390;
+        /* WCAG AA (≥ 4.5:1) on both #2a3037 cards and the #22272e page */
+        --text-secondary: #96a3b1; /* 5.2 / 5.9 */
         --text-accent: #539bf5;
-        --text-muted: #636e7b;
+        --text-muted: #8c99a7;     /* 4.6 / 5.2 */
         --text-inverse: #22272e;
 
         /* Border colors */
