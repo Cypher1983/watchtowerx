@@ -161,6 +161,7 @@ import TextInput from '@/Components/TextInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import Checkbox from '@/Components/Checkbox.vue';
+import { useConfirm } from '@/composables/useConfirm.js';
 
 const props = defineProps({
     role: Object,
@@ -204,8 +205,15 @@ const deselectAllInGroup = (groupName) => {
     });
 };
 
-const deleteRole = () => {
-    if (confirm(`Are you sure you want to delete the role "${props.role.name}"? This action cannot be undone.`)) {
+const { confirm } = useConfirm();
+
+const deleteRole = async () => {
+    const confirmed = await confirm({
+        title: 'Delete Role',
+        message: `Delete the role "${props.role.name}"? It can be restored later from the Roles list.`,
+        confirmText: 'Delete Role',
+    });
+    if (confirmed) {
         router.delete(route('roles.destroy', props.role.id));
     }
 };
