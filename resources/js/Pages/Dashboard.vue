@@ -21,8 +21,6 @@ const props = defineProps({
     systems: Array,
     uptimeChartData: Object,
     errorsPerIspChartData: Object,
-    alerts: Array,
-    telegram: Array,
     summary: Object,
     dateRange: Object
 });
@@ -60,10 +58,6 @@ const summaryData = computed(() => {
         criticalAlerts: 0
     };
 });
-
-const alerts = ref(props.alerts || []);
-
-const telegramActivities = ref(props.telegram || []);
 
 const systemsHealth = ref(props.systems || []);
 const monitoredSiteSearch = ref('');
@@ -181,10 +175,10 @@ const getUptimeStatus = (uptime) => {
     return 'Needs attention';
 };
 
-// Live data (systems, alerts, summary) refreshes every 30 s; the charts are the
+// Live data (systems, summary) refreshes every 30 s; the charts are the
 // slowest to build and change slowly, so the auto-refresh includes them only
 // every CHART_REFRESH_EVERY ticks (5 minutes).
-const LIVE_PROPS = ['systems', 'alerts', 'telegram', 'summary', 'dateRange'];
+const LIVE_PROPS = ['systems', 'summary', 'dateRange'];
 const CHART_PROPS = ['uptimeChartData', 'errorsPerIspChartData'];
 const CHART_REFRESH_EVERY = 10;
 let refreshTicks = 0;
@@ -408,18 +402,6 @@ onMounted(() => {
 watch(() => props.systems, (newSystems) => {
     if (newSystems) {
         systemsHealth.value = newSystems;
-    }
-});
-
-watch(() => props.alerts, (newAlerts) => {
-    if (newAlerts) {
-        alerts.value = newAlerts;
-    }
-});
-
-watch(() => props.telegram, (newTelegram) => {
-    if (newTelegram) {
-        telegramActivities.value = newTelegram;
     }
 });
 
@@ -660,12 +642,6 @@ const selectMonitoredSite = (systemId) => {
 
                 <!-- System Health Table -->
                 <SystemHealth :systems="systemsHealth" />
-
-                <!-- Feeds Section -->
-                <aside class="feeds-section">
-                    <!-- <AlertsFeed :alerts="alerts" /> -->
-                    <!-- <TelegramPanel :activities="telegramActivities" /> -->
-                </aside>
             </div>
         </div>
     </AuthenticatedLayout>
@@ -932,13 +908,6 @@ const selectMonitoredSite = (systemId) => {
     gap: 12px;
 }
 
-.feeds-section {
-    grid-column: span 6;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
 /* Status styling for monitored sites */
 .status-up {
     color: var(--status-success) !important;
@@ -1003,13 +972,6 @@ const selectMonitoredSite = (systemId) => {
         grid-template-rows: auto auto;
         align-content: start;
     }
-    
-    .feeds-section {
-        grid-column: span 12;
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: 12px;
-    }
 }
 
 @media (max-width: 1000px) {
@@ -1021,10 +983,6 @@ const selectMonitoredSite = (systemId) => {
     .large-chart {
         grid-column: auto;
         width: 100%;
-    }
-    
-    .feeds-section {
-        grid-template-columns: 1fr;
     }
 }
 

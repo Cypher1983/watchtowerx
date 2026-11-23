@@ -112,12 +112,6 @@ class DashboardsController extends Controller
             'systems' => fn () => $loadSystems(),
             'uptimeChartData' => Inertia::defer(fn () => $this->analytics->getUptimeChartData($startDate, $endDate), 'charts'),
             'errorsPerIspChartData' => Inertia::defer(fn () => $this->analytics->getErrorsPerIspChartData($startDate, $endDate), 'charts'),
-            'alerts' => fn () => Alert::latest()->take(5)->get(),
-            'telegram' => fn () => TelegramActivity::orderBy('sent_at', 'desc')->take(5)->get()->map(function ($t) {
-                $t->time = $t->sent_at->diffForHumans();
-
-                return $t;
-            }),
             'summary' => fn () => $this->summary($loadSystems(), $startDate, $endDate),
             'dateRange' => [
                 'start_date' => $startDate->format('Y-m-d'),
