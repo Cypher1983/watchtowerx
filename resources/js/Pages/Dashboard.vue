@@ -27,6 +27,19 @@ const props = defineProps({
 });
 
 const { primaryColors, statusColors, textColors, gridColors } = useChartTheme();
+
+// Name the range the average was actually computed for (the server may cap a
+// long range), instead of a fixed "30d".
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const uptimeRangeLabel = computed(() => {
+    const start = props.dateRange?.start_date;
+    const end = props.dateRange?.end_date;
+    if (!start || !end) return 'Uptime (avg)';
+
+    const days = Math.round((new Date(`${end}T00:00:00`) - new Date(`${start}T00:00:00`)) / MS_PER_DAY);
+
+    return days === 0 ? 'Uptime (today)' : `Uptime (${days}d avg)`;
+});
 // Summary data for dashboard cards
 const summaryData = computed(() => {
     const trend = props.summary?.email_trend || 'same';
@@ -55,6 +68,7 @@ const summaryData = computed(() => {
             + (paused > 0 ? ` · ${paused} paused` : ''),
         emailsToday: todayEmails.toLocaleString(),
         emailsDelta: emailsDelta,
+        uptimeLabel: uptimeRangeLabel.value,
         uptimeAvg: formatUptime(props.summary?.average_uptime),
         uptimeDelta: getUptimeStatus(props.summary?.average_uptime),
         currentUptime: formatUptime(props.summary?.current_uptime),
