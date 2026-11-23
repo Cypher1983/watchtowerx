@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
@@ -35,6 +35,15 @@ const MIN_THRESHOLD_INTERVALS = 3;
 const page = usePage();
 const newApiToken = ref(page.props.flash?.newApiToken ?? null);
 const tokenCopied = ref(false);
+
+// Regenerating redirects back to this same page, which isn't remounted, so the
+// initial read above never sees the new token: open the modal when one arrives.
+watch(() => page.props.flash?.newApiToken, (token) => {
+    if (token) {
+        newApiToken.value = token;
+        tokenCopied.value = false;
+    }
+});
 const activeTab = ref('general');
 
 const tabs = [
