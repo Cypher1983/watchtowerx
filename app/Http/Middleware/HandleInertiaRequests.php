@@ -55,7 +55,8 @@ class HandleInertiaRequests extends Middleware
             // the older key most controllers still flash, so it counts as success.
             'flash' => [
                 'success'     => session('success') ?? session('message'),
-                'error'       => session('error'),
+                // withErrors(['error' => ...]) is a page-level failure with no form field to show it under.
+                'error'       => session('error') ?? (session('errors')?->first('error') ?: null),
                 'newApiToken' => session('newApiToken'),
             ],
         ];
