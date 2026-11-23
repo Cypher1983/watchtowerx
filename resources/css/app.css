@@ -203,9 +203,10 @@
         --status-info: #58a6ff;
 
         /* Button tokens — GitHub Dimmed values */
-        --btn-primary-bg: #347d39;
-        --btn-primary-hover: #46954a;
-        --btn-primary-text: #cdd9e5;
+        /* Text on these meets WCAG AA: 6.6:1 at rest, 5.1:1 on hover */
+        --btn-primary-bg: #2b6a30;
+        --btn-primary-hover: #347d39;
+        --btn-primary-text: #ffffff;
         --btn-default-bg: #373e47;
         --btn-default-border: #444c56;
         --btn-default-hover: #444c56;
