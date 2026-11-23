@@ -51,8 +51,10 @@ class HandleInertiaRequests extends Middleware
                 'options' => ThemeService::getThemeOptions(),
                 'default' => ThemeService::getDefaultTheme(),
             ],
+            // One success and one error message for the layout toast. 'message' is
+            // the older key most controllers still flash, so it counts as success.
             'flash' => [
-                'message'     => session('message'),
+                'success'     => session('success') ?? session('message'),
                 'error'       => session('error'),
                 'newApiToken' => session('newApiToken'),
             ],
