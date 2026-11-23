@@ -1,6 +1,16 @@
 <template>
     <div class="health-matrix">
-        <h3 class="section-title">System Health Matrix (Last Update: {{ formatTimestamp(latestHealth?.timestamp) }})</h3>
+        <h3 class="section-title">
+            <span>
+                System Health Matrix (Last Update:
+                <span :class="{ 'last-update--stale': beaconSilent }">{{ formatTimestamp(latestHealth?.timestamp) }}</span>)
+            </span>
+            <span
+                v-if="beaconSilent"
+                class="stale-badge"
+                title="The BeaconX agent has not reported within this site's silence threshold, so these values may be out of date."
+            >Stale</span>
+        </h3>
 
         <!-- Current Health Status -->
         <div v-if="latestHealth" class="current-health">
@@ -124,7 +134,9 @@ const { formatDate, parseDate } = useDateTime();
 const props = defineProps({
     latestHealth: Object,
     healthLogs: Array,
-    systemMetrics: Object
+    systemMetrics: Object,
+    // Past the silence threshold: the values shown may be out of date.
+    beaconSilent: { type: Boolean, default: false },
 });
 
 const { statusColors } = useChartTheme();
@@ -244,6 +256,23 @@ const healthChartOptions = {
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
     overflow-x: auto;
     border: 1px solid var(--border-primary);
+}
+
+.last-update--stale {
+    color: var(--status-warning);
+    font-weight: 600;
+}
+
+.stale-badge {
+    padding: 2px 8px;
+    border: 1px solid var(--status-warning);
+    border-radius: 9999px;
+    color: var(--status-warning);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: help;
 }
 
 .section-title {

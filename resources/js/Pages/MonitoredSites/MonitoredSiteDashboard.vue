@@ -508,6 +508,7 @@ const formatDate = (dateString) => {
                             :latest-health="summary.latest_health"
                             :health-logs="healthLogs || []"
                             :system-metrics="systemMetrics"
+                            :beacon-silent="Boolean(summary.beacon_silent)"
                         />
                     </section>
                 </div>
