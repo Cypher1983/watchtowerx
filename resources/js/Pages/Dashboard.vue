@@ -130,6 +130,28 @@ const getDefaultEndDate = () => {
 const startDate = ref(props.dateRange?.start_date || getDefaultStartDate());
 const endDate = ref(props.dateRange?.end_date || getDefaultEndDate());
 
+// One-click ranges, ending today. Same convention as the 30-day default:
+// "7 days" starts 7 days ago.
+const RANGE_PRESETS = [
+    { label: 'Today', days: 0 },
+    { label: '7 days', days: 7 },
+    { label: '30 days', days: 30 },
+];
+
+const daysAgo = (days) => {
+    const date = new Date();
+    date.setDate(date.getDate() - days);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
+const isActivePreset = (days) => startDate.value === daysAgo(days) && endDate.value === daysAgo(0);
+
+const applyPreset = (days) => {
+    startDate.value = daysAgo(days);
+    endDate.value = daysAgo(0);
+    refreshData();
+};
+
 // Log initial date state
 console.log('Dashboard: Initial date state', {
     propsStartDate: props.dateRange?.start_date,
@@ -495,6 +517,19 @@ const selectMonitoredSite = (systemId) => {
                     <!-- Filters Section -->
                     <div class="dashboard-filters">
                         <div class="date-pickers">
+                            <div class="range-presets" role="group" aria-label="Quick date ranges">
+                                <button
+                                    v-for="preset in RANGE_PRESETS"
+                                    :key="preset.days"
+                                    type="button"
+                                    class="range-preset"
+                                    :class="{ 'range-preset--active': isActivePreset(preset.days) }"
+                                    :aria-pressed="isActivePreset(preset.days)"
+                                    @click="applyPreset(preset.days)"
+                                >
+                                    {{ preset.label }}
+                                </button>
+                            </div>
                             <div class="date-picker-group">
                                 <label class="date-picker-label">From</label>
                                 <VueDatePicker
@@ -823,8 +858,41 @@ const selectMonitoredSite = (systemId) => {
 
 .date-pickers {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
     align-items: flex-end;
+}
+
+.range-presets {
+    display: inline-flex;
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.range-preset {
+    padding: 6px 12px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.range-preset + .range-preset {
+    border-left: 1px solid var(--border-primary);
+}
+
+.range-preset:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover);
+}
+
+.range-preset--active {
+    color: var(--text-primary);
+    background: var(--bg-hover);
+    font-weight: 600;
 }
 
 .date-picker-group {
