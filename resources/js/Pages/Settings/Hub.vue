@@ -226,7 +226,7 @@
                                     <div class="flex-1">
                                         <label class="block text-xs text-muted mb-1">Recipient email</label>
                                         <input v-model="simpleForm.to" type="email" class="form-input w-full" placeholder="you@example.com" required />
-                                        <p v-if="simpleForm.errors.to" class="text-red-400 text-xs mt-1">{{ simpleForm.errors.to }}</p>
+                                        <InputError class="mt-1" :message="simpleForm.errors.to" />
                                     </div>
                                     <button type="submit" :disabled="simpleForm.processing" class="save-btn shrink-0">{{ simpleForm.processing ? 'Sending...' : 'Send Email' }}</button>
                                 </form>
@@ -251,7 +251,7 @@
                                     <div class="flex-1">
                                         <label class="block text-xs text-muted mb-1">Recipient email</label>
                                         <input v-model="resourceTo" type="email" class="form-input w-full" placeholder="you@example.com" />
-                                        <p v-if="resourceErrors.to" class="text-red-400 text-xs mt-1">{{ resourceErrors.to }}</p>
+                                        <InputError class="mt-1" :message="resourceErrors.to" />
                                     </div>
                                     <button :disabled="resourceSending || selectedCount === 0" class="save-btn shrink-0" @click="submitResource">
                                         {{ resourceSending ? 'Sending...' : selectedCount === 0 ? 'Select servers below' : `Send to ${selectedCount} server${selectedCount > 1 ? 's' : ''}` }}
@@ -438,7 +438,7 @@
                                     <label class="block text-xs text-muted">Custom message (plain text)</label>
                                     <textarea v-model="tgTestForm.custom_message" rows="4" placeholder="Enter your message here…" class="w-full rounded-lg border text-sm px-3 py-2 focus:outline-hidden resize-none" style="background: var(--bg-card); color: var(--text-primary); border-color: var(--btn-default-border);"></textarea>
                                     <p class="text-xs text-muted">Plain text only — special characters are sent as-is.</p>
-                                    <p v-if="tgTestForm.errors.custom_message" class="text-red-400 text-xs">{{ tgTestForm.errors.custom_message }}</p>
+                                    <InputError :message="tgTestForm.errors.custom_message" />
                                 </div>
 
                                 <p v-if="tgTestForm.errors.config_name" class="text-red-400 text-xs mb-3">{{ tgTestForm.errors.config_name }}</p>
@@ -628,13 +628,13 @@
                 <div>
                     <label class="block text-sm font-medium text-light mb-1">Full Name <span class="text-red-400">*</span></label>
                     <input v-model="contactForm.name" type="text" placeholder="e.g. Jane Smith" class="form-input w-full" required />
-                    <p v-if="contactForm.errors.name" class="text-red-400 text-xs mt-1">{{ contactForm.errors.name }}</p>
+                    <InputError class="mt-1" :message="contactForm.errors.name" />
                 </div>
 
                 <div>
                     <label class="block text-sm font-medium text-light mb-1">Email Address <span class="text-red-400">*</span></label>
                     <input v-model="contactForm.email" type="email" placeholder="jane@example.com" class="form-input w-full" required />
-                    <p v-if="contactForm.errors.email" class="text-red-400 text-xs mt-1">{{ contactForm.errors.email }}</p>
+                    <InputError class="mt-1" :message="contactForm.errors.email" />
                 </div>
 
                 <div>
@@ -644,7 +644,7 @@
                         :options="systems"
                     />
                     <p class="text-xs text-muted mt-1">Leave empty to make this a global contact (receives alerts for all systems).</p>
-                    <p v-if="contactForm.errors.monitored_system_ids" class="text-red-400 text-xs mt-1">{{ contactForm.errors.monitored_system_ids }}</p>
+                    <InputError class="mt-1" :message="contactForm.errors.monitored_system_ids" />
                 </div>
 
                 <div class="flex items-center justify-between py-3 border border-(--border-primary) rounded-lg px-4">
@@ -707,7 +707,7 @@
                     <label class="block text-sm font-medium text-light mb-1">Configuration Name <span class="text-red-400">*</span></label>
                     <input v-model="telegramForm.name" type="text" placeholder="e.g. support-bot" class="form-input w-full" />
                     <p class="text-xs text-muted mt-1">Unique identifier — cannot be changed after creation.</p>
-                    <p v-if="telegramFormErrors.name" class="text-red-400 text-xs mt-1">{{ telegramFormErrors.name }}</p>
+                    <InputError class="mt-1" :message="telegramFormErrors.name" />
                 </div>
                 <div v-else>
                     <label class="block text-sm font-medium text-light mb-1">Configuration Name</label>
@@ -729,7 +729,7 @@
                     <label class="block text-sm font-medium text-light mb-1">Bot Token <span class="text-red-400">*</span></label>
                     <input v-model="telegramForm.bot_token" type="password" :placeholder="telegramFormMode === 'edit' ? 'Enter new token to update (leave blank to keep current)' : 'Enter bot token from @BotFather…'" class="form-input w-full" :required="telegramFormMode === 'create'" />
                     <p class="text-xs text-muted mt-1">Encrypted at rest. {{ telegramFormMode === 'edit' ? 'Leave blank to keep the existing token.' : '' }}</p>
-                    <p v-if="telegramFormErrors.bot_token" class="text-red-400 text-xs mt-1">{{ telegramFormErrors.bot_token }}</p>
+                    <InputError class="mt-1" :message="telegramFormErrors.bot_token" />
                 </div>
 
                 <!-- Chat ID -->
@@ -737,14 +737,14 @@
                     <label class="block text-sm font-medium text-light mb-1">Chat ID <span class="text-red-400">*</span></label>
                     <input v-model="telegramForm.chat_id" type="text" placeholder="e.g. -1001234567890" class="form-input w-full" required />
                     <p class="text-xs text-muted mt-1">The chat, group, or channel ID where messages are delivered.</p>
-                    <p v-if="telegramFormErrors.chat_id" class="text-red-400 text-xs mt-1">{{ telegramFormErrors.chat_id }}</p>
+                    <InputError class="mt-1" :message="telegramFormErrors.chat_id" />
                 </div>
 
                 <!-- Description -->
                 <div>
                     <label class="block text-sm font-medium text-light mb-1">Description</label>
                     <input v-model="telegramForm.description" type="text" placeholder="Optional — e.g. Production alerts channel" class="form-input w-full" />
-                    <p v-if="telegramFormErrors.description" class="text-red-400 text-xs mt-1">{{ telegramFormErrors.description }}</p>
+                    <InputError class="mt-1" :message="telegramFormErrors.description" />
                 </div>
             </div>
 
@@ -797,7 +797,7 @@
                 <div>
                     <label class="block text-sm font-medium text-light mb-1">Task Name <span class="text-red-400">*</span></label>
                     <input v-model="taskForm.task_name" type="text" placeholder="e.g. Monitor URLs" class="form-input w-full" required />
-                    <p v-if="taskForm.errors.task_name" class="text-red-400 text-xs mt-1">{{ taskForm.errors.task_name }}</p>
+                    <InputError class="mt-1" :message="taskForm.errors.task_name" />
                 </div>
 
                 <!-- Command -->
@@ -812,7 +812,7 @@
                         <option v-for="cmd in allowedCommands" :key="cmd" :value="cmd">{{ cmd }}</option>
                     </select>
                     <p class="text-xs text-muted mt-1">Only approved Artisan commands can be scheduled.</p>
-                    <p v-if="taskForm.errors.command" class="text-red-400 text-xs mt-1">{{ taskForm.errors.command }}</p>
+                    <InputError class="mt-1" :message="taskForm.errors.command" />
                 </div>
 
                 <!-- Cron expression -->
@@ -829,7 +829,7 @@
                             <span class="text-muted">{{ ex.description }}</span>
                         </button>
                     </div>
-                    <p v-if="taskForm.errors.cron_expression" class="text-red-400 text-xs mt-1">{{ taskForm.errors.cron_expression }}</p>
+                    <InputError class="mt-1" :message="taskForm.errors.cron_expression" />
                 </div>
 
                 <!-- Enabled toggle -->
@@ -931,6 +931,7 @@ import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
+import InputError from '@/Components/InputError.vue';
 import IconButton from '@/Components/IconButton.vue';
 import MultiSelectCombobox from '@/Components/MultiSelectCombobox.vue';
 import { useAppConfig } from '@/composables/useAppConfig.js';
