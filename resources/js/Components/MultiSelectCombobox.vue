@@ -36,7 +36,7 @@
                 autocomplete="off"
                 @focus="onFocus"
                 @blur="onBlur"
-                @keydown.escape="close"
+                @keydown.escape="onEscape"
                 @keydown.backspace="onBackspace"
             />
         </div>
@@ -143,6 +143,16 @@ const close = () => {
     open.value   = false;
     search.value = '';
     inputRef.value?.blur();
+};
+
+// Escape closes only the innermost open thing: with the list open it closes
+// the list and keeps focus here (so a surrounding dialog stays open); with the
+// list closed it is left to bubble, e.g. to close that dialog.
+const onEscape = (event) => {
+    if (!open.value) return;
+    event.stopPropagation();
+    open.value   = false;
+    search.value = '';
 };
 
 const onBackspace = () => {
