@@ -28,6 +28,15 @@ defineProps({
     color: var(--text-accent);
 }
 
+/* Focus only swapped to the page background, which is nearly the menu's own
+   colour, so keyboard users couldn't see which item they were on. */
+.dropdown-link:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: -2px;
+    background: var(--bg-hover);
+    color: var(--text-accent);
+}
+
 .text-theme-accent {
     color: var(--text-accent);
 }
