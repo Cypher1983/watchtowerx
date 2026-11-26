@@ -15,7 +15,8 @@
                 <button
                     class="info-icon"
                     type="button"
-                    title="Uptime over the selected date range, using a coverage-aware method. For each site, uptime is calculated from known status windows in the selected range. If no prior status exists before the range, unknown time before the first check is excluded. Site contributions are coverage-weighted so low-history or newly added sites do not disproportionately affect the overall average."
+                    :title="HELP.uptime"
+                    :aria-label="HELP.uptime"
                 >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -31,7 +32,8 @@
                 <button 
                     class="info-icon" 
                     type="button"
-                    title="Current uptime is calculated from the start of today until now. It tracks the time each monitored site has been in 'Up' status today, divided by the total time elapsed since midnight. This gives you real-time insight into today's system performance across all active sites."
+                    :title="HELP.currentUptime"
+                    :aria-label="HELP.currentUptime"
                 >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -47,7 +49,8 @@
                 <button 
                     class="info-icon" 
                     type="button"
-                    title="Incidents count the number of times a monitored site transitioned from 'Up' to 'Down' status in the last 24 hours. Each transition from healthy to unhealthy state is counted as one incident. This helps track service disruptions and stability across all monitored sites."
+                    :title="HELP.incidents"
+                    :aria-label="HELP.incidents"
                 >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -68,6 +71,14 @@
 </template>
 
 <script setup>
+// The ⓘ buttons' explanations: shown as the tooltip, and used as the button's
+// accessible name so screen readers announce the explanation itself.
+const HELP = {
+    uptime: 'Uptime over the selected date range, using a coverage-aware method. For each site, uptime is calculated from known status windows in the selected range. If no prior status exists before the range, unknown time before the first check is excluded. Site contributions are coverage-weighted so low-history or newly added sites do not disproportionately affect the overall average.',
+    currentUptime: "Current uptime is calculated from the start of today until now. It tracks the time each monitored site has been in 'Up' status today, divided by the total time elapsed since midnight. This gives you real-time insight into today's system performance across all active sites.",
+    incidents: "Incidents count the number of times a monitored site transitioned from 'Up' to 'Down' status in the last 24 hours. Each transition from healthy to unhealthy state is counted as one incident. This helps track service disruptions and stability across all monitored sites.",
+};
+
 defineProps({
     data: {
         type: Object,

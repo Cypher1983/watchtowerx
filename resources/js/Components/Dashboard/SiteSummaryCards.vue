@@ -21,9 +21,8 @@
                 <button
                     class="info-icon"
                     type="button"
-                    :title="data.isBeaconOnly
-                        ? 'This site is monitored only via BeaconX heartbeats, so an uptime% cannot be derived. Shown instead: how many separate times it went silent in the last 30 days.'
-                        : '30-day uptime is calculated from known status windows only. If there is no status before the range starts, unknown time before the first check is excluded instead of treated as downtime.'"
+                    :title="uptimeHelp"
+                    :aria-label="uptimeHelp"
                 >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -43,7 +42,8 @@
                 <button
                     class="info-icon"
                     type="button"
-                    title="Current uptime uses known status windows from midnight to now. If no status exists before today's first check, unknown time before that check is excluded."
+                    :title="CURRENT_UPTIME_HELP"
+                    :aria-label="CURRENT_UPTIME_HELP"
                 >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -90,6 +90,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 
 const { formatDateTime } = useDateTime();
@@ -114,6 +115,13 @@ const props = defineProps({
         })
     }
 });
+
+// The ⓘ buttons' explanations: shown as the tooltip, and used as the button's
+// accessible name so screen readers announce the explanation itself.
+const CURRENT_UPTIME_HELP = "Current uptime uses known status windows from midnight to now. If no status exists before today's first check, unknown time before that check is excluded.";
+const uptimeHelp = computed(() => (props.data.isBeaconOnly
+    ? 'This site is monitored only via BeaconX heartbeats, so an uptime% cannot be derived. Shown instead: how many separate times it went silent in the last 30 days.'
+    : '30-day uptime is calculated from known status windows only. If there is no status before the range starts, unknown time before the first check is excluded instead of treated as downtime.'));
 
 // Format date helper
 const formatDate = (dateString) => {
