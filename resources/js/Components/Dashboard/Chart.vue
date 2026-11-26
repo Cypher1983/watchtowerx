@@ -2,17 +2,7 @@
     <div class="chart-container">
         <h3 class="chart-title">
             <span>{{ title }}</span>
-            <button 
-                v-if="tooltip"
-                class="info-icon" 
-                type="button"
-                :title="tooltip"
-                :aria-label="tooltip"
-            >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-            </button>
+            <InfoTip v-if="tooltip" :text="tooltip" :label="`About ${title}`" />
         </h3>
         <div class="chart-wrapper" :style="{ height: height + 'px' }">
             <canvas ref="canvasRef" :id="chartId"></canvas>
@@ -21,6 +11,7 @@
 </template>
 
 <script setup>
+import InfoTip from '@/Components/InfoTip.vue';
 import { onMounted, ref, onUnmounted, computed, watch } from 'vue';
 import { useChartTheme } from '@/composables/useChartTheme.js';
 
@@ -206,23 +197,7 @@ onUnmounted(() => {
     justify-content: space-between;
 }
 
-.info-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-secondary);
-    opacity: 0.6;
-    transition: opacity 0.2s ease, color 0.2s ease;
-    cursor: help;
-    background: none;
-    border: none;
-    padding: 0;
-}
 
-.info-icon:hover {
-    opacity: 1;
-    color: var(--text-accent);
-}
 
 .chart-wrapper {
     position: relative;
