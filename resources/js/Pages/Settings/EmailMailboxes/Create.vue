@@ -157,11 +157,11 @@ async function testConnection() {
 
                             <div class="flex items-center gap-8">
                                 <div class="flex items-center gap-3">
-                                    <ToggleSwitch :is-active="form.mark_as_seen" @toggle="form.mark_as_seen = !form.mark_as_seen" />
+                                    <ToggleSwitch label="Mark messages as seen after processing" :is-active="form.mark_as_seen" @toggle="form.mark_as_seen = !form.mark_as_seen" />
                                     <span class="text-sm text-light">Mark messages as seen after processing</span>
                                 </div>
                                 <div class="flex items-center gap-3">
-                                    <ToggleSwitch :is-active="form.is_active" @toggle="form.is_active = !form.is_active" />
+                                    <ToggleSwitch label="Mailbox active" :is-active="form.is_active" @toggle="form.is_active = !form.is_active" />
                                     <span class="text-sm text-light">Active</span>
                                 </div>
                             </div>

@@ -288,11 +288,11 @@ function moveRule(index, direction) {
                         </div>
                         <div class="flex items-center gap-8">
                             <div class="flex items-center gap-3">
-                                <ToggleSwitch :is-active="mailboxForm.mark_as_seen" @toggle="mailboxForm.mark_as_seen = !mailboxForm.mark_as_seen" />
+                                <ToggleSwitch label="Mark messages as seen after processing" :is-active="mailboxForm.mark_as_seen" @toggle="mailboxForm.mark_as_seen = !mailboxForm.mark_as_seen" />
                                 <span class="text-sm text-light">Mark messages as seen</span>
                             </div>
                             <div class="flex items-center gap-3">
-                                <ToggleSwitch :is-active="mailboxForm.is_active" @toggle="mailboxForm.is_active = !mailboxForm.is_active" />
+                                <ToggleSwitch label="Mailbox active" :is-active="mailboxForm.is_active" @toggle="mailboxForm.is_active = !mailboxForm.is_active" />
                                 <span class="text-sm text-light">Active</span>
                             </div>
                         </div>
@@ -447,15 +447,15 @@ function moveRule(index, direction) {
 
                 <div class="flex items-center gap-6 flex-wrap">
                     <div class="flex items-center gap-2">
-                        <ToggleSwitch :is-active="ruleForm.stop_processing" @toggle="ruleForm.stop_processing = !ruleForm.stop_processing" />
+                        <ToggleSwitch label="Stop after this rule matches" :is-active="ruleForm.stop_processing" @toggle="ruleForm.stop_processing = !ruleForm.stop_processing" />
                         <span class="text-sm text-light">Stop after this rule matches</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <ToggleSwitch :is-active="ruleForm.is_active" @toggle="ruleForm.is_active = !ruleForm.is_active" />
+                        <ToggleSwitch label="Rule active" :is-active="ruleForm.is_active" @toggle="ruleForm.is_active = !ruleForm.is_active" />
                         <span class="text-sm text-light">Active</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <ToggleSwitch :is-active="ruleForm.disable_link_preview" @toggle="ruleForm.disable_link_preview = !ruleForm.disable_link_preview" />
+                        <ToggleSwitch label="Disable link preview" :is-active="ruleForm.disable_link_preview" @toggle="ruleForm.disable_link_preview = !ruleForm.disable_link_preview" />
                         <span class="text-sm text-light">Disable link preview</span>
                     </div>
                 </div>

@@ -249,7 +249,7 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
                                         <span v-else class="text-muted text-sm">-</span>
                                     </td>
                                     <td class="px-6 py-4">
-                                        <ToggleSwitch
+                                        <ToggleSwitch :label="`${isp.name} active`"
                                             v-if="!isp.deleted_at"
                                             :is-active="isp.is_active"
                                             :disabled="false"

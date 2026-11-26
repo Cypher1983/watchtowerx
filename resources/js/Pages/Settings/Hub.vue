@@ -130,7 +130,7 @@
                                     <h5 class="text-sm font-medium text-light">{{ setting.title }}</h5>
                                     <p class="text-xs text-muted mt-0.5">{{ setting.description }}</p>
                                 </div>
-                                <ToggleSwitch :is-active="setting.enabled" :disabled="setting.loading" @toggle="toggleSetting(setting.key)" />
+                                <ToggleSwitch :label="setting.title" :is-active="setting.enabled" :disabled="setting.loading" @toggle="toggleSetting(setting.key)" />
                             </div>
 
                             <!-- Header -->
@@ -173,7 +173,7 @@
                                                 <span v-else class="text-xs text-muted/50">—</span>
                                             </td>
                                             <td class="px-4 py-3">
-                                                <ToggleSwitch :is-active="contact.is_active" @toggle="toggleContactActive(contact)" />
+                                                <ToggleSwitch :label="`${contact.name} active`" :is-active="contact.is_active" @toggle="toggleContactActive(contact)" />
                                             </td>
                                             <td class="px-4 py-3 text-right">
                                                 <div class="flex items-center justify-end gap-1">
@@ -319,7 +319,7 @@
                                         <h5 class="text-sm font-medium text-light">{{ setting.title }}</h5>
                                         <p class="text-xs text-muted mt-1">{{ setting.description }}</p>
                                     </div>
-                                    <ToggleSwitch :is-active="setting.enabled" :disabled="setting.loading" @toggle="toggleSetting(setting.key)" />
+                                    <ToggleSwitch :label="setting.title" :is-active="setting.enabled" :disabled="setting.loading" @toggle="toggleSetting(setting.key)" />
                                 </div>
                             </div>
                         </div>
@@ -364,7 +364,7 @@
                                             </td>
                                             <td class="px-4 py-3 text-sm text-muted">{{ cfg.chat_id }}</td>
                                             <td class="px-4 py-3">
-                                                <ToggleSwitch :is-active="cfg.is_active" :disabled="cfg._toggling || !$page.props.auth.user.can?.manageTelegramSettings" @toggle="toggleTelegramConfig(cfg)" />
+                                                <ToggleSwitch :label="`${cfg.name} channel active`" :is-active="cfg.is_active" :disabled="cfg._toggling || !$page.props.auth.user.can?.manageTelegramSettings" @toggle="toggleTelegramConfig(cfg)" />
                                             </td>
                                             <td class="px-4 py-3 text-right">
                                                 <div class="flex items-center justify-end gap-1">
@@ -522,7 +522,7 @@
                                                 >{{ task.is_enabled ? 'Enabled' : 'Disabled' }}</span>
                                             </td>
                                             <td class="px-4 py-3">
-                                                <ToggleSwitch
+                                                <ToggleSwitch :label="`${task.task_name} enabled`"
                                                     v-if="!task.deleted_at"
                                                     :is-active="task.is_enabled"
                                                     @toggle="toggleTask(task)"
@@ -652,7 +652,7 @@
                         <p class="text-sm font-medium text-light">Active</p>
                         <p class="text-xs text-muted mt-0.5">{{ contactForm.is_active ? 'Contact will receive alert emails.' : 'Contact is disabled and will not receive emails.' }}</p>
                     </div>
-                    <ToggleSwitch :is-active="contactForm.is_active" @toggle="contactForm.is_active = !contactForm.is_active" />
+                    <ToggleSwitch label="Contact active" :is-active="contactForm.is_active" @toggle="contactForm.is_active = !contactForm.is_active" />
                 </div>
             </div>
 
@@ -721,7 +721,7 @@
                         <p class="text-sm font-medium text-light">Active</p>
                         <p class="text-xs text-muted mt-0.5">{{ telegramForm.is_active ? 'This config will be used for sending notifications.' : 'This config is disabled and will not send messages.' }}</p>
                     </div>
-                    <ToggleSwitch :is-active="telegramForm.is_active" @toggle="telegramForm.is_active = !telegramForm.is_active" />
+                    <ToggleSwitch label="Channel active" :is-active="telegramForm.is_active" @toggle="telegramForm.is_active = !telegramForm.is_active" />
                 </div>
 
                 <!-- Bot Token -->
@@ -838,7 +838,7 @@
                         <p class="text-sm font-medium text-light">Enabled</p>
                         <p class="text-xs text-muted mt-0.5">{{ taskForm.is_enabled ? 'Task will run on schedule.' : 'Task is paused and will not run.' }}</p>
                     </div>
-                    <ToggleSwitch :is-active="taskForm.is_enabled" @toggle="taskForm.is_enabled = !taskForm.is_enabled" />
+                    <ToggleSwitch label="Task enabled" :is-active="taskForm.is_enabled" @toggle="taskForm.is_enabled = !taskForm.is_enabled" />
                 </div>
 
                 <!-- Options -->

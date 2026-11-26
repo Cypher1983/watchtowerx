@@ -165,7 +165,7 @@ function confirmForceDelete() {
                                         <span class="text-sm text-muted">{{ mailbox.last_checked_at ?? 'Never' }}</span>
                                     </td>
                                     <td class="px-6 py-4">
-                                        <ToggleSwitch
+                                        <ToggleSwitch :label="`${mailbox.name} active`"
                                             v-if="!mailbox.deleted_at"
                                             :is-active="mailbox.is_active"
                                             @toggle="toggleActive(mailbox)"
