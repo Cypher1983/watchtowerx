@@ -14,7 +14,10 @@ const buttonClasses = computed(() => ({
 <template>
     <!-- Icon-only, so the title is also its accessible name: a tooltip alone is
          not reliably announced by screen readers. -->
+    <!-- The `type` prop is the colour variant; the element is always a plain
+         button so it can't submit a form it's placed in. -->
     <button
+        type="button"
         :class="buttonClasses"
         :title="title"
         :aria-label="title"
