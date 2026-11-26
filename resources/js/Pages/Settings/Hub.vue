@@ -888,11 +888,11 @@
         leave-to-class="opacity-0"
     >
         <div v-if="showExecuteModal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-            <div class="w-full max-w-xl rounded-xl border border-(--border-primary) flex flex-col max-h-[80vh]" style="background: var(--bg-card);">
+            <div ref="executePanel" role="dialog" aria-modal="true" aria-labelledby="hub-task-output-title" class="w-full max-w-xl rounded-xl border border-(--border-primary) flex flex-col max-h-[80vh]" style="background: var(--bg-card);">
                 <!-- Header -->
                 <div class="flex items-center justify-between px-5 py-4 border-b border-(--border-primary)">
                     <div>
-                        <h3 class="text-base font-semibold text-light">Task Output</h3>
+                        <h3 id="hub-task-output-title" class="text-base font-semibold text-light">Task Output</h3>
                         <p class="text-xs text-muted mt-0.5">{{ executeTaskTitle }}</p>
                     </div>
                     <button @click="closeExecuteModal" aria-label="Close task output" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
@@ -1494,6 +1494,9 @@ const closeExecuteModal = () => {
     showExecuteModal.value = false;
     executeOutput.value    = '';
 };
+
+const executePanel = ref(null);
+useDialogFocus(executePanel, () => showExecuteModal.value, closeExecuteModal);
 
 // ── Scheduled Tasks — Slide-over form ────────────────────────────────────────
 
