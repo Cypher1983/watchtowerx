@@ -224,8 +224,8 @@
                                 <p class="text-muted text-sm mb-4">Sends a <strong class="text-light">{{ currentEmailTestTab?.label }}</strong> using stub data.</p>
                                 <form @submit.prevent="submitSimple" class="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
                                     <div class="flex-1">
-                                        <label class="block text-xs text-muted mb-1">Recipient email</label>
-                                        <input v-model="simpleForm.to" type="email" class="form-input w-full" placeholder="you@example.com" required />
+                                        <label for="hub-test-email-to" class="block text-xs text-muted mb-1">Recipient email</label>
+                                        <input id="hub-test-email-to" v-model="simpleForm.to" type="email" class="form-input w-full" placeholder="you@example.com" required />
                                         <InputError class="mt-1" :message="simpleForm.errors.to" />
                                     </div>
                                     <button type="submit" :disabled="simpleForm.processing" class="save-btn shrink-0">{{ simpleForm.processing ? 'Sending...' : 'Send Email' }}</button>
@@ -249,8 +249,8 @@
                                 </div>
                                 <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
                                     <div class="flex-1">
-                                        <label class="block text-xs text-muted mb-1">Recipient email</label>
-                                        <input v-model="resourceTo" type="email" class="form-input w-full" placeholder="you@example.com" />
+                                        <label for="hub-resource-email-to" class="block text-xs text-muted mb-1">Recipient email</label>
+                                        <input id="hub-resource-email-to" v-model="resourceTo" type="email" class="form-input w-full" placeholder="you@example.com" />
                                         <InputError class="mt-1" :message="resourceErrors.to" />
                                     </div>
                                     <button :disabled="resourceSending || selectedCount === 0" class="save-btn shrink-0" @click="submitResource">
@@ -263,7 +263,7 @@
                                     <p class="text-muted text-xs uppercase tracking-wide">Select servers and configure metrics to include</p>
                                     <div v-for="system in systems" :key="system.id" class="border border-(--border-primary) rounded-lg overflow-hidden">
                                         <div class="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-(--surface-subtle) transition-colors" @click="toggleSystem(system.id)">
-                                            <Checkbox :checked="serverState[system.id]?.enabled" @click.stop="toggleSystem(system.id)" />
+                                            <Checkbox :checked="serverState[system.id]?.enabled" :aria-label="`Include ${system.name}`" @click.stop="toggleSystem(system.id)" />
                                             <div class="flex-1 min-w-0">
                                                 <p class="text-sm font-medium text-light truncate">{{ system.name }}</p>
                                                 <p v-if="system.url" class="text-xs text-muted truncate">{{ system.url }}</p>
@@ -435,8 +435,8 @@
 
                                 <!-- Custom message textarea -->
                                 <div v-if="tgTestForm.message_type === 'custom'" class="space-y-1 mb-5">
-                                    <label class="block text-xs text-muted">Custom message (plain text)</label>
-                                    <textarea v-model="tgTestForm.custom_message" rows="4" placeholder="Enter your message here…" class="w-full rounded-lg border text-sm px-3 py-2 focus:outline-hidden resize-none" style="background: var(--bg-card); color: var(--text-primary); border-color: var(--btn-default-border);"></textarea>
+                                    <label for="hub-tg-custom-message" class="block text-xs text-muted">Custom message (plain text)</label>
+                                    <textarea id="hub-tg-custom-message" v-model="tgTestForm.custom_message" rows="4" placeholder="Enter your message here…" class="w-full rounded-lg border text-sm px-3 py-2 focus:outline-hidden resize-none" style="background: var(--bg-card); color: var(--text-primary); border-color: var(--btn-default-border);"></textarea>
                                     <p class="text-xs text-muted">Plain text only — special characters are sent as-is.</p>
                                     <InputError :message="tgTestForm.errors.custom_message" />
                                 </div>
@@ -466,7 +466,7 @@
                                 <div class="flex flex-1 gap-3 items-center">
                                     <div class="relative flex-1 max-w-xs">
                                         <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                                        <input v-model="taskSearch" type="text" placeholder="Search tasks…" class="form-input pl-9 w-full" />
+                                        <input v-model="taskSearch" type="text" placeholder="Search tasks…" aria-label="Search tasks" class="form-input pl-9 w-full" />
                                     </div>
                                     <label class="flex items-center gap-2 text-sm text-muted cursor-pointer select-none whitespace-nowrap">
                                         <Checkbox v-model:checked="taskShowDeleted" />
@@ -626,20 +626,20 @@
             <!-- Body -->
             <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Full Name <span class="text-red-400">*</span></label>
-                    <input v-model="contactForm.name" type="text" placeholder="e.g. Jane Smith" class="form-input w-full" required />
+                    <label for="hub-contact-name" class="block text-sm font-medium text-light mb-1">Full Name <span class="text-red-400">*</span></label>
+                    <input id="hub-contact-name" v-model="contactForm.name" type="text" placeholder="e.g. Jane Smith" class="form-input w-full" required />
                     <InputError class="mt-1" :message="contactForm.errors.name" />
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Email Address <span class="text-red-400">*</span></label>
-                    <input v-model="contactForm.email" type="email" placeholder="jane@example.com" class="form-input w-full" required />
+                    <label for="hub-contact-email" class="block text-sm font-medium text-light mb-1">Email Address <span class="text-red-400">*</span></label>
+                    <input id="hub-contact-email" v-model="contactForm.email" type="email" placeholder="jane@example.com" class="form-input w-full" required />
                     <InputError class="mt-1" :message="contactForm.errors.email" />
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Assign to Sites</label>
-                    <MultiSelectCombobox
+                    <label for="hub-contact-sites" class="block text-sm font-medium text-light mb-1">Assign to Sites</label>
+                    <MultiSelectCombobox input-id="hub-contact-sites"
                         v-model="contactForm.monitored_system_ids"
                         :options="systems"
                     />
@@ -704,8 +704,8 @@
 
                 <!-- Name (create only) -->
                 <div v-if="telegramFormMode === 'create'">
-                    <label class="block text-sm font-medium text-light mb-1">Configuration Name <span class="text-red-400">*</span></label>
-                    <input v-model="telegramForm.name" type="text" placeholder="e.g. support-bot" class="form-input w-full" />
+                    <label for="hub-telegram-name" class="block text-sm font-medium text-light mb-1">Configuration Name <span class="text-red-400">*</span></label>
+                    <input id="hub-telegram-name" v-model="telegramForm.name" type="text" placeholder="e.g. support-bot" class="form-input w-full" />
                     <p class="text-xs text-muted mt-1">Unique identifier — cannot be changed after creation.</p>
                     <InputError class="mt-1" :message="telegramFormErrors.name" />
                 </div>
@@ -726,24 +726,24 @@
 
                 <!-- Bot Token -->
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Bot Token <span class="text-red-400">*</span></label>
-                    <input v-model="telegramForm.bot_token" type="password" :placeholder="telegramFormMode === 'edit' ? 'Enter new token to update (leave blank to keep current)' : 'Enter bot token from @BotFather…'" class="form-input w-full" :required="telegramFormMode === 'create'" />
+                    <label for="hub-telegram-bot-token" class="block text-sm font-medium text-light mb-1">Bot Token <span class="text-red-400">*</span></label>
+                    <input id="hub-telegram-bot-token" v-model="telegramForm.bot_token" type="password" :placeholder="telegramFormMode === 'edit' ? 'Enter new token to update (leave blank to keep current)' : 'Enter bot token from @BotFather…'" class="form-input w-full" :required="telegramFormMode === 'create'" />
                     <p class="text-xs text-muted mt-1">Encrypted at rest. {{ telegramFormMode === 'edit' ? 'Leave blank to keep the existing token.' : '' }}</p>
                     <InputError class="mt-1" :message="telegramFormErrors.bot_token" />
                 </div>
 
                 <!-- Chat ID -->
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Chat ID <span class="text-red-400">*</span></label>
-                    <input v-model="telegramForm.chat_id" type="text" placeholder="e.g. -1001234567890" class="form-input w-full" required />
+                    <label for="hub-telegram-chat-id" class="block text-sm font-medium text-light mb-1">Chat ID <span class="text-red-400">*</span></label>
+                    <input id="hub-telegram-chat-id" v-model="telegramForm.chat_id" type="text" placeholder="e.g. -1001234567890" class="form-input w-full" required />
                     <p class="text-xs text-muted mt-1">The chat, group, or channel ID where messages are delivered.</p>
                     <InputError class="mt-1" :message="telegramFormErrors.chat_id" />
                 </div>
 
                 <!-- Description -->
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Description</label>
-                    <input v-model="telegramForm.description" type="text" placeholder="Optional — e.g. Production alerts channel" class="form-input w-full" />
+                    <label for="hub-telegram-description" class="block text-sm font-medium text-light mb-1">Description</label>
+                    <input id="hub-telegram-description" v-model="telegramForm.description" type="text" placeholder="Optional — e.g. Production alerts channel" class="form-input w-full" />
                     <InputError class="mt-1" :message="telegramFormErrors.description" />
                 </div>
             </div>
@@ -795,15 +795,15 @@
 
                 <!-- Task name -->
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Task Name <span class="text-red-400">*</span></label>
-                    <input v-model="taskForm.task_name" type="text" placeholder="e.g. Monitor URLs" class="form-input w-full" required />
+                    <label for="hub-task-name" class="block text-sm font-medium text-light mb-1">Task Name <span class="text-red-400">*</span></label>
+                    <input id="hub-task-name" v-model="taskForm.task_name" type="text" placeholder="e.g. Monitor URLs" class="form-input w-full" required />
                     <InputError class="mt-1" :message="taskForm.errors.task_name" />
                 </div>
 
                 <!-- Command -->
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Artisan Command <span class="text-red-400">*</span></label>
-                    <select v-model="taskForm.command" class="form-input w-full font-mono" required>
+                    <label for="hub-task-command" class="block text-sm font-medium text-light mb-1">Artisan Command <span class="text-red-400">*</span></label>
+                    <select id="hub-task-command" v-model="taskForm.command" class="form-input w-full font-mono" required>
                         <option value="" disabled>Select a command…</option>
                         <!-- An existing task's command that has since left the allowlist stays visible, but can't be re-saved. -->
                         <option v-if="taskForm.command && !allowedCommands.includes(taskForm.command)" :value="taskForm.command" disabled>
@@ -817,8 +817,8 @@
 
                 <!-- Cron expression -->
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Cron Expression <span class="text-red-400">*</span></label>
-                    <input v-model="taskForm.cron_expression" type="text" placeholder="*/5 * * * *" class="form-input w-full font-mono" required />
+                    <label for="hub-task-cron" class="block text-sm font-medium text-light mb-1">Cron Expression <span class="text-red-400">*</span></label>
+                    <input id="hub-task-cron" v-model="taskForm.cron_expression" type="text" placeholder="*/5 * * * *" class="form-input w-full font-mono" required />
                     <div class="mt-2 flex flex-wrap gap-2">
                         <button v-for="ex in cronExamples" :key="ex.expression" type="button"
                             @click="taskForm.cron_expression = ex.expression"
@@ -859,8 +859,8 @@
                         </div>
                     </label>
                     <div>
-                        <label class="block text-sm font-medium text-light mb-1">Output log file (optional)</label>
-                        <input v-model="taskForm.options.appendOutputTo" type="text" placeholder="storage/logs/task.log" class="form-input w-full font-mono" />
+                        <label for="hub-task-log-file" class="block text-sm font-medium text-light mb-1">Output log file (optional)</label>
+                        <input id="hub-task-log-file" v-model="taskForm.options.appendOutputTo" type="text" placeholder="storage/logs/task.log" class="form-input w-full font-mono" />
                         <p class="text-xs text-muted mt-1">Relative path from project root.</p>
                     </div>
                 </div>
