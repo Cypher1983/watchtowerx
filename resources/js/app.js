@@ -1,7 +1,7 @@
 import '../css/app.css';
 import './bootstrap';
 
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
@@ -65,4 +65,11 @@ createInertiaApp({
     progress: {
         color: '#4B5563',
     },
+});
+
+// After a failed submit, take keyboard and screen-reader users to the first
+// invalid field (InputError marks fields aria-invalid once the errors render),
+// instead of leaving focus on the submit button with the problem out of view.
+router.on('error', () => {
+    setTimeout(() => document.querySelector('[aria-invalid="true"]')?.focus(), 0);
 });
