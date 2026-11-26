@@ -688,11 +688,11 @@
         leave-from-class="translate-x-0"
         leave-to-class="translate-x-full"
     >
-        <div v-if="telegramFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[480px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid var(--border-primary);">
+        <div v-if="telegramFormMode" ref="telegramPanel" role="dialog" aria-modal="true" aria-labelledby="hub-telegram-panel-title" class="fixed inset-y-0 right-0 w-full sm:w-[480px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid var(--border-primary);">
             <!-- Header -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-(--border-primary)">
                 <div>
-                    <h3 class="text-base font-semibold text-light">{{ telegramFormMode === 'create' ? 'New Configuration' : 'Edit Configuration' }}</h3>
+                    <h3 id="hub-telegram-panel-title" class="text-base font-semibold text-light">{{ telegramFormMode === 'create' ? 'New Configuration' : 'Edit Configuration' }}</h3>
                     <p class="text-xs text-muted mt-0.5">{{ telegramFormMode === 'create' ? 'Add a new Telegram bot' : `Editing: ${editingConfig?.name}` }}</p>
                 </div>
                 <button @click="closeTelegramForm" aria-label="Close Telegram channel form" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
@@ -1338,6 +1338,9 @@ const closeTelegramForm = () => {
     telegramFormMode.value = null;
     editingConfig.value    = null;
 };
+
+const telegramPanel = ref(null);
+useDialogFocus(telegramPanel, () => Boolean(telegramFormMode.value), closeTelegramForm);
 
 const submitTelegramForm = async () => {
     telegramFormErrors.value = {};
