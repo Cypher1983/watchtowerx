@@ -12,16 +12,7 @@
         <div class="summary-card">
             <div class="sum-title">
                 <span>{{ data.uptimeLabel || 'Uptime (avg)' }}</span>
-                <button
-                    class="info-icon"
-                    type="button"
-                    :title="HELP.uptime"
-                    :aria-label="HELP.uptime"
-                >
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                </button>
+                <InfoTip :text="HELP.uptime" label="About uptime" />
             </div>
             <div class="sum-value">{{ data.uptimeAvg }}</div>
             <div class="sum-delta">{{ data.uptimeDelta }}</div>
@@ -29,16 +20,7 @@
         <div class="summary-card">
             <div class="sum-title">
                 <span>Current Uptime (Today)</span>
-                <button 
-                    class="info-icon" 
-                    type="button"
-                    :title="HELP.currentUptime"
-                    :aria-label="HELP.currentUptime"
-                >
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                </button>
+                <InfoTip :text="HELP.currentUptime" label="About current uptime" />
             </div>
             <div class="sum-value">{{ data.currentUptime }}</div>
             <div class="sum-delta">{{ data.currentUptimeDelta }}</div>
@@ -46,16 +28,7 @@
         <div class="summary-card">
             <div class="sum-title">
                 <span>Incidents (24h)</span>
-                <button 
-                    class="info-icon" 
-                    type="button"
-                    :title="HELP.incidents"
-                    :aria-label="HELP.incidents"
-                >
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                </button>
+                <InfoTip :text="HELP.incidents" label="About incidents" />
             </div>
             <div class="sum-value">{{ data.errors24h }}</div>
             <div class="sum-delta" :class="{ 'critical': data.errors24h > 0 }">
@@ -71,8 +44,8 @@
 </template>
 
 <script setup>
-// The ⓘ buttons' explanations: shown as the tooltip, and used as the button's
-// accessible name so screen readers announce the explanation itself.
+import InfoTip from '@/Components/InfoTip.vue';
+// The ⓘ explanations, shown on click/Enter by InfoTip.
 const HELP = {
     uptime: 'Uptime over the selected date range, using a coverage-aware method. For each site, uptime is calculated from known status windows in the selected range. If no prior status exists before the range, unknown time before the first check is excluded. Site contributions are coverage-weighted so low-history or newly added sites do not disproportionately affect the overall average.',
     currentUptime: "Current uptime is calculated from the start of today until now. It tracks the time each monitored site has been in 'Up' status today, divided by the total time elapsed since midnight. This gives you real-time insight into today's system performance across all active sites.",
@@ -132,23 +105,7 @@ function getEmailDeltaClass(deltaText) {
     justify-content: space-between;
 }
 
-.info-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-secondary);
-    opacity: 0.6;
-    transition: opacity 0.2s ease, color 0.2s ease;
-    cursor: help;
-    background: none;
-    border: none;
-    padding: 0;
-}
 
-.info-icon:hover {
-    opacity: 1;
-    color: var(--text-accent);
-}
 
 .sum-value {
     font-size: 20px;
