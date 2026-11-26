@@ -1,5 +1,8 @@
 <template>
+    <!-- type="button": inside a form a bare <button> submits it, so flipping a
+         switch in the mailbox forms used to save the whole form. -->
     <button
+        type="button"
         @click="$emit('toggle')"
         class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-hidden focus:ring-2 focus:ring-offset-2"
         :class="isActive ? 'bg-(--status-success) focus:ring-(--status-success)' : 'bg-gray-600 focus:ring-gray-500'"
