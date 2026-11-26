@@ -141,7 +141,12 @@ const toggleDropdown = async () => {
     await openDropdown();
 };
 
+// Disclosure pattern: the trigger says whether its panel is open.
+const syncExpanded = () => triggerControl()?.setAttribute('aria-expanded', String(open.value));
+onMounted(syncExpanded);
+
 watch(open, (isOpen) => {
+    syncExpanded();
     if (isOpen) {
         window.addEventListener('resize', recalculatePosition);
         window.addEventListener('scroll', recalculatePosition, true);
