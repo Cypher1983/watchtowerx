@@ -12,9 +12,12 @@ const buttonClasses = computed(() => ({
 </script>
 
 <template>
+    <!-- Icon-only, so the title is also its accessible name: a tooltip alone is
+         not reliably announced by screen readers. -->
     <button
         :class="buttonClasses"
-        :title="title" 
+        :title="title"
+        :aria-label="title"
         :disabled="disabled"
     >
         <slot />
