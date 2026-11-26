@@ -712,7 +712,7 @@
                     <InputError class="mt-1" :message="telegramFormErrors.name" />
                 </div>
                 <div v-else>
-                    <label class="block text-sm font-medium text-light mb-1">Configuration Name</label>
+                    <p class="block text-sm font-medium text-light mb-1">Configuration Name</p>
                     <div class="form-input w-full opacity-60 cursor-not-allowed">{{ editingConfig?.name }}</div>
                     <p class="text-xs text-muted mt-1">Name cannot be changed.</p>
                 </div>

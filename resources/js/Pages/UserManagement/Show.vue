@@ -97,11 +97,11 @@ const getStatusText = (isActive) => {
                                 <!-- Basic Info -->
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                     <div>
-                                        <label class="block text-sm font-medium text-muted">Name</label>
+                                        <p class="block text-sm font-medium text-muted">Name</p>
                                         <p class="mt-1 text-lg text-light">{{ user.name }}</p>
                                     </div>
                                     <div>
-                                        <label class="block text-sm font-medium text-muted">Email</label>
+                                        <p class="block text-sm font-medium text-muted">Email</p>
                                         <p class="mt-1 text-lg text-light">{{ user.email }}</p>
                                     </div>
                                 </div>
@@ -109,7 +109,7 @@ const getStatusText = (isActive) => {
                                 <!-- Status -->
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                     <div>
-                                        <label class="block text-sm font-medium text-muted">Status</label>
+                                        <p class="block text-sm font-medium text-muted">Status</p>
                                         <div class="mt-1 flex items-center">
                                             <span 
                                                 class="inline-flex px-2 py-1 text-xs font-medium rounded-full border"
@@ -120,7 +120,7 @@ const getStatusText = (isActive) => {
                                         </div>
                                     </div>
                                     <div>
-                                        <label class="block text-sm font-medium text-muted">Email Verified</label>
+                                        <p class="block text-sm font-medium text-muted">Email Verified</p>
                                         <p class="mt-1 text-sm text-light">
                                             {{ user.email_verified_at ? 'Yes' : 'No' }}
                                             <span v-if="user.email_verified_at" class="text-muted">
@@ -133,11 +133,11 @@ const getStatusText = (isActive) => {
                                 <!-- Timestamps -->
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                     <div>
-                                        <label class="block text-sm font-medium text-muted">Created</label>
+                                        <p class="block text-sm font-medium text-muted">Created</p>
                                         <p class="mt-1 text-sm text-light">{{ user.created_at }}</p>
                                     </div>
                                     <div>
-                                        <label class="block text-sm font-medium text-muted">Last Updated</label>
+                                        <p class="block text-sm font-medium text-muted">Last Updated</p>
                                         <p class="mt-1 text-sm text-light">{{ user.updated_at }}</p>
                                     </div>
                                 </div>
@@ -153,7 +153,7 @@ const getStatusText = (isActive) => {
                             
                             <!-- Roles -->
                             <div class="mb-6">
-                                <label class="block text-sm font-medium text-muted mb-2">Roles</label>
+                                <p class="block text-sm font-medium text-muted mb-2">Roles</p>
                                 <div v-if="user.roles && user.roles.length > 0" class="flex flex-wrap gap-2">
                                     <span 
                                         v-for="role in user.roles" 
@@ -168,7 +168,7 @@ const getStatusText = (isActive) => {
 
                             <!-- Permissions -->
                             <div>
-                                <label class="block text-sm font-medium text-muted mb-2">Permissions</label>
+                                <p class="block text-sm font-medium text-muted mb-2">Permissions</p>
                                 <div v-if="user.permissions && user.permissions.length > 0" class="space-y-1">
                                     <div 
                                         v-for="permission in user.permissions" 

@@ -63,19 +63,19 @@ const props = defineProps({
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div class="space-y-4">
                                     <div>
-                                        <label class="block text-sm font-medium text-muted">ISP Name</label>
+                                        <p class="block text-sm font-medium text-muted">ISP Name</p>
                                         <p class="text-light text-lg font-medium">{{ isp.name }}</p>
                                     </div>
                                     <div>
-                                        <label class="block text-sm font-medium text-muted">Code</label>
+                                        <p class="block text-sm font-medium text-muted">Code</p>
                                         <p class="text-light">{{ isp.code }}</p>
                                     </div>
                                     <div>
-                                        <label class="block text-sm font-medium text-muted">Country</label>
+                                        <p class="block text-sm font-medium text-muted">Country</p>
                                         <p class="text-light">{{ isp.country_display }}</p>
                                     </div>
                                     <div>
-                                        <label class="block text-sm font-medium text-muted">Status</label>
+                                        <p class="block text-sm font-medium text-muted">Status</p>
                                         <span
                                             class="inline-flex px-3 py-1 text-sm font-medium rounded-full border"
                                             :class="isp.is_active ? 'bg-green-400/10 text-green-400 border-green-400/20' : 'bg-red-400/10 text-red-400 border-red-400/20'"
@@ -86,7 +86,7 @@ const props = defineProps({
                                 </div>
                                 <div class="space-y-4">
                                     <div v-if="isp.website">
-                                        <label class="block text-sm font-medium text-muted">Website</label>
+                                        <p class="block text-sm font-medium text-muted">Website</p>
                                         <p class="text-light">
                                             <a :href="isp.website" target="_blank" rel="noopener noreferrer" class="text-primary hover:text-primary-light underline">
                                                 {{ isp.website.replace(/^https?:\/\//, '') }}
