@@ -41,7 +41,13 @@ defineProps({
 
 .secondary-btn:focus {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--btn-default-border) 50%, transparent);
+}
+
+/* The old ring was half of an already faint border colour, nearly invisible.
+   Keyboard focus now gets a solid accent ring (≥ 3:1 in every theme). */
+.secondary-btn:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
 }
 
 .secondary-btn:disabled {
