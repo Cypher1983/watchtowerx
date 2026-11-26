@@ -18,6 +18,13 @@
   ::file-selector-button {
     border-color: var(--color-gray-200, currentcolor);
   }
+
+  /* Tailwind v4 dropped the pointer cursor on buttons; restore it so every
+     clickable control signals that it is clickable (as in Tailwind v3). */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
 @utility bg-theme-primary {
