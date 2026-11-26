@@ -26,6 +26,7 @@
             </span>
 
             <input
+                :id="inputId"
                 ref="inputRef"
                 v-model="search"
                 type="text"
@@ -86,6 +87,8 @@ const props = defineProps({
     modelValue: { type: Array, default: () => [] },
     options:    { type: Array, default: () => [] },
     placeholder: { type: String, default: 'Search and select sites…' },
+    // Lets a <label for="..."> point at the search box, which is the control.
+    inputId: { type: String, default: undefined },
 });
 
 const emit = defineEmits(['update:modelValue']);
