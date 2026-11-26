@@ -47,7 +47,7 @@
                                     </p>
                                 </div>
                                 <div class="flex gap-2">
-                                    <button v-for="option in themeOptions" :key="option.value" @click="updateTheme(option.value)" class="theme-btn" :class="{ 'theme-btn-active': currentTheme === option.value, 'theme-btn-disabled': isThemeUpdating }" :disabled="isThemeUpdating" :title="option.description">
+                                    <button v-for="option in themeOptions" :key="option.value" @click="updateTheme(option.value)" class="theme-btn" :class="{ 'theme-btn-active': currentTheme === option.value, 'theme-btn-disabled': isThemeUpdating }" :disabled="isThemeUpdating" :title="option.description" :aria-label="option.label" :aria-pressed="currentTheme === option.value">
                                         <svg v-if="option.icon === 'moon'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
                                         <svg v-else-if="option.icon === 'sun'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
                                         <svg v-else-if="option.icon === 'squares'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" /></svg>
@@ -618,7 +618,7 @@
                     <h3 class="text-base font-semibold text-light">{{ contactFormMode === 'create' ? 'New Contact' : 'Edit Contact' }}</h3>
                     <p class="text-xs text-muted mt-0.5">{{ contactFormMode === 'create' ? 'Add a new alert contact' : `Editing: ${editingContact?.name}` }}</p>
                 </div>
-                <button @click="closeContactForm" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
+                <button @click="closeContactForm" aria-label="Close contact form" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -693,7 +693,7 @@
                     <h3 class="text-base font-semibold text-light">{{ telegramFormMode === 'create' ? 'New Configuration' : 'Edit Configuration' }}</h3>
                     <p class="text-xs text-muted mt-0.5">{{ telegramFormMode === 'create' ? 'Add a new Telegram bot' : `Editing: ${editingConfig?.name}` }}</p>
                 </div>
-                <button @click="closeTelegramForm" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
+                <button @click="closeTelegramForm" aria-label="Close Telegram channel form" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -785,7 +785,7 @@
                     <h3 class="text-base font-semibold text-light">{{ taskFormMode === 'create' ? 'New Scheduled Task' : 'Edit Task' }}</h3>
                     <p class="text-xs text-muted mt-0.5">{{ taskFormMode === 'create' ? 'Schedule a new artisan command' : `Editing: ${editingTask?.task_name}` }}</p>
                 </div>
-                <button @click="closeTaskForm" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
+                <button @click="closeTaskForm" aria-label="Close task form" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -893,7 +893,7 @@
                         <h3 class="text-base font-semibold text-light">Task Output</h3>
                         <p class="text-xs text-muted mt-0.5">{{ executeTaskTitle }}</p>
                     </div>
-                    <button @click="closeExecuteModal" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
+                    <button @click="closeExecuteModal" aria-label="Close task output" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>
