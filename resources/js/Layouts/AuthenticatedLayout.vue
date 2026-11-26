@@ -169,6 +169,8 @@ const showingNavigationDropdown = ref(false);
                                         !showingNavigationDropdown
                                 "
                                 class="dashboard-mobile-button"
+                                :aria-label="showingNavigationDropdown ? 'Close navigation menu' : 'Open navigation menu'"
+                                :aria-expanded="showingNavigationDropdown"
                             >
                                 <svg
                                     class="h-6 w-6"
