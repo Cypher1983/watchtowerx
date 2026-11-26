@@ -23,6 +23,19 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 const focusableItems = () => (dropdown.value ? [...dropdown.value.querySelectorAll(FOCUSABLE)] : []);
 const triggerControl = () => trigger.value?.querySelector('button, a[href], [tabindex]:not([tabindex="-1"])');
 
+// Tabbing past either end of the panel closes it and returns to the trigger,
+// rather than wandering off to the top of the page with the menu left open.
+const leaveWithTab = (e) => {
+    if (e.key !== 'Tab') return;
+    const items = focusableItems();
+    const atEnd = e.shiftKey ? document.activeElement === items[0] : document.activeElement === items[items.length - 1];
+    if (items.length === 0 || atEnd) {
+        e.preventDefault();
+        open.value = false;
+        triggerControl()?.focus();
+    }
+};
+
 const closeOnEscape = (e) => {
     if (open.value && e.key === 'Escape') {
         open.value = false;
@@ -174,6 +187,7 @@ onUnmounted(() => {
                     :class="widthClass"
                     :style="dropdownPosition"
                     @click.stop
+                    @keydown="leaveWithTab"
                 >
                     <div
                         class="rounded-md shadow-2xl backdrop-blur-md overflow-hidden"
