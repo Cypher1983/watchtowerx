@@ -16,9 +16,17 @@ const props = defineProps({
     },
 });
 
+// The panel is teleported to the end of <body>, so without help Tab from the
+// trigger walks the whole page before reaching it. Focus moves into the panel
+// when it opens and back to the trigger when it closes from the keyboard.
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const focusableItems = () => (dropdown.value ? [...dropdown.value.querySelectorAll(FOCUSABLE)] : []);
+const triggerControl = () => trigger.value?.querySelector('button, a[href], [tabindex]:not([tabindex="-1"])');
+
 const closeOnEscape = (e) => {
     if (open.value && e.key === 'Escape') {
         open.value = false;
+        triggerControl()?.focus();
     }
 };
 
@@ -109,6 +117,7 @@ const openDropdown = async () => {
     open.value = true;
     await nextTick();
     updateDropdownPosition();
+    focusableItems()[0]?.focus({ preventScroll: true });
 };
 
 const toggleDropdown = async () => {
