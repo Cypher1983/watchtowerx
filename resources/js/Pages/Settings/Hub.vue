@@ -207,9 +207,11 @@
 
                             <!-- Email type selector -->
                             <div class="mb-5">
-                                <label class="block text-xs text-muted mb-2">Email type</label>
-                                <div class="flex flex-wrap gap-2">
+                                <!-- A choice between buttons, not a field: a labelled group, with the chosen one pressed. -->
+                                <p id="hub-email-type-label" class="block text-xs text-muted mb-2">Email type</p>
+                                <div class="flex flex-wrap gap-2" role="group" aria-labelledby="hub-email-type-label">
                                     <button v-for="tab in emailTestTabs" :key="tab.key" type="button"
+                                        :aria-pressed="activeEmailTestTab === tab.key"
                                         @click="activeEmailTestTab = tab.key"
                                         class="px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors"
                                         :class="activeEmailTestTab === tab.key ? 'border-theme-accent bg-(--surface-subtle) text-light' : 'border-(--border-primary) text-muted hover:text-light hover:bg-(--surface-subtle)'"
