@@ -613,11 +613,11 @@
         leave-from-class="translate-x-0"
         leave-to-class="translate-x-full"
     >
-        <div v-if="contactFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[420px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid var(--border-primary);">
+        <div v-if="contactFormMode" ref="contactPanel" role="dialog" aria-modal="true" aria-labelledby="hub-contact-panel-title" class="fixed inset-y-0 right-0 w-full sm:w-[420px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid var(--border-primary);">
             <!-- Header -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-(--border-primary)">
                 <div>
-                    <h3 class="text-base font-semibold text-light">{{ contactFormMode === 'create' ? 'New Contact' : 'Edit Contact' }}</h3>
+                    <h3 id="hub-contact-panel-title" class="text-base font-semibold text-light">{{ contactFormMode === 'create' ? 'New Contact' : 'Edit Contact' }}</h3>
                     <p class="text-xs text-muted mt-0.5">{{ contactFormMode === 'create' ? 'Add a new alert contact' : `Editing: ${editingContact?.name}` }}</p>
                 </div>
                 <button @click="closeContactForm" aria-label="Close contact form" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
@@ -939,6 +939,7 @@ import MultiSelectCombobox from '@/Components/MultiSelectCombobox.vue';
 import { useAppConfig } from '@/composables/useAppConfig.js';
 import { useTheme } from '@/composables/useTheme.js';
 import { useConfirm } from '@/composables/useConfirm.js';
+import { useDialogFocus } from '@/composables/useDialogFocus.js';
 
 const props = defineProps({
     initialTab:      { type: String,  default: 'general' },
@@ -1174,6 +1175,9 @@ const closeContactForm = () => {
     editingContact.value  = null;
     contactForm.reset();
 };
+
+const contactPanel = ref(null);
+useDialogFocus(contactPanel, () => Boolean(contactFormMode.value), closeContactForm);
 
 const submitContactForm = () => {
     if (contactFormMode.value === 'create') {
