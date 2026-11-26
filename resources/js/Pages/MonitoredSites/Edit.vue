@@ -783,7 +783,7 @@ const hasTabErrors = (tabId) => {
                                     required
                                     class="w-full bg-dark-input border border-(--border-primary) rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500"
                                 />
-                                <p v-if="contactForm.errors.name" class="text-red-400 text-xs mt-1">{{ contactForm.errors.name }}</p>
+                                <InputError class="mt-1" :message="contactForm.errors.name" />
                             </div>
                             <div class="flex-1">
                                 <input
@@ -793,7 +793,7 @@ const hasTabErrors = (tabId) => {
                                     required
                                     class="w-full bg-dark-input border border-(--border-primary) rounded-lg px-3 py-2 text-sm text-light placeholder-muted focus:outline-hidden focus:border-blue-500"
                                 />
-                                <p v-if="contactForm.errors.email" class="text-red-400 text-xs mt-1">{{ contactForm.errors.email }}</p>
+                                <InputError class="mt-1" :message="contactForm.errors.email" />
                             </div>
                             <div class="flex items-center gap-4">
                                 <label class="flex items-center gap-2 text-sm text-light cursor-pointer select-none">
