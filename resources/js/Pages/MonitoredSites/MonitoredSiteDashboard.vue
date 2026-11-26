@@ -428,7 +428,7 @@ const formatDate = (dateString) => {
                     <div class="dashboard-filters">
                         <div class="date-pickers">
                             <div class="date-picker-group">
-                                <label class="date-picker-label">From</label>
+                                <label class="date-picker-label" for="date-range-from">From</label>
                                 <VueDatePicker
                                     v-model="startDate"
                                     :time-config="{ enableTimePicker: false }"
@@ -436,7 +436,7 @@ const formatDate = (dateString) => {
                                     :formats="{ input: 'yyyy-MM-dd' }"
                                     placeholder="yyyy-MM-dd"
                                     :teleport="true"
-                                    :input-attrs="{ clearable: true }"
+                                    :input-attrs="{ clearable: true, id: 'date-range-from' }"
                                     auto-apply
                                     @update:model-value="handleDateChange"
                                     class="date-picker"
@@ -445,7 +445,7 @@ const formatDate = (dateString) => {
                                 </VueDatePicker>
                             </div>
                             <div class="date-picker-group">
-                                <label class="date-picker-label">To</label>
+                                <label class="date-picker-label" for="date-range-to">To</label>
                                 <VueDatePicker
                                     v-model="endDate"
                                     :time-config="{ enableTimePicker: false }"
@@ -453,7 +453,7 @@ const formatDate = (dateString) => {
                                     :formats="{ input: 'yyyy-MM-dd' }"
                                     placeholder="yyyy-MM-dd"
                                     :teleport="true"
-                                    :input-attrs="{ clearable: true }"
+                                    :input-attrs="{ clearable: true, id: 'date-range-to' }"
                                     auto-apply
                                     @update:model-value="handleDateChange"
                                     class="date-picker"
