@@ -6,6 +6,8 @@
             class="theme-toggle-button"
             :disabled="isUpdating"
             :title="`Current theme: ${currentThemeOption?.label || 'Unknown'}`"
+            :aria-label="`Change theme (current: ${currentThemeOption?.label || 'Unknown'})`"
+            :aria-expanded="showDropdown"
         >
             <!-- Icon based on current theme -->
             <svg
