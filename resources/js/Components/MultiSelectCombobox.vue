@@ -3,8 +3,8 @@
         <!-- Input area: badges + search -->
         <div
             class="flex flex-wrap gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg border cursor-text transition-all"
-            :class="focused ? 'border-green-400/50 shadow-[0_0_0_2px_rgba(110,231,183,0.15)]' : 'border-white/15'"
-            style="background: rgba(255,255,255,0.03);"
+            :class="focused ? 'border-(--text-accent) shadow-[0_0_0_2px_color-mix(in_srgb,var(--text-accent)_20%,transparent)]' : 'border-(--btn-default-border)'"
+            style="background: var(--surface-subtle);"
             @click="focusInput"
         >
             <span
@@ -52,7 +52,7 @@
         >
             <div
                 v-if="open"
-                class="absolute z-50 mt-1 w-full rounded-lg border border-white/10 overflow-auto max-h-52 shadow-xl"
+                class="absolute z-50 mt-1 w-full rounded-lg border border-(--border-primary) overflow-auto max-h-52 shadow-xl"
                 style="background: var(--bg-card);"
             >
                 <template v-if="filtered.length > 0">
@@ -61,7 +61,7 @@
                         :key="item.id"
                         type="button"
                         class="w-full text-left px-3 py-2 text-sm flex items-center gap-2.5 transition-colors"
-                        :class="isSelected(item.id) ? 'text-blue-300 bg-blue-500/10' : 'hover:bg-white/5'"
+                        :class="isSelected(item.id) ? 'text-blue-300 bg-blue-500/10' : 'hover:bg-(--surface-subtle)'"
                         style="color: isSelected(item.id) ? undefined : 'var(--text-primary)'"
                         @mousedown.prevent="toggle(item.id)"
                     >
