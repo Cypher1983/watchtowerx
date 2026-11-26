@@ -9,6 +9,9 @@
         :style="{'--tw-ring-offset-color': 'var(--bg-card)'}"
         :disabled="disabled"
         :title="tooltip || undefined"
+        role="switch"
+        :aria-checked="isActive"
+        :aria-label="label || tooltip || undefined"
     >
         <span
             class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
@@ -28,6 +31,12 @@ defineProps({
         default: false
     },
     tooltip: {
+        type: String,
+        default: null
+    },
+    // What the switch turns on/off, for screen readers ("Mark emails as
+    // seen"). Falls back to the tooltip; give one where there's no tooltip.
+    label: {
         type: String,
         default: null
     }
