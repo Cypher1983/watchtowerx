@@ -780,11 +780,11 @@
         leave-from-class="translate-x-0"
         leave-to-class="translate-x-full"
     >
-        <div v-if="taskFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[540px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid var(--border-primary);">
+        <div v-if="taskFormMode" ref="taskPanel" role="dialog" aria-modal="true" aria-labelledby="hub-task-panel-title" class="fixed inset-y-0 right-0 w-full sm:w-[540px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid var(--border-primary);">
             <!-- Header -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-(--border-primary)">
                 <div>
-                    <h3 class="text-base font-semibold text-light">{{ taskFormMode === 'create' ? 'New Scheduled Task' : 'Edit Task' }}</h3>
+                    <h3 id="hub-task-panel-title" class="text-base font-semibold text-light">{{ taskFormMode === 'create' ? 'New Scheduled Task' : 'Edit Task' }}</h3>
                     <p class="text-xs text-muted mt-0.5">{{ taskFormMode === 'create' ? 'Schedule a new artisan command' : `Editing: ${editingTask?.task_name}` }}</p>
                 </div>
                 <button @click="closeTaskForm" aria-label="Close task form" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
@@ -1544,6 +1544,9 @@ const closeTaskForm = () => {
     editingTask.value  = null;
     taskForm.reset();
 };
+
+const taskPanel = ref(null);
+useDialogFocus(taskPanel, () => Boolean(taskFormMode.value), closeTaskForm);
 
 const submitTaskForm = () => {
     if (taskFormMode.value === 'create') {
