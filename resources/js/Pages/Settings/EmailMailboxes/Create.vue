@@ -133,6 +133,8 @@ async function testConnection() {
                                     <button
                                         type="button"
                                         class="absolute inset-y-0 right-0 px-3 flex items-center text-muted hover:text-light"
+                                        :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                                        :aria-pressed="showPassword"
                                         @click="showPassword = !showPassword"
                                     >
                                         <svg v-if="showPassword" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
