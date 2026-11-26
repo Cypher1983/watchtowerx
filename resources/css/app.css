@@ -261,7 +261,7 @@
 
         /* Status colors */
         --status-success: #57ab5a;
-        --status-error: #e5534b;
+        --status-error: #f47067; /* GitHub Dimmed's danger text: 4.7:1 on cards (WCAG AA) */
         --status-warning: #d29922;
         --status-info: #58a6ff;
 
