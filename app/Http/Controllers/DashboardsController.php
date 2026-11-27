@@ -9,6 +9,7 @@ use App\Models\Alert;
 use App\Models\EmailProcessing;
 use App\Models\MonitoredSystem;
 use App\Models\TelegramActivity;
+use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
 use App\Services\SystemServices\TimezoneService;
@@ -31,6 +32,7 @@ class DashboardsController extends Controller
     public function __construct(
         private readonly IncidentCountingService $incidentCounting,
         private readonly DashboardAnalyticsService $analytics,
+        private readonly DailyStatusService $dailyStatus,
     ) {}
 
     public function recentalerts(): Response
@@ -112,6 +114,8 @@ class DashboardsController extends Controller
             'systems' => fn () => $loadSystems(),
             'uptimeChartData' => Inertia::defer(fn () => $this->analytics->getUptimeChartData($startDate, $endDate), 'charts'),
             'errorsPerIspChartData' => Inertia::defer(fn () => $this->analytics->getErrorsPerIspChartData($startDate, $endDate), 'charts'),
+            // One status per site per day for the System Health strips.
+            'dailyStatus' => Inertia::defer(fn () => $this->dailyStatus->forSystems($loadSystems(), $startDate, $endDate), 'charts'),
             'summary' => fn () => $this->summary($loadSystems(), $startDate, $endDate),
             'dateRange' => [
                 'start_date' => $startDate->format('Y-m-d'),
