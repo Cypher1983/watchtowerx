@@ -3,12 +3,14 @@ import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SettingsShell from '@/Components/SettingsShell.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import Checkbox from '@/Components/Checkbox.vue';
+import FormSection from '@/Components/Form/FormSection.vue';
+import FormActionsBar from '@/Components/Form/FormActionsBar.vue';
+import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js';
 
 const props = defineProps({
     roles: {
@@ -24,6 +26,8 @@ const form = useForm({
     password_confirmation: '',
     roles: []
 });
+
+useUnsavedChangesGuard(form);
 
 const submit = () => {
     form.post(route('users.store'), {
@@ -66,8 +70,10 @@ const toggleRole = (roleName) => {
 
         <SettingsShell>
             <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-                <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                <div>
                     <form @submit.prevent="submit" class="space-y-6">
+                        <FormSection :step="1" title="Who">
+                        <div class="space-y-6">
                         <!-- Name -->
                         <div>
                             <InputLabel for="name" value="Name" />
@@ -95,6 +101,11 @@ const toggleRole = (roleName) => {
                             <InputError class="mt-2" :message="form.errors.email" />
                         </div>
 
+                        </div>
+                        </FormSection>
+
+                        <FormSection :step="2" title="Password">
+                        <div class="space-y-6">
                         <!-- Password -->
                         <div>
                             <InputLabel for="password" value="Password" />
@@ -121,10 +132,13 @@ const toggleRole = (roleName) => {
                             <InputError class="mt-2" :message="form.errors.password_confirmation" />
                         </div>
 
+                        </div>
+                        </FormSection>
+
                         <!-- Roles -->
-                        <div v-if="roles.length > 0">
-                            <InputLabel value="Roles" />
-                            <div class="mt-2 space-y-2">
+                        <FormSection v-if="roles.length > 0" :step="3" title="Roles">
+                        <div>
+                            <div class="space-y-2">
                                 <div v-for="role in roles" :key="role.id" class="flex items-center">
                                     <Checkbox
                                         :id="`role-${role.id}`"
@@ -139,17 +153,15 @@ const toggleRole = (roleName) => {
                             <InputError class="mt-2" :message="form.errors.roles" />
                         </div>
 
-                        <!-- Submit Button -->
-                        <div class="flex items-center justify-end space-x-4">
-                            <Link :href="route('users.index')">
-                                <SecondaryButton type="button">
-                                    Cancel
-                                </SecondaryButton>
-                            </Link>
-                            <PrimaryButton :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
-                                Create User
-                            </PrimaryButton>
-                        </div>
+                        </FormSection>
+
+                        <FormActionsBar
+                            save-label="Create user"
+                            saving-label="Creating…"
+                            :cancel-href="route('users.index')"
+                            :dirty="form.isDirty"
+                            :processing="form.processing"
+                        />
                     </form>
                 </div>
             </div>

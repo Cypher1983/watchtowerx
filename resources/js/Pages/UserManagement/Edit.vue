@@ -3,12 +3,14 @@ import { computed, ref } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SettingsShell from '@/Components/SettingsShell.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import Checkbox from '@/Components/Checkbox.vue';
+import FormSection from '@/Components/Form/FormSection.vue';
+import FormActionsBar from '@/Components/Form/FormActionsBar.vue';
+import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js';
 
 const props = defineProps({
     user: {
@@ -35,6 +37,8 @@ const changesOwnLogin = computed(() =>
     usePage().props.auth.user?.id === props.user.id
     && (form.email !== props.user.email || form.password !== '')
 );
+
+useUnsavedChangesGuard(form);
 
 const submit = () => {
     form.patch(route('users.update', props.user.id), {
@@ -86,8 +90,10 @@ const toggleRole = (roleName) => {
 
         <SettingsShell>
             <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-                <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                <div>
                     <form @submit.prevent="submit" class="space-y-6">
+                        <FormSection :step="1" title="Who">
+                        <div class="space-y-6">
                         <!-- Name -->
                         <div>
                             <InputLabel for="name" value="Name" />
@@ -115,6 +121,11 @@ const toggleRole = (roleName) => {
                             <InputError class="mt-2" :message="form.errors.email" />
                         </div>
 
+                        </div>
+                        </FormSection>
+
+                        <FormSection :step="2" title="Password" description="Leave the new password blank to keep the current one.">
+                        <div class="space-y-6">
                         <!-- Password (Optional) -->
                         <div>
                             <InputLabel for="password" value="New Password (leave blank to keep current)" />
@@ -152,10 +163,13 @@ const toggleRole = (roleName) => {
                             <InputError class="mt-2" :message="form.errors.current_password" />
                         </div>
 
+                        </div>
+                        </FormSection>
+
                         <!-- Roles -->
-                        <div v-if="roles.length > 0">
-                            <InputLabel value="Roles" />
-                            <div class="mt-2 space-y-2">
+                        <FormSection v-if="roles.length > 0" :step="3" title="Roles">
+                        <div>
+                            <div class="space-y-2">
                                 <div v-for="role in roles" :key="role.id" class="flex items-center">
                                     <Checkbox
                                         :id="`role-${role.id}`"
@@ -170,17 +184,15 @@ const toggleRole = (roleName) => {
                             <InputError class="mt-2" :message="form.errors.roles" />
                         </div>
 
-                        <!-- Submit Button -->
-                        <div class="flex items-center justify-end space-x-4">
-                            <Link :href="route('users.index')">
-                                <SecondaryButton type="button">
-                                    Cancel
-                                </SecondaryButton>
-                            </Link>
-                            <PrimaryButton :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
-                                Update User
-                            </PrimaryButton>
-                        </div>
+                        </FormSection>
+
+                        <FormActionsBar
+                            save-label="Update user"
+                            saving-label="Updating…"
+                            :cancel-href="route('users.show', user.id)"
+                            :dirty="form.isDirty"
+                            :processing="form.processing"
+                        />
                     </form>
                 </div>
             </div>
