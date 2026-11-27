@@ -22,13 +22,24 @@ class ServerController extends Controller
         $this->authorize('viewAny', Server::class);
 
         $servers = Server::withTrashed()
-            ->with('isp:id,name')
+            ->with([
+                'isp:id,name',
+                // Newest BeaconX report per active site, without its (large) payload.
+                'monitoredSystems' => fn ($query) => $query->select(['id', 'server_id'])->where('is_active', true),
+                'monitoredSystems.latestHealthLog' => fn ($query) => $query->select([
+                    'health_logs.id', 'health_logs.monitored_system_id', 'cpu_usage', 'ram_usage', 'disk_usage', 'health_logs.created_at',
+                ]),
+            ])
             ->withCount([
                 'monitoredSystems',
                 'monitoredSystems as down_count' => fn ($query) => $query->where('is_active', true)->where('is_online', false),
             ])
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->each(function (Server $server): void {
+                $server->setAttribute('latest_metrics', $server->latestReportedMetrics());
+                $server->unsetRelation('monitoredSystems');
+            });
 
         return Inertia::render('Servers/Index', ['servers' => $servers]);
     }
