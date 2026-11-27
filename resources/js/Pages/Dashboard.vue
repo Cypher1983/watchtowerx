@@ -1,6 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
@@ -14,7 +14,7 @@ import { useChartTheme } from '@/composables/useChartTheme.js';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 import { useDateTime } from '@/composables/useDateTime.js';
 
-const { formatDate: formatDay, formatDateTime } = useDateTime();
+const { formatDate: formatDay, formatDateTime, formatTime } = useDateTime();
 
 const { formatUptime } = useMonitoringFormatters();
 
@@ -89,6 +89,23 @@ const now = ref(Date.now());
 const MS_PER_MINUTE = 60 * 1000;
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
+// "I'm on it" from the down banner; sites being acknowledged right now.
+const page = usePage();
+const canAcknowledge = computed(() => page.props.auth?.user?.can?.acknowledgeOutages === true);
+const acknowledging = ref(new Set());
+function acknowledge(system) {
+    acknowledging.value = new Set(acknowledging.value).add(system.id);
+    router.post(route('monitored-sites.acknowledge', system.id), {}, {
+        preserveScroll: true,
+        preserveState: true,
+        onFinish: () => {
+            const next = new Set(acknowledging.value);
+            next.delete(system.id);
+            acknowledging.value = next;
+        },
+    });
+}
+
 function downFor(since) {
     if (!since) return null;
     const minutes = Math.max(0, Math.floor((now.value - new Date(since).getTime()) / MS_PER_MINUTE));
@@ -503,6 +520,18 @@ const selectMonitoredSite = (systemId) => {
                             <span class="down-banner__name">{{ system.name }}</span>
                             <span v-if="system.last_downtime_at" class="down-banner__since" :title="`Down since ${formatDateTime(system.last_downtime_at)}`">{{ downFor(system.last_downtime_at) }}</span>
                             <SignalBadges :down-sources="system.down_sources || []" :beacon-pending="system.beacon_pending" />
+                            <span v-if="system.outage_acknowledged" class="down-banner__acked">
+                                Acknowledged{{ system.outage_acknowledged_by_name ? ` by ${system.outage_acknowledged_by_name}` : '' }} · {{ formatTime(system.outage_acknowledged_at) }}
+                            </span>
+                            <button
+                                v-else-if="canAcknowledge"
+                                type="button"
+                                class="down-banner__ack"
+                                :disabled="acknowledging.has(system.id)"
+                                @click="acknowledge(system)"
+                            >
+                                {{ acknowledging.has(system.id) ? 'Acknowledging…' : 'Acknowledge' }}<span class="sr-only">{{ ` ${system.name}` }}</span>
+                            </button>
                             <Link :href="route('monitored-sites.dashboard', system.id)" class="down-banner__open">
                                 Open site<span class="sr-only">{{ ` ${system.name}` }}</span>
                             </Link>
@@ -1042,6 +1071,37 @@ const selectMonitoredSite = (systemId) => {
 .down-banner__since {
     color: var(--text-secondary);
     font-size: 0.8125rem;
+}
+
+.down-banner__acked {
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    font-style: italic;
+}
+
+/* Primary action of the bar: solid, so it reads before Open site. */
+.down-banner__ack {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--btn-danger-hover);
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.down-banner__ack:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+.down-banner__ack:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
 }
 
 .down-banner__open {
