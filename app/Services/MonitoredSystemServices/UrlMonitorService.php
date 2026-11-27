@@ -647,6 +647,14 @@ class UrlMonitorService
             return;
         }
 
+        // Someone acknowledged this outage, so the "still down" reminders stop.
+        // The first alert has gone out and the recovery alert is unaffected.
+        if ($isReminder && $site->isOutageAcknowledged()) {
+            Log::info("Outage acknowledged: skipping down reminder for {$site->name}");
+
+            return;
+        }
+
         // Stamp before dispatch so the cron-loop reminder timing is unaffected by queue latency.
         $site->last_alert_sent_at = now();
         $site->save();
@@ -763,6 +771,11 @@ class UrlMonitorService
             // miss count, so a skipped check cycle or an outage that predates confirmation
             // counting still alerts once.
         } elseif ($openSilence->last_alert_sent_at->copy()->addMinutes(self::REMINDER_INTERVAL_MINUTES)->isPast()) {
+            // Acknowledged outages get no "still silent" reminders (as with HTTP).
+            if ($server->isOutageAcknowledged()) {
+                return null;
+            }
+
             $isReminder = true;
         } else {
             return null;
