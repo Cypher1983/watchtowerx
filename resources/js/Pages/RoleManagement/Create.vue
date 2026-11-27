@@ -47,52 +47,8 @@
                         <!-- Permissions -->
                         <FormSection :step="2" title="Permissions" description="Users with this role get every permission ticked here.">
                         <div>
-                            <div class="space-y-6">
-                                <div v-for="(groupPermissions, groupName) in permissions" :key="groupName" class="border border-white/10 rounded-lg p-4">
-                                    <div class="flex items-center justify-between mb-4">
-                                        <h3 class="text-lg font-medium text-light">{{ groupName }} Permissions</h3>
-                                        <div class="flex space-x-2">
-                                            <SecondaryButton 
-                                                type="button" 
-                                                @click="selectAllInGroup(groupName)"
-                                                size="sm"
-                                            >
-                                                Select All
-                                            </SecondaryButton>
-                                            <SecondaryButton 
-                                                type="button" 
-                                                @click="deselectAllInGroup(groupName)"
-                                                size="sm"
-                                            >
-                                                Deselect All
-                                            </SecondaryButton>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                                        <label 
-                                            v-for="permission in groupPermissions" 
-                                            :key="permission.name"
-                                            class="flex items-center p-3 border border-white/10 rounded-lg hover:bg-white/5 cursor-pointer transition-colors"
-                                        >
-                                            <Checkbox
-                                                :checked="form.permissions.includes(permission.name)"
-                                                @change="togglePermission(permission.name)"
-                                                class="mr-3"
-                                            />
-                                            <div>
-                                                <div class="text-sm font-medium text-light">
-                                                    {{ permission.formatted_name }}
-                                                </div>
-                                                <div class="text-xs text-muted">
-                                                    {{ permission.name }}
-                                                </div>
-                                            </div>
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-                            
+                            <PermissionGrid v-model="form.permissions" :permissions="permissions" />
+
                             <InputError class="mt-2" :message="form.errors.permissions" />
                         </div>
 
@@ -121,8 +77,8 @@ import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
-import Checkbox from '@/Components/Checkbox.vue';
 import FormSection from '@/Components/Form/FormSection.vue';
+import PermissionGrid from '@/Components/Roles/PermissionGrid.vue';
 import FormActionsBar from '@/Components/Form/FormActionsBar.vue';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js';
 
@@ -141,33 +97,6 @@ const submitForm = () => {
     form.post(route('roles.store'));
 };
 
-const togglePermission = (permissionName) => {
-    const index = form.permissions.indexOf(permissionName);
-    if (index > -1) {
-        form.permissions.splice(index, 1);
-    } else {
-        form.permissions.push(permissionName);
-    }
-};
-
-const selectAllInGroup = (groupName) => {
-    const groupPermissions = props.permissions[groupName] || [];
-    groupPermissions.forEach(permission => {
-        if (!form.permissions.includes(permission.name)) {
-            form.permissions.push(permission.name);
-        }
-    });
-};
-
-const deselectAllInGroup = (groupName) => {
-    const groupPermissions = props.permissions[groupName] || [];
-    groupPermissions.forEach(permission => {
-        const index = form.permissions.indexOf(permission.name);
-        if (index > -1) {
-            form.permissions.splice(index, 1);
-        }
-    });
-};
 </script>
 
 <style scoped>
