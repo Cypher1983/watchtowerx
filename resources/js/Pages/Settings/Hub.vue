@@ -12,24 +12,15 @@
         </template>
 
         <div class="pt-6">
-            <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
+            <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8 flex flex-col lg:flex-row gap-6 lg:items-start">
 
-                <!-- Tab Navigation -->
-                <div class="flex gap-1 mb-6 border-b border-(--border-primary) overflow-x-auto overflow-y-hidden">
-                    <button
-                        v-for="tab in tabs"
-                        :key="tab.id"
-                        @click="setTab(tab.id)"
-                        class="tab-btn"
-                        :class="{ 'tab-btn-active': activeTab === tab.id }"
-                    >
-                        <component :is="tab.icon" class="w-4 h-4 shrink-0" />
-                        <span>{{ tab.label }}</span>
-                    </button>
+                <!-- Settings menu: this page's sections plus email monitors, users and roles -->
+                <div class="lg:w-60 shrink-0">
+                    <SettingsNav :active-tab="activeTab" @select="setTab" />
                 </div>
 
-                <!-- Tab content — constrained to viewport so the page body never scrolls -->
-                <div class="overflow-y-auto pb-6" style="max-height: calc(100vh - 280px)">
+                <!-- Section content — constrained to viewport so the page body never scrolls -->
+                <div class="flex-1 min-w-0 overflow-y-auto pb-6" style="max-height: calc(100vh - 230px)">
 
                 <!-- ── General Tab ─────────────────────────────────────── -->
                 <div v-show="activeTab === 'general'">
@@ -588,7 +579,7 @@
                     </div>
                 </div>
 
-                </div><!-- end scrollable tab content -->
+                </div><!-- end scrollable section content -->
             </div>
         </div>
     </AuthenticatedLayout>
@@ -927,7 +918,7 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive, onMounted, onUnmounted, h } from 'vue';
+import { ref, computed, reactive, onMounted, onUnmounted } from 'vue';
 import { Head, router, Link, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -936,6 +927,7 @@ import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import InputError from '@/Components/InputError.vue';
 import IconButton from '@/Components/IconButton.vue';
 import MultiSelectCombobox from '@/Components/MultiSelectCombobox.vue';
+import SettingsNav from '@/Components/SettingsNav.vue';
 import { useAppConfig } from '@/composables/useAppConfig.js';
 import { useTheme } from '@/composables/useTheme.js';
 import { useConfirm } from '@/composables/useConfirm.js';
@@ -955,38 +947,10 @@ const props = defineProps({
     taskName:        { type: String,  default: null },
 });
 
-// ── Tab definitions ──────────────────────────────────────────────────────────
+// ── Sections ─────────────────────────────────────────────────────────────────
 
-const IconGear = {
-    render: () => h('svg', { fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' }, [
-        h('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-width': '2', d: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z' }),
-    ]),
-};
-const IconEnvelope = {
-    render: () => h('svg', { fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' }, [
-        h('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-width': '2', d: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' }),
-    ]),
-};
-const IconSend = {
-    render: () => h('svg', { fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' }, [
-        h('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-width': '2', d: 'M12 19l9 2-9-18-9 18 9-2zm0 0v-8' }),
-    ]),
-};
-const IconClock = {
-    render: () => h('svg', { fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' }, [
-        h('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-width': '2', d: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' }),
-    ]),
-};
-
-const tabs = [
-    { id: 'general',          label: 'General',          icon: IconGear     },
-    { id: 'email',            label: 'Email',            icon: IconEnvelope },
-    { id: 'telegram',         label: 'Telegram',         icon: IconSend     },
-    { id: 'scheduled-tasks',  label: 'Scheduled Tasks',  icon: IconClock    },
-    { id: 'email-mailboxes',  label: 'Email Monitors',   icon: IconEnvelope },
-];
-
-const VALID_TABS = tabs.map(t => t.id);
+// The sections SettingsNav can open in place (also accepted as ?tab=).
+const VALID_TABS = ['general', 'email', 'telegram', 'scheduled-tasks', 'email-mailboxes'];
 const activeTab = ref(props.initialTab && VALID_TABS.includes(props.initialTab) ? props.initialTab : 'general');
 
 const setTab = (id) => {
@@ -1583,26 +1547,6 @@ const submitTaskForm = () => {
     color: var(--text-secondary);
     margin-bottom: 1.25rem;
 }
-
-/* ── Tab bar ─────────────────────────────────────────────────────────────── */
-.tab-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.625rem 1rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--text-secondary);
-    border-bottom: 2px solid transparent;
-    white-space: nowrap;
-    transition: color 150ms, border-color 150ms;
-    cursor: pointer;
-    background: transparent;
-    border-top: none; border-left: none; border-right: none;
-    margin-bottom: -1px;
-}
-.tab-btn:hover { color: var(--text-primary); }
-.tab-btn-active { color: var(--text-accent); border-bottom-color: var(--text-accent); }
 
 /* ── Action link ─────────────────────────────────────────────────────────── */
 .action-link {
