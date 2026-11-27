@@ -335,9 +335,12 @@ const showingNavigationDropdown = ref(false);
     position: relative;
 }
 
+/* The sticky nav and page header use --bg-secondary, which is 95% opaque, so
+   scrolled content showed faintly through them. Layering it over the page
+   background keeps the same colour but makes them solid. */
 .dashboard-nav {
     border-bottom: 1px solid var(--border-primary);
-    background: var(--bg-secondary);
+    background: linear-gradient(var(--bg-secondary), var(--bg-secondary)), var(--bg-primary);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
@@ -408,7 +411,7 @@ const showingNavigationDropdown = ref(false);
 
 /* Page header styling */
 .dashboard-header-section {
-    background: var(--bg-secondary);
+    background: linear-gradient(var(--bg-secondary), var(--bg-secondary)), var(--bg-primary);
     border-bottom: 1px solid var(--border-primary);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
