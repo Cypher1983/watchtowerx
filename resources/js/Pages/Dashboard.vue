@@ -516,7 +516,10 @@ const selectMonitoredSite = (systemId) => {
                 <section v-if="downSystems.length" class="down-banner" aria-label="Sites that are down">
                     <div class="down-banner__title">
                         <span class="down-banner__pill">Down</span>
-                        {{ downSystems.length }} {{ downSystems.length === 1 ? 'site is' : 'sites are' }} down
+                        <!-- Every environment: the Overview counts them all. -->
+                        <Link :href="route('monitored-sites.index', { status: 'down', env: 'all' })" class="down-banner__count">
+                            {{ downSystems.length }} {{ downSystems.length === 1 ? 'site is' : 'sites are' }} down
+                        </Link>
                     </div>
                     <ul class="down-banner__list">
                         <li v-for="system in downSystems" :key="system.id" class="down-banner__item">
@@ -1071,6 +1074,17 @@ const selectMonitoredSite = (systemId) => {
 .down-banner__name {
     color: var(--text-primary);
     font-weight: 600;
+}
+
+.down-banner__count {
+    color: var(--text-primary);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.down-banner__count:hover {
+    text-decoration-thickness: 2px;
 }
 
 .down-banner__since {
