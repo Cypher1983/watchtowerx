@@ -19,7 +19,7 @@ const submit = () => form.post(route('servers.store'));
     <AuthenticatedLayout>
         <template #header>
             <div>
-                <h2 class="text-xl font-semibold text-light">Add Server</h2>
+                <h1 class="text-xl font-semibold text-light">Add Server</h1>
                 <p class="text-sm text-muted mt-1">Record a server that monitored sites are hosted on</p>
             </div>
         </template>

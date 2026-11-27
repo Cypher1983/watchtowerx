@@ -47,7 +47,7 @@ const restoreServer = (server) => router.patch(route('servers.restore', server.i
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-xl font-semibold text-light">Servers</h2>
+                    <h1 class="text-xl font-semibold text-light">Servers</h1>
                     <p class="text-sm text-muted mt-1">Where monitored sites are hosted: specs, hosting and tech stack</p>
                 </div>
                 <Link v-if="can.manageServers" :href="route('servers.create')">

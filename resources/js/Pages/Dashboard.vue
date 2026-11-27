@@ -459,7 +459,7 @@ const selectMonitoredSite = (systemId) => {
         <template #header>
             <div class="dashboard-header">
                 <div>
-                    <h2 class="dashboard-title">Dashboard</h2>
+                    <h1 class="dashboard-title">Dashboard</h1>
                     <div class="dashboard-subtitle">Overview of websites, email processing and notifications</div>
                 </div>
                 <div v-if="refreshFailed" class="dashboard-meta dashboard-meta--stale" role="status">

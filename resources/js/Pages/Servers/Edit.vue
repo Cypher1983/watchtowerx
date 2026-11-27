@@ -20,7 +20,7 @@ const submit = () => form.put(route('servers.update', props.server.id));
     <AuthenticatedLayout>
         <template #header>
             <div>
-                <h2 class="text-xl font-semibold text-light">Edit {{ server.name }}</h2>
+                <h1 class="text-xl font-semibold text-light">Edit {{ server.name }}</h1>
                 <p class="text-sm text-muted mt-1">Server details, hosting, specs and tech stack</p>
             </div>
         </template>

@@ -124,7 +124,7 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-xl font-semibold text-light">Internet Service Providers</h2>
+                    <h1 class="text-xl font-semibold text-light">Internet Service Providers</h1>
                     <p class="text-sm text-muted mt-1">Manage ISP information and contact details</p>
                 </div>
                 <div class="flex space-x-2">

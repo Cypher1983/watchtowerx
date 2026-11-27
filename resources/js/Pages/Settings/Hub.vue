@@ -5,7 +5,7 @@
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-xl font-semibold text-light">Settings</h2>
+                    <h1 class="text-xl font-semibold text-light">Settings</h1>
                     <p class="text-sm text-muted mt-1">Configure your application settings</p>
                 </div>
             </div>

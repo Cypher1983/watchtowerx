@@ -82,7 +82,7 @@ function confirmForceDelete() {
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-xl font-semibold text-light">Email Mailboxes</h2>
+                    <h1 class="text-xl font-semibold text-light">Email Mailboxes</h1>
                     <p class="text-sm text-muted mt-1">Manage IMAP mailboxes and their routing rules</p>
                 </div>
                 <div class="flex items-center gap-3">

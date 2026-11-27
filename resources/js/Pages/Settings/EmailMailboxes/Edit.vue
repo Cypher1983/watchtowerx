@@ -222,7 +222,7 @@ function moveRule(index, direction) {
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-xl font-semibold text-light">{{ mailbox.name }}</h2>
+                    <h1 class="text-xl font-semibold text-light">{{ mailbox.name }}</h1>
                     <p class="text-sm text-muted mt-1">Edit mailbox settings and routing rules</p>
                 </div>
                 <Link :href="route('settings.email-mailboxes.index')">

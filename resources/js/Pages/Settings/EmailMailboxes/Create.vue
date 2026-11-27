@@ -75,7 +75,7 @@ async function testConnection() {
                     </svg>
                 </Link>
                 <div>
-                    <h2 class="text-xl font-semibold text-light">Add Email Mailbox</h2>
+                    <h1 class="text-xl font-semibold text-light">Add Email Mailbox</h1>
                     <p class="text-sm text-muted mt-1">Configure a new IMAP mailbox to monitor</p>
                 </div>
             </div>

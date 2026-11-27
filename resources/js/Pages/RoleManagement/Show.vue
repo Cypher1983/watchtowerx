@@ -5,12 +5,12 @@
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-xl font-semibold text-light flex items-center">
+                    <h1 class="text-xl font-semibold text-light flex items-center">
                         Role: {{ role.name }}
                         <span v-if="role.is_admin" class="ml-3 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-400/10 text-red-400 border border-red-400/20">
                             Admin
                         </span>
-                    </h2>
+                    </h1>
                     <p class="text-sm text-muted mt-1">Role details and associated permissions</p>
                 </div>
                 <div class="flex space-x-2">

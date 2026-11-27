@@ -5,7 +5,7 @@
         <template #header>
             <div class="dashboard-header">
                 <div>
-                    <h2 class="dashboard-title">Recent Alerts</h2>
+                    <h1 class="dashboard-title">Recent Alerts</h1>
                     <div class="dashboard-subtitle">Detailed view of recent system alerts</div>
                 </div>
                 <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>

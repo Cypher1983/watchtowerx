@@ -398,7 +398,7 @@ const formatDate = (dateString) => {
                 <div>
                     <!-- The site's name once, with its current status beside it. -->
                     <div class="flex flex-wrap items-center gap-2">
-                        <h2 class="dashboard-title">{{ site?.name ?? 'Unknown Site' }}</h2>
+                        <h1 class="dashboard-title">{{ site?.name ?? 'Unknown Site' }}</h1>
                         <span v-if="site" class="site-status-badge" :class="`site-status-badge--${siteStatus.tone}`">{{ siteStatus.label }}</span>
                         <SignalBadges v-if="site" :down-sources="site.down_sources || []" :beacon-pending="site.beacon_pending" />
                     </div>

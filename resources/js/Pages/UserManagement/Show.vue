@@ -61,7 +61,7 @@ const getStatusText = (isActive) => {
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-xl font-semibold text-light">User Details</h2>
+                    <h1 class="text-xl font-semibold text-light">User Details</h1>
                     <p class="text-sm text-muted mt-1">View and manage {{ user.name }}'s information</p>
                 </div>
                 <div class="flex space-x-2">

@@ -5,7 +5,7 @@
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-xl font-semibold text-light">Create Role</h2>
+                    <h1 class="text-xl font-semibold text-light">Create Role</h1>
                     <p class="text-sm text-muted mt-1">Create a new role with specific permissions</p>
                 </div>
                 <Link :href="route('roles.index')">

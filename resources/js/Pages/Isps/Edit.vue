@@ -56,7 +56,7 @@ const submit = () => {
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-xl font-semibold text-light">Edit Internet Service Provider</h2>
+                    <h1 class="text-xl font-semibold text-light">Edit Internet Service Provider</h1>
                     <p class="text-sm text-muted mt-1">Update ISP information</p>
                 </div>
                 <div class="flex space-x-2">
