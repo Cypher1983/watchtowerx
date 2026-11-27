@@ -14,6 +14,7 @@ import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import { useChartTheme } from '@/composables/useChartTheme.js';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 import { useDateTime } from '@/composables/useDateTime.js';
+import { useDownDuration } from '@/composables/useDownDuration.js';
 
 const { formatDate: formatDay, formatDateTime, formatTime } = useDateTime();
 
@@ -86,12 +87,8 @@ const summaryData = computed(() => {
 const systemsHealth = ref(props.systems || []);
 const downSystems = computed(() => systemsHealth.value.filter((system) => system.status === 'Down'));
 
-// "for 18 min" / "for 2 h 5 min" / "since 25 Nov" for the down banner. Uses
-// `now`, which moves on every 30-second tick so the duration keeps counting.
-const now = ref(Date.now());
-const MS_PER_MINUTE = 60 * 1000;
-const MINUTES_PER_HOUR = 60;
-const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
+// "for 18 min" / "for 2 h 5 min" / "since 25 Nov" for the down banner.
+const { downFor } = useDownDuration();
 // "I'm on it" from the down banner; sites being acknowledged right now.
 const page = usePage();
 const canAcknowledge = computed(() => page.props.auth?.user?.can?.acknowledgeOutages === true);
@@ -109,17 +106,6 @@ function acknowledge(system) {
     });
 }
 
-function downFor(since) {
-    if (!since) return null;
-    const minutes = Math.max(0, Math.floor((now.value - new Date(since).getTime()) / MS_PER_MINUTE));
-    if (minutes < 1) return 'just now';
-    if (minutes < MINUTES_PER_HOUR) return `for ${minutes} min`;
-    if (minutes < MINUTES_PER_DAY) {
-        const rest = minutes % MINUTES_PER_HOUR;
-        return `for ${Math.floor(minutes / MINUTES_PER_HOUR)} h${rest ? ` ${rest} min` : ''}`;
-    }
-    return `since ${formatDay(since)}`;
-}
 const monitoredSiteSearch = ref('');
 
 const filteredSystemsHealth = computed(() => {
@@ -445,7 +431,6 @@ onMounted(() => {
     // Auto-refresh data every 30 seconds, but not while the tab is in the background:
     // each refresh recomputes the dashboard on the server.
     refreshInterval.value = setInterval(() => {
-        now.value = Date.now();
         refreshTicks++;
         if (!document.hidden) refreshData(refreshTicks % CHART_REFRESH_EVERY === 0);
     }, 30000);
