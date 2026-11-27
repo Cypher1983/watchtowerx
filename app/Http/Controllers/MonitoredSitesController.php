@@ -28,6 +28,17 @@ class MonitoredSitesController extends Controller
     /** Latest status checks listed on the site page. */
     private const RECENT_CHECKS_SHOWN = 10;
 
+    /** Sites list order: what needs attention first (as on the Overview). */
+    private const RANK_DOWN = 0;
+
+    private const RANK_PENDING = 1;
+
+    private const RANK_HEALTHY = 2;
+
+    private const RANK_PAUSED = 3;
+
+    private const RANK_DELETED = 4;
+
     public function __construct(
         private readonly IncidentCountingService $incidentCounting,
         private readonly SiteDashboardService $siteDashboard,
@@ -75,18 +86,30 @@ class MonitoredSitesController extends Controller
 
             return $site;
         })
-            ->sort(function ($a, $b) {
-                if ($a->errors_24h === $b->errors_24h) {
-                    return strcmp($a->name, $b->name);
-                }
-
-                return $b->errors_24h <=> $a->errors_24h;
-            })
+            // Down first, then agent pending, healthy, paused and deleted; within each,
+            // most incidents in 24h, then name. Incidents alone ranked a site that has
+            // been down for days (no new transitions) among the healthy ones.
+            ->sortBy(fn (MonitoredSystem $site) => [
+                $this->listRank($site),
+                -($outagesBySystem[$site->id]['total'] ?? 0),
+                mb_strtolower($site->name),
+            ])
             ->values();
 
         return Inertia::render('MonitoredSites/Index', [
             'sites' => $sites,
         ]);
+    }
+
+    private function listRank(MonitoredSystem $site): int
+    {
+        return match (true) {
+            $site->trashed() => self::RANK_DELETED,
+            ! $site->is_active => self::RANK_PAUSED,
+            $site->is_online === false => self::RANK_DOWN,
+            $site->isBeaconPending() => self::RANK_PENDING,
+            default => self::RANK_HEALTHY,
+        };
     }
 
     /**
