@@ -1,0 +1,223 @@
+<script setup>
+import { computed } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
+import SignalBadges from '@/Components/SignalBadges.vue';
+import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
+import { useDateTime } from '@/composables/useDateTime.js';
+import { useDownDuration } from '@/composables/useDownDuration.js';
+import { useOutageAcknowledge } from '@/composables/useOutageAcknowledge.js';
+
+// The shared header of a site's pages (Overview, History & details): where you
+// are, what state the site is in, and the outage with its Acknowledge button.
+const props = defineProps({
+    site: { type: Object, required: true },
+});
+
+const page = usePage();
+const { getEnvBadgeColor } = useMonitoringFormatters();
+const { formatDateTime, formatTime } = useDateTime();
+const { downFor } = useDownDuration();
+const { canAcknowledge, acknowledging, acknowledge } = useOutageAcknowledge();
+
+const canEdit = computed(() => page.props.auth?.user?.can?.manageMonitoredSites === true);
+
+// Paused (monitoring off) wins over Up/Down, which may be stale then.
+const status = computed(() => {
+    if (!props.site.is_active) return { label: 'Paused', tone: 'muted' };
+    if (props.site.is_online === false) return { label: 'Down', tone: 'down' };
+
+    return { label: 'Up', tone: 'up' };
+});
+const isDown = computed(() => status.value.tone === 'down');
+</script>
+
+<template>
+    <div class="site-header">
+        <nav aria-label="Breadcrumb" class="site-header__crumbs">
+            <Link :href="route('monitored-sites.index')">Sites</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{{ site.name }}</span>
+        </nav>
+
+        <div class="site-header__row">
+            <div class="site-header__main">
+                <div class="site-header__title-row">
+                    <h1 class="site-header__title">{{ site.name }}</h1>
+                    <span class="site-header__status" :class="`site-header__status--${status.tone}`">{{ status.label }}</span>
+                    <SignalBadges :down-sources="site.down_sources || []" :beacon-pending="site.beacon_pending" />
+                </div>
+                <div class="site-header__meta">
+                    <span
+                        class="inline-flex px-2 py-1 text-xs font-medium rounded-full border"
+                        :class="getEnvBadgeColor(site.env_type ?? 'Unknown')"
+                    >{{ site.env_type ?? 'Unknown' }}</span>
+                    <a v-if="site.url" :href="site.url" target="_blank" rel="noopener noreferrer" class="site-header__url">{{ site.url }}</a>
+                </div>
+
+                <!-- The outage, and who is on it. -->
+                <div v-if="isDown" class="site-header__outage">
+                    <span v-if="site.last_downtime_at" :title="`Down since ${formatDateTime(site.last_downtime_at)}`">Down {{ downFor(site.last_downtime_at) }}</span>
+                    <span v-if="site.outage_acknowledged" class="site-header__acked">
+                        Acknowledged{{ site.outage_acknowledged_by_name ? ` by ${site.outage_acknowledged_by_name}` : '' }} · {{ formatTime(site.outage_acknowledged_at) }}
+                    </span>
+                    <button
+                        v-else-if="canAcknowledge"
+                        type="button"
+                        class="site-header__ack"
+                        :disabled="acknowledging.has(site.id)"
+                        @click="acknowledge(site)"
+                    >
+                        {{ acknowledging.has(site.id) ? 'Acknowledging…' : 'Acknowledge' }}
+                    </button>
+                </div>
+            </div>
+
+            <div class="site-header__side">
+                <slot name="meta" />
+                <Link v-if="canEdit" :href="route('monitored-sites.edit', site.id)" class="site-header__edit">Edit site</Link>
+            </div>
+        </div>
+    </div>
+</template>
+
+<style scoped>
+.site-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.site-header__crumbs {
+    display: flex;
+    gap: 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+}
+
+.site-header__crumbs a {
+    color: var(--text-accent);
+}
+
+.site-header__row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.site-header__main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.site-header__title-row,
+.site-header__meta,
+.site-header__outage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.site-header__title {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.site-header__status {
+    padding: 2px 10px;
+    border: 1px solid currentColor;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.site-header__status--up {
+    color: var(--status-success);
+}
+
+.site-header__status--down {
+    color: var(--status-error);
+}
+
+.site-header__status--muted {
+    color: var(--text-secondary);
+}
+
+.site-header__meta {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+}
+
+.site-header__url {
+    overflow-wrap: anywhere;
+}
+
+.site-header__url:hover {
+    text-decoration: underline;
+}
+
+.site-header__outage {
+    color: var(--status-error);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.site-header__acked {
+    color: var(--text-secondary);
+    font-weight: 400;
+    font-style: italic;
+}
+
+/* White on the darker danger shade passes AA in every theme. */
+.site-header__ack {
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--btn-danger-hover);
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.site-header__ack:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+.site-header__ack:focus-visible,
+.site-header__edit:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
+}
+
+.site-header__side {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.site-header__edit {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-primary);
+    background: var(--btn-default-bg);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+</style>
