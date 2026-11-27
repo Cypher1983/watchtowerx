@@ -373,6 +373,22 @@ class MonitoredSitesController extends Controller
     }
 
     /**
+     * "I'm on it": acknowledge the site's current outage.
+     */
+    public function acknowledgeOutage(Request $request, MonitoredSystem $monitoredSite): RedirectResponse
+    {
+        $this->authorize('acknowledgeOutage', $monitoredSite);
+
+        if ($monitoredSite->is_online !== false) {
+            return back()->with('error', "{$monitoredSite->name} is not down, so there is nothing to acknowledge.");
+        }
+
+        $monitoredSite->acknowledgeOutage($request->user());
+
+        return back()->with('success', "Outage on {$monitoredSite->name} acknowledged.");
+    }
+
+    /**
      * Export monitored sites to CSV.
      */
     public function export(Request $request, CsvExporter $csv): StreamedResponse
