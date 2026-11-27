@@ -18,6 +18,9 @@ class Server extends Model
 {
     use HasFactory, SoftDeletes;
 
+    /** A report older than this no longer describes the server now. */
+    public const METRICS_STALE_AFTER_MINUTES = 15;
+
     protected $fillable = [
         'name',
         'hostname',
@@ -77,5 +80,33 @@ class Server extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * CPU, RAM and disk from the newest BeaconX report of any of this server's
+     * sites, or null when none has reported. Expects monitoredSystems.latestHealthLog
+     * to be loaded (so a list of servers costs a fixed number of queries).
+     *
+     * @return array{cpu: ?float, ram: ?float, disk: ?float, reported_at: string, stale: bool}|null
+     */
+    public function latestReportedMetrics(): ?array
+    {
+        $latest = $this->monitoredSystems
+            ->map(fn (MonitoredSystem $site) => $site->latestHealthLog)
+            ->filter()
+            ->sortByDesc(fn (HealthLog $log) => $log->created_at)
+            ->first();
+
+        if ($latest === null) {
+            return null;
+        }
+
+        return [
+            'cpu' => $latest->cpu_usage,
+            'ram' => $latest->ram_usage,
+            'disk' => $latest->disk_usage,
+            'reported_at' => $latest->created_at->toIso8601String(),
+            'stale' => $latest->created_at->lessThan(now()->subMinutes(self::METRICS_STALE_AFTER_MINUTES)),
+        ];
     }
 }
