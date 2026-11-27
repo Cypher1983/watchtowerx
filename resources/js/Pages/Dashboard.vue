@@ -1,6 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
@@ -15,6 +15,7 @@ import { useChartTheme } from '@/composables/useChartTheme.js';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDownDuration } from '@/composables/useDownDuration.js';
+import { useOutageAcknowledge } from '@/composables/useOutageAcknowledge.js';
 
 const { formatDate: formatDay, formatDateTime, formatTime } = useDateTime();
 
@@ -89,22 +90,8 @@ const downSystems = computed(() => systemsHealth.value.filter((system) => system
 
 // "for 18 min" / "for 2 h 5 min" / "since 25 Nov" for the down banner.
 const { downFor } = useDownDuration();
-// "I'm on it" from the down banner; sites being acknowledged right now.
-const page = usePage();
-const canAcknowledge = computed(() => page.props.auth?.user?.can?.acknowledgeOutages === true);
-const acknowledging = ref(new Set());
-function acknowledge(system) {
-    acknowledging.value = new Set(acknowledging.value).add(system.id);
-    router.post(route('monitored-sites.acknowledge', system.id), {}, {
-        preserveScroll: true,
-        preserveState: true,
-        onFinish: () => {
-            const next = new Set(acknowledging.value);
-            next.delete(system.id);
-            acknowledging.value = next;
-        },
-    });
-}
+// "I'm on it" from the down banner.
+const { canAcknowledge, acknowledging, acknowledge } = useOutageAcknowledge();
 
 const monitoredSiteSearch = ref('');
 
