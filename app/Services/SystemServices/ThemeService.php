@@ -22,7 +22,7 @@ class ThemeService
      */
     public static function getDefaultTheme(): string
     {
-        return config('theme.default', 'dark');
+        return config('theme.default', 'grey');
     }
 
     /**
