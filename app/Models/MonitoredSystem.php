@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -129,6 +130,16 @@ class MonitoredSystem extends Model
     public function healthLogs(): HasMany
     {
         return $this->hasMany(HealthLog::class);
+    }
+
+    /**
+     * The most recent BeaconX report (one query for many systems when eager loaded).
+     *
+     * @return HasOne<HealthLog, $this>
+     */
+    public function latestHealthLog(): HasOne
+    {
+        return $this->hasOne(HealthLog::class)->latestOfMany();
     }
 
     /** @return HasMany<MonitoredSystemBeaconError, $this> */
