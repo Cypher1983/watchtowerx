@@ -125,6 +125,9 @@ const getErrorMessage = (errorCount) => {
     padding: 14px;
     box-shadow: 0 6px 18px rgba(4, 8, 15, 0.6);
     grid-column: 1 / -1;
+    /* A grid item grows to fit its content by default; this lets the table
+       scroll inside .table-container instead of widening the page on phones. */
+    min-width: 0;
     border: 1px solid var(--border-primary);
 }
 
