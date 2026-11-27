@@ -32,7 +32,7 @@ const showingNavigationDropdown = ref(false);
                                         class="block h-12 w-auto"
                                     />
                                     <div class="hidden sm:block">
-                                        <h1 class="logo-brand-text">WatchTowerX</h1>
+                                        <span class="logo-brand-text">WatchTowerX</span>
                                     </div>
                                 </Link>
                             </div>
