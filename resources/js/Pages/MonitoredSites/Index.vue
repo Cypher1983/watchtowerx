@@ -41,7 +41,20 @@ const props = defineProps({
 const search = ref('');
 const showDeleted = ref(false);
 const envType = ref('production');
-const activeStatus = ref('all');
+// Status tab: all, down (being monitored and offline), up, or paused (not monitored).
+const status = ref('all');
+const STATUS_TABS = [
+    { value: 'all', label: 'All' },
+    { value: 'down', label: 'Down' },
+    { value: 'up', label: 'Up' },
+    { value: 'paused', label: 'Paused' },
+];
+const matchesStatus = (site, value) => {
+    if (value === 'down') return !!site.is_active && site.is_online === false;
+    if (value === 'up') return !!site.is_active && site.is_online !== false;
+    if (value === 'paused') return !site.is_active;
+    return true;
+};
 const checkType = ref('all');
 const showDeleteModal = ref(false);
 const showForceDeleteModal = ref(false);
@@ -51,7 +64,8 @@ const forceDeleteError = ref(null);
 
 // Monitoring method confirmation modals
 
-const filteredSites = computed(() => {
+// Every filter except the status tab, so the tab counts follow the other filters.
+const sitesBeforeStatus = computed(() => {
     let sites = props.sites;
 
     if (!showDeleted.value) {
@@ -60,11 +74,6 @@ const filteredSites = computed(() => {
 
     if (envType.value !== 'all') {
         sites = sites.filter(site => (site.env_type || '').toLowerCase() === envType.value.toLowerCase());
-    }
-
-    if (activeStatus.value !== 'all') {
-        const shouldBeActive = activeStatus.value === 'active';
-        sites = sites.filter(site => !!site.is_active === shouldBeActive);
     }
 
     if (checkType.value !== 'all') {
@@ -88,6 +97,12 @@ const filteredSites = computed(() => {
         (site.env_type && site.env_type.toLowerCase().includes(search.value.toLowerCase()))
     );
 });
+
+const statusCounts = computed(() => Object.fromEntries(
+    STATUS_TABS.map(({ value }) => [value, sitesBeforeStatus.value.filter((site) => matchesStatus(site, value)).length]),
+));
+
+const filteredSites = computed(() => sitesBeforeStatus.value.filter((site) => matchesStatus(site, status.value)));
 
 const openDeleteModal = (site) => {
     siteToDelete.value = site;
@@ -258,6 +273,19 @@ const getErrorTooltip = (site) => {
                 <!-- Search and filters -->
                 <div class="mb-6">
                     <div class="bg-dark-card rounded-lg p-4 border border-white/10">
+                        <div role="group" aria-label="Status" class="status-tabs mb-4">
+                            <button
+                                v-for="tab in STATUS_TABS"
+                                :key="tab.value"
+                                type="button"
+                                class="status-tab"
+                                :class="[`status-tab--${tab.value}`, { 'status-tab--current': status === tab.value }]"
+                                :aria-pressed="status === tab.value"
+                                @click="status = tab.value"
+                            >
+                                {{ tab.label }} <span class="status-tab__count">{{ statusCounts[tab.value] }}</span>
+                            </button>
+                        </div>
                         <div class="flex flex-col sm:flex-row gap-4">
                             <div class="flex-1">
                                 <TextInput
@@ -266,7 +294,7 @@ const getErrorTooltip = (site) => {
                                     class="w-full"
                                 />
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full sm:w-auto">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full sm:w-auto">
                                 <select
                                     v-model="envType"
                                     class="rounded-md border border-white/10 bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
@@ -275,15 +303,6 @@ const getErrorTooltip = (site) => {
                                     <option value="production">Production</option>
                                     <option value="staging">Staging</option>
                                     <option value="development">Development</option>
-                                </select>
-
-                                <select
-                                    v-model="activeStatus"
-                                    class="rounded-md border border-white/10 bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
-                                >
-                                    <option value="all">All Activity</option>
-                                    <option value="active">Active</option>
-                                    <option value="inactive">Inactive</option>
                                 </select>
 
                                 <select
@@ -503,9 +522,9 @@ const getErrorTooltip = (site) => {
                                             </svg>
                                             <p class="text-lg font-medium mb-2">No sites found</p>
                                             <p class="text-sm">
-                                                {{ search || envType !== 'all' || activeStatus !== 'all' || checkType !== 'all' ? 'No sites match your current filters.' : 'Get started by adding your first monitored site.' }}
+                                                {{ search || envType !== 'all' || status !== 'all' || checkType !== 'all' ? 'No sites match your current filters.' : 'Get started by adding your first monitored site.' }}
                                             </p>
-                                            <Link v-if="!search && envType === 'all' && activeStatus === 'all' && checkType === 'all'" :href="route('monitored-sites.create')" class="mt-4 inline-block">
+                                            <Link v-if="!search && envType === 'all' && status === 'all' && checkType === 'all'" :href="route('monitored-sites.create')" class="mt-4 inline-block">
                                                 <PrimaryButton>Add Your First Site</PrimaryButton>
                                             </Link>
                                         </div>
@@ -547,6 +566,56 @@ const getErrorTooltip = (site) => {
 </template>
 
 <style scoped>
+
+/* Status tabs: a segmented control; counts follow the other filters. */
+.status-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-primary);
+}
+
+.status-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 2.25rem;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.status-tab:hover {
+    color: var(--text-primary);
+}
+
+.status-tab:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 1px;
+}
+
+.status-tab--current {
+    background: var(--btn-default-bg);
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.status-tab__count {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+}
+
+.status-tab--down .status-tab__count {
+    color: var(--status-error);
+}
 
 .bg-dark-card {
     background: var(--bg-card);
