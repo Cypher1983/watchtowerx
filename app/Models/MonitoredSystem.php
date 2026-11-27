@@ -47,6 +47,8 @@ class MonitoredSystem extends Model
         'is_online',
         'last_checked_at',
         'last_downtime_at',
+        'outage_acknowledged_at',
+        'outage_acknowledged_by',
         'consecutive_failures',
         'response_times',
         'isp_id',
@@ -77,6 +79,8 @@ class MonitoredSystem extends Model
         'is_online' => 'boolean',
         'last_checked_at' => 'datetime',
         'last_downtime_at' => 'datetime',
+        'outage_acknowledged_at' => 'datetime',
+        'outage_acknowledged_by' => 'integer',
         'last_alert_sent_at' => 'datetime',
         'response_times' => 'array',
         'uptime_30d' => 'decimal:2',
@@ -184,6 +188,38 @@ class MonitoredSystem extends Model
             $site->resolved_ip !== null => $query->whereNull('server_id')->where('resolved_ip', $site->resolved_ip),
             default => $query->whereKey($site->id),
         };
+    }
+
+    /**
+     * Who acknowledged the current (or last) outage.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function outageAcknowledgedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'outage_acknowledged_by');
+    }
+
+    /**
+     * Down now, and someone acknowledged this outage after it started. An older
+     * acknowledgement belongs to a previous outage and no longer counts.
+     */
+    public function isOutageAcknowledged(): bool
+    {
+        return $this->is_online === false
+            && $this->outage_acknowledged_at !== null
+            && ($this->last_downtime_at === null || $this->outage_acknowledged_at->greaterThanOrEqualTo($this->last_downtime_at));
+    }
+
+    /**
+     * Record that $user is dealing with the current outage.
+     */
+    public function acknowledgeOutage(User $user): void
+    {
+        $this->forceFill([
+            'outage_acknowledged_at' => now(),
+            'outage_acknowledged_by' => $user->id,
+        ])->save();
     }
 
     /**
