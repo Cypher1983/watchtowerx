@@ -212,6 +212,23 @@ class MonitoredSystem extends Model
     }
 
     /**
+     * For display: adds outage_acknowledged and outage_acknowledged_by_name. The
+     * relation would serialise over the outage_acknowledged_by column, so only
+     * the name is sent. These are not columns: do not save the model afterwards.
+     */
+    public function withOutageAcknowledgement(): static
+    {
+        $acknowledged = $this->isOutageAcknowledged();
+        $name = $acknowledged ? $this->loadMissing('outageAcknowledgedBy:id,name')->outageAcknowledgedBy?->name : null;
+
+        $this->setAttribute('outage_acknowledged', $acknowledged);
+        $this->setAttribute('outage_acknowledged_by_name', $name);
+        $this->unsetRelation('outageAcknowledgedBy');
+
+        return $this;
+    }
+
+    /**
      * Record that $user is dealing with the current outage.
      */
     public function acknowledgeOutage(User $user): void

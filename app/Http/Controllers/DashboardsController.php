@@ -148,14 +148,8 @@ class DashboardsController extends Controller
                     ? Carbon::parse($t->last_checked_at)->format(TimezoneService::DISPLAY_DATETIME)
                     : 'Never';
 
-                // For the down banner. The relation would serialise over the
-                // outage_acknowledged_by column, so only its name is sent.
-                $acknowledged = $t->isOutageAcknowledged();
-                $t->setAttribute('outage_acknowledged', $acknowledged);
-                $t->setAttribute('outage_acknowledged_by_name', $acknowledged ? $t->outageAcknowledgedBy?->name : null);
-                $t->unsetRelation('outageAcknowledgedBy');
-
-                return $t;
+                // For the down banner.
+                return $t->withOutageAcknowledgement();
             });
 
         // Bulk queries rather than one per system.
