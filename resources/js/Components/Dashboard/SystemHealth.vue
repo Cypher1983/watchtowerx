@@ -65,6 +65,7 @@
                 </tbody>
             </table>
         </div>
+        <DailyStatusLegend />
     </div>
 </template>
 
@@ -72,6 +73,7 @@
 import { Link } from '@inertiajs/vue3';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import DailyStatusStrip from '@/Components/Dashboard/DailyStatusStrip.vue';
+import DailyStatusLegend from '@/Components/Dashboard/DailyStatusLegend.vue';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 
 const { formatUptime, formatMissedBeacons, getEnvBadgeColor } = useMonitoringFormatters();
