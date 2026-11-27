@@ -30,6 +30,18 @@ const alertsHref = computed(() => {
 // Sites down right now; null when the user may not see sites.
 const openIncidents = computed(() => page.props.openIncidents ?? 0);
 
+// Settings also holds Users and Roles; open the first part the user may manage.
+const settingsHref = computed(() => {
+    const can = page.props.auth?.user?.can ?? {};
+    if (can.viewSystemSettings) return route('settings.index');
+    if (can.manageUsers) return route('users.index');
+    if (can.manageRoles) return route('roles.index');
+
+    return null;
+});
+
+const onSettingsPage = () => route().current('settings.*') || route().current('users.*') || route().current('roles.*');
+
 const onAlertsPage = () => route().current('recent-alerts') || route().current('telegram-activity*') || route().current('errors.*');
 </script>
 
@@ -101,9 +113,9 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                                     </span>
                                 </NavLink>
                                 <NavLink
-                                    v-if="$page.props.auth.user.can?.viewSystemSettings"
-                                    :href="route('settings.index')"
-                                    :active="route().current('settings.*')"
+                                    v-if="settingsHref"
+                                    :href="settingsHref"
+                                    :active="onSettingsPage()"
                                 >
                                     Settings
                                 </NavLink>
@@ -147,19 +159,6 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                                             Profile
                                         </DropdownLink>
                                         <DropdownSeparator />
-                                        <DropdownLink
-                                            v-if="$page.props.auth.user.can?.manageRoles"
-                                            :href="route('roles.index')"
-                                        >
-                                            Roles
-                                        </DropdownLink>
-                                        <DropdownLink
-                                            v-if="$page.props.auth.user.can?.manageUsers"
-                                            :href="route('users.index')"
-                                        >
-                                            Users
-                                        </DropdownLink>
-                                        <DropdownSeparator v-if="$page.props.auth.user.can?.manageRoles || $page.props.auth.user.can?.manageUsers" />
                                         <DropdownLink
                                             :href="route('logout')"
                                             method="post"
@@ -264,9 +263,9 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                             </span>
                         </ResponsiveNavLink>
                         <ResponsiveNavLink
-                            v-if="$page.props.auth.user.can?.viewSystemSettings"
-                            :href="route('settings.index')"
-                            :active="route().current('settings.*')"
+                            v-if="settingsHref"
+                            :href="settingsHref"
+                            :active="onSettingsPage()"
                         >
                             Settings
                         </ResponsiveNavLink>
@@ -286,20 +285,6 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                         <div class="mt-3 space-y-1">
                             <ResponsiveNavLink :href="route('profile.edit')">
                                 Profile
-                            </ResponsiveNavLink>
-                            <ResponsiveNavLink
-                                v-if="$page.props.auth.user.can?.manageRoles"
-                                :href="route('roles.index')"
-                                :active="route().current('roles.*')"
-                            >
-                                Roles
-                            </ResponsiveNavLink>
-                            <ResponsiveNavLink
-                                v-if="$page.props.auth.user.can?.manageUsers"
-                                :href="route('users.index')"
-                                :active="route().current('users.*')"
-                            >
-                                Users
                             </ResponsiveNavLink>
                             <ResponsiveNavLink
                                 :href="route('logout')"
