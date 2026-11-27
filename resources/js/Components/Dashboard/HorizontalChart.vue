@@ -2,7 +2,8 @@
     <div class="horizontal-chart-container">
         <h3 class="chart-title">{{ title }}</h3>
         <div class="chart-wrapper" :style="{ height: height + 'px' }">
-            <canvas ref="canvasRef"></canvas>
+            <canvas ref="canvasRef" role="img" :aria-label="title" :class="{ 'chart-canvas-empty': !hasData }"></canvas>
+            <p v-if="!hasData" class="chart-empty">{{ loading ? 'Loading…' : 'No data for this period' }}</p>
         </div>
     </div>
 </template>
@@ -35,6 +36,11 @@ const props = defineProps({
     options: {
         type: Object,
         default: () => ({})
+    },
+    // The page is still fetching this chart's data (a deferred prop).
+    loading: {
+        type: Boolean,
+        default: false
     }
 });
 
@@ -83,6 +89,15 @@ const chartData = computed(() => {
         })
     };
 });
+
+// Any plotted value at all; 0 counts, so a chart of zero errors still draws.
+const hasData = computed(() => chartData.value.datasets.some((dataset) =>
+    dataset.data.some((value) => {
+        const x = value !== null && typeof value === 'object' ? value.x : value;
+
+        return x !== null && x !== undefined;
+    })
+));
 
 const createChart = () => {
     const canvas = canvasRef.value;
@@ -385,6 +400,23 @@ onUnmounted(() => {
     width: 100% !important;
     height: 100% !important;
     max-width: 100% !important;
+}
+
+/* Hide bare axes when there is nothing to plot; the chart stays mounted so
+   it can draw in place when data arrives. */
+.chart-wrapper canvas.chart-canvas-empty {
+    visibility: hidden;
+}
+
+.chart-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-muted);
 }
 
 /* Custom scrollbar for very small screens */
