@@ -20,7 +20,7 @@ export function useTheme() {
         }
     });
     const themeOptions = computed(() => themeData.value.options || []);
-    const defaultTheme = computed(() => themeData.value.default || 'dark');
+    const defaultTheme = computed(() => themeData.value.default || 'grey');
     
     // Loading state for theme updates
     const isUpdating = ref(false);
