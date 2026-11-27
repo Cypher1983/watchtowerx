@@ -120,6 +120,9 @@
                                     <th v-if="filters.view === 'grouped'" class="px-6 py-4 text-center text-xs font-medium text-muted uppercase tracking-wider">
                                         Count
                                     </th>
+                                    <th v-if="filters.view === 'grouped'" class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
+                                        Last 7 days
+                                    </th>
                                     <th v-else class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
                                         Message
                                     </th>
@@ -152,6 +155,24 @@
                                     <td v-if="filters.view === 'grouped'" class="px-6 py-4 text-light text-center whitespace-nowrap">
                                         {{ error.count }}
                                     </td>
+                                    <td v-if="filters.view === 'grouped'" class="px-6 py-4">
+                                        <!-- One bar per day, oldest first; tallest day fills the box. -->
+                                        <span
+                                            v-if="error.trend?.length"
+                                            role="img"
+                                            :aria-label="`Last ${error.trend.length} days, oldest first: ${error.trend.join(', ')}`"
+                                            class="error-trend"
+                                        >
+                                            <span
+                                                v-for="(n, i) in error.trend"
+                                                :key="i"
+                                                class="error-trend__bar"
+                                                :class="{ 'error-trend__bar--empty': n === 0 }"
+                                                :style="{ height: n === 0 ? undefined : `${Math.max(12, (n / Math.max(...error.trend)) * 100)}%` }"
+                                                :title="`${n} on ${trendDayLabel(i, error.trend.length)}`"
+                                            />
+                                        </span>
+                                    </td>
                                     <td v-else class="px-6 py-4 text-light max-w-xs truncate" :title="error.error_message">
                                         {{ error.error_message }}
                                     </td>
@@ -160,7 +181,7 @@
                                     </td>
                                 </tr>
                                 <tr v-if="!errors.data || errors.data.length === 0">
-                                    <td colspan="6" class="px-6 py-4 text-center text-muted">
+                                    <td :colspan="filters.view === 'grouped' ? 7 : 6" class="px-6 py-4 text-center text-muted">
                                         No errors found.
                                     </td>
                                 </tr>
@@ -190,6 +211,11 @@ import Pagination from '@/Components/Pagination.vue';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 
 const { getEnvBadgeColor } = useMonitoringFormatters();
+
+// Trend bar i of n is (n - 1 - i) days before today; used for the bar tooltips.
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const trendDayLabel = (i, n) => new Date(Date.now() - (n - 1 - i) * MS_PER_DAY)
+    .toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
 const debounce = (func, wait) => {
     let timeout;
@@ -249,6 +275,26 @@ const setView = (view) => {
 </script>
 
 <style scoped>
+.error-trend {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    width: 7rem;
+    height: 1.75rem;
+}
+
+.error-trend__bar {
+    flex: 1;
+    min-height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--status-warning);
+}
+
+/* A day without errors still shows as a thin baseline. */
+.error-trend__bar--empty {
+    height: 2px;
+    background: var(--surface-strong);
+}
 
 .bg-dark-card {
     background: var(--bg-card);
