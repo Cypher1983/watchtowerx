@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\MonitoredSystem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Middleware;
@@ -53,6 +54,10 @@ class HandleInertiaRequests extends Middleware
                 'default' => ThemeService::getDefaultTheme(),
             ],
             'flash' => $this->flash(),
+            // Badge on the Alerts nav item. A closure, so partial reloads skip the query.
+            'openIncidents' => fn (): ?int => $user?->can('viewAny', MonitoredSystem::class)
+                ? MonitoredSystem::downNow()->count()
+                : null,
         ];
     }
 
