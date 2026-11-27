@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\MonitoredSystem;
 use App\Models\User;
 use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
@@ -45,4 +46,14 @@ it('skips the incident counts when a reload does not need the systems', function
     $this->actingAs($this->viewer)->get(route('dashboard'))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->reloadOnly('dateRange', fn (AssertableInertia $reload) => $reload->has('dateRange')->missing('systems')));
+});
+
+it('loads the daily status strips with the charts, ending today', function () {
+    $site = MonitoredSystem::factory()->create(['is_active' => true]);
+
+    $this->actingAs($this->viewer)->get(route('dashboard'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->missing('dailyStatus')
+            ->loadDeferredProps('charts', fn (AssertableInertia $reload) => $reload
+                ->where("dailyStatus.{$site->id}", fn ($days) => collect($days)->last()['date'] === now()->toDateString())));
 });
