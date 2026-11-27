@@ -17,8 +17,24 @@
             <div class="dashboard-grid">
                 <div class="alerts-section">
                     <div class="alerts-card">
-                        <h2 class="alerts-card-title">System alerts</h2>
+                        <div class="alerts-card-head">
+                            <h2 class="alerts-card-title">System alerts</h2>
+                            <div role="group" aria-label="Show alerts of level" class="level-chips">
+                                <button
+                                    v-for="chip in LEVEL_CHIPS"
+                                    :key="chip.value"
+                                    type="button"
+                                    class="level-chip"
+                                    :class="{ 'level-chip--current': level === chip.value }"
+                                    :aria-pressed="level === chip.value"
+                                    @click="level = chip.value"
+                                >
+                                    {{ chip.label }} <span class="level-chip__count">{{ levelCounts[chip.value] }}</span>
+                                </button>
+                            </div>
+                        </div>
                         <p v-if="!alerts.length" class="alerts-empty">No alerts yet.</p>
+                        <p v-else-if="!days.length" class="alerts-empty">No {{ level }} alerts in this list.</p>
                         <!-- One list per day, newest first, so "what happened today" reads first. -->
                         <section v-for="day in days" :key="day.key" class="alerts-day" :aria-labelledby="`alerts-day-${day.key}`">
                             <h3 :id="`alerts-day-${day.key}`" class="alerts-day__title">{{ day.label }}</h3>
@@ -66,12 +82,26 @@ const levelOf = (alert) => (alert.alert_type ?? 'Info').toLowerCase();
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
+// Level filter: all, or one of the stored levels.
+const LEVEL_CHIPS = [
+    { value: 'all', label: 'All' },
+    { value: 'critical', label: 'Critical' },
+    { value: 'warning', label: 'Warning' },
+    { value: 'info', label: 'Info' },
+];
+const level = ref('all');
+const levelCounts = computed(() => Object.fromEntries(LEVEL_CHIPS.map(({ value }) => [
+    value,
+    value === 'all' ? props.alerts.length : props.alerts.filter((alert) => levelOf(alert) === value).length,
+])));
+const shownAlerts = computed(() => (level.value === 'all' ? props.alerts : props.alerts.filter((alert) => levelOf(alert) === level.value)));
+
 // Alerts arrive newest first; group them by calendar day in the app timezone.
 const days = computed(() => {
     const today = formatDate(new Date());
     const yesterday = formatDate(new Date(Date.now() - MS_PER_DAY));
     const groups = [];
-    for (const alert of props.alerts) {
+    for (const alert of shownAlerts.value) {
         const key = formatDate(alert.created_at);
         let group = groups.at(-1);
         if (!group || group.key !== key) {
@@ -140,6 +170,64 @@ const days = computed(() => {
     font-size: 1.125rem;
     color: var(--text-primary);
     font-weight: 600;
+}
+
+.alerts-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.alerts-card-head .alerts-card-title {
+    margin: 0;
+}
+
+.level-chips {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-primary);
+}
+
+.level-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 2.25rem;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.level-chip:hover {
+    color: var(--text-primary);
+}
+
+.level-chip:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 1px;
+}
+
+.level-chip--current {
+    background: var(--btn-default-bg);
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.level-chip__count {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
 }
 
 .alerts-empty {
