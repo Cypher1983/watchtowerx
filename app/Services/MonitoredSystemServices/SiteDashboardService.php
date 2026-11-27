@@ -93,7 +93,8 @@ class SiteDashboardService
         $missedBeacons = $this->incidentCounting->countMissedBeaconsForSystemsBulk([$systemId], $now->copy()->subDays(30), $now);
         $system->missed_beacons_30d = $missedBeacons[$systemId] ?? 0;
 
-        return $system;
+        // For the site header's outage line and Acknowledge button.
+        return $system->withOutageAcknowledgement();
     }
 
     /**

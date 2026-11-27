@@ -214,7 +214,8 @@ class MonitoredSitesController extends Controller
         $monitoredSite->missed_beacons_30d = $missedBeacons[$monitoredSite->id] ?? 0;
 
         return Inertia::render('MonitoredSites/Show', [
-            'site' => $monitoredSite,
+            // With the acknowledgement fields for the site header.
+            'site' => $monitoredSite->withOutageAcknowledgement(),
         ]);
     }
 
