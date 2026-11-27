@@ -29,6 +29,9 @@ class DashboardsController extends Controller
 
     private const RANK_HEALTHY = 2;
 
+    /** How many alerts the Overview's "Recent events" card lists. */
+    private const RECENT_EVENTS = 6;
+
     public function __construct(
         private readonly IncidentCountingService $incidentCounting,
         private readonly DashboardAnalyticsService $analytics,
@@ -114,6 +117,10 @@ class DashboardsController extends Controller
             'systems' => fn () => $loadSystems(),
             'uptimeChartData' => Inertia::defer(fn () => $this->analytics->getUptimeChartData($startDate, $endDate), 'charts'),
             'errorsPerIspChartData' => Inertia::defer(fn () => $this->analytics->getErrorsPerIspChartData($startDate, $endDate), 'charts'),
+            // Latest alerts for the "Recent events" card; refreshed with the live props.
+            'recentAlerts' => fn () => $request->user()?->can('viewAny', Alert::class)
+                ? Alert::with('system:id,name')->latest()->take(self::RECENT_EVENTS)->get(['id', 'system_id', 'alert_type', 'message', 'created_at'])
+                : null,
             // One status per site per day for the System Health strips.
             'dailyStatus' => Inertia::defer(fn () => $this->dailyStatus->forSystems($loadSystems(), $startDate, $endDate), 'charts'),
             'summary' => fn () => $this->summary($loadSystems(), $startDate, $endDate),
