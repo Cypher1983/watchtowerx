@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Error;
+use App\Services\MonitoredSystemServices\ErrorTrendService;
 use App\Services\SystemServices\TimezoneService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,6 +19,8 @@ class ErrorsController extends Controller
      * Display a listing of scheduled tasks.
      */
     private const VALID_VIEWS = ['grouped', 'individual'];
+
+    public function __construct(private readonly ErrorTrendService $errorTrends) {}
 
     public function index(): Response
     {
@@ -76,6 +79,13 @@ class ErrorsController extends Controller
                 $t->date_occurred  = Carbon::parse($t->last_occurred)->format(TimezoneService::DISPLAY_DATETIME);
                 return $t;
             });
+
+            // Per-day counts for each group on this page, for the trend bars.
+            $trends = $this->errorTrends->dailyCounts($errors->getCollection(), now());
+            $errors->getCollection()->each(fn (Error $group) => $group->setAttribute(
+                'trend',
+                $trends[ErrorTrendService::key($group->system_id, $group->error_code, $group->error_type, $group->error_message)] ?? [],
+            ));
         }
 
         $sites = \App\Models\MonitoredSystem::select('id', 'name', 'url')
