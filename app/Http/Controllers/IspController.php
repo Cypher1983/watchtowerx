@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\IspRequest;
 use App\Models\Isp;
 use App\Models\Country;
+use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\SystemServices\CsvExporter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IspController extends Controller
 {
+    /** Days in each site's status strip on the ISP page. */
+    private const STRIP_DAYS = 30;
+
+    public function __construct(private readonly DailyStatusService $dailyStatus) {}
+
     /**
      * Display a listing of ISPs.
      */
@@ -90,8 +96,22 @@ class IspController extends Controller
 
         $isp->load('country');
 
+        // Sites this ISP carries (not deleted), worst first: what to mention on the call.
+        $sites = $isp->monitoredSystems()
+            ->orderByDesc('is_active')
+            ->orderBy('is_online')
+            ->orderBy('name')
+            // Full rows: the appended status fields and today's uptime need them; an ISP has few sites.
+            ->get();
+
         return Inertia::render('Isps/Show', [
             'isp' => $isp,
+            'sites' => $sites,
+            'dailyStatus' => Inertia::defer(fn () => $this->dailyStatus->forSystems(
+                $sites,
+                now()->subDays(self::STRIP_DAYS - 1),
+                now(),
+            )),
         ]);
     }
 
