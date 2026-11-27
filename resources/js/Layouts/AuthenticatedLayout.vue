@@ -27,6 +27,9 @@ const alertsHref = computed(() => {
     return null;
 });
 
+// Sites down right now; null when the user may not see sites.
+const openIncidents = computed(() => page.props.openIncidents ?? 0);
+
 const onAlertsPage = () => route().current('recent-alerts') || route().current('telegram-activity*') || route().current('errors.*');
 </script>
 
@@ -93,6 +96,9 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                                     :active="onAlertsPage()"
                                 >
                                     Alerts
+                                    <span v-if="openIncidents > 0" class="nav-badge">
+                                        {{ openIncidents }}<span class="sr-only">{{ openIncidents === 1 ? ' site down' : ' sites down' }}</span>
+                                    </span>
                                 </NavLink>
                             </div>
                         </div>
@@ -253,6 +259,9 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                             :active="onAlertsPage()"
                         >
                             Alerts
+                            <span v-if="openIncidents > 0" class="nav-badge">
+                                {{ openIncidents }}<span class="sr-only">{{ openIncidents === 1 ? ' site down' : ' sites down' }}</span>
+                            </span>
                         </ResponsiveNavLink>
                     </div>
 
@@ -333,6 +342,21 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
     color: var(--text-primary);
     font-family: 'Figtree', system-ui, Arial, sans-serif;
     position: relative;
+}
+
+/* Count of sites down now, on the Alerts nav item. */
+.nav-badge {
+    margin-left: 0.5rem;
+    min-width: 1.25rem;
+    padding: 0.0625rem 0.375rem;
+    border-radius: 999px;
+    /* The darker danger shade: white on it is ≥ 4.8:1 in every theme (AA). */
+    background: var(--btn-danger-hover);
+    color: #ffffff;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.1rem;
+    text-align: center;
 }
 
 .skip-link {
