@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import SettingsShell from '@/Components/SettingsShell.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -83,7 +84,7 @@ const toggleRole = (roleName) => {
             </div>
         </template>
 
-        <div class="py-12">
+        <SettingsShell>
             <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
                 <div class="bg-dark-card rounded-lg border border-white/10 p-6">
                     <form @submit.prevent="submit" class="space-y-6">
@@ -183,7 +184,7 @@ const toggleRole = (roleName) => {
                     </form>
                 </div>
             </div>
-        </div>
+        </SettingsShell>
     </AuthenticatedLayout>
 </template>
 

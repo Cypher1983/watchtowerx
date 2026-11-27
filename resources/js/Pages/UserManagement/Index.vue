@@ -29,7 +29,7 @@
             </div>
         </template>
 
-        <div class="py-12">
+        <SettingsShell>
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <!-- Search and filters -->
                 <div class="mb-6">
@@ -238,7 +238,7 @@
                     />
                 </div>
             </div>
-        </div>
+        </SettingsShell>
     </AuthenticatedLayout>
 </template>
 
@@ -246,6 +246,7 @@
 import { ref, computed, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import SettingsShell from '@/Components/SettingsShell.vue';
 import IconButton from '@/Components/IconButton.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
