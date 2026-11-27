@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import SettingsShell from '@/Components/SettingsShell.vue';
 import IconButton from '@/Components/IconButton.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -101,7 +102,7 @@ function confirmForceDelete() {
             </div>
         </template>
 
-        <div class="py-12">
+        <SettingsShell>
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
 
                 <!-- Filters -->
@@ -234,7 +235,7 @@ function confirmForceDelete() {
                     </div>
                 </div>
             </div>
-        </div>
+        </SettingsShell>
 
         <ConfirmationModal
             :show="showDeleteModal"

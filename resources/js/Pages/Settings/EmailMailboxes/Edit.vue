@@ -2,6 +2,7 @@
 import { ref, reactive, computed, nextTick } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import SettingsShell from '@/Components/SettingsShell.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
@@ -231,7 +232,7 @@ function moveRule(index, direction) {
             </div>
         </template>
 
-        <div class="py-12">
+        <SettingsShell>
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8 space-y-8">
 
                 <!-- ── Mailbox connection form ────────────────────────────── -->
@@ -375,7 +376,7 @@ function moveRule(index, direction) {
                     </div>
                 </div>
             </div>
-        </div>
+        </SettingsShell>
 
         <!-- ── Rule modal ─────────────────────────────────────────────────── -->
         <Modal :show="showRuleModal" @close="closeRuleModal" max-width="4xl">

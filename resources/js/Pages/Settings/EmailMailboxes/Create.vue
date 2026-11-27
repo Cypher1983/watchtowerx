@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import SettingsShell from '@/Components/SettingsShell.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
@@ -81,7 +82,7 @@ async function testConnection() {
             </div>
         </template>
 
-        <div class="py-12">
+        <SettingsShell>
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
@@ -216,7 +217,7 @@ async function testConnection() {
                     </div>
                 </div>
             </div>
-        </div>
+        </SettingsShell>
     </AuthenticatedLayout>
 </template>
 
