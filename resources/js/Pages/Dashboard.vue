@@ -22,6 +22,8 @@ const props = defineProps({
     systems: Array,
     uptimeChartData: Object,
     errorsPerIspChartData: Object,
+    // { [systemId]: [{ date, state, uptime }] }; arrives with the charts.
+    dailyStatus: Object,
     summary: Object,
     dateRange: Object
 });
@@ -208,7 +210,7 @@ const getUptimeStatus = (uptime) => {
 // slowest to build and change slowly, so the auto-refresh includes them only
 // every CHART_REFRESH_EVERY ticks (5 minutes).
 const LIVE_PROPS = ['systems', 'summary', 'dateRange'];
-const CHART_PROPS = ['uptimeChartData', 'errorsPerIspChartData'];
+const CHART_PROPS = ['uptimeChartData', 'errorsPerIspChartData', 'dailyStatus'];
 const CHART_REFRESH_EVERY = 10;
 let refreshTicks = 0;
 
@@ -599,7 +601,7 @@ const selectMonitoredSite = (systemId) => {
                 </div>
 
                 <!-- System Health Table: current status before history -->
-                <SystemHealth :systems="systemsHealth" />
+                <SystemHealth :systems="systemsHealth" :daily-status="props.dailyStatus ?? null" />
 
                 <!-- Charts Section -->
                 <section class="charts-section">

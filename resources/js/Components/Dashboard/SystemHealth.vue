@@ -9,6 +9,7 @@
                         <th>Env. Type</th>
                         <th>Last Check</th>
                         <th>Uptime (30d)</th>
+                        <th>Daily status</th>
                         <th style="text-align: center !important;">Incidents (24h)</th>
                         <th style="text-align: center !important;">Status</th>
                         <!-- <th>Notes</th> -->
@@ -40,6 +41,9 @@
                             {{ formatUptime(system.uptime_30d) }}
                             <div v-if="system.is_beacon_only" class="text-xs text-muted">{{ formatMissedBeacons(system.missed_beacons_30d) }}</div>
                         </td>
+                        <td class="daily-status-cell">
+                            <DailyStatusStrip :days="dailyStatus ? (dailyStatus[system.id] ?? []) : null" />
+                        </td>
                         <td class="text-center">
                             <span 
                                 class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"
@@ -67,6 +71,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import SignalBadges from '@/Components/SignalBadges.vue';
+import DailyStatusStrip from '@/Components/Dashboard/DailyStatusStrip.vue';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 
 const { formatUptime, formatMissedBeacons, getEnvBadgeColor } = useMonitoringFormatters();
@@ -75,6 +80,11 @@ defineProps({
     systems: {
         type: Array,
         default: () => []
+    },
+    // Daily status per system id for the chosen range; null while loading.
+    dailyStatus: {
+        type: Object,
+        default: null
     }
 });
 
@@ -150,6 +160,11 @@ const getErrorMessage = (errorCount) => {
 
 .health-table tbody tr:hover {
     background: var(--bg-hover);
+}
+
+.daily-status-cell {
+    width: 16rem;
+    min-width: 10rem;
 }
 
 .site-name {
