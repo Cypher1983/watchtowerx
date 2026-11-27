@@ -8,6 +8,9 @@ import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import SelectInput from '@/Components/SelectInput.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
+import FormSection from '@/Components/Form/FormSection.vue';
+import FormActionsBar from '@/Components/Form/FormActionsBar.vue';
+import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
@@ -32,6 +35,8 @@ const mailboxForm = useForm({
     mark_as_seen: props.mailbox.mark_as_seen,
     is_active:    props.mailbox.is_active,
 });
+
+useUnsavedChangesGuard(mailboxForm);
 
 const showPassword = ref(false);
 const testStatus   = ref(null);
@@ -236,9 +241,10 @@ function moveRule(index, direction) {
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8 space-y-8">
 
                 <!-- ── Mailbox connection form ────────────────────────────── -->
-                <div class="bg-dark-card rounded-lg border border-white/10 p-6">
-                    <h3 class="text-base font-semibold text-light mb-5">Connection Settings</h3>
+                <div>
                     <form @submit.prevent="saveMailbox" class="space-y-5">
+                        <FormSection :step="1" title="Connection">
+                        <div class="space-y-5">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <InputLabel for="name" value="Display Name" />
@@ -300,14 +306,21 @@ function moveRule(index, direction) {
                         <div v-if="testStatus" class="rounded-lg p-3 text-sm border" :class="testStatus.success ? 'bg-green-400/10 border-green-400/20 text-green-400' : 'bg-red-400/10 border-red-400/20 text-red-400'">
                             {{ testStatus.message }}
                         </div>
-                        <div class="flex items-center gap-3">
-                            <PrimaryButton type="submit" :disabled="mailboxForm.processing">
-                                {{ mailboxForm.processing ? 'Saving…' : 'Save Changes' }}
-                            </PrimaryButton>
-                            <SecondaryButton type="button" :disabled="testLoading" @click="testConnection">
-                                {{ testLoading ? 'Testing…' : 'Test Connection' }}
-                            </SecondaryButton>
                         </div>
+                        </FormSection>
+
+                        <FormActionsBar
+                            save-label="Save changes"
+                            :cancel-href="route('settings.email-mailboxes.index')"
+                            :dirty="mailboxForm.isDirty"
+                            :processing="mailboxForm.processing"
+                        >
+                            <template #start>
+                                <SecondaryButton type="button" :disabled="testLoading" @click="testConnection">
+                                    {{ testLoading ? 'Testing…' : 'Test connection' }}
+                                </SecondaryButton>
+                            </template>
+                        </FormActionsBar>
                     </form>
                 </div>
 

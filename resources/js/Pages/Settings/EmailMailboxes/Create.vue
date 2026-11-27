@@ -8,7 +8,9 @@ import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import SelectInput from '@/Components/SelectInput.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
+import FormSection from '@/Components/Form/FormSection.vue';
+import FormActionsBar from '@/Components/Form/FormActionsBar.vue';
+import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import axios from 'axios';
 
@@ -27,6 +29,8 @@ const form = useForm({
     mark_as_seen: true,
     is_active:    true,
 });
+
+useUnsavedChangesGuard(form);
 
 const showPassword  = ref(false);
 const testStatus    = ref(null); // null | { success, message }
@@ -88,7 +92,9 @@ async function testConnection() {
 
                     <!-- Form -->
                     <div class="lg:col-span-2">
-                        <form @submit.prevent="submit" class="bg-dark-card rounded-lg border border-white/10 p-6 space-y-6">
+                        <form @submit.prevent="submit" class="space-y-6">
+                            <FormSection :step="1" title="Connection">
+                            <div class="space-y-6">
 
                             <div>
                                 <InputLabel for="name" value="Display Name" />
@@ -172,17 +178,21 @@ async function testConnection() {
                                 {{ testStatus.message }}
                             </div>
 
-                            <div class="flex items-center gap-3 pt-2">
-                                <PrimaryButton type="submit" :disabled="form.processing">
-                                    {{ form.processing ? 'Saving…' : 'Save Mailbox' }}
-                                </PrimaryButton>
-                                <SecondaryButton type="button" :disabled="testLoading" @click="testConnection">
-                                    {{ testLoading ? 'Testing…' : 'Test Connection' }}
-                                </SecondaryButton>
-                                <Link :href="route('settings.email-mailboxes.index')">
-                                    <SecondaryButton type="button">Cancel</SecondaryButton>
-                                </Link>
                             </div>
+                            </FormSection>
+
+                            <FormActionsBar
+                                save-label="Save mailbox"
+                                :cancel-href="route('settings.email-mailboxes.index')"
+                                :dirty="form.isDirty"
+                                :processing="form.processing"
+                            >
+                                <template #start>
+                                    <SecondaryButton type="button" :disabled="testLoading" @click="testConnection">
+                                        {{ testLoading ? 'Testing…' : 'Test connection' }}
+                                    </SecondaryButton>
+                                </template>
+                            </FormActionsBar>
                         </form>
                     </div>
 
