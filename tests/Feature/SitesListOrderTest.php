@@ -36,3 +36,18 @@ it('lists down sites first, then healthy, paused and deleted ones', function () 
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sites', fn ($sites) => collect($sites)->pluck('name')->all() === ['Zulu', 'Alpha', 'Delta', 'Bravo', 'Charlie']));
 });
+
+it('loads 30 days of status per site after the list, skipping deleted sites', function () {
+    $this->seed(RolePermissionSeeder::class);
+    $live = listSite('Alpha');
+    $gone = tap(listSite('Gone'))->delete();
+
+    $this->actingAs(tap(User::factory()->create())->assignRole('viewer'))
+        ->get(route('monitored-sites.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->missing('dailyStatus')
+            ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
+                ->has("dailyStatus.{$live->id}", 30)
+                ->missing("dailyStatus.{$gone->id}")
+                ->where("dailyStatus.{$live->id}.29.date", now()->toDateString())));
+});
