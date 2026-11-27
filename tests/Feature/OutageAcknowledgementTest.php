@@ -6,6 +6,7 @@ use App\Models\MonitoredSystem;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 
 uses(RefreshDatabase::class);
 
@@ -70,4 +71,20 @@ it('does not carry an acknowledgement over to the next outage', function () {
     $site->forceFill(['last_downtime_at' => now()])->save();
 
     expect($site->refresh()->isOutageAcknowledged())->toBeFalse();
+});
+
+it('tells both site pages who acknowledged the outage', function () {
+    $admin = tap(User::factory()->create(['name' => 'Sam Admin']))->assignRole('admin');
+    $site = acknowledgeableDownSite();
+    $site->acknowledgeOutage($admin);
+
+    $this->actingAs($admin)->get(route('monitored-sites.show', $site))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('site.outage_acknowledged', true)
+            ->where('site.outage_acknowledged_by_name', 'Sam Admin'));
+
+    $this->actingAs($admin)->get(route('monitored-sites.dashboard', $site->id))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('systems.0.outage_acknowledged', true)
+            ->where('systems.0.outage_acknowledged_by_name', 'Sam Admin'));
 });
