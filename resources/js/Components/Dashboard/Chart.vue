@@ -5,7 +5,8 @@
             <InfoTip v-if="tooltip" :text="tooltip" :label="`About ${title}`" />
         </h3>
         <div class="chart-wrapper" :style="{ height: height + 'px' }">
-            <canvas ref="canvasRef" :id="chartId"></canvas>
+            <canvas ref="canvasRef" :id="chartId" role="img" :aria-label="title" :class="{ 'chart-canvas-empty': !hasData }"></canvas>
+            <p v-if="!hasData" class="chart-empty">{{ loading ? 'Loading…' : 'No data for this period' }}</p>
         </div>
     </div>
 </template>
@@ -47,6 +48,11 @@ const props = defineProps({
     options: {
         type: Object,
         default: () => ({})
+    },
+    // The page is still fetching this chart's data (a deferred prop).
+    loading: {
+        type: Boolean,
+        default: false
     }
 });
 
@@ -98,6 +104,15 @@ const chartData = computed(() => {
         })
     };
 });
+
+// Any plotted value at all; 0 counts, so a chart of zero incidents still draws.
+const hasData = computed(() => chartData.value.datasets.some((dataset) =>
+    dataset.data.some((value) => {
+        const y = value !== null && typeof value === 'object' ? value.y : value;
+
+        return y !== null && y !== undefined;
+    })
+));
 
 onMounted(async () => {
     // Import Chart.js dynamically
@@ -210,6 +225,23 @@ onUnmounted(() => {
     width: 100% !important;
     height: 100% !important;
     max-width: 100% !important;
+}
+
+/* Hide bare axes when there is nothing to plot; the chart stays mounted so
+   it can draw in place when data arrives. */
+.chart-wrapper canvas.chart-canvas-empty {
+    visibility: hidden;
+}
+
+.chart-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-muted);
 }
 
 @media (max-width: 768px) {
