@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\Alert;
 use App\Models\MonitoredSystem;
 use App\Models\User;
 use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
@@ -56,4 +57,18 @@ it('loads the daily status strips with the charts, ending today', function () {
             ->missing('dailyStatus')
             ->loadDeferredProps('charts', fn (AssertableInertia $reload) => $reload
                 ->where("dailyStatus.{$site->id}", fn ($days) => collect($days)->last()['date'] === now()->toDateString())));
+});
+
+it('lists the six latest alerts, newest first', function () {
+    $site = MonitoredSystem::factory()->create(['is_active' => true]);
+    foreach (range(1, 8) as $n) {
+        Alert::create(['system_id' => $site->id, 'alert_type' => 'Info', 'message' => "Alert {$n}"])
+            ->forceFill(['created_at' => now()->subMinutes(10 - $n)])->save();
+    }
+
+    $this->actingAs($this->viewer)->get(route('dashboard'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('recentAlerts', 6)
+            ->where('recentAlerts.0.message', 'Alert 8')
+            ->where('recentAlerts.0.system.name', $site->name));
 });
