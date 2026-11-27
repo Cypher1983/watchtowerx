@@ -6,6 +6,7 @@ use App\Jobs\SendBeaconSilentAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
+use App\Models\User;
 use App\Services\MonitoredSystemServices\UrlMonitorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -99,6 +100,17 @@ it('does not repeat the alert on later cycles and reminds after the reminder int
 
     Queue::assertPushed(SendBeaconSilentAlertJob::class, 2);
     Queue::assertPushed(SendBeaconSilentAlertJob::class, fn ($job) => jobProperty($job, 'isReminder') === true);
+});
+
+it('skips the still-silent reminder once the outage is acknowledged', function () {
+    runSilentCycle(SILENCE_THRESHOLD_MINUTES + 1);
+    runSilentCycle();
+    Queue::assertPushed(SendBeaconSilentAlertJob::class, 1);
+
+    $this->server->fresh()->acknowledgeOutage(User::factory()->create());
+    runSilentCycle(31);
+
+    Queue::assertPushed(SendBeaconSilentAlertJob::class, 1);
 });
 
 it('re-checks the row before acting, so a beacon that arrived meanwhile is not overwritten', function () {
