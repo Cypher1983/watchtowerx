@@ -21,10 +21,11 @@
 
         <SettingsShell>
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
-                <div class="bg-dark-card rounded-lg border border-white/10 p-6">
-                    <form @submit.prevent="submitForm">
+                <div>
+                    <form @submit.prevent="submitForm" class="space-y-6">
                         <!-- Role Name -->
-                        <div class="mb-6">
+                        <FormSection :step="1" title="Role">
+                        <div>
                             <InputLabel for="name" value="Role Name" />
                             <TextInput
                                 id="name"
@@ -41,13 +42,11 @@
                             <InputError class="mt-2" :message="form.errors.name" />
                         </div>
 
+                        </FormSection>
+
                         <!-- Permissions -->
-                        <div class="mb-6">
-                            <InputLabel value="Permissions" />
-                            <p class="mt-1 text-sm text-muted mb-4">
-                                Select the permissions this role should have. Users with this role will inherit these permissions.
-                            </p>
-                            
+                        <FormSection :step="2" title="Permissions" description="Users with this role get every permission ticked here.">
+                        <div>
                             <div class="space-y-6">
                                 <div v-for="(groupPermissions, groupName) in permissions" :key="groupName" class="border border-white/10 rounded-lg p-4">
                                     <div class="flex items-center justify-between mb-4">
@@ -97,22 +96,15 @@
                             <InputError class="mt-2" :message="form.errors.permissions" />
                         </div>
 
-                        <!-- Actions -->
-                        <div class="flex items-center justify-between">
-                            <Link :href="route('roles.index')">
-                                <SecondaryButton type="button">
-                                    Cancel
-                                </SecondaryButton>
-                            </Link>
+                        </FormSection>
 
-                            <PrimaryButton type="submit" :disabled="form.processing">
-                                <svg v-if="form.processing" class="animate-spin -ml-1 mr-3 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                                {{ form.processing ? 'Creating...' : 'Create Role' }}
-                            </PrimaryButton>
-                        </div>
+                        <FormActionsBar
+                            save-label="Create role"
+                            saving-label="Creating…"
+                            :cancel-href="route('roles.index')"
+                            :dirty="form.isDirty"
+                            :processing="form.processing"
+                        />
                     </form>
                 </div>
             </div>
@@ -125,12 +117,14 @@ import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SettingsShell from '@/Components/SettingsShell.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import Checkbox from '@/Components/Checkbox.vue';
+import FormSection from '@/Components/Form/FormSection.vue';
+import FormActionsBar from '@/Components/Form/FormActionsBar.vue';
+import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js';
 
 const props = defineProps({
     permissions: Object,
@@ -140,6 +134,8 @@ const form = useForm({
     name: '',
     permissions: [],
 });
+
+useUnsavedChangesGuard(form);
 
 const submitForm = () => {
     form.post(route('roles.store'));
