@@ -476,15 +476,16 @@ const selectMonitoredSite = (systemId) => {
                 <!-- Down sites: what needs attention, before anything else -->
                 <section v-if="downSystems.length" class="down-banner" aria-label="Sites that are down">
                     <div class="down-banner__title">
-                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                        </svg>
+                        <span class="down-banner__pill">Down</span>
                         {{ downSystems.length }} {{ downSystems.length === 1 ? 'site is' : 'sites are' }} down
                     </div>
                     <ul class="down-banner__list">
                         <li v-for="system in downSystems" :key="system.id" class="down-banner__item">
-                            <Link :href="route('monitored-sites.dashboard', system.id)" class="down-banner__link">{{ system.name }}</Link>
+                            <span class="down-banner__name">{{ system.name }}</span>
                             <SignalBadges :down-sources="system.down_sources || []" :beacon-pending="system.beacon_pending" />
+                            <Link :href="route('monitored-sites.dashboard', system.id)" class="down-banner__open">
+                                Open site<span class="sr-only">{{ ` ${system.name}` }}</span>
+                            </Link>
                         </li>
                     </ul>
                 </section>
@@ -970,26 +971,37 @@ const selectMonitoredSite = (systemId) => {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 16px;
-    padding: 12px 16px;
-    border: 1px solid var(--status-error);
-    border-left-width: 4px;
+    gap: 10px 20px;
+    padding: 14px 18px;
+    border: 1px solid color-mix(in srgb, var(--status-error) 45%, transparent);
     border-radius: 12px;
-    background: var(--bg-card);
+    background: color-mix(in srgb, var(--status-error) 12%, var(--bg-solid));
 }
 
 .down-banner__title {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     font-weight: 700;
-    color: var(--status-error);
+    color: var(--text-primary);
+}
+
+/* White on the darker danger shade is >= 4.8:1 in every theme. */
+.down-banner__pill {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--btn-danger-hover);
+    color: #ffffff;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 
 .down-banner__list {
     display: flex;
+    flex: 1 1 360px;
     flex-wrap: wrap;
-    gap: 8px 20px;
+    gap: 8px 24px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -997,19 +1009,36 @@ const selectMonitoredSite = (systemId) => {
 
 .down-banner__item {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
 }
 
-.down-banner__link {
+.down-banner__name {
     color: var(--text-primary);
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 2px;
 }
 
-.down-banner__link:hover {
-    color: var(--status-error);
+.down-banner__open {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    border-radius: 8px;
+    border: 1px solid var(--status-error);
+    color: var(--text-primary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.down-banner__open:hover {
+    background: color-mix(in srgb, var(--status-error) 18%, transparent);
+}
+
+.down-banner__open:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
 }
 
 .summary-section {
