@@ -25,6 +25,19 @@
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+
+  /* Honour the OS "reduce motion" setting: slide-overs, toasts, dropdowns and
+     spinners jump straight to their end state instead of animating. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 @utility bg-theme-primary {
