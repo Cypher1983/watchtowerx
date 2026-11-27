@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import MonitoringLogo from '@/Components/MonitoringLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
@@ -10,9 +10,24 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import ThemeSelector from '@/Components/ThemeSelector.vue';
 import FlashToast from '@/Components/FlashToast.vue';
 import ConfirmDialog from '@/Components/ConfirmDialog.vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 
 const showingNavigationDropdown = ref(false);
+
+const page = usePage();
+
+// Recent alerts, Telegram activity and Errors share one "Alerts" nav item that
+// opens the first of them the user may see.
+const alertsHref = computed(() => {
+    const can = page.props.auth?.user?.can ?? {};
+    if (can.viewAlerts) return route('recent-alerts');
+    if (can.viewTelegramActivities) return route('telegram-activity');
+    if (can.manageErrors) return route('errors.index');
+
+    return null;
+});
+
+const onAlertsPage = () => route().current('recent-alerts') || route().current('telegram-activity*') || route().current('errors.*');
 </script>
 
 <template>
@@ -73,25 +88,11 @@ const showingNavigationDropdown = ref(false);
                                     Servers
                                 </NavLink>
                                 <NavLink
-                                    v-if="$page.props.auth.user.can?.viewTelegramActivities"
-                                    :href="route('telegram-activity')"
-                                    :active="route().current('telegram-activity')"
-                                >
-                                    Telegram Activities
-                                </NavLink>
-                                <!-- <NavLink
-                                    v-if="$page.props.auth.user.can?.viewAlerts"
-                                    :href="route('recent-alerts')"
-                                    :active="route().current('recent-alerts')"
+                                    v-if="alertsHref"
+                                    :href="alertsHref"
+                                    :active="onAlertsPage()"
                                 >
                                     Alerts
-                                </NavLink> -->
-                                <NavLink
-                                    v-if="$page.props.auth.user.can?.manageErrors"
-                                    :href="route('errors.index')"
-                                    :active="route().current('errors.*')"
-                                >
-                                    Errors
                                 </NavLink>
                             </div>
                         </div>
@@ -247,18 +248,11 @@ const showingNavigationDropdown = ref(false);
                             Servers
                         </ResponsiveNavLink>
                         <ResponsiveNavLink
-                            v-if="$page.props.auth.user.can?.viewTelegramActivities"
-                            :href="route('telegram-activity')"
-                            :active="route().current('telegram-activity')"
+                            v-if="alertsHref"
+                            :href="alertsHref"
+                            :active="onAlertsPage()"
                         >
-                            Telegram Activities
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink
-                            v-if="$page.props.auth.user.can?.manageErrors"
-                            :href="route('errors.index')"
-                            :active="route().current('errors.*')"
-                        >
-                            Errors
+                            Alerts
                         </ResponsiveNavLink>
                     </div>
 
