@@ -11,6 +11,8 @@ import TextInput from '@/Components/TextInput.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
+import DailyStatusStrip from '@/Components/Dashboard/DailyStatusStrip.vue';
+import DailyStatusLegend from '@/Components/Dashboard/DailyStatusLegend.vue';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 import { useDateTime } from '@/composables/useDateTime.js';
 
@@ -35,6 +37,11 @@ const props = defineProps({
     sites: {
         type: Array,
         default: () => []
+    },
+    // { [siteId]: [{ date, state, uptime }] } for the last 30 days; arrives after the list.
+    dailyStatus: {
+        type: Object,
+        default: null
     }
 });
 
@@ -356,6 +363,9 @@ const getErrorTooltip = (site) => {
                                         Status
                                     </th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
+                                        30 days
+                                    </th>
+                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
                                         Env. Type
                                     </th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
@@ -407,6 +417,10 @@ const getErrorTooltip = (site) => {
                                             :down-sources="site.down_sources"
                                             :beacon-pending="site.beacon_pending"
                                         />
+                                    </td>
+                                    <td class="px-6 py-4 strip-cell">
+                                        <span v-if="site.deleted_at" class="text-sm text-muted">—</span>
+                                        <DailyStatusStrip v-else :days="dailyStatus ? (dailyStatus[site.id] ?? []) : null" />
                                     </td>
                                     <td class="px-6 py-4">
                                         <span 
@@ -548,6 +562,9 @@ const getErrorTooltip = (site) => {
                             </tbody>
                         </table>
                     </div>
+                    <div class="px-6 pb-4">
+                        <DailyStatusLegend />
+                    </div>
                 </div>
             </div>
         </div>
@@ -630,6 +647,10 @@ const getErrorTooltip = (site) => {
 
 .status-tab--down .status-tab__count {
     color: var(--status-error);
+}
+
+.strip-cell {
+    min-width: 11rem;
 }
 
 .bg-dark-card {
