@@ -17,23 +17,24 @@
             <div class="dashboard-grid">
                 <div class="alerts-section">
                     <div class="alerts-card">
-                        <h3 class="alerts-card-title">System Alerts</h3>
-                        <div class="alerts-list">
-                            <div 
-                                class="alert-item"
-                                :class="getAlertClass(alert)"
-                                v-for="alert in alerts"
-                                :key="alert.id"
-                            >
-                                <div class="alert-time">
-                                    {{ formatTime(alert.created_at) }}
-                                    <span v-if="alert.system"> · {{ alert.system.name }}</span>
-                                </div>
-                                <div class="alert-message">{{ alert.message }}</div>
-                                <div class="alert-indicator" :class="getAlertClass(alert)"></div>
-                            </div>
-                            <p v-if="!alerts.length" class="alert-message">No alerts yet.</p>
-                        </div>
+                        <h2 class="alerts-card-title">System alerts</h2>
+                        <p v-if="!alerts.length" class="alerts-empty">No alerts yet.</p>
+                        <!-- One list per day, newest first, so "what happened today" reads first. -->
+                        <section v-for="day in days" :key="day.key" class="alerts-day" :aria-labelledby="`alerts-day-${day.key}`">
+                            <h3 :id="`alerts-day-${day.key}`" class="alerts-day__title">{{ day.label }}</h3>
+                            <ol class="alerts-day__list">
+                                <li v-for="alert in day.alerts" :key="alert.id" class="alert-row">
+                                    <time class="alert-row__time" :datetime="alert.created_at">{{ formatTime(alert.created_at) }}</time>
+                                    <span class="alert-row__level" :class="`alert-row__level--${levelOf(alert)}`">
+                                        <span class="alert-row__dot" aria-hidden="true" />{{ alert.alert_type ?? 'Info' }}
+                                    </span>
+                                    <span class="alert-row__body">
+                                        <span v-if="alert.system" class="alert-row__site">{{ alert.system.name }}</span>
+                                        <span class="alert-row__message">{{ alert.message }}</span>
+                                    </span>
+                                </li>
+                            </ol>
+                        </section>
                     </div>
                 </div>
             </div>
@@ -42,15 +43,15 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { computed, ref, onMounted } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AlertsTabs from '@/Components/AlertsTabs.vue';
 import { Head } from '@inertiajs/vue3';
 import { useDateTime } from '@/composables/useDateTime.js';
 
-const { formatDateTime } = useDateTime();
+const { formatDateTime, formatDate, formatTime } = useDateTime();
 
-defineProps({
+const props = defineProps({
     alerts: { type: Array, default: () => [] },
 });
 
@@ -60,14 +61,28 @@ onMounted(() => {
     lastUpdated.value = formatDateTime(new Date(), { seconds: true });
 });
 
-function formatTime(timestamp) {
-    return formatDateTime(timestamp);
-}
-
 // Stored as Critical / Warning / Info; the styles use lowercase levels.
-function getAlertClass(alert) {
-    return `alert-${(alert.alert_type ?? 'info').toLowerCase()}`;
-}
+const levelOf = (alert) => (alert.alert_type ?? 'Info').toLowerCase();
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+// Alerts arrive newest first; group them by calendar day in the app timezone.
+const days = computed(() => {
+    const today = formatDate(new Date());
+    const yesterday = formatDate(new Date(Date.now() - MS_PER_DAY));
+    const groups = [];
+    for (const alert of props.alerts) {
+        const key = formatDate(alert.created_at);
+        let group = groups.at(-1);
+        if (!group || group.key !== key) {
+            const label = key === today ? `Today · ${key}` : key === yesterday ? `Yesterday · ${key}` : key;
+            group = { key, label, alerts: [] };
+            groups.push(group);
+        }
+        group.alerts.push(alert);
+    }
+    return groups;
+});
 </script>
 
 <style scoped>
@@ -79,7 +94,7 @@ function getAlertClass(alert) {
 }
 
 .dashboard-title {
-    color: #e6eef6;
+    color: var(--text-primary);
     font-size: 1.25rem;
     font-weight: 600;
     margin: 0;
@@ -127,73 +142,88 @@ function getAlertClass(alert) {
     font-weight: 600;
 }
 
-.alerts-list {
-    margin-bottom: 20px;
-}
-
-.alert-item {
-    position: relative;
-    margin-bottom: 1rem;
-    border-bottom: 1px solid var(--border-primary);
-    padding-bottom: 1rem;
-    padding-left: 16px;
-}
-
-.alert-item:last-child {
-    border-bottom: none;
-    margin-bottom: 0;
-}
-
-.alert-time {
+.alerts-empty {
+    margin: 0;
     color: var(--text-secondary);
     font-size: 0.875rem;
-    margin-bottom: 0.5rem;
-    font-weight: 500;
 }
 
-.alert-message {
-    color: var(--text-primary);
+.alerts-day + .alerts-day {
+    margin-top: 1.25rem;
+}
+
+.alerts-day__title {
+    margin: 0 0 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.alerts-day__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--border-primary);
+    border-radius: 10px;
+}
+
+.alert-row {
+    display: grid;
+    grid-template-columns: 4rem 6.5rem minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+    align-items: baseline;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--border-primary);
+}
+
+.alert-row:first-child {
+    border-top: 0;
+}
+
+.alert-row__time {
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The level is written out, not only coloured. */
+.alert-row__level {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.alert-row__dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.alert-row__level--critical { color: var(--status-error); }
+.alert-row__level--warning { color: var(--status-warning); }
+.alert-row__level--info { color: var(--status-info); }
+
+.alert-row__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
     font-size: 0.875rem;
-    line-height: 1.5;
 }
 
-.alert-indicator {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 4px;
-    border-radius: 2px;
+.alert-row__site {
+    color: var(--text-primary);
+    font-weight: 600;
 }
 
-.alert-indicator.alert-critical {
-    background-color: var(--status-error);
-}
-
-.alert-indicator.alert-warning {
-    background-color: var(--status-warning);
-}
-
-.alert-indicator.alert-info {
-    background-color: var(--status-info);
-}
-
-.alert-item.alert-critical .alert-message {
-    border-left: 3px solid var(--status-error);
-    padding-left: 12px;
-    margin-left: 8px;
-}
-
-.alert-item.alert-warning .alert-message {
-    border-left: 3px solid var(--status-warning);
-    padding-left: 12px;
-    margin-left: 8px;
-}
-
-.alert-item.alert-info .alert-message {
-    border-left: 3px solid var(--status-info);
-    padding-left: 12px;
-    margin-left: 8px;
+.alert-row__message {
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
 }
 
 .alerts-actions {
@@ -237,15 +267,12 @@ function getAlertClass(alert) {
         padding: 16px;
     }
     
-    .alert-item {
-        padding-left: 12px;
+    .alert-row {
+        grid-template-columns: 4rem minmax(0, 1fr);
     }
-    
-    .alert-item.alert-critical .alert-message,
-    .alert-item.alert-warning .alert-message,
-    .alert-item.alert-info .alert-message {
-        margin-left: 4px;
-        padding-left: 8px;
+
+    .alert-row__body {
+        grid-column: 1 / -1;
     }
 }
 </style>
