@@ -393,7 +393,8 @@ const getErrorTooltip = (site) => {
                                     <td class="px-6 py-4">
                                         <div>
                                             <div class="text-sm font-medium text-light" :class="{ 'line-through': site.deleted_at }">
-                                                {{ site.name }}
+                                                <span v-if="site.deleted_at">{{ site.name }}</span>
+                                                <Link v-else :href="route('monitored-sites.dashboard', site.id)" class="site-name-link">{{ site.name }}</Link>
                                                 <span v-if="site.deleted_at" class="ml-2 inline-flex px-2 py-1 text-xs font-medium rounded-full bg-[rgba(255,123,123,0.15)] text-(--status-error) border border-[rgba(255,123,123,0.3)]">
                                                     Deleted
                                                 </span>
@@ -647,6 +648,16 @@ const getErrorTooltip = (site) => {
 
 .status-tab--down .status-tab__count {
     color: var(--status-error);
+}
+
+.site-name-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.site-name-link:hover,
+.site-name-link:focus-visible {
+    text-decoration: underline;
 }
 
 .strip-cell {
