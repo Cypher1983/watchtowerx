@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import IconButton from '@/Components/IconButton.vue';
@@ -103,6 +103,21 @@ const statusCounts = computed(() => Object.fromEntries(
 ));
 
 const filteredSites = computed(() => sitesBeforeStatus.value.filter((site) => matchesStatus(site, status.value)));
+
+// Status and environment live in the address (?status=down&env=all), so a link
+// can open the list already filtered and returning to the page keeps them.
+const DEFAULT_ENV = 'production';
+const ENV_VALUES = ['all', 'production', 'staging', 'development'];
+const query = new URLSearchParams(window.location.search);
+if (STATUS_TABS.some((tab) => tab.value === query.get('status'))) status.value = query.get('status');
+if (ENV_VALUES.includes(query.get('env'))) envType.value = query.get('env');
+
+watch([status, envType], ([statusValue, envValue]) => {
+    const url = new URL(window.location.href);
+    statusValue === 'all' ? url.searchParams.delete('status') : url.searchParams.set('status', statusValue);
+    envValue === DEFAULT_ENV ? url.searchParams.delete('env') : url.searchParams.set('env', envValue);
+    window.history.replaceState(window.history.state, '', url);
+});
 
 const openDeleteModal = (site) => {
     siteToDelete.value = site;
