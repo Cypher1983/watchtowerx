@@ -88,4 +88,13 @@ class MonitoredSystemPolicy extends BasePolicy
     {
         return $this->allows($user, Permission::ExportMonitoredSystems);
     }
+
+    /**
+     * Acknowledging an outage is handling an alert, so it follows the alerts
+     * permission (as AlertPolicy::acknowledge does), not site editing.
+     */
+    public function acknowledgeOutage(User $user, MonitoredSystem $monitoredSystem): bool
+    {
+        return $this->allows($user, Permission::UpdateAlerts);
+    }
 }
