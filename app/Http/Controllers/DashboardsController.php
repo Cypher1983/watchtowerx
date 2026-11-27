@@ -133,13 +133,20 @@ class DashboardsController extends Controller
     private function activeSystemsWithIncidents(): Collection
     {
         $systems = MonitoredSystem::where('is_active', 1)
-            ->with('isp')
+            ->with(['isp', 'outageAcknowledgedBy:id,name'])
             ->orderBy('uptime_30d', 'asc')
             ->get()
             ->map(function ($t) {
                 $t->last_checked = $t->last_checked_at
                     ? Carbon::parse($t->last_checked_at)->format(TimezoneService::DISPLAY_DATETIME)
                     : 'Never';
+
+                // For the down banner. The relation would serialise over the
+                // outage_acknowledged_by column, so only its name is sent.
+                $acknowledged = $t->isOutageAcknowledged();
+                $t->setAttribute('outage_acknowledged', $acknowledged);
+                $t->setAttribute('outage_acknowledged_by_name', $acknowledged ? $t->outageAcknowledgedBy?->name : null);
+                $t->unsetRelation('outageAcknowledgedBy');
 
                 return $t;
             });
