@@ -84,14 +84,14 @@ function getEmailDeltaClass(deltaText) {
 
 <style scoped>
 .summary-cards {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 12px;
     width: 100%;
 }
 
 .summary-card {
-    flex: 1;
-    padding: 12px;
+    padding: 14px 16px;
     background: var(--bg-card);
     border-radius: 10px;
     border: 1px solid var(--border-primary);
@@ -99,6 +99,9 @@ function getEmailDeltaClass(deltaText) {
 
 .sum-title {
     font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: var(--text-secondary);
     display: flex;
     align-items: center;
@@ -107,9 +110,12 @@ function getEmailDeltaClass(deltaText) {
 
 
 
+/* Fixed-width digits so numbers line up and don't jump on refresh. */
 .sum-value {
-    font-size: 20px;
-    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 26px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
     margin-top: 6px;
     color: var(--text-primary);
 }
@@ -121,8 +127,8 @@ function getEmailDeltaClass(deltaText) {
 }
 
 .summary-card--alert {
-    border-color: var(--status-error);
-    box-shadow: inset 4px 0 0 var(--status-error);
+    border-color: color-mix(in srgb, var(--status-error) 45%, transparent);
+    background: color-mix(in srgb, var(--status-error) 10%, var(--bg-solid));
 }
 
 .sum-value--down {
@@ -153,7 +159,6 @@ function getEmailDeltaClass(deltaText) {
 
 @media (max-width: 768px) {
     .summary-cards {
-        flex-direction: column;
         gap: 8px;
     }
     
@@ -162,7 +167,7 @@ function getEmailDeltaClass(deltaText) {
     }
     
     .sum-value {
-        font-size: 18px;
+        font-size: 22px;
     }
 }
 
