@@ -6,6 +6,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+import { useDateTime } from '@/composables/useDateTime.js';
 
 const props = defineProps({
     servers: { type: Array, default: () => [] },
@@ -38,6 +39,32 @@ const deleteServer = () => {
 };
 
 const restoreServer = (server) => router.patch(route('servers.restore', server.id));
+
+const { formatRelative } = useDateTime();
+
+// Resource levels: amber from WARN_AT, red from CRITICAL_AT (percent).
+const WARN_AT = 75;
+const CRITICAL_AT = 90;
+const METRICS = [['cpu', 'CPU'], ['ram', 'RAM'], ['disk', 'Disk']];
+
+const levelOf = (value) => (value >= CRITICAL_AT ? 'critical' : value >= WARN_AT ? 'warn' : 'ok');
+
+const meters = (server) => METRICS.map(([key, label]) => {
+    const value = server.latest_metrics?.[key];
+    return { key, label, value: value === null || value === undefined ? null : Math.round(value), level: levelOf(value ?? 0) };
+});
+
+// The one thing to know about a server first; the most urgent wins.
+const flag = (server) => {
+    if (server.deleted_at) return { text: 'Deleted', tone: 'muted' };
+    if (!server.is_active) return { text: 'Inactive', tone: 'muted' };
+    if (server.down_count) return { text: `${server.down_count} ${server.down_count === 1 ? 'site' : 'sites'} down`, tone: 'critical' };
+    if (!server.latest_metrics) return { text: 'No beacon', tone: 'muted' };
+    if (server.latest_metrics.stale) return { text: 'Silent', tone: 'warn' };
+    const worst = meters(server).filter((m) => m.value !== null).sort((a, b) => b.value - a.value)[0];
+    if (worst && worst.level !== 'ok') return { text: `${worst.label} ${worst.value}%`, tone: worst.level };
+    return { text: 'OK', tone: 'ok' };
+};
 </script>
 
 <template>
@@ -66,54 +93,71 @@ const restoreServer = (server) => router.patch(route('servers.restore', server.i
                     </label>
                 </div>
 
-                <div class="bg-dark-card rounded-lg border border-white/10 overflow-hidden">
-                    <div class="overflow-x-auto">
-                        <table class="w-full">
-                            <thead class="bg-white/5 border-b border-white/10">
-                                <tr>
-                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">Server</th>
-                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">Addresses</th>
-                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">Hosting</th>
-                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">Specs</th>
-                                    <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">Sites</th>
-                                    <th class="px-6 py-4 text-right text-xs font-medium text-muted uppercase tracking-wider">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-white/10">
-                                <tr v-for="server in filteredServers" :key="server.id" class="hover:bg-white/5" :class="{ 'opacity-50': server.deleted_at }">
-                                    <td class="px-6 py-4">
-                                        <Link v-if="!server.deleted_at" :href="route('servers.show', server.id)" class="text-light font-medium hover:underline">{{ server.name }}</Link>
-                                        <span v-else class="text-light font-medium">{{ server.name }}</span>
-                                        <p class="text-xs text-muted">{{ server.hostname || '—' }}</p>
-                                        <span v-if="!server.is_active" class="text-xs text-yellow-400">Inactive</span>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm text-muted">{{ (server.ip_addresses ?? []).join(', ') || '—' }}</td>
-                                    <td class="px-6 py-4 text-sm text-muted">
-                                        {{ server.isp?.name ?? '—' }}
-                                        <p v-if="server.location" class="text-xs">{{ server.location }}</p>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm text-muted">{{ specs(server) }}</td>
-                                    <td class="px-6 py-4 text-sm">
-                                        <span class="text-light">{{ server.monitored_systems_count }}</span>
-                                        <span v-if="server.down_count" class="ml-2 text-xs text-red-400">{{ server.down_count }} down</span>
-                                    </td>
-                                    <td class="px-6 py-4 text-right text-sm space-x-3">
-                                        <template v-if="!server.deleted_at">
-                                            <Link v-if="can.manageServers" :href="route('servers.edit', server.id)" class="text-primary hover:underline">Edit</Link>
-                                            <button v-if="can.manageServers" type="button" class="text-red-400 hover:underline" @click="serverToDelete = server">Delete</button>
-                                        </template>
-                                        <button v-else-if="can.manageServers" type="button" class="text-primary hover:underline" @click="restoreServer(server)">Restore</button>
-                                    </td>
-                                </tr>
-                                <tr v-if="!filteredServers.length">
-                                    <td colspan="6" class="px-6 py-12 text-center text-sm text-muted">
-                                        {{ search ? 'No servers match your search.' : 'No servers recorded yet.' }}
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                <!-- Cards: each server's health is the first thing you read. -->
+                <ul v-if="filteredServers.length" class="server-grid" aria-label="Servers">
+                    <li
+                        v-for="server in filteredServers"
+                        :key="server.id"
+                        class="server-card"
+                        :class="[`server-card--${flag(server).tone}`, { 'opacity-50': server.deleted_at }]"
+                    >
+                        <div class="server-card__head">
+                            <div class="min-w-0">
+                                <h2 class="server-card__name">
+                                    <Link v-if="!server.deleted_at" :href="route('servers.show', server.id)">{{ server.name }}</Link>
+                                    <span v-else>{{ server.name }}</span>
+                                </h2>
+                                <p class="server-card__host">{{ server.hostname || '—' }}<template v-if="server.ip_addresses?.length"> · {{ server.ip_addresses.join(', ') }}</template></p>
+                            </div>
+                            <span class="server-card__flag" :class="`server-card__flag--${flag(server).tone}`">{{ flag(server).text }}</span>
+                        </div>
+
+                        <div v-if="server.latest_metrics" class="server-card__meters">
+                            <div v-for="m in meters(server)" :key="m.key" class="server-card__meter">
+                                <span class="server-card__meter-label">
+                                    <span>{{ m.label }}</span>
+                                    <span class="server-card__meter-value" :class="`server-card__level--${m.level}`">{{ m.value === null ? '—' : `${m.value}%` }}</span>
+                                </span>
+                                <span
+                                    role="meter"
+                                    :aria-label="m.label"
+                                    :aria-valuenow="m.value ?? 0"
+                                    aria-valuemin="0"
+                                    aria-valuemax="100"
+                                    :aria-valuetext="m.value === null ? 'no data' : `${m.value}%`"
+                                    class="server-card__track"
+                                >
+                                    <span class="server-card__fill" :class="`server-card__fill--${m.level}`" :style="{ width: `${m.value ?? 0}%` }" />
+                                </span>
+                            </div>
+                        </div>
+                        <p v-else class="server-card__nodata">No BeaconX reports from this server's sites yet.</p>
+
+                        <dl class="server-card__facts">
+                            <dt>Hosting</dt>
+                            <dd>{{ server.isp?.name ?? '—' }}<template v-if="server.location"> · {{ server.location }}</template></dd>
+                            <dt>Specs</dt>
+                            <dd>{{ specs(server) }}</dd>
+                            <dt>Sites</dt>
+                            <dd>{{ server.monitored_systems_count }}</dd>
+                            <template v-if="server.latest_metrics">
+                                <dt>Last report</dt>
+                                <dd :class="{ 'server-card__stale': server.latest_metrics.stale }">{{ formatRelative(server.latest_metrics.reported_at) }}</dd>
+                            </template>
+                        </dl>
+
+                        <div v-if="can.manageServers" class="server-card__actions">
+                            <template v-if="!server.deleted_at">
+                                <Link :href="route('servers.edit', server.id)" class="text-primary hover:underline">Edit<span class="sr-only">{{ ` ${server.name}` }}</span></Link>
+                                <button type="button" class="text-red-400 hover:underline" @click="serverToDelete = server">Delete<span class="sr-only">{{ ` ${server.name}` }}</span></button>
+                            </template>
+                            <button v-else type="button" class="text-primary hover:underline" @click="restoreServer(server)">Restore<span class="sr-only">{{ ` ${server.name}` }}</span></button>
+                        </div>
+                    </li>
+                </ul>
+                <p v-else class="bg-dark-card rounded-lg border border-white/10 px-6 py-12 text-center text-sm text-muted">
+                    {{ search ? 'No servers match your search.' : 'No servers recorded yet.' }}
+                </p>
             </div>
         </div>
 
@@ -130,3 +174,155 @@ const restoreServer = (server) => router.patch(route('servers.restore', server.i
         />
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+.server-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.server-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    padding: 1.125rem;
+    border-radius: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-primary);
+}
+
+/* Servers that need attention get a coloured edge. */
+.server-card--warn {
+    border-color: color-mix(in srgb, var(--status-warning) 55%, transparent);
+}
+
+.server-card--critical {
+    border-color: color-mix(in srgb, var(--status-error) 55%, transparent);
+}
+
+.server-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.server-card__name {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.server-card__name a:hover {
+    text-decoration: underline;
+}
+
+.server-card__host {
+    margin: 0.125rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    overflow-wrap: anywhere;
+}
+
+.server-card__flag {
+    flex: none;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.server-card__flag--ok { color: var(--status-success); }
+.server-card__flag--warn { color: var(--status-warning); }
+.server-card__flag--critical { color: var(--status-error); }
+.server-card__flag--muted { color: var(--text-secondary); }
+
+.server-card__meters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.server-card__meter {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+.server-card__meter-label {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+}
+
+.server-card__meter-value {
+    font-variant-numeric: tabular-nums;
+}
+
+.server-card__level--ok { color: var(--text-primary); }
+.server-card__level--warn { color: var(--status-warning); }
+.server-card__level--critical { color: var(--status-error); }
+
+.server-card__track {
+    display: block;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--surface-strong);
+    overflow: hidden;
+}
+
+.server-card__fill {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+}
+
+.server-card__fill--ok { background: var(--text-accent); }
+.server-card__fill--warn { background: var(--status-warning); }
+.server-card__fill--critical { background: var(--status-error); }
+
+.server-card__nodata {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+}
+
+.server-card__facts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.25rem 0.875rem;
+    margin: 0;
+    font-size: 0.8125rem;
+}
+
+.server-card__facts dt {
+    color: var(--text-muted);
+}
+
+.server-card__facts dd {
+    margin: 0;
+    color: var(--text-primary);
+}
+
+.server-card__stale {
+    color: var(--status-warning) !important;
+}
+
+.server-card__actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: auto;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border-primary);
+    font-size: 0.875rem;
+}
+</style>
