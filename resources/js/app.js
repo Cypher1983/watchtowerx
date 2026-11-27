@@ -23,7 +23,8 @@ function applyInitialTheme(props) {
     
     // Fall back to page props if no localStorage preference
     if (!theme) {
-        theme = props?.initialPage?.props?.theme?.current || 'dark';
+        const themeProps = props?.initialPage?.props?.theme;
+        theme = themeProps?.current || themeProps?.default || 'grey';
     }
     
     const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
