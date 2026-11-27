@@ -100,6 +100,13 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                                         {{ openIncidents }}<span class="sr-only">{{ openIncidents === 1 ? ' site down' : ' sites down' }}</span>
                                     </span>
                                 </NavLink>
+                                <NavLink
+                                    v-if="$page.props.auth.user.can?.viewSystemSettings"
+                                    :href="route('settings.index')"
+                                    :active="route().current('settings.*')"
+                                >
+                                    Settings
+                                </NavLink>
                             </div>
                         </div>
 
@@ -153,13 +160,6 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                                             Users
                                         </DropdownLink>
                                         <DropdownSeparator v-if="$page.props.auth.user.can?.manageRoles || $page.props.auth.user.can?.manageUsers" />
-                                        <DropdownLink
-                                            v-if="$page.props.auth.user.can?.viewSystemSettings"
-                                            :href="route('settings.index')"
-                                        >
-                                            Settings
-                                        </DropdownLink>
-                                        <DropdownSeparator />
                                         <DropdownLink
                                             :href="route('logout')"
                                             method="post"
@@ -263,6 +263,13 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                                 {{ openIncidents }}<span class="sr-only">{{ openIncidents === 1 ? ' site down' : ' sites down' }}</span>
                             </span>
                         </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="$page.props.auth.user.can?.viewSystemSettings"
+                            :href="route('settings.index')"
+                            :active="route().current('settings.*')"
+                        >
+                            Settings
+                        </ResponsiveNavLink>
                     </div>
 
                     <!-- Responsive Settings Options -->
@@ -293,12 +300,6 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                                 :active="route().current('users.*')"
                             >
                                 Users
-                            </ResponsiveNavLink>
-                            <ResponsiveNavLink
-                                v-if="$page.props.auth.user.can?.viewSystemSettings"
-                                :href="route('settings.index')"
-                            >
-                                Settings
                             </ResponsiveNavLink>
                             <ResponsiveNavLink
                                 :href="route('logout')"
