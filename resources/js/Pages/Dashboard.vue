@@ -82,6 +82,24 @@ const summaryData = computed(() => {
 
 const systemsHealth = ref(props.systems || []);
 const downSystems = computed(() => systemsHealth.value.filter((system) => system.status === 'Down'));
+
+// "for 18 min" / "for 2 h 5 min" / "since 25 Nov" for the down banner. Uses
+// `now`, which moves on every 30-second tick so the duration keeps counting.
+const now = ref(Date.now());
+const MS_PER_MINUTE = 60 * 1000;
+const MINUTES_PER_HOUR = 60;
+const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
+function downFor(since) {
+    if (!since) return null;
+    const minutes = Math.max(0, Math.floor((now.value - new Date(since).getTime()) / MS_PER_MINUTE));
+    if (minutes < 1) return 'just now';
+    if (minutes < MINUTES_PER_HOUR) return `for ${minutes} min`;
+    if (minutes < MINUTES_PER_DAY) {
+        const rest = minutes % MINUTES_PER_HOUR;
+        return `for ${Math.floor(minutes / MINUTES_PER_HOUR)} h${rest ? ` ${rest} min` : ''}`;
+    }
+    return `since ${formatDay(since)}`;
+}
 const monitoredSiteSearch = ref('');
 
 const filteredSystemsHealth = computed(() => {
@@ -407,6 +425,7 @@ onMounted(() => {
     // Auto-refresh data every 30 seconds, but not while the tab is in the background:
     // each refresh recomputes the dashboard on the server.
     refreshInterval.value = setInterval(() => {
+        now.value = Date.now();
         refreshTicks++;
         if (!document.hidden) refreshData(refreshTicks % CHART_REFRESH_EVERY === 0);
     }, 30000);
@@ -482,6 +501,7 @@ const selectMonitoredSite = (systemId) => {
                     <ul class="down-banner__list">
                         <li v-for="system in downSystems" :key="system.id" class="down-banner__item">
                             <span class="down-banner__name">{{ system.name }}</span>
+                            <span v-if="system.last_downtime_at" class="down-banner__since" :title="`Down since ${formatDateTime(system.last_downtime_at)}`">{{ downFor(system.last_downtime_at) }}</span>
                             <SignalBadges :down-sources="system.down_sources || []" :beacon-pending="system.beacon_pending" />
                             <Link :href="route('monitored-sites.dashboard', system.id)" class="down-banner__open">
                                 Open site<span class="sr-only">{{ ` ${system.name}` }}</span>
@@ -1017,6 +1037,11 @@ const selectMonitoredSite = (systemId) => {
 .down-banner__name {
     color: var(--text-primary);
     font-weight: 600;
+}
+
+.down-banner__since {
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
 }
 
 .down-banner__open {
