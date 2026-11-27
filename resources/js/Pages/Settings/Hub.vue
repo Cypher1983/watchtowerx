@@ -5,7 +5,7 @@
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-xl font-semibold text-light">Settings</h2>
+                    <h1 class="text-xl font-semibold text-light">Settings</h1>
                     <p class="text-sm text-muted mt-1">Configure your application settings</p>
                 </div>
             </div>
@@ -47,7 +47,7 @@
                                     </p>
                                 </div>
                                 <div class="flex gap-2">
-                                    <button v-for="option in themeOptions" :key="option.value" @click="updateTheme(option.value)" class="theme-btn" :class="{ 'theme-btn-active': currentTheme === option.value, 'theme-btn-disabled': isThemeUpdating }" :disabled="isThemeUpdating" :title="option.description">
+                                    <button v-for="option in themeOptions" :key="option.value" @click="updateTheme(option.value)" class="theme-btn" :class="{ 'theme-btn-active': currentTheme === option.value, 'theme-btn-disabled': isThemeUpdating }" :disabled="isThemeUpdating" :title="option.description" :aria-label="option.label" :aria-pressed="currentTheme === option.value">
                                         <svg v-if="option.icon === 'moon'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
                                         <svg v-else-if="option.icon === 'sun'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
                                         <svg v-else-if="option.icon === 'squares'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" /></svg>
@@ -130,7 +130,7 @@
                                     <h5 class="text-sm font-medium text-light">{{ setting.title }}</h5>
                                     <p class="text-xs text-muted mt-0.5">{{ setting.description }}</p>
                                 </div>
-                                <ToggleSwitch :is-active="setting.enabled" :disabled="setting.loading" @toggle="toggleSetting(setting.key)" />
+                                <ToggleSwitch :label="setting.title" :is-active="setting.enabled" :disabled="setting.loading" @toggle="toggleSetting(setting.key)" />
                             </div>
 
                             <!-- Header -->
@@ -173,7 +173,7 @@
                                                 <span v-else class="text-xs text-muted/50">—</span>
                                             </td>
                                             <td class="px-4 py-3">
-                                                <ToggleSwitch :is-active="contact.is_active" @toggle="toggleContactActive(contact)" />
+                                                <ToggleSwitch :label="`${contact.name} active`" :is-active="contact.is_active" @toggle="toggleContactActive(contact)" />
                                             </td>
                                             <td class="px-4 py-3 text-right">
                                                 <div class="flex items-center justify-end gap-1">
@@ -207,9 +207,11 @@
 
                             <!-- Email type selector -->
                             <div class="mb-5">
-                                <label class="block text-xs text-muted mb-2">Email type</label>
-                                <div class="flex flex-wrap gap-2">
+                                <!-- A choice between buttons, not a field: a labelled group, with the chosen one pressed. -->
+                                <p id="hub-email-type-label" class="block text-xs text-muted mb-2">Email type</p>
+                                <div class="flex flex-wrap gap-2" role="group" aria-labelledby="hub-email-type-label">
                                     <button v-for="tab in emailTestTabs" :key="tab.key" type="button"
+                                        :aria-pressed="activeEmailTestTab === tab.key"
                                         @click="activeEmailTestTab = tab.key"
                                         class="px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors"
                                         :class="activeEmailTestTab === tab.key ? 'border-theme-accent bg-(--surface-subtle) text-light' : 'border-(--border-primary) text-muted hover:text-light hover:bg-(--surface-subtle)'"
@@ -224,9 +226,9 @@
                                 <p class="text-muted text-sm mb-4">Sends a <strong class="text-light">{{ currentEmailTestTab?.label }}</strong> using stub data.</p>
                                 <form @submit.prevent="submitSimple" class="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
                                     <div class="flex-1">
-                                        <label class="block text-xs text-muted mb-1">Recipient email</label>
-                                        <input v-model="simpleForm.to" type="email" class="form-input w-full" placeholder="you@example.com" required />
-                                        <p v-if="simpleForm.errors.to" class="text-red-400 text-xs mt-1">{{ simpleForm.errors.to }}</p>
+                                        <label for="hub-test-email-to" class="block text-xs text-muted mb-1">Recipient email</label>
+                                        <input id="hub-test-email-to" v-model="simpleForm.to" type="email" class="form-input w-full" placeholder="you@example.com" required />
+                                        <InputError class="mt-1" :message="simpleForm.errors.to" />
                                     </div>
                                     <button type="submit" :disabled="simpleForm.processing" class="save-btn shrink-0">{{ simpleForm.processing ? 'Sending...' : 'Send Email' }}</button>
                                 </form>
@@ -249,9 +251,9 @@
                                 </div>
                                 <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
                                     <div class="flex-1">
-                                        <label class="block text-xs text-muted mb-1">Recipient email</label>
-                                        <input v-model="resourceTo" type="email" class="form-input w-full" placeholder="you@example.com" />
-                                        <p v-if="resourceErrors.to" class="text-red-400 text-xs mt-1">{{ resourceErrors.to }}</p>
+                                        <label for="hub-resource-email-to" class="block text-xs text-muted mb-1">Recipient email</label>
+                                        <input id="hub-resource-email-to" v-model="resourceTo" type="email" class="form-input w-full" placeholder="you@example.com" />
+                                        <InputError class="mt-1" :message="resourceErrors.to" />
                                     </div>
                                     <button :disabled="resourceSending || selectedCount === 0" class="save-btn shrink-0" @click="submitResource">
                                         {{ resourceSending ? 'Sending...' : selectedCount === 0 ? 'Select servers below' : `Send to ${selectedCount} server${selectedCount > 1 ? 's' : ''}` }}
@@ -263,7 +265,7 @@
                                     <p class="text-muted text-xs uppercase tracking-wide">Select servers and configure metrics to include</p>
                                     <div v-for="system in systems" :key="system.id" class="border border-(--border-primary) rounded-lg overflow-hidden">
                                         <div class="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-(--surface-subtle) transition-colors" @click="toggleSystem(system.id)">
-                                            <Checkbox :checked="serverState[system.id]?.enabled" @click.stop="toggleSystem(system.id)" />
+                                            <Checkbox :checked="serverState[system.id]?.enabled" :aria-label="`Include ${system.name}`" @click.stop="toggleSystem(system.id)" />
                                             <div class="flex-1 min-w-0">
                                                 <p class="text-sm font-medium text-light truncate">{{ system.name }}</p>
                                                 <p v-if="system.url" class="text-xs text-muted truncate">{{ system.url }}</p>
@@ -319,7 +321,7 @@
                                         <h5 class="text-sm font-medium text-light">{{ setting.title }}</h5>
                                         <p class="text-xs text-muted mt-1">{{ setting.description }}</p>
                                     </div>
-                                    <ToggleSwitch :is-active="setting.enabled" :disabled="setting.loading" @toggle="toggleSetting(setting.key)" />
+                                    <ToggleSwitch :label="setting.title" :is-active="setting.enabled" :disabled="setting.loading" @toggle="toggleSetting(setting.key)" />
                                 </div>
                             </div>
                         </div>
@@ -364,7 +366,7 @@
                                             </td>
                                             <td class="px-4 py-3 text-sm text-muted">{{ cfg.chat_id }}</td>
                                             <td class="px-4 py-3">
-                                                <ToggleSwitch :is-active="cfg.is_active" :disabled="cfg._toggling || !$page.props.auth.user.can?.manageTelegramSettings" @toggle="toggleTelegramConfig(cfg)" />
+                                                <ToggleSwitch :label="`${cfg.name} channel active`" :is-active="cfg.is_active" :disabled="cfg._toggling || !$page.props.auth.user.can?.manageTelegramSettings" @toggle="toggleTelegramConfig(cfg)" />
                                             </td>
                                             <td class="px-4 py-3 text-right">
                                                 <div class="flex items-center justify-end gap-1">
@@ -435,10 +437,10 @@
 
                                 <!-- Custom message textarea -->
                                 <div v-if="tgTestForm.message_type === 'custom'" class="space-y-1 mb-5">
-                                    <label class="block text-xs text-muted">Custom message (plain text)</label>
-                                    <textarea v-model="tgTestForm.custom_message" rows="4" placeholder="Enter your message here…" class="w-full rounded-lg border text-sm px-3 py-2 focus:outline-hidden resize-none" style="background: var(--bg-card); color: var(--text-primary); border-color: var(--btn-default-border);"></textarea>
+                                    <label for="hub-tg-custom-message" class="block text-xs text-muted">Custom message (plain text)</label>
+                                    <textarea id="hub-tg-custom-message" v-model="tgTestForm.custom_message" rows="4" placeholder="Enter your message here…" class="w-full rounded-lg border text-sm px-3 py-2 focus:outline-hidden resize-none" style="background: var(--bg-card); color: var(--text-primary); border-color: var(--btn-default-border);"></textarea>
                                     <p class="text-xs text-muted">Plain text only — special characters are sent as-is.</p>
-                                    <p v-if="tgTestForm.errors.custom_message" class="text-red-400 text-xs">{{ tgTestForm.errors.custom_message }}</p>
+                                    <InputError :message="tgTestForm.errors.custom_message" />
                                 </div>
 
                                 <p v-if="tgTestForm.errors.config_name" class="text-red-400 text-xs mb-3">{{ tgTestForm.errors.config_name }}</p>
@@ -466,7 +468,7 @@
                                 <div class="flex flex-1 gap-3 items-center">
                                     <div class="relative flex-1 max-w-xs">
                                         <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                                        <input v-model="taskSearch" type="text" placeholder="Search tasks…" class="form-input pl-9 w-full" />
+                                        <input v-model="taskSearch" type="text" placeholder="Search tasks…" aria-label="Search tasks" class="form-input pl-9 w-full" />
                                     </div>
                                     <label class="flex items-center gap-2 text-sm text-muted cursor-pointer select-none whitespace-nowrap">
                                         <Checkbox v-model:checked="taskShowDeleted" />
@@ -522,7 +524,7 @@
                                                 >{{ task.is_enabled ? 'Enabled' : 'Disabled' }}</span>
                                             </td>
                                             <td class="px-4 py-3">
-                                                <ToggleSwitch
+                                                <ToggleSwitch :label="`${task.task_name} enabled`"
                                                     v-if="!task.deleted_at"
                                                     :is-active="task.is_enabled"
                                                     @toggle="toggleTask(task)"
@@ -570,7 +572,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                                 </svg>
                                 Manage Email Mailboxes
-structur                            </Link>
+                            </Link>
                         </div>
                         <p class="text-sm text-muted">
                             Email monitoring is now fully database-driven. Add IMAP mailboxes and configure routing rules with per-rule field extractions (XPath, regex, CSS selector) to route email content to Telegram channels — no code changes required.
@@ -611,14 +613,14 @@ structur                            </Link>
         leave-from-class="translate-x-0"
         leave-to-class="translate-x-full"
     >
-        <div v-if="contactFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[420px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid var(--border-primary);">
+        <div v-if="contactFormMode" ref="contactPanel" role="dialog" aria-modal="true" aria-labelledby="hub-contact-panel-title" class="fixed inset-y-0 right-0 w-full sm:w-[420px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid var(--border-primary);">
             <!-- Header -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-(--border-primary)">
                 <div>
-                    <h3 class="text-base font-semibold text-light">{{ contactFormMode === 'create' ? 'New Contact' : 'Edit Contact' }}</h3>
+                    <h3 id="hub-contact-panel-title" class="text-base font-semibold text-light">{{ contactFormMode === 'create' ? 'New Contact' : 'Edit Contact' }}</h3>
                     <p class="text-xs text-muted mt-0.5">{{ contactFormMode === 'create' ? 'Add a new alert contact' : `Editing: ${editingContact?.name}` }}</p>
                 </div>
-                <button @click="closeContactForm" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
+                <button @click="closeContactForm" aria-label="Close contact form" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -626,25 +628,25 @@ structur                            </Link>
             <!-- Body -->
             <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Full Name <span class="text-red-400">*</span></label>
-                    <input v-model="contactForm.name" type="text" placeholder="e.g. Jane Smith" class="form-input w-full" required />
-                    <p v-if="contactForm.errors.name" class="text-red-400 text-xs mt-1">{{ contactForm.errors.name }}</p>
+                    <label for="hub-contact-name" class="block text-sm font-medium text-light mb-1">Full Name <span class="text-red-400">*</span></label>
+                    <input id="hub-contact-name" v-model="contactForm.name" type="text" placeholder="e.g. Jane Smith" class="form-input w-full" required />
+                    <InputError class="mt-1" :message="contactForm.errors.name" />
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Email Address <span class="text-red-400">*</span></label>
-                    <input v-model="contactForm.email" type="email" placeholder="jane@example.com" class="form-input w-full" required />
-                    <p v-if="contactForm.errors.email" class="text-red-400 text-xs mt-1">{{ contactForm.errors.email }}</p>
+                    <label for="hub-contact-email" class="block text-sm font-medium text-light mb-1">Email Address <span class="text-red-400">*</span></label>
+                    <input id="hub-contact-email" v-model="contactForm.email" type="email" placeholder="jane@example.com" class="form-input w-full" required />
+                    <InputError class="mt-1" :message="contactForm.errors.email" />
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Assign to Sites</label>
-                    <MultiSelectCombobox
+                    <label for="hub-contact-sites" class="block text-sm font-medium text-light mb-1">Assign to Sites</label>
+                    <MultiSelectCombobox input-id="hub-contact-sites"
                         v-model="contactForm.monitored_system_ids"
                         :options="systems"
                     />
                     <p class="text-xs text-muted mt-1">Leave empty to make this a global contact (receives alerts for all systems).</p>
-                    <p v-if="contactForm.errors.monitored_system_ids" class="text-red-400 text-xs mt-1">{{ contactForm.errors.monitored_system_ids }}</p>
+                    <InputError class="mt-1" :message="contactForm.errors.monitored_system_ids" />
                 </div>
 
                 <div class="flex items-center justify-between py-3 border border-(--border-primary) rounded-lg px-4">
@@ -652,7 +654,7 @@ structur                            </Link>
                         <p class="text-sm font-medium text-light">Active</p>
                         <p class="text-xs text-muted mt-0.5">{{ contactForm.is_active ? 'Contact will receive alert emails.' : 'Contact is disabled and will not receive emails.' }}</p>
                     </div>
-                    <ToggleSwitch :is-active="contactForm.is_active" @toggle="contactForm.is_active = !contactForm.is_active" />
+                    <ToggleSwitch label="Contact active" :is-active="contactForm.is_active" @toggle="contactForm.is_active = !contactForm.is_active" />
                 </div>
             </div>
 
@@ -686,14 +688,14 @@ structur                            </Link>
         leave-from-class="translate-x-0"
         leave-to-class="translate-x-full"
     >
-        <div v-if="telegramFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[480px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid var(--border-primary);">
+        <div v-if="telegramFormMode" ref="telegramPanel" role="dialog" aria-modal="true" aria-labelledby="hub-telegram-panel-title" class="fixed inset-y-0 right-0 w-full sm:w-[480px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid var(--border-primary);">
             <!-- Header -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-(--border-primary)">
                 <div>
-                    <h3 class="text-base font-semibold text-light">{{ telegramFormMode === 'create' ? 'New Configuration' : 'Edit Configuration' }}</h3>
+                    <h3 id="hub-telegram-panel-title" class="text-base font-semibold text-light">{{ telegramFormMode === 'create' ? 'New Configuration' : 'Edit Configuration' }}</h3>
                     <p class="text-xs text-muted mt-0.5">{{ telegramFormMode === 'create' ? 'Add a new Telegram bot' : `Editing: ${editingConfig?.name}` }}</p>
                 </div>
-                <button @click="closeTelegramForm" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
+                <button @click="closeTelegramForm" aria-label="Close Telegram channel form" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -704,13 +706,13 @@ structur                            </Link>
 
                 <!-- Name (create only) -->
                 <div v-if="telegramFormMode === 'create'">
-                    <label class="block text-sm font-medium text-light mb-1">Configuration Name <span class="text-red-400">*</span></label>
-                    <input v-model="telegramForm.name" type="text" placeholder="e.g. support-bot" class="form-input w-full" />
+                    <label for="hub-telegram-name" class="block text-sm font-medium text-light mb-1">Configuration Name <span class="text-red-400">*</span></label>
+                    <input id="hub-telegram-name" v-model="telegramForm.name" type="text" placeholder="e.g. support-bot" class="form-input w-full" />
                     <p class="text-xs text-muted mt-1">Unique identifier — cannot be changed after creation.</p>
-                    <p v-if="telegramFormErrors.name" class="text-red-400 text-xs mt-1">{{ telegramFormErrors.name }}</p>
+                    <InputError class="mt-1" :message="telegramFormErrors.name" />
                 </div>
                 <div v-else>
-                    <label class="block text-sm font-medium text-light mb-1">Configuration Name</label>
+                    <p class="block text-sm font-medium text-light mb-1">Configuration Name</p>
                     <div class="form-input w-full opacity-60 cursor-not-allowed">{{ editingConfig?.name }}</div>
                     <p class="text-xs text-muted mt-1">Name cannot be changed.</p>
                 </div>
@@ -721,30 +723,30 @@ structur                            </Link>
                         <p class="text-sm font-medium text-light">Active</p>
                         <p class="text-xs text-muted mt-0.5">{{ telegramForm.is_active ? 'This config will be used for sending notifications.' : 'This config is disabled and will not send messages.' }}</p>
                     </div>
-                    <ToggleSwitch :is-active="telegramForm.is_active" @toggle="telegramForm.is_active = !telegramForm.is_active" />
+                    <ToggleSwitch label="Channel active" :is-active="telegramForm.is_active" @toggle="telegramForm.is_active = !telegramForm.is_active" />
                 </div>
 
                 <!-- Bot Token -->
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Bot Token <span class="text-red-400">*</span></label>
-                    <input v-model="telegramForm.bot_token" type="password" :placeholder="telegramFormMode === 'edit' ? 'Enter new token to update (leave blank to keep current)' : 'Enter bot token from @BotFather…'" class="form-input w-full" :required="telegramFormMode === 'create'" />
+                    <label for="hub-telegram-bot-token" class="block text-sm font-medium text-light mb-1">Bot Token <span class="text-red-400">*</span></label>
+                    <input id="hub-telegram-bot-token" v-model="telegramForm.bot_token" type="password" :placeholder="telegramFormMode === 'edit' ? 'Enter new token to update (leave blank to keep current)' : 'Enter bot token from @BotFather…'" class="form-input w-full" :required="telegramFormMode === 'create'" />
                     <p class="text-xs text-muted mt-1">Encrypted at rest. {{ telegramFormMode === 'edit' ? 'Leave blank to keep the existing token.' : '' }}</p>
-                    <p v-if="telegramFormErrors.bot_token" class="text-red-400 text-xs mt-1">{{ telegramFormErrors.bot_token }}</p>
+                    <InputError class="mt-1" :message="telegramFormErrors.bot_token" />
                 </div>
 
                 <!-- Chat ID -->
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Chat ID <span class="text-red-400">*</span></label>
-                    <input v-model="telegramForm.chat_id" type="text" placeholder="e.g. -1001234567890" class="form-input w-full" required />
+                    <label for="hub-telegram-chat-id" class="block text-sm font-medium text-light mb-1">Chat ID <span class="text-red-400">*</span></label>
+                    <input id="hub-telegram-chat-id" v-model="telegramForm.chat_id" type="text" placeholder="e.g. -1001234567890" class="form-input w-full" required />
                     <p class="text-xs text-muted mt-1">The chat, group, or channel ID where messages are delivered.</p>
-                    <p v-if="telegramFormErrors.chat_id" class="text-red-400 text-xs mt-1">{{ telegramFormErrors.chat_id }}</p>
+                    <InputError class="mt-1" :message="telegramFormErrors.chat_id" />
                 </div>
 
                 <!-- Description -->
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Description</label>
-                    <input v-model="telegramForm.description" type="text" placeholder="Optional — e.g. Production alerts channel" class="form-input w-full" />
-                    <p v-if="telegramFormErrors.description" class="text-red-400 text-xs mt-1">{{ telegramFormErrors.description }}</p>
+                    <label for="hub-telegram-description" class="block text-sm font-medium text-light mb-1">Description</label>
+                    <input id="hub-telegram-description" v-model="telegramForm.description" type="text" placeholder="Optional — e.g. Production alerts channel" class="form-input w-full" />
+                    <InputError class="mt-1" :message="telegramFormErrors.description" />
                 </div>
             </div>
 
@@ -778,14 +780,14 @@ structur                            </Link>
         leave-from-class="translate-x-0"
         leave-to-class="translate-x-full"
     >
-        <div v-if="taskFormMode" class="fixed inset-y-0 right-0 w-full sm:w-[540px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid var(--border-primary);">
+        <div v-if="taskFormMode" ref="taskPanel" role="dialog" aria-modal="true" aria-labelledby="hub-task-panel-title" class="fixed inset-y-0 right-0 w-full sm:w-[540px] z-50 flex flex-col" style="background: var(--bg-card); border-left: 1px solid var(--border-primary);">
             <!-- Header -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-(--border-primary)">
                 <div>
-                    <h3 class="text-base font-semibold text-light">{{ taskFormMode === 'create' ? 'New Scheduled Task' : 'Edit Task' }}</h3>
+                    <h3 id="hub-task-panel-title" class="text-base font-semibold text-light">{{ taskFormMode === 'create' ? 'New Scheduled Task' : 'Edit Task' }}</h3>
                     <p class="text-xs text-muted mt-0.5">{{ taskFormMode === 'create' ? 'Schedule a new artisan command' : `Editing: ${editingTask?.task_name}` }}</p>
                 </div>
-                <button @click="closeTaskForm" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
+                <button @click="closeTaskForm" aria-label="Close task form" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -795,15 +797,15 @@ structur                            </Link>
 
                 <!-- Task name -->
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Task Name <span class="text-red-400">*</span></label>
-                    <input v-model="taskForm.task_name" type="text" placeholder="e.g. Monitor URLs" class="form-input w-full" required />
-                    <p v-if="taskForm.errors.task_name" class="text-red-400 text-xs mt-1">{{ taskForm.errors.task_name }}</p>
+                    <label for="hub-task-name" class="block text-sm font-medium text-light mb-1">Task Name <span class="text-red-400">*</span></label>
+                    <input id="hub-task-name" v-model="taskForm.task_name" type="text" placeholder="e.g. Monitor URLs" class="form-input w-full" required />
+                    <InputError class="mt-1" :message="taskForm.errors.task_name" />
                 </div>
 
                 <!-- Command -->
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Artisan Command <span class="text-red-400">*</span></label>
-                    <select v-model="taskForm.command" class="form-input w-full font-mono" required>
+                    <label for="hub-task-command" class="block text-sm font-medium text-light mb-1">Artisan Command <span class="text-red-400">*</span></label>
+                    <select id="hub-task-command" v-model="taskForm.command" class="form-input w-full font-mono" required>
                         <option value="" disabled>Select a command…</option>
                         <!-- An existing task's command that has since left the allowlist stays visible, but can't be re-saved. -->
                         <option v-if="taskForm.command && !allowedCommands.includes(taskForm.command)" :value="taskForm.command" disabled>
@@ -812,13 +814,13 @@ structur                            </Link>
                         <option v-for="cmd in allowedCommands" :key="cmd" :value="cmd">{{ cmd }}</option>
                     </select>
                     <p class="text-xs text-muted mt-1">Only approved Artisan commands can be scheduled.</p>
-                    <p v-if="taskForm.errors.command" class="text-red-400 text-xs mt-1">{{ taskForm.errors.command }}</p>
+                    <InputError class="mt-1" :message="taskForm.errors.command" />
                 </div>
 
                 <!-- Cron expression -->
                 <div>
-                    <label class="block text-sm font-medium text-light mb-1">Cron Expression <span class="text-red-400">*</span></label>
-                    <input v-model="taskForm.cron_expression" type="text" placeholder="*/5 * * * *" class="form-input w-full font-mono" required />
+                    <label for="hub-task-cron" class="block text-sm font-medium text-light mb-1">Cron Expression <span class="text-red-400">*</span></label>
+                    <input id="hub-task-cron" v-model="taskForm.cron_expression" type="text" placeholder="*/5 * * * *" class="form-input w-full font-mono" required />
                     <div class="mt-2 flex flex-wrap gap-2">
                         <button v-for="ex in cronExamples" :key="ex.expression" type="button"
                             @click="taskForm.cron_expression = ex.expression"
@@ -829,7 +831,7 @@ structur                            </Link>
                             <span class="text-muted">{{ ex.description }}</span>
                         </button>
                     </div>
-                    <p v-if="taskForm.errors.cron_expression" class="text-red-400 text-xs mt-1">{{ taskForm.errors.cron_expression }}</p>
+                    <InputError class="mt-1" :message="taskForm.errors.cron_expression" />
                 </div>
 
                 <!-- Enabled toggle -->
@@ -838,7 +840,7 @@ structur                            </Link>
                         <p class="text-sm font-medium text-light">Enabled</p>
                         <p class="text-xs text-muted mt-0.5">{{ taskForm.is_enabled ? 'Task will run on schedule.' : 'Task is paused and will not run.' }}</p>
                     </div>
-                    <ToggleSwitch :is-active="taskForm.is_enabled" @toggle="taskForm.is_enabled = !taskForm.is_enabled" />
+                    <ToggleSwitch label="Task enabled" :is-active="taskForm.is_enabled" @toggle="taskForm.is_enabled = !taskForm.is_enabled" />
                 </div>
 
                 <!-- Options -->
@@ -859,8 +861,8 @@ structur                            </Link>
                         </div>
                     </label>
                     <div>
-                        <label class="block text-sm font-medium text-light mb-1">Output log file (optional)</label>
-                        <input v-model="taskForm.options.appendOutputTo" type="text" placeholder="storage/logs/task.log" class="form-input w-full font-mono" />
+                        <label for="hub-task-log-file" class="block text-sm font-medium text-light mb-1">Output log file (optional)</label>
+                        <input id="hub-task-log-file" v-model="taskForm.options.appendOutputTo" type="text" placeholder="storage/logs/task.log" class="form-input w-full font-mono" />
                         <p class="text-xs text-muted mt-1">Relative path from project root.</p>
                     </div>
                 </div>
@@ -886,14 +888,14 @@ structur                            </Link>
         leave-to-class="opacity-0"
     >
         <div v-if="showExecuteModal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-            <div class="w-full max-w-xl rounded-xl border border-(--border-primary) flex flex-col max-h-[80vh]" style="background: var(--bg-card);">
+            <div ref="executePanel" role="dialog" aria-modal="true" aria-labelledby="hub-task-output-title" class="w-full max-w-xl rounded-xl border border-(--border-primary) flex flex-col max-h-[80vh]" style="background: var(--bg-card);">
                 <!-- Header -->
                 <div class="flex items-center justify-between px-5 py-4 border-b border-(--border-primary)">
                     <div>
-                        <h3 class="text-base font-semibold text-light">Task Output</h3>
+                        <h3 id="hub-task-output-title" class="text-base font-semibold text-light">Task Output</h3>
                         <p class="text-xs text-muted mt-0.5">{{ executeTaskTitle }}</p>
                     </div>
-                    <button @click="closeExecuteModal" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
+                    <button @click="closeExecuteModal" aria-label="Close task output" class="p-1.5 rounded-sm text-muted hover:text-light hover:bg-(--surface-strong) transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>
@@ -931,11 +933,13 @@ import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
+import InputError from '@/Components/InputError.vue';
 import IconButton from '@/Components/IconButton.vue';
 import MultiSelectCombobox from '@/Components/MultiSelectCombobox.vue';
 import { useAppConfig } from '@/composables/useAppConfig.js';
 import { useTheme } from '@/composables/useTheme.js';
 import { useConfirm } from '@/composables/useConfirm.js';
+import { useDialogFocus } from '@/composables/useDialogFocus.js';
 
 const props = defineProps({
     initialTab:      { type: String,  default: 'general' },
@@ -1172,6 +1176,9 @@ const closeContactForm = () => {
     contactForm.reset();
 };
 
+const contactPanel = ref(null);
+useDialogFocus(contactPanel, () => Boolean(contactFormMode.value), closeContactForm);
+
 const submitContactForm = () => {
     if (contactFormMode.value === 'create') {
         contactForm.post(route('settings.contacts.store'), {
@@ -1332,6 +1339,9 @@ const closeTelegramForm = () => {
     editingConfig.value    = null;
 };
 
+const telegramPanel = ref(null);
+useDialogFocus(telegramPanel, () => Boolean(telegramFormMode.value), closeTelegramForm);
+
 const submitTelegramForm = async () => {
     telegramFormErrors.value = {};
     telegramFormSaving.value = true;
@@ -1485,6 +1495,9 @@ const closeExecuteModal = () => {
     executeOutput.value    = '';
 };
 
+const executePanel = ref(null);
+useDialogFocus(executePanel, () => showExecuteModal.value, closeExecuteModal);
+
 // ── Scheduled Tasks — Slide-over form ────────────────────────────────────────
 
 const cronExamples = [
@@ -1534,6 +1547,9 @@ const closeTaskForm = () => {
     editingTask.value  = null;
     taskForm.reset();
 };
+
+const taskPanel = ref(null);
+useDialogFocus(taskPanel, () => Boolean(taskFormMode.value), closeTaskForm);
 
 const submitTaskForm = () => {
     if (taskFormMode.value === 'create') {
