@@ -1,7 +1,8 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router } from '@inertiajs/vue3';
-import SignalBadges from '@/Components/SignalBadges.vue';
+import SiteHeader from '@/Components/Site/SiteHeader.vue';
+import SiteTabs from '@/Components/Site/SiteTabs.vue';
 import SiteSummaryCards from '@/Components/Dashboard/SiteSummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
 import BeaconHealthMatrix from '@/Components/Dashboard/BeaconHealthMatrix.vue';
@@ -9,12 +10,10 @@ import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
-import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 import { useDateTime } from '@/composables/useDateTime.js';
 
 const { formatDate: formatDay, formatDateTime } = useDateTime();
 
-const { getEnvBadgeColor } = useMonitoringFormatters();
 
 const props = defineProps({
     systems: Array,
@@ -27,14 +26,6 @@ const props = defineProps({
     dateRange: Object
 });
 const site = computed(() => props.systems?.[0] ?? null);
-
-// Header status: paused (monitoring off) wins over Up/Down, which may be stale then.
-const siteStatus = computed(() => {
-    if (site.value && !site.value.is_active) return { label: 'Paused', tone: 'muted' };
-    return site.value?.status === 'Down'
-        ? { label: 'Down', tone: 'down' }
-        : { label: 'Up', tone: 'up' };
-});
 
 // Summary data for dashboard cards - site-specific
 const summaryData = computed(() => {
@@ -394,28 +385,17 @@ const formatDate = (dateString) => {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="dashboard-header">
-                <div>
-                    <!-- The site's name once, with its current status beside it. -->
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h1 class="dashboard-title">{{ site?.name ?? 'Unknown Site' }}</h1>
-                        <span v-if="site" class="site-status-badge" :class="`site-status-badge--${siteStatus.tone}`">{{ siteStatus.label }}</span>
-                        <SignalBadges v-if="site" :down-sources="site.down_sources || []" :beacon-pending="site.beacon_pending" />
+            <!-- Shared with History & details: breadcrumb, status, outage, Edit. -->
+            <SiteHeader v-if="site" :site="site">
+                <template #meta>
+                    <div v-if="refreshFailed" class="dashboard-meta dashboard-meta--stale" role="status">
+                        Refresh failed, showing data from {{ lastUpdated }}
                     </div>
-                    <div class="dashboard-subtitle flex flex-wrap items-center gap-2">
-                        <span
-                            class="inline-flex px-2 py-1 text-xs font-medium rounded-full border cursor-help"
-                            :class="getEnvBadgeColor(site?.env_type ?? 'Unknown')"
-                            :title="site?.env_type ?? 'Unknown'"
-                        >{{ site?.env_type ?? 'Unknown' }}</span>
-                        <a v-if="site?.url" :href="site.url" target="_blank" rel="noopener noreferrer" class="hover:underline">{{ site.url }}</a>
-                    </div>
-                </div>
-                <div v-if="refreshFailed" class="dashboard-meta dashboard-meta--stale" role="status">
-                    Refresh failed, showing data from {{ lastUpdated }}
-                </div>
-                <div v-else class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
-            </div>
+                    <div v-else class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
+                </template>
+            </SiteHeader>
+            <h1 v-else class="dashboard-title">Unknown Site</h1>
+            <SiteTabs v-if="site" :site-id="site.id" />
         </template>
 
         <div class="dashboard-content">
@@ -685,46 +665,11 @@ const formatDate = (dateString) => {
         </div>
     </AuthenticatedLayout>
 </template><style scoped>
-.dashboard-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0;
-}
-
 .dashboard-title {
     color: var(--text-primary);
     font-size: 1.25rem;
     font-weight: 600;
     margin: 0;
-}
-
-.site-status-badge {
-    padding: 2px 10px;
-    border: 1px solid currentColor;
-    border-radius: 9999px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-
-.site-status-badge--up {
-    color: var(--status-success);
-}
-
-.site-status-badge--down {
-    color: var(--status-error);
-}
-
-.site-status-badge--muted {
-    color: var(--text-secondary);
-}
-
-.dashboard-subtitle {
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-    margin-top: 0.25rem;
 }
 
 .dashboard-actions {
@@ -983,13 +928,6 @@ const formatDate = (dateString) => {
     .chart-container {
         padding: 16px;
         border-radius: 8px;
-    }
-    
-    .dashboard-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.5rem;
-        padding: 0 8px;
     }
     
     .dashboard-actions {
