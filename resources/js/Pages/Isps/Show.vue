@@ -1,6 +1,8 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
+import DailyStatusStrip from '@/Components/Dashboard/DailyStatusStrip.vue';
+import DailyStatusLegend from '@/Components/Dashboard/DailyStatusLegend.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -13,8 +15,23 @@ const props = defineProps({
     isp: {
         type: Object,
         required: true
+    },
+    // Sites this ISP carries, down first.
+    sites: {
+        type: Array,
+        default: () => []
+    },
+    // { [siteId]: [{ date, state, uptime }] }; arrives after the page.
+    dailyStatus: {
+        type: Object,
+        default: null
     }
 });
+
+const siteStatus = (site) => {
+    if (!site.is_active) return { label: 'Paused', tone: 'muted' };
+    return site.is_online === false ? { label: 'Down', tone: 'down' } : { label: 'Up', tone: 'up' };
+};
 
 // "Who to call": support first, since that is who you ring during an outage.
 const departments = computed(() => [
@@ -82,6 +99,23 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                                     </a>
                                 </li>
                             </ul>
+                        </section>
+
+                        <!-- Sites on this ISP: is it one site, or the network? -->
+                        <section aria-labelledby="isp-sites" class="bg-dark-card rounded-lg border border-white/10 p-6">
+                            <h2 id="isp-sites" class="text-lg font-medium text-light mb-4">Sites on this ISP ({{ sites.length }})</h2>
+                            <p v-if="!sites.length" class="text-sm text-muted">No monitored sites use this ISP.</p>
+                            <ul v-else class="isp-sites">
+                                <li v-for="site in sites" :key="site.id" class="isp-site">
+                                    <span class="isp-site__status" :class="`isp-site__status--${siteStatus(site).tone}`">{{ siteStatus(site).label }}</span>
+                                    <span class="isp-site__name">
+                                        <Link :href="route('monitored-sites.dashboard', site.id)">{{ site.name }}</Link>
+                                        <span class="isp-site__env">{{ site.env_type ?? '' }}</span>
+                                    </span>
+                                    <DailyStatusStrip :days="dailyStatus ? (dailyStatus[site.id] ?? []) : null" />
+                                </li>
+                            </ul>
+                            <DailyStatusLegend v-if="sites.length" />
                         </section>
 
                         <!-- Basic Information Card -->
@@ -237,6 +271,70 @@ export default {
 </script>
 
 <style scoped>
+.isp-sites {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.isp-site {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) minmax(9rem, 1.2fr);
+    gap: 0.75rem 1rem;
+    align-items: center;
+    padding: 0.625rem 0;
+    border-top: 1px solid var(--border-primary);
+}
+
+.isp-site:first-child {
+    border-top: 0;
+}
+
+.isp-site__status {
+    justify-self: start;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.isp-site__status--up { color: var(--status-success); }
+.isp-site__status--down { color: var(--status-error); }
+.isp-site__status--muted { color: var(--text-secondary); }
+
+.isp-site__name {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 0.875rem;
+}
+
+.isp-site__name a {
+    color: var(--text-primary);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.isp-site__name a:hover {
+    text-decoration: underline;
+}
+
+.isp-site__env {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+@media (max-width: 640px) {
+    .isp-site {
+        grid-template-columns: 4.5rem minmax(0, 1fr);
+    }
+
+    .isp-site :deep(.status-strip) {
+        grid-column: 1 / -1;
+    }
+}
 .who-to-call {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
