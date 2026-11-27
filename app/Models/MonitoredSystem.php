@@ -187,6 +187,18 @@ class MonitoredSystem extends Model
     }
 
     /**
+     * Systems being monitored that are offline right now: what the dashboard's
+     * "Down now" and the Alerts nav badge count.
+     *
+     * @param  Builder<MonitoredSystem>  $query
+     * @return Builder<MonitoredSystem>
+     */
+    public function scopeDownNow(Builder $query): Builder
+    {
+        return $query->where('is_active', true)->where('is_online', false);
+    }
+
+    /**
      * Get the ISP that this monitored system belongs to
      *
      * @return BelongsTo<Isp, $this>
