@@ -12,6 +12,7 @@ use App\Models\MonitoredSystem;
 use App\Models\Server;
 use App\Models\TelegramConfig;
 use App\Services\AlertContactService;
+use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
 use App\Services\MonitoredSystemServices\SiteDashboardService;
 use App\Services\SystemServices\CsvExporter;
@@ -39,10 +40,14 @@ class MonitoredSitesController extends Controller
 
     private const RANK_DELETED = 4;
 
+    /** Days in each site's status strip on the Sites list. */
+    private const STRIP_DAYS = 30;
+
     public function __construct(
         private readonly IncidentCountingService $incidentCounting,
         private readonly SiteDashboardService $siteDashboard,
         private readonly AlertContactService $contactService,
+        private readonly DailyStatusService $dailyStatus,
     ) {}
 
     public function dashboard(DashboardRangeRequest $request, $system_id = null): Response
@@ -98,6 +103,12 @@ class MonitoredSitesController extends Controller
 
         return Inertia::render('MonitoredSites/Index', [
             'sites' => $sites,
+            // Status strips for sites that are not deleted, loaded once the list is on screen.
+            'dailyStatus' => Inertia::defer(fn () => $this->dailyStatus->forSystems(
+                $allSites->reject(fn (MonitoredSystem $site) => $site->trashed()),
+                now()->subDays(self::STRIP_DAYS - 1),
+                now(),
+            )),
         ]);
     }
 
