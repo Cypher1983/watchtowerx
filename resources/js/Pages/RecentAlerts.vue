@@ -10,6 +10,7 @@
                 </div>
                 <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
             </div>
+            <AlertsTabs />
         </template>
 
         <div class="dashboard-content">
@@ -43,6 +44,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AlertsTabs from '@/Components/AlertsTabs.vue';
 import { Head } from '@inertiajs/vue3';
 import { useDateTime } from '@/composables/useDateTime.js';
 

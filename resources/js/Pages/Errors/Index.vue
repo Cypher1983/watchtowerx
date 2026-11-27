@@ -12,6 +12,7 @@
 
                 </div>
             </div>
+            <AlertsTabs />
         </template>
 
         <div class="py-12">
@@ -184,6 +185,7 @@
 import { ref } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AlertsTabs from '@/Components/AlertsTabs.vue';
 import Pagination from '@/Components/Pagination.vue';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 

@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AlertsTabs from '@/Components/AlertsTabs.vue';
 import TextInput from '@/Components/TextInput.vue';
 import Pagination from '@/Components/Pagination.vue';
 import IconButton from '@/Components/IconButton.vue';
@@ -59,6 +60,7 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
                     <p class="text-sm text-muted mt-1">Recent Telegram notifications and activity</p>
                 </div>
             </div>
+            <AlertsTabs />
         </template>
 
         <div class="py-12">
