@@ -30,7 +30,7 @@
             </div>
         </template>
 
-        <div class="py-12">
+        <SettingsShell>
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <div class="bg-dark-card rounded-lg border border-white/10 p-6">
                     <form @submit.prevent="submitForm">
@@ -146,7 +146,7 @@
                     </form>
                 </div>
             </div>
-        </div>
+        </SettingsShell>
     </AuthenticatedLayout>
 </template>
 
@@ -154,6 +154,7 @@
 import { ref } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import SettingsShell from '@/Components/SettingsShell.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
