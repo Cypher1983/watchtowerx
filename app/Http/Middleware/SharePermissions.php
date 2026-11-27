@@ -35,6 +35,8 @@ class SharePermissions
                     'manageMonitoredSites' => $gate->allows('create', \App\Models\MonitoredSystem::class),
                     'viewAlerts' => $gate->allows('viewAny', \App\Models\Alert::class),
                     'manageAlerts' => $gate->allows('create', \App\Models\Alert::class),
+                    // The ability takes a site but does not look at it; an unsaved one will do.
+                    'acknowledgeOutages' => $gate->allows('acknowledgeOutage', new \App\Models\MonitoredSystem),
                     'viewScheduledTasks' => $gate->allows('viewAny', \App\Models\ScheduledTask::class),
                     'manageScheduledTasks' => $gate->allows('create', \App\Models\ScheduledTask::class),
                     'viewErrors' => $gate->allows('viewAny', \App\Models\Error::class),
