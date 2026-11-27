@@ -6,6 +6,7 @@ import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
 import HorizontalChart from '@/Components/Dashboard/HorizontalChart.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
+import RecentEvents from '@/Components/Dashboard/RecentEvents.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
@@ -24,6 +25,8 @@ const props = defineProps({
     errorsPerIspChartData: Object,
     // { [systemId]: [{ date, state, uptime }] }; arrives with the charts.
     dailyStatus: Object,
+    // Latest alerts; null for people who may not see alerts.
+    recentAlerts: Array,
     summary: Object,
     dateRange: Object
 });
@@ -244,7 +247,7 @@ const getUptimeStatus = (uptime) => {
 // Live data (systems, summary) refreshes every 30 s; the charts are the
 // slowest to build and change slowly, so the auto-refresh includes them only
 // every CHART_REFRESH_EVERY ticks (5 minutes).
-const LIVE_PROPS = ['systems', 'summary', 'dateRange'];
+const LIVE_PROPS = ['systems', 'summary', 'dateRange', 'recentAlerts'];
 const CHART_PROPS = ['uptimeChartData', 'errorsPerIspChartData', 'dailyStatus'];
 const CHART_REFRESH_EVERY = 10;
 let refreshTicks = 0;
@@ -744,6 +747,8 @@ const selectMonitoredSite = (systemId) => {
                         />
                     </div>
                 </section>
+
+                <RecentEvents v-if="props.recentAlerts" :alerts="props.recentAlerts" />
             </div>
         </div>
     </AuthenticatedLayout>
