@@ -1,7 +1,7 @@
 <script setup>
-import { Link } from '@inertiajs/vue3';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import SecondaryButton from '@/Components/SecondaryButton.vue';
+import FormSection from '@/Components/Form/FormSection.vue';
+import FormActionsBar from '@/Components/Form/FormActionsBar.vue';
+import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js';
 import TextInput from '@/Components/TextInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
@@ -17,6 +17,11 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['submit']);
+
+useUnsavedChangesGuard(props.form);
+
+// Numbered after Identity (1) and Hosting (2).
+const FIRST_LISTED_SECTION = 3;
 
 const envTypes = [
     { value: 'Production', label: 'Production' },
@@ -42,7 +47,7 @@ const sections = [
         ],
     },
     {
-        title: 'Tech Stack',
+        title: 'Tech stack',
         fields: [
             { key: 'web_server', label: 'Web server', placeholder: 'nginx 1.24' },
             { key: 'php_version', label: 'PHP', placeholder: '8.4' },
@@ -50,7 +55,7 @@ const sections = [
         ],
     },
     {
-        title: 'Ownership & Lifecycle',
+        title: 'Ownership & lifecycle',
         fields: [
             { key: 'owner', label: 'Owner' },
             { key: 'owner_contact', label: 'Owner contact', placeholder: 'email or phone' },
@@ -64,9 +69,8 @@ const sections = [
 
 <template>
     <form @submit.prevent="emit('submit')" class="space-y-6">
-        <!-- Identity & Access -->
-        <div class="bg-dark-card rounded-lg border border-white/10 p-6 space-y-4">
-            <h3 class="text-sm font-semibold text-light uppercase tracking-wider">Identity &amp; Access</h3>
+        <FormSection :step="1" title="Identity & access">
+            <div class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <InputLabel for="name" value="Name" />
@@ -99,11 +103,10 @@ const sections = [
                 <Checkbox v-model:checked="form.is_active" />
                 <span class="text-sm text-light">Active</span>
             </label>
-        </div>
+            </div>
+        </FormSection>
 
-        <!-- Hosting -->
-        <div class="bg-dark-card rounded-lg border border-white/10 p-6 space-y-4">
-            <h3 class="text-sm font-semibold text-light uppercase tracking-wider">Hosting</h3>
+        <FormSection :step="2" title="Hosting">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <InputLabel for="isp_id" value="Hosting provider" />
@@ -132,11 +135,16 @@ const sections = [
                     <InputError class="mt-2" :message="form.errors.monthly_cost" />
                 </div>
             </div>
-        </div>
+        </FormSection>
 
         <!-- Specs, tech stack, lifecycle -->
-        <div v-for="section in sections" :key="section.title" class="bg-dark-card rounded-lg border border-white/10 p-6 space-y-4">
-            <h3 class="text-sm font-semibold text-light uppercase tracking-wider">{{ section.title }}</h3>
+        <FormSection
+            v-for="(section, index) in sections"
+            :key="section.title"
+            :step="FIRST_LISTED_SECTION + index"
+            :title="section.title"
+        >
+            <div class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div v-for="field in section.fields" :key="field.key">
                     <InputLabel :for="field.key" :value="field.label" />
@@ -150,19 +158,20 @@ const sections = [
                     <InputError class="mt-2" :message="form.errors[field.key]" />
                 </div>
             </div>
-            <div v-if="section.title === 'Tech Stack'">
+            <div v-if="section.title === 'Tech stack'">
                 <InputLabel for="tech_notes" value="Other software" />
                 <Textarea id="tech_notes" v-model="form.tech_notes" class="mt-1 block w-full" rows="3" />
                 <p class="mt-1 text-xs text-muted">Redis, Supervisor, Node, ... BeaconX agents report their PHP/Laravel/database versions on the server page.</p>
                 <InputError class="mt-2" :message="form.errors.tech_notes" />
             </div>
-        </div>
+            </div>
+        </FormSection>
 
-        <div class="flex items-center justify-end gap-3">
-            <Link :href="cancelHref">
-                <SecondaryButton type="button">Cancel</SecondaryButton>
-            </Link>
-            <PrimaryButton :disabled="form.processing">{{ submitLabel }}</PrimaryButton>
-        </div>
+        <FormActionsBar
+            :save-label="submitLabel"
+            :cancel-href="cancelHref"
+            :dirty="form.isDirty"
+            :processing="form.processing"
+        />
     </form>
 </template>
