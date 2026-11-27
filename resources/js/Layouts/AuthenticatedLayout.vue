@@ -18,6 +18,10 @@ const showingNavigationDropdown = ref(false);
 <template>
     <div>
         <div class="dashboard-container">
+            <!-- First stop for keyboard users: jump past the nav to the page title.
+                 Hidden until focused. -->
+            <a href="#main-content" class="skip-link">Skip to main content</a>
+
             <nav class="dashboard-nav sticky top-0 z-50">
                 <!-- Primary Navigation Menu -->
                 <div class="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
@@ -307,7 +311,9 @@ const showingNavigationDropdown = ref(false);
 
             <!-- Page Heading -->
             <header
-                class="dashboard-header-section sticky top-20 z-40"
+                id="main-content"
+                tabindex="-1"
+                class="dashboard-header-section sticky top-20 z-40 focus:outline-none"
                 v-if="$slots.header"
             >
                 <div class="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
@@ -316,7 +322,7 @@ const showingNavigationDropdown = ref(false);
             </header>
 
             <!-- Page Content -->
-            <main class="relative">
+            <main :id="$slots.header ? undefined : 'main-content'" :tabindex="$slots.header ? undefined : -1" class="relative focus:outline-none">
                 <slot />
             </main>
 
@@ -333,6 +339,25 @@ const showingNavigationDropdown = ref(false);
     color: var(--text-primary);
     font-family: 'Figtree', system-ui, Arial, sans-serif;
     position: relative;
+}
+
+.skip-link {
+    position: absolute;
+    left: -9999px;
+}
+
+.skip-link:focus {
+    position: fixed;
+    left: 1rem;
+    top: 1rem;
+    z-index: var(--z-toast);
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+    font-weight: 600;
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
 }
 
 /* The sticky nav and page header use --bg-secondary, which is 95% opaque, so
