@@ -49,14 +49,14 @@ const showingNavigationDropdown = ref(false);
                                     :href="route('dashboard')"
                                     :active="route().current('dashboard')"
                                 >
-                                    Dashboard
+                                    Overview
                                 </NavLink>
                                 <NavLink
                                     v-if="$page.props.auth.user.can?.viewMonitoredSites"
                                     :href="route('monitored-sites.index')"
                                     :active="route().current('monitored-sites.*')"
                                 >
-                                    Monitored Sites
+                                    Sites
                                 </NavLink>
                                 <NavLink
                                     v-if="$page.props.auth.user.can?.viewIsps"
@@ -223,14 +223,14 @@ const showingNavigationDropdown = ref(false);
                             :href="route('dashboard')"
                             :active="route().current('dashboard')"
                         >
-                            Dashboard
+                            Overview
                         </ResponsiveNavLink>
                         <ResponsiveNavLink
                             v-if="$page.props.auth.user.can?.viewMonitoredSites"
                             :href="route('monitored-sites.index')"
                             :active="route().current('monitored-sites.*')"
                         >
-                            Monitored Sites
+                            Sites
                         </ResponsiveNavLink>
                         <ResponsiveNavLink
                             v-if="$page.props.auth.user.can?.viewIsps"
