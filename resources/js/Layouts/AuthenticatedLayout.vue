@@ -73,7 +73,7 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
 
                             <!-- Navigation Links -->
                             <div
-                                class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex"
+                                class="hidden space-x-8 lg:-my-px lg:ms-10 lg:flex"
                             >
                                 <NavLink
                                     :href="route('dashboard')"
@@ -122,7 +122,7 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                             </div>
                         </div>
 
-                        <div class="hidden sm:ms-6 sm:flex sm:items-center">
+                        <div class="hidden lg:ms-6 lg:flex lg:items-center">
                             <!-- Theme Selector -->
                             <div class="relative me-3">
                                 <ThemeSelector />
@@ -172,7 +172,7 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                         </div>
 
                         <!-- Hamburger -->
-                        <div class="-me-2 flex items-center sm:hidden">
+                        <div class="-me-2 flex items-center lg:hidden">
                             <button
                                 @click="
                                     showingNavigationDropdown =
@@ -222,7 +222,7 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                         block: showingNavigationDropdown,
                         hidden: !showingNavigationDropdown,
                     }"
-                    class="sm:hidden bg-theme-secondary backdrop-blur-md border-t border-theme-primary"
+                    class="lg:hidden bg-theme-secondary backdrop-blur-md border-t border-theme-primary"
                 >
                     <div class="space-y-1 pb-3 pt-2">
                         <ResponsiveNavLink
