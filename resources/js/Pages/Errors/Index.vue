@@ -29,11 +29,11 @@
                                     @input="updateFilters"
                                 />
                             </div>
-                            <div class="flex flex-col sm:flex-row gap-4">
+                            <div class="flex flex-col sm:flex-row sm:flex-wrap gap-4 min-w-0">
                                 <select
                                     v-model="filters.site_id"
                                     @change="updateFilters"
-                                    class="role-select"
+                                    class="role-select site-select"
                                 >
                                     <option value="">All Sites</option>
                                     <option v-for="site in sites" :key="site.id" :value="site.id">
@@ -312,6 +312,14 @@ const setView = (view) => {
     min-width: 120px;
 }
 
+/* Options read "name (url)", and a select is as wide as its longest option:
+   cap it so the row (and the view toggle) stays on screen. */
+@media (min-width: 640px) {
+    .site-select {
+        max-width: 16rem;
+    }
+}
+
 .role-select:hover {
     border-color: rgba(255, 255, 255, 0.2);
 }
@@ -324,6 +332,7 @@ const setView = (view) => {
 
 .view-toggle {
     display: flex;
+    flex: none;
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 6px;
     overflow: hidden;
