@@ -32,7 +32,7 @@ const submit = () => {
 </script>
 
 <template>
-    <GuestLayout>
+    <GuestLayout heading="Choose a new password">
         <Head title="Reset Password" />
 
         <form @submit.prevent="submit">
