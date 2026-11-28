@@ -20,6 +20,12 @@ class AppServiceProvider extends ServiceProvider
 {
     private const BEACON_REPORTS_PER_MINUTE = 60;
 
+    /** "Run check now": one check per site this often, per user. */
+    private const SITE_CHECK_COOLDOWN_SECONDS = 30;
+
+    /** "Run check now": at most this many checks a minute per user, across sites. */
+    private const SITE_CHECKS_PER_MINUTE = 10;
+
     /**
      * Register any application services.
      */
@@ -47,6 +53,21 @@ class AppServiceProvider extends ServiceProvider
             return $token
                 ? Limit::perMinute(self::BEACON_REPORTS_PER_MINUTE)->by('beacon:'.hash('sha256', $token))
                 : Limit::perMinute(self::BEACON_REPORTS_PER_MINUTE)->by('beacon-ip:'.$request->ip());
+        });
+
+        // On-demand HTTP checks hit real sites: one per site per cooldown, and a
+        // per-user cap. Over the limit, go back with a message instead of a bare 429.
+        RateLimiter::for('site-check', function (Request $request): array {
+            $site = $request->route('monitoredSite');
+            $siteKey = is_object($site) ? $site->getKey() : $site;
+            $userKey = $request->user()?->getAuthIdentifier() ?? $request->ip();
+            $tooSoon = fn () => back()->with('error', 'That site was checked a moment ago. Try again in a few seconds.');
+            $tooMany = fn () => back()->with('error', 'Too many checks in a minute. Try again shortly.');
+
+            return [
+                Limit::perSecond(1, self::SITE_CHECK_COOLDOWN_SECONDS)->by("site-check:{$userKey}:{$siteKey}")->response($tooSoon),
+                Limit::perMinute(self::SITE_CHECKS_PER_MINUTE)->by("site-check-user:{$userKey}")->response($tooMany),
+            ];
         });
 
         // Use our custom Role model with Spatie Permission
