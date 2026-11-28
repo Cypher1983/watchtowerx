@@ -62,8 +62,10 @@
                                 </select>
 
                                 <!-- View toggle -->
-                                <div class="view-toggle">
+                                <div class="view-toggle" role="group" aria-label="View">
                                     <button
+                                        type="button"
+                                        :aria-pressed="filters.view === 'grouped'"
                                         @click="setView('grouped')"
                                         :class="['toggle-btn', filters.view === 'grouped' ? 'toggle-btn--active' : '']"
                                         title="Grouped view"
@@ -79,6 +81,8 @@
                                         Grouped
                                     </button>
                                     <button
+                                        type="button"
+                                        :aria-pressed="filters.view === 'individual'"
                                         @click="setView('individual')"
                                         :class="['toggle-btn', filters.view === 'individual' ? 'toggle-btn--active' : '']"
                                         title="Individual view"
