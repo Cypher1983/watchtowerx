@@ -97,4 +97,13 @@ class MonitoredSystemPolicy extends BasePolicy
     {
         return $this->allows($user, Permission::UpdateAlerts);
     }
+
+    /**
+     * Running an HTTP check on demand records a result like a scheduled check,
+     * so it needs the right to change the site, not just to see it.
+     */
+    public function runCheck(User $user, MonitoredSystem $monitoredSystem): bool
+    {
+        return $this->allows($user, Permission::UpdateMonitoredSystems);
+    }
 }
