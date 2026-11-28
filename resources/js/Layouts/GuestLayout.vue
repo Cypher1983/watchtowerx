@@ -8,12 +8,12 @@ defineProps({
         type: Object,
         default: () => ({ current: 'grey' })
     },
-    // This page's main heading ("Sign in", "Reset your password", ...).
+    // This page's own heading ("Sign in", "Reset your password", ...), under the welcome.
     heading: {
         type: String,
-        default: 'Welcome to WatchTowerX'
+        default: ''
     },
-    // One line under the heading.
+    // One line under the page heading.
     subheading: {
         type: String,
         default: ''
@@ -22,181 +22,61 @@ defineProps({
 
 // Use theme composable for localStorage persistence
 const { resolvedTheme } = useTheme();
-
-// Decorative only: a calm row of "up" days with one partial outage. No live data
-// is shown before sign-in.
-const STRIP_DAYS = 30;
-const PARTIAL_DAYS = [11, 23];
 </script>
 
 <template>
     <div class="auth-container" :class="`theme-${resolvedTheme}`">
-        <!-- Brand side: what WatchTowerX is for. Stacks above the form on phones. -->
-        <section class="auth-brand" aria-label="About WatchTowerX">
-            <Link href="/" class="logo-link">
-                <MonitoringLogo size="large" />
-            </Link>
-            <div class="auth-brand__pitch">
-                <p class="auth-brand__headline">Know before your clients call.</p>
-                <p class="auth-brand__text">Uptime checks, server health from BeaconX, and alerts on Telegram and email, in one place.</p>
-                <div class="auth-brand__strip" aria-hidden="true">
-                    <span
-                        v-for="day in STRIP_DAYS"
-                        :key="day"
-                        class="auth-brand__day"
-                        :class="{ 'auth-brand__day--partial': PARTIAL_DAYS.includes(day) }"
-                    />
-                </div>
+        <div class="auth-card">
+            <div class="auth-header">
+                <Link href="/" class="logo-link">
+                    <MonitoringLogo size="large" />
+                </Link>
+                <h1 class="welcome-title">Welcome to WatchTowerX</h1>
+                <p class="auth-subtitle">Monitor • Detect • Respond</p>
             </div>
-            <p class="auth-brand__tagline">Monitor • Detect • Respond</p>
-        </section>
 
-        <main class="auth-main">
-            <div class="auth-card">
-                <div class="auth-header">
-                    <h1 class="welcome-title">{{ heading }}</h1>
-                    <p v-if="subheading" class="auth-subtitle">{{ subheading }}</p>
-                </div>
-
-                <div class="auth-content">
-                    <slot />
-                </div>
+            <div v-if="heading" class="page-heading">
+                <h2 class="page-heading__title">{{ heading }}</h2>
+                <p v-if="subheading" class="page-heading__text">{{ subheading }}</p>
             </div>
-        </main>
+
+            <div class="auth-content">
+                <slot />
+            </div>
+        </div>
     </div>
 </template>
 
 <style scoped>
 .auth-container {
     min-height: 100vh;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    /* Stacked on phones: rows sit at the top instead of stretching to fill the screen. */
-    align-content: start;
-    background: var(--bg-primary);
-}
-
-.auth-brand {
     display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    padding: 1.5rem 1.5rem 0;
-}
-
-.auth-brand__pitch,
-.auth-brand__tagline {
-    display: none;
-}
-
-/* Phones: a small, centred logo so the form starts near the top. */
-.auth-brand {
     align-items: center;
-}
-
-.auth-brand .logo-link :deep(img),
-.auth-brand .logo-link :deep(svg) {
-    width: auto;
-    height: 4rem;
-}
-
-.auth-main {
-    display: flex;
-    align-items: flex-start;
     justify-content: center;
-    padding: 1.5rem;
-}
-
-/* Wide screens: brand on the left, form on the right. */
-@media (min-width: 900px) {
-    .auth-container {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        align-content: stretch;
-    }
-
-    .auth-brand {
-        align-items: flex-start;
-        justify-content: space-between;
-        padding: 3.5rem;
-        background: var(--bg-secondary);
-        border-right: 1px solid var(--border-primary);
-    }
-
-    .auth-brand .logo-link :deep(img),
-    .auth-brand .logo-link :deep(svg) {
-        height: 9rem;
-    }
-
-    .auth-brand__pitch {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-        max-width: 28rem;
-    }
-
-    .auth-brand__tagline {
-        display: block;
-        margin: 0;
-        color: var(--text-muted);
-        font-size: 0.8125rem;
-        letter-spacing: 0.05em;
-    }
-
-    .auth-main {
-        align-items: center;
-        padding: 3rem 2rem;
-    }
-}
-
-.auth-brand__headline {
-    margin: 0;
-    color: var(--text-primary);
-    font-size: 2rem;
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
-}
-
-.auth-brand__text {
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: 1rem;
-    line-height: 1.6;
-}
-
-.auth-brand__strip {
-    display: flex;
-    gap: 3px;
-    height: 1.75rem;
-    margin-top: 0.5rem;
-}
-
-.auth-brand__day {
-    flex: 1;
-    border-radius: 2px;
-    background: var(--status-success);
-}
-
-.auth-brand__day--partial {
-    background: var(--status-warning);
+    background: var(--bg-primary);
+    padding: 2rem;
 }
 
 .auth-card {
     width: 100%;
-    max-width: 26rem;
+    max-width: 28rem;
     background: var(--bg-card);
     border: 1px solid var(--border-primary);
     border-radius: 12px;
     padding: 2rem;
-    box-shadow: 0 8px 32px rgba(4, 8, 15, 0.4);
+    box-shadow: 0 8px 32px rgba(4, 8, 15, 0.6);
+    backdrop-filter: blur(10px);
 }
 
 .auth-header {
-    margin-bottom: 1.5rem;
+    text-align: center;
+    margin-bottom: 2rem;
 }
 
 .logo-link {
     text-decoration: none;
     display: inline-block;
+    margin-bottom: 1rem;
 }
 
 .logo-link:hover {
@@ -206,16 +86,35 @@ const PARTIAL_DAYS = [11, 23];
 
 .welcome-title {
     color: var(--text-primary);
-    font-size: 1.625rem;
-    font-weight: 700;
-    margin: 0 0 0.375rem 0;
-    letter-spacing: -0.02em;
+    font-size: 1.75rem;
+    font-weight: 600;
+    margin: 1rem 0 0.5rem 0;
+    letter-spacing: -0.025em;
 }
 
 .auth-subtitle {
     color: var(--text-secondary);
-    font-size: 0.9375rem;
+    font-size: 0.95rem;
     margin: 0;
+    font-weight: 400;
+    letter-spacing: 0.05em;
+}
+
+.page-heading {
+    margin-bottom: 1.25rem;
+}
+
+.page-heading__title {
+    color: var(--text-primary);
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.page-heading__text {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    margin: 0.25rem 0 0;
 }
 
 .auth-content {
@@ -243,9 +142,8 @@ const PARTIAL_DAYS = [11, 23];
     font-weight: 500;
 }
 
-/* The main action of each page; small helper buttons opt out with .auth-plain-button. */
-/* The app's primary button colours: AA contrast in every theme (the accent
-   colour with inverse text was too faint for small text). */
+/* The page's main button, in the primary button colours (AA contrast in every
+   theme). Small helper buttons opt out with .auth-plain-button. */
 :deep(.auth-content) button:not(.auth-plain-button) {
     background: var(--btn-primary-bg);
     color: var(--btn-primary-text);
@@ -268,7 +166,6 @@ const PARTIAL_DAYS = [11, 23];
 
 :deep(.auth-content) a:hover {
     color: var(--status-success);
-    text-decoration: underline;
 }
 
 :deep(.auth-content) .text-gray-600 {
@@ -279,13 +176,20 @@ const PARTIAL_DAYS = [11, 23];
     color: var(--text-accent) !important;
 }
 
+/* Responsive adjustments */
 @media (max-width: 480px) {
     .auth-card {
         padding: 1.5rem;
+        margin: 1rem;
+        max-width: calc(100vw - 2rem);
     }
 
     .welcome-title {
-        font-size: 1.375rem;
+        font-size: 1.5rem;
+    }
+
+    .auth-subtitle {
+        font-size: 0.875rem;
     }
 }
 </style>
