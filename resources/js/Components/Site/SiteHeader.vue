@@ -1,6 +1,6 @@
 <script setup>
-import { computed } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 import { useDateTime } from '@/composables/useDateTime.js';
@@ -20,6 +20,18 @@ const { downFor } = useDownDuration();
 const { canAcknowledge, acknowledging, acknowledge } = useOutageAcknowledge();
 
 const canEdit = computed(() => page.props.auth?.user?.can?.manageMonitoredSites === true);
+
+// "Run check now": only for sites checked over HTTP, and people allowed to.
+const canRunCheck = computed(() => page.props.auth?.user?.can?.runSiteChecks === true
+    && props.site.is_active && props.site.http_checks_enabled && props.site.type === 'Website');
+const checking = ref(false);
+function runCheck() {
+    checking.value = true;
+    router.post(route('monitored-sites.check', props.site.id), {}, {
+        preserveScroll: true,
+        onFinish: () => { checking.value = false; },
+    });
+}
 
 // Paused (monitoring off) wins over Up/Down, which may be stale then.
 const status = computed(() => {
@@ -74,6 +86,9 @@ const isDown = computed(() => status.value.tone === 'down');
 
             <div class="site-header__side">
                 <slot name="meta" />
+                <button v-if="canRunCheck" type="button" class="site-header__check" :disabled="checking" @click="runCheck">
+                    {{ checking ? 'Checking…' : 'Run check now' }}
+                </button>
                 <Link v-if="canEdit" :href="route('monitored-sites.edit', site.id)" class="site-header__edit">Edit site</Link>
             </div>
         </div>
@@ -205,6 +220,30 @@ const isDown = computed(() => status.value.tone === 'down');
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem;
+}
+
+.site-header__check {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.site-header__check:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+.site-header__check:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
 }
 
 .site-header__edit {
