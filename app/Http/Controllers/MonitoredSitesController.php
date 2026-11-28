@@ -15,6 +15,7 @@ use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
 use App\Services\MonitoredSystemServices\SiteDashboardService;
+use App\Services\MonitoredSystemServices\UrlMonitorService;
 use App\Services\SystemServices\CsvExporter;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,7 @@ class MonitoredSitesController extends Controller
         private readonly SiteDashboardService $siteDashboard,
         private readonly AlertContactService $contactService,
         private readonly DailyStatusService $dailyStatus,
+        private readonly UrlMonitorService $urlMonitor,
     ) {}
 
     public function dashboard(DashboardRangeRequest $request, $system_id = null): Response
@@ -405,6 +407,44 @@ class MonitoredSitesController extends Controller
         return redirect()->route('monitored-sites.edit', $monitoredSite->id)
             ->with('newApiToken', $newToken)
             ->with('message', 'API token regenerated. Copy it now — it will not be shown again.');
+    }
+
+    /**
+     * "Run check now": one HTTP check through the same path as the scheduled ones
+     * (same address guard, same failure rules and alerts). Rate-limited by route.
+     */
+    public function runCheck(MonitoredSystem $monitoredSite): RedirectResponse
+    {
+        $this->authorize('runCheck', $monitoredSite);
+
+        if (! $monitoredSite->is_active || ! $monitoredSite->http_checks_enabled || $monitoredSite->type !== 'Website') {
+            return back()->with('error', "{$monitoredSite->name} is not being checked over HTTP, so there is nothing to run.");
+        }
+
+        $result = $this->urlMonitor->monitorSite($monitoredSite);
+
+        // A first failure comes back as "Up" with a warning: still report it as a failure.
+        $passed = $result['status'] === 'Up' && ! isset($result['warning']);
+
+        return back()->with($passed ? 'success' : 'error', $this->checkResultMessage($monitoredSite, $result));
+    }
+
+    /**
+     * @param  array<string, mixed>  $result  what UrlMonitorService::monitorSite() returned
+     */
+    private function checkResultMessage(MonitoredSystem $site, array $result): string
+    {
+        if (isset($result['warning'])) {
+            return "{$site->name} failed this check ({$site->last_error}). It is marked down only after repeated failures.";
+        }
+
+        if ($result['status'] === 'Up') {
+            $time = isset($result['response_time']) ? ' · '.round((float) $result['response_time']).' ms' : '';
+
+            return "{$site->name} is up{$time}.";
+        }
+
+        return "{$site->name} is down · ".($result['error'] ?? 'unknown error').'.';
     }
 
     /**
