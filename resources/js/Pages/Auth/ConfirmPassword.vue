@@ -18,7 +18,7 @@ const submit = () => {
 </script>
 
 <template>
-    <GuestLayout>
+    <GuestLayout heading="Confirm it's you">
         <Head title="Confirm Password" />
 
         <div class="mb-4 text-sm text-gray-600">
