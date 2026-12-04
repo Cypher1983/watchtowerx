@@ -142,6 +142,55 @@
                                 </form>
                             </div>
                         </div>
+
+                        <!-- GitHub -->
+                        <div class="settings-card">
+                            <h4 class="settings-card-title">GitHub</h4>
+                            <p class="settings-card-desc">WatchTowerX reads your organisation through a private GitHub App with read-only permissions. An organisation owner creates and installs the app; you add its details here.</p>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between py-3 border-b border-(--border-secondary)">
+                                    <div class="flex-1">
+                                        <h5 class="text-sm font-medium text-light">Sync GitHub data</h5>
+                                        <p class="text-xs text-muted mt-1">While off, WatchTowerX makes no calls to GitHub. Test connection still works.</p>
+                                    </div>
+                                    <ToggleSwitch label="Sync GitHub data" :is-active="Boolean(config?.github_integration)" :disabled="isSettingLoading('github_integration')" @toggle="toggleSetting('github_integration')" />
+                                </div>
+                                <form class="flex flex-col gap-3 py-3" @submit.prevent="saveGitHubConnection">
+                                    <div class="github-grid">
+                                        <div>
+                                            <label for="github-organisation" class="text-sm font-medium text-light">Organisation</label>
+                                            <input id="github-organisation" v-model="githubForm.github_organisation" type="text" maxlength="39" placeholder="example-org" class="timeout-input resolv-input mt-2" :disabled="githubForm.processing">
+                                            <InputError :message="githubForm.errors.github_organisation" class="mt-1" />
+                                        </div>
+                                        <div>
+                                            <label for="github-app-id" class="text-sm font-medium text-light">App ID</label>
+                                            <input id="github-app-id" v-model="githubForm.github_app_id" type="text" inputmode="numeric" placeholder="104729" class="timeout-input resolv-input mt-2 font-mono" :disabled="githubForm.processing">
+                                            <InputError :message="githubForm.errors.github_app_id" class="mt-1" />
+                                        </div>
+                                        <div>
+                                            <label for="github-installation-id" class="text-sm font-medium text-light">Installation ID</label>
+                                            <input id="github-installation-id" v-model="githubForm.github_installation_id" type="text" inputmode="numeric" placeholder="58213307" class="timeout-input resolv-input mt-2 font-mono" :disabled="githubForm.processing">
+                                            <InputError :message="githubForm.errors.github_installation_id" class="mt-1" />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label for="github-private-key" class="text-sm font-medium text-light">Private key</label>
+                                        <p class="text-xs text-muted mt-1">
+                                            <template v-if="config?.github_private_key_set">Key uploaded {{ formatDateTime(config.github_private_key_uploaded_at) }} · stored encrypted. Choose a file only to replace it.</template>
+                                            <template v-else>The .pem file GitHub gives you when you generate a key for the app. It is never shown again.</template>
+                                        </p>
+                                        <input id="github-private-key" :key="githubKeyInput" type="file" accept=".pem" class="github-file mt-2" :disabled="githubForm.processing" @change="githubForm.github_private_key = $event.target.files[0] ?? null">
+                                        <InputError :message="githubForm.errors.github_private_key" class="mt-1" />
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <button type="submit" class="save-btn" :disabled="githubForm.processing">{{ githubForm.processing ? 'Saving...' : 'Save' }}</button>
+                                        <button v-if="config?.github_private_key_set" type="button" class="save-btn" :disabled="githubForm.processing" @click="clearGitHubKey">Remove key</button>
+                                        <button type="button" class="save-btn" :disabled="githubTest.running" @click="testGitHubConnection">{{ githubTest.running ? 'Testing...' : 'Test connection' }}</button>
+                                        <span v-if="githubTest.message" class="text-sm" :class="githubTest.ok ? 'github-test--ok' : 'github-test--error'" role="status">{{ githubTest.message }}</span>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -968,6 +1017,7 @@ import { useAppConfig } from '@/composables/useAppConfig.js';
 import { useTheme } from '@/composables/useTheme.js';
 import { useConfirm } from '@/composables/useConfirm.js';
 import { useDialogFocus } from '@/composables/useDialogFocus.js';
+import { useDateTime } from '@/composables/useDateTime.js';
 
 const props = defineProps({
     initialTab:      { type: String,  default: 'general' },
@@ -1023,6 +1073,7 @@ const settingsRoutes = {
     'send_monitored_site_notifications': 'settings.toggle-notifications',
     'telegram_disabled':                 'settings.toggle-generic',
     'resolv_integration':                'settings.toggle-generic',
+    'github_integration':                'settings.toggle-generic',
 };
 
 const loadingStates = reactive(
@@ -1138,6 +1189,66 @@ const clearResolvKey = async () => {
     resolvForm.clear_resolv_api_key = true;
     resolvForm.resolv_api_key = '';
     saveResolvConnection();
+};
+
+// ── General — GitHub connection ──────────────────────────────────────────────
+
+const { formatDateTime } = useDateTime();
+
+// A file input can't be cleared through v-model; a new key remounts it.
+const githubKeyInput = ref(0);
+
+const githubForm = useForm({
+    _method: 'patch',
+    github_organisation: getConfig('github_organisation', '') ?? '',
+    github_app_id: getConfig('github_app_id', '') ?? '',
+    github_installation_id: getConfig('github_installation_id', '') ?? '',
+    github_private_key: null,
+    clear_github_private_key: false,
+});
+
+// PHP only reads multipart bodies on POST, so the key upload is a POST spoofing PATCH.
+const saveGitHubConnection = () => {
+    githubForm.post(route('settings.update-github'), {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            githubForm.reset('github_private_key', 'clear_github_private_key');
+            githubKeyInput.value++;
+        },
+    });
+};
+
+const clearGitHubKey = async () => {
+    const ok = await confirm({
+        title: 'Remove the GitHub private key?',
+        message: 'WatchTowerX will stop reading GitHub until a new key is uploaded.',
+        confirmText: 'Remove key',
+        type: 'danger',
+    });
+    if (!ok) return;
+    githubForm.clear_github_private_key = true;
+    githubForm.github_private_key = null;
+    saveGitHubConnection();
+};
+
+const githubTest = reactive({ running: false, ok: false, message: '' });
+
+const testGitHubConnection = async () => {
+    githubTest.running = true;
+    githubTest.message = '';
+    try {
+        const { data } = await axios.post(route('settings.test-github'));
+        const repos = `${data.repositories} ${data.repositories === 1 ? 'repository' : 'repositories'}`;
+        const left = data.rate_limit ? ` · ${data.rate_limit.remaining.toLocaleString()} requests left this hour` : '';
+        githubTest.ok = true;
+        githubTest.message = `Connected · ${repos}${left}`;
+    } catch (error) {
+        githubTest.ok = false;
+        githubTest.message = error.response?.data?.message ?? 'GitHub could not be reached.';
+    } finally {
+        githubTest.running = false;
+    }
 };
 
 const beaconSilenceThresholdMinutes = ref(Number(getConfig('beacon_silence_threshold_minutes', 5)));
@@ -1672,6 +1783,22 @@ const submitTaskForm = () => {
 }
 .channel-select { width: auto; min-width: 14rem; }
 .resolv-input { width: 100%; max-width: 28rem; }
+
+.github-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 0.75rem;
+}
+
+.github-file {
+    display: block;
+    max-width: 28rem;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+}
+
+.github-test--ok { color: var(--status-success); }
+.github-test--error { color: var(--status-error); }
 .timeout-input:focus { outline: none; border-color: color-mix(in srgb, var(--text-accent) 50%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-accent) 15%, transparent); }
 
 /* ── Theme buttons ───────────────────────────────────────────────────────── */
