@@ -45,3 +45,30 @@ function something()
 {
     // ..
 }
+
+/**
+ * A throwaway RSA key pair for GitHub App tests, made once per run. On Windows
+ * PHP finds no openssl.cnf by default, so it falls back to the one PHP ships.
+ *
+ * @return array{private: string, public: string}
+ */
+function github_test_key(): array
+{
+    static $pair = null;
+
+    if ($pair !== null) {
+        return $pair;
+    }
+
+    $options = ['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA];
+    $key = @openssl_pkey_new($options);
+
+    if ($key === false) {
+        $options['config'] = dirname(PHP_BINARY).'/extras/ssl/openssl.cnf';
+        $key = openssl_pkey_new($options);
+    }
+
+    openssl_pkey_export($key, $private, null, $options);
+
+    return $pair = ['private' => $private, 'public' => openssl_pkey_get_details($key)['key']];
+}
