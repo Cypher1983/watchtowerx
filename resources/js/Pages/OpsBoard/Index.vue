@@ -427,8 +427,8 @@ const tileTone = (system) => {
 .ops-github {
     display: flex;
     flex-direction: column;
-    gap: 0.125rem;
-    padding: 0.5rem 1rem 0.625rem;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem 0.875rem;
     border: 1px solid var(--border-primary);
     border-top: none;
     border-radius: 0 0 10px 10px;
