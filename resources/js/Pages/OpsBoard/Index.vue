@@ -1,8 +1,10 @@
 <script setup>
-import { computed, onMounted, onUnmounted, reactive } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
+import { useDialogFocus } from '@/composables/useDialogFocus.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
@@ -59,6 +61,47 @@ const slaState = (ticket) => {
     if (minutesLeft <= 0) return { text: 'Overdue', tone: 'critical' };
     if (minutesLeft <= 120) return { text: `Due ${formatRelative(ticket.sla_due_at)}`, tone: 'warn' };
     return { text: `Due ${formatRelative(ticket.sla_due_at)}`, tone: 'muted' };
+};
+
+// ── Ticket detail panel ──────────────────────────────────────────────────────
+
+const panel = ref(null);
+const selected = ref(null);
+const detail = ref(null);
+const detailError = ref(null);
+const loadingDetail = ref(false);
+let detailRequest = 0;
+
+const openTicket = async (ticket) => {
+    const request = ++detailRequest;
+    selected.value = ticket;
+    detail.value = null;
+    detailError.value = null;
+    loadingDetail.value = true;
+    try {
+        const { data } = await axios.get(route('ops-board.ticket', ticket.reference_id));
+        if (request === detailRequest) detail.value = data.data;
+    } catch (error) {
+        if (request === detailRequest) detailError.value = error.response?.data?.message ?? 'Resolv could not be reached.';
+    } finally {
+        if (request === detailRequest) loadingDetail.value = false;
+    }
+};
+
+const closeTicket = () => {
+    detailRequest++;
+    selected.value = null;
+};
+
+useDialogFocus(panel, () => selected.value !== null, closeTicket);
+
+const AUTHOR_LABELS = { agent: 'Agent', customer: 'Customer', guest: 'Guest', integration: 'WatchTowerX' };
+
+const formatSize = (bytes) => {
+    if (bytes === null || bytes === undefined) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
 const tileTone = (system) => {
@@ -172,10 +215,10 @@ const tileTone = (system) => {
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="ticket in board.tickets" :key="ticket.reference_id">
+                                <tr v-for="ticket in board.tickets" :key="ticket.reference_id" :class="{ 'ops-row--selected': selected?.reference_id === ticket.reference_id }">
                                     <td>
                                         <span class="ops-ref">{{ ticket.reference_id }}</span>
-                                        <span class="ops-subject">{{ ticket.subject }}</span>
+                                        <button type="button" class="ops-subject" @click="openTicket(ticket)">{{ ticket.subject }}</button>
                                     </td>
                                     <td>{{ ticket.application?.name ?? '—' }}</td>
                                     <td><span class="ops-pill" :class="`ops-pill--${ticket.priority}`">{{ ticket.priority }}</span></td>
@@ -199,6 +242,59 @@ const tileTone = (system) => {
                 </template>
             </div>
         </div>
+
+        <Teleport to="body">
+            <div v-if="selected" class="ops-panel-backdrop" @click.self="closeTicket">
+                <aside ref="panel" class="ops-panel" role="dialog" aria-modal="true" aria-labelledby="ops-panel-title">
+                    <header class="ops-panel__head">
+                        <div class="min-w-0">
+                            <p class="ops-ref">{{ selected.reference_id }} · {{ selected.application?.name ?? '—' }}</p>
+                            <h2 id="ops-panel-title" class="ops-panel__title">{{ selected.subject }}</h2>
+                            <p class="ops-panel__meta">
+                                <span class="ops-pill" :class="`ops-pill--${selected.priority}`">{{ selected.priority }}</span>
+                                <span class="capitalize">{{ selected.status }}</span>
+                                <span>· {{ selected.assignee?.name ?? 'Unassigned' }}</span>
+                            </p>
+                        </div>
+                        <button type="button" class="ops-panel__close" aria-label="Close ticket" @click="closeTicket">×</button>
+                    </header>
+
+                    <div class="ops-panel__body">
+                        <a v-if="selected.url" :href="selected.url" target="_blank" rel="noopener noreferrer" class="ops-open-link">Open in Resolv ↗</a>
+
+                        <p v-if="loadingDetail" class="text-muted text-sm" role="status">Loading the ticket…</p>
+                        <p v-else-if="detailError" class="ops-banner" role="alert">{{ detailError }}</p>
+
+                        <template v-else-if="detail">
+                            <section v-if="detail.description" aria-labelledby="ops-description">
+                                <h3 id="ops-description" class="ops-panel__section">Description</h3>
+                                <p class="ops-body">{{ detail.description }}</p>
+                                <p v-if="detail.requester?.name" class="ops-panel__meta">From {{ detail.requester.name }}</p>
+                            </section>
+
+                            <section aria-labelledby="ops-thread">
+                                <h3 id="ops-thread" class="ops-panel__section">Thread</h3>
+                                <ol v-if="detail.thread?.length" class="ops-thread">
+                                    <li v-for="(reply, index) in detail.thread" :key="index" class="ops-reply" :class="{ 'ops-reply--internal': reply.is_internal }">
+                                        <p class="ops-reply__head">
+                                            <span class="font-medium text-light">{{ reply.author }}</span>
+                                            <span class="text-muted">{{ AUTHOR_LABELS[reply.author_type] ?? reply.author_type }}</span>
+                                            <span v-if="reply.is_internal" class="ops-internal">Internal note</span>
+                                            <span class="text-muted ms-auto" :title="formatDateTime(reply.created_at)">{{ formatRelative(reply.created_at) }}</span>
+                                        </p>
+                                        <p class="ops-body">{{ reply.body }}</p>
+                                        <ul v-if="reply.attachments?.length" class="ops-attachments">
+                                            <li v-for="attachment in reply.attachments" :key="attachment.name">{{ attachment.name }} <span class="text-muted">{{ formatSize(attachment.size) }}</span></li>
+                                        </ul>
+                                    </li>
+                                </ol>
+                                <p v-else class="text-muted text-sm">No replies yet.</p>
+                            </section>
+                        </template>
+                    </div>
+                </aside>
+            </div>
+        </Teleport>
     </AuthenticatedLayout>
 </template>
 
@@ -367,6 +463,152 @@ const tileTone = (system) => {
     color: var(--text-muted);
     text-align: center;
     font-size: 0.875rem;
+}
+
+.ops-subject {
+    padding: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ops-subject:hover { text-decoration: underline; }
+.ops-row--selected td { background: var(--surface-subtle); }
+
+.ops-panel-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    justify-content: flex-end;
+    background: rgb(0 0 0 / 0.45);
+}
+
+.ops-panel {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 36rem);
+    height: 100%;
+    background: var(--bg-card);
+    border-left: 1px solid var(--border-primary);
+    box-shadow: -12px 0 32px rgb(0 0 0 / 0.3);
+}
+
+.ops-panel__head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem;
+    border-bottom: 1px solid var(--border-primary);
+}
+
+.ops-panel__title {
+    margin: 0.25rem 0;
+    color: var(--text-primary);
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.ops-panel__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+}
+
+.ops-panel__close {
+    align-self: flex-start;
+    padding: 0 0.5rem;
+    background: none;
+    border: 0;
+    color: var(--text-muted);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ops-panel__body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.25rem;
+    overflow-y: auto;
+}
+
+.ops-panel__section {
+    margin: 0 0 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.ops-open-link {
+    align-self: flex-start;
+    color: var(--text-accent);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.ops-open-link:hover { text-decoration: underline; }
+
+.ops-body {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.ops-thread {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ops-reply {
+    padding: 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-secondary);
+}
+
+.ops-reply--internal {
+    border-color: color-mix(in srgb, var(--status-warning) 45%, transparent);
+    background: color-mix(in srgb, var(--status-warning) 6%, transparent);
+}
+
+.ops-reply__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.375rem;
+    font-size: 0.8125rem;
+}
+
+.ops-internal {
+    padding: 0 6px;
+    border-radius: 4px;
+    color: var(--status-warning);
+    border: 1px solid currentColor;
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+.ops-attachments {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
 }
 
 .text-critical { color: var(--status-error); }

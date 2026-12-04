@@ -35,6 +35,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Ops Board: Resolv tickets beside the systems they concern.
     Route::get('/ops-board', [App\Http\Controllers\OpsBoardController::class, 'index'])->name('ops-board.index');
+    Route::get('/ops-board/tickets/{reference}', [App\Http\Controllers\OpsBoardController::class, 'ticket'])
+        ->where('reference', '[A-Za-z0-9-]{1,40}')
+        ->name('ops-board.ticket');
 
     // Settings routes
     Route::get('/settings', [App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');

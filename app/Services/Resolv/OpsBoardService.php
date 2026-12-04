@@ -70,6 +70,15 @@ class OpsBoardService
     }
 
     /**
+     * One ticket with its thread, read live: the panel is opened on purpose, so
+     * it should show the latest replies rather than a cached copy.
+     */
+    public function ticket(string $reference): ResolvResponse
+    {
+        return $this->resolv->ticket($reference);
+    }
+
+    /**
      * @param  array<string, ?string>  $filters
      * @return array<string, mixed>
      */

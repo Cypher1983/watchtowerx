@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\Resolv\OpsBoardService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -29,5 +30,24 @@ class OpsBoardController extends Controller
         return Inertia::render('OpsBoard/Index', [
             'board' => $this->board->board($filters),
         ]);
+    }
+
+    /**
+     * JSON for the ticket detail panel. Resolv being down is a 502, not a 500:
+     * the panel shows the reason and keeps its Open in Resolv link.
+     */
+    public function ticket(string $reference): JsonResponse
+    {
+        Gate::authorize('view-ops-board');
+
+        $response = $this->board->ticket($reference);
+
+        if (! $response->ok) {
+            $status = $response->status === 404 ? 404 : 502;
+
+            return response()->json(['message' => $response->error ?? 'Resolv could not be reached.'], $status);
+        }
+
+        return response()->json(['data' => $response->data()]);
     }
 }
