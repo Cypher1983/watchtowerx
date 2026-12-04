@@ -51,6 +51,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/settings/beacon-silence-threshold', [App\Http\Controllers\SettingsController::class, 'updateBeaconSilenceThreshold'])->name('settings.update-beacon-silence-threshold');
     Route::patch('/settings/monitoring-telegram-channel', [App\Http\Controllers\SettingsController::class, 'updateMonitoringTelegramChannel'])->name('settings.update-monitoring-telegram-channel');
     Route::patch('/settings/resolv', [App\Http\Controllers\SettingsController::class, 'updateResolvConnection'])->name('settings.update-resolv');
+    Route::patch('/settings/github', [App\Http\Controllers\SettingsController::class, 'updateGitHubConnection'])->name('settings.update-github');
+    Route::post('/settings/github/test', [App\Http\Controllers\SettingsController::class, 'testGitHubConnection'])->name('settings.test-github');
     Route::patch('/settings/theme', [App\Http\Controllers\SettingsController::class, 'updateTheme'])->name('settings.update-theme');
     // Generic route for future settings
     Route::patch('/settings/toggle/{field}', [App\Http\Controllers\SettingsController::class, 'toggleGeneric'])->name('settings.toggle-generic');

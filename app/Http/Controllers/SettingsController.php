@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -11,6 +13,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use App\Models\AlertContact;
 use App\Models\MonitoredSystem;
+use App\Services\GitHub\GitHubClient;
 use App\Services\SystemServices\ConfigService;
 use App\Services\SystemServices\TelegramConfigService;
 use App\Services\SystemServices\ThemeService;
@@ -19,6 +22,12 @@ use Inertia\Response;
 
 class SettingsController extends Controller
 {
+    /** A GitHub organisation login: letters, digits and single hyphens, at most 39 characters. */
+    private const GITHUB_ORGANISATION_PATTERN = '/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/';
+
+    /** A GitHub App's .pem key is under 4 KB; anything far bigger isn't one. */
+    private const GITHUB_PRIVATE_KEY_MAX_KB = 16;
+
     /**
      * Display the main settings page.
      */
@@ -195,6 +204,70 @@ class SettingsController extends Controller
         }
 
         return redirect()->back()->with('success', 'Resolv connection updated.');
+    }
+
+    /**
+     * Save the GitHub App WatchTowerX reads the organisation through. The private
+     * key arrives as the .pem file GitHub gave; a save without one keeps the saved key.
+     */
+    public function updateGitHubConnection(Request $request): RedirectResponse
+    {
+        Gate::authorize('update-system-settings');
+
+        $validated = $request->validate([
+            'github_organisation' => ['nullable', 'string', 'regex:'.self::GITHUB_ORGANISATION_PATTERN],
+            'github_app_id' => ['nullable', 'integer', 'min:1'],
+            'github_installation_id' => ['nullable', 'integer', 'min:1'],
+            'github_private_key' => ['nullable', 'file', 'max:'.self::GITHUB_PRIVATE_KEY_MAX_KB, function (string $attribute, mixed $file, Closure $fail): void {
+                if (openssl_pkey_get_private((string) file_get_contents($file->getRealPath())) === false) {
+                    $fail('That file is not a private key. Upload the .pem file GitHub gave you for the app.');
+                }
+            }],
+            'clear_github_private_key' => ['boolean'],
+        ], [
+            'github_organisation.regex' => 'Enter the organisation name as it appears in its GitHub URL.',
+        ]);
+
+        $success = ConfigService::set('github_organisation', $validated['github_organisation'] ?? null)
+            && ConfigService::set('github_app_id', $validated['github_app_id'] ?? null)
+            && ConfigService::set('github_installation_id', $validated['github_installation_id'] ?? null);
+
+        if ($request->boolean('clear_github_private_key')) {
+            $success = $success
+                && ConfigService::set('github_private_key', null)
+                && ConfigService::set('github_private_key_uploaded_at', null);
+        } elseif ($request->hasFile('github_private_key')) {
+            $success = $success
+                && ConfigService::set('github_private_key', trim((string) $request->file('github_private_key')->get()))
+                && ConfigService::set('github_private_key_uploaded_at', now());
+        }
+
+        if (! $success) {
+            return redirect()->back()->withErrors(['github_organisation' => 'Failed to update the GitHub connection.']);
+        }
+
+        return redirect()->back()->with('success', 'GitHub connection updated.');
+    }
+
+    /**
+     * Ask GitHub, with the saved app details, how many repositories the
+     * installation can see and how many requests are left this hour.
+     */
+    public function testGitHubConnection(GitHubClient $github): JsonResponse
+    {
+        Gate::authorize('update-system-settings');
+
+        $response = $github->testConnection();
+
+        if (! $response->ok) {
+            return response()->json(['ok' => false, 'message' => $response->error], 422);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'repositories' => (int) ($response->body['total_count'] ?? 0),
+            'rate_limit' => $github->rateLimit(),
+        ]);
     }
 
     /**

@@ -23,9 +23,15 @@ class Config extends Model
         'resolv_integration',
         'resolv_base_url',
         'resolv_api_key',
+        'github_integration',
+        'github_organisation',
+        'github_app_id',
+        'github_installation_id',
+        'github_private_key',
+        'github_private_key_uploaded_at',
     ];
 
-    protected $hidden = ['resolv_api_key'];
+    protected $hidden = ['resolv_api_key', 'github_private_key'];
 
     protected $casts = [
         'send_monitored_site_email' => 'boolean',
@@ -37,6 +43,11 @@ class Config extends Model
         'monitoring_telegram_config_id' => 'integer',
         'resolv_integration' => 'boolean',
         'resolv_api_key' => 'encrypted',
+        'github_integration' => 'boolean',
+        'github_app_id' => 'integer',
+        'github_installation_id' => 'integer',
+        'github_private_key' => 'encrypted',
+        'github_private_key_uploaded_at' => 'datetime',
     ];
 
     /**
