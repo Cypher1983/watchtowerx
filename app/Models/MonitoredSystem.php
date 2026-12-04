@@ -73,6 +73,7 @@ class MonitoredSystem extends Model
         'beacon_silence_threshold_minutes',
         'http_online',
         'beacon_online',
+        'resolv_application_slug',
     ];
 
     protected $casts = [
