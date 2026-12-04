@@ -600,7 +600,6 @@ const pullRequestText = (pullRequests) => {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
     gap: 0.75rem;
-    margin: 0;
     padding: 0;
     list-style: none;
 }
