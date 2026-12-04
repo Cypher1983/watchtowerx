@@ -184,7 +184,7 @@ const tileTone = (system) => {
                             <button
                                 type="button"
                                 class="ops-system"
-                                :class="[`ops-system--${tileTone(system)}`, { 'ops-system--selected': filters.application === system.application, 'ops-system--joined': githubFor(system) }]"
+                                :class="[`ops-system--${tileTone(system)}`, { 'ops-system--selected': filters.application === system.application, 'ops-system--joined': github }]"
                                 :aria-pressed="filters.application === system.application"
                                 @click="showApplication(system.application)"
                             >
@@ -201,7 +201,7 @@ const tileTone = (system) => {
                                     <span v-if="system.counts.sla_breached" class="text-critical">{{ system.counts.sla_breached }} breached</span>
                                     <span v-if="system.counts.sla_at_risk" class="text-warn">{{ system.counts.sla_at_risk }} at risk</span>
                                 </span>
-                                <span v-else class="ops-system__counts text-muted">Not found in Resolv</span>
+                                <span v-else class="ops-system__counts text-muted" title="Not found in Resolv">N/A<span class="sr-only"> (not found in Resolv)</span></span>
                             </button>
                             <div v-if="githubFor(system)" class="ops-github" :class="`ops-github--${tileTone(system)}`">
                                 <p v-if="githubFor(system).deploy_before_outage" class="ops-github__flag" role="status">
@@ -226,6 +226,11 @@ const tileTone = (system) => {
                                     :href="route('repos.index', { site: system.id })"
                                     class="ops-github__link"
                                 >View repo<span class="sr-only"> {{ githubFor(system).repository.full_name }}</span></Link>
+                            </div>
+                            <div v-else-if="github" class="ops-github" :class="`ops-github--${tileTone(system)}`">
+                                <p class="ops-github__line"><span class="text-muted">Deploy</span><span class="text-muted">N/A</span></p>
+                                <p class="ops-github__line"><span class="text-muted">CI</span><span class="text-muted">N/A</span></p>
+                                <span class="ops-github__none">No repo linked</span>
                             </div>
                         </li>
                     </ul>
@@ -398,7 +403,6 @@ const tileTone = (system) => {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
     gap: 0.75rem;
-    margin: 0;
     padding: 0;
     list-style: none;
 }
@@ -407,6 +411,7 @@ const tileTone = (system) => {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    flex: 1 1 auto;
     width: 100%;
     padding: 0.875rem 1rem;
     border-radius: 10px;
@@ -426,8 +431,8 @@ const tileTone = (system) => {
 .ops-github {
     display: flex;
     flex-direction: column;
-    gap: 0.125rem;
-    padding: 0.5rem 1rem 0.625rem;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem 0.875rem;
     border: 1px solid var(--border-primary);
     border-top: none;
     border-radius: 0 0 10px 10px;
@@ -450,6 +455,7 @@ const tileTone = (system) => {
 .ops-github__ci--passing { color: var(--status-success); }
 .ops-github__link { align-self: flex-start; margin-top: 0.25rem; color: var(--text-accent); font-weight: 600; }
 .ops-github__link:hover { text-decoration: underline; }
+.ops-github__none { margin-top: 0.25rem; color: var(--text-muted); }
 
 .ops-timeline {
     padding: 1rem;
@@ -483,11 +489,12 @@ const tileTone = (system) => {
 
 .ops-system__name {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.5rem;
     color: var(--text-primary);
     font-weight: 600;
     font-size: 0.9375rem;
+    line-height: 1.375rem;
 }
 
 .ops-system__app {
@@ -508,6 +515,7 @@ const tileTone = (system) => {
 .ops-dot {
     width: 0.5rem;
     height: 0.5rem;
+    margin-top: 0.4375rem;
     border-radius: 999px;
     flex: none;
 }
