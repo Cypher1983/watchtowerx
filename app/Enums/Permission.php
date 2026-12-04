@@ -89,6 +89,8 @@ enum Permission: string
     case UpdateSystemSettings = 'update system settings';
     case ViewSystemSettings = 'view system settings';
 
+    case ViewOpsBoard = 'view ops board';
+
     /**
      * @return list<string>
      */

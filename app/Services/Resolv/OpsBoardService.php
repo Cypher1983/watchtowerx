@@ -1,0 +1,168 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Resolv;
+
+use App\Models\MonitoredSystem;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * Builds the Ops Board from Resolv's ticket list and per-application summary.
+ * Results are cached for 30 seconds; when Resolv cannot be reached the board
+ * keeps showing the last good result and says since when Resolv is down.
+ */
+class OpsBoardService
+{
+    public const STATUS_FILTERS = ['open,pending', 'open', 'pending', 'resolved', 'closed'];
+
+    public const PRIORITY_FILTERS = ['low', 'medium', 'high', 'urgent'];
+
+    public const SLA_FILTERS = ['at-risk', 'breached'];
+
+    private const DEFAULT_STATUS = 'open,pending';
+
+    private const CACHE_SECONDS = 30;
+
+    private const LAST_GOOD_SECONDS = 86400;
+
+    private const PER_PAGE = 100;
+
+    private const CACHE_PREFIX = 'ops_board:';
+
+    private const UNREACHABLE_KEY = 'ops_board:unreachable_since';
+
+    public function __construct(private readonly ResolvClient $resolv) {}
+
+    /**
+     * @param  array{status?: ?string, priority?: ?string, application?: ?string, sla?: ?string}  $filters
+     * @return array<string, mixed>
+     */
+    public function board(array $filters): array
+    {
+        $filters = $this->normalise($filters);
+
+        if (! $this->resolv->isEnabled()) {
+            return [
+                'enabled' => false,
+                'filters' => $filters,
+                'tickets' => [],
+                'total' => 0,
+                'systems' => $this->systems([]),
+                'fetched_at' => null,
+                'unreachable_since' => null,
+                'error' => null,
+            ];
+        }
+
+        $key = self::CACHE_PREFIX.md5((string) json_encode($filters));
+
+        $result = Cache::remember($key.':fresh', self::CACHE_SECONDS, fn (): array => $this->fetch($key, $filters));
+
+        return [
+            'enabled' => true,
+            'filters' => $filters,
+            ...Arr::except($result, 'summary'),
+            'systems' => $this->systems($result['summary']),
+        ];
+    }
+
+    /**
+     * One ticket with its thread, read live: the panel is opened on purpose, so
+     * it should show the latest replies rather than a cached copy.
+     */
+    public function ticket(string $reference): ResolvResponse
+    {
+        return $this->resolv->ticket($reference);
+    }
+
+    /**
+     * @param  array<string, ?string>  $filters
+     * @return array<string, mixed>
+     */
+    private function fetch(string $key, array $filters): array
+    {
+        $tickets = $this->resolv->tickets([...array_filter($filters), 'per_page' => self::PER_PAGE]);
+        $summary = $tickets->ok ? $this->resolv->applicationsSummary() : $tickets;
+
+        if ($tickets->ok && $summary->ok) {
+            $good = [
+                'tickets' => is_array($tickets->data()) ? $tickets->data() : [],
+                'total' => (int) ($tickets->body['meta']['total'] ?? 0),
+                'summary' => is_array($summary->data()) ? $summary->data() : [],
+                'fetched_at' => now()->toIso8601String(),
+                'unreachable_since' => null,
+                'error' => null,
+            ];
+
+            Cache::put($key.':last', $good, self::LAST_GOOD_SECONDS);
+            Cache::forget(self::UNREACHABLE_KEY);
+
+            return $good;
+        }
+
+        Cache::add(self::UNREACHABLE_KEY, now()->toIso8601String(), self::LAST_GOOD_SECONDS);
+
+        $last = Cache::get($key.':last') ?? ['tickets' => [], 'total' => 0, 'summary' => [], 'fetched_at' => null];
+
+        return [
+            ...$last,
+            'unreachable_since' => Cache::get(self::UNREACHABLE_KEY),
+            'error' => $summary->error,
+        ];
+    }
+
+    /**
+     * Each linked monitored system with its application's ticket counts, so a
+     * system with no open tickets still shows on the board.
+     *
+     * @param  list<array<string, mixed>>  $summary
+     * @return list<array<string, mixed>>
+     */
+    private function systems(array $summary): array
+    {
+        $counts = collect($summary)->keyBy('slug');
+
+        return MonitoredSystem::query()
+            ->where('is_active', true)
+            ->whereNotNull('resolv_application_slug')
+            ->orderBy('name')
+            ->get(['id', 'name', 'resolv_application_slug', 'is_online', 'http_online', 'beacon_online'])
+            ->map(function (MonitoredSystem $system) use ($counts): array {
+                $row = $counts->get($system->resolv_application_slug);
+
+                return [
+                    'id' => $system->id,
+                    'name' => $system->name,
+                    'application' => $system->resolv_application_slug,
+                    'is_online' => $system->is_online,
+                    'counts' => $row === null ? null : [
+                        'open' => (int) ($row['open'] ?? 0),
+                        'pending' => (int) ($row['pending'] ?? 0),
+                        'urgent' => (int) ($row['urgent'] ?? 0),
+                        'sla_at_risk' => (int) ($row['sla_at_risk'] ?? 0),
+                        'sla_breached' => (int) ($row['sla_breached'] ?? 0),
+                        'oldest_open_at' => isset($row['oldest_open_at']) ? Carbon::parse($row['oldest_open_at'])->toIso8601String() : null,
+                    ],
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, ?string>  $filters
+     * @return array{status: string, priority: ?string, application: ?string, sla: ?string}
+     */
+    private function normalise(array $filters): array
+    {
+        return [
+            'status' => in_array($filters['status'] ?? null, self::STATUS_FILTERS, true) ? $filters['status'] : self::DEFAULT_STATUS,
+            'priority' => in_array($filters['priority'] ?? null, self::PRIORITY_FILTERS, true) ? $filters['priority'] : null,
+            'application' => filled($filters['application'] ?? null) ? $filters['application'] : null,
+            'sla' => in_array($filters['sla'] ?? null, self::SLA_FILTERS, true) ? $filters['sla'] : null,
+        ];
+    }
+}

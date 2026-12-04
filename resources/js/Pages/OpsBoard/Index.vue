@@ -1,0 +1,617 @@
+<script setup>
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import axios from 'axios';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { useDateTime } from '@/composables/useDateTime.js';
+import { useDialogFocus } from '@/composables/useDialogFocus.js';
+
+const props = defineProps({
+    board: { type: Object, required: true },
+});
+
+// Matches the 30-second cache on the server: a quicker refresh would only re-read it.
+const REFRESH_MS = 30_000;
+
+const can = computed(() => usePage().props.auth.user.can ?? {});
+const { formatRelative, formatDateTime } = useDateTime();
+
+const filters = reactive({
+    status: props.board.filters?.status ?? 'open,pending',
+    priority: props.board.filters?.priority ?? '',
+    application: props.board.filters?.application ?? '',
+    sla: props.board.filters?.sla ?? '',
+});
+
+const STATUS_OPTIONS = [
+    { value: 'open,pending', label: 'Open and pending' },
+    { value: 'open', label: 'Open' },
+    { value: 'pending', label: 'Pending' },
+    { value: 'resolved', label: 'Resolved' },
+    { value: 'closed', label: 'Closed' },
+];
+const PRIORITY_OPTIONS = ['urgent', 'high', 'medium', 'low'];
+
+const applications = computed(() => [...new Set(props.board.systems.map((system) => system.application))].sort());
+
+const applyFilters = () => {
+    const query = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
+    router.get(route('ops-board.index'), query, { preserveState: true, preserveScroll: true, replace: true });
+};
+
+const showApplication = (application) => {
+    filters.application = filters.application === application ? '' : application;
+    applyFilters();
+};
+
+let timer = null;
+onMounted(() => {
+    timer = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+            router.reload({ only: ['board'], preserveScroll: true });
+        }
+    }, REFRESH_MS);
+});
+onUnmounted(() => clearInterval(timer));
+
+const slaState = (ticket) => {
+    if (ticket.sla_breached_at) return { text: 'Breached', tone: 'critical' };
+    if (!ticket.sla_due_at) return null;
+    const minutesLeft = (new Date(ticket.sla_due_at) - Date.now()) / 60_000;
+    if (minutesLeft <= 0) return { text: 'Overdue', tone: 'critical' };
+    if (minutesLeft <= 120) return { text: `Due ${formatRelative(ticket.sla_due_at)}`, tone: 'warn' };
+    return { text: `Due ${formatRelative(ticket.sla_due_at)}`, tone: 'muted' };
+};
+
+// ── Ticket detail panel ──────────────────────────────────────────────────────
+
+const panel = ref(null);
+const selected = ref(null);
+const detail = ref(null);
+const detailError = ref(null);
+const loadingDetail = ref(false);
+let detailRequest = 0;
+
+const openTicket = async (ticket) => {
+    const request = ++detailRequest;
+    selected.value = ticket;
+    detail.value = null;
+    detailError.value = null;
+    loadingDetail.value = true;
+    try {
+        const { data } = await axios.get(route('ops-board.ticket', ticket.reference_id));
+        if (request === detailRequest) detail.value = data.data;
+    } catch (error) {
+        if (request === detailRequest) detailError.value = error.response?.data?.message ?? 'Resolv could not be reached.';
+    } finally {
+        if (request === detailRequest) loadingDetail.value = false;
+    }
+};
+
+const closeTicket = () => {
+    detailRequest++;
+    selected.value = null;
+};
+
+useDialogFocus(panel, () => selected.value !== null, closeTicket);
+
+const AUTHOR_LABELS = { agent: 'Agent', customer: 'Customer', guest: 'Guest', integration: 'WatchTowerX' };
+
+const formatSize = (bytes) => {
+    if (bytes === null || bytes === undefined) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+const tileTone = (system) => {
+    if (system.is_online === false) return 'critical';
+    if (system.counts?.sla_breached || system.counts?.urgent) return 'critical';
+    if (system.counts?.sla_at_risk) return 'warn';
+    return 'ok';
+};
+</script>
+
+<template>
+    <Head title="Ops Board" />
+
+    <AuthenticatedLayout>
+        <template #header>
+            <div>
+                <h1 class="text-xl font-semibold text-light">Ops Board</h1>
+                <p class="text-sm text-muted mt-1">Resolv tickets beside the systems they concern</p>
+            </div>
+        </template>
+
+        <div class="py-12">
+            <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8 space-y-4">
+                <div v-if="!board.enabled" class="ops-notice">
+                    <p class="font-medium text-light">The Resolv integration is off.</p>
+                    <p class="text-sm text-muted mt-1">
+                        Turn it on and save Resolv's URL and integration key in
+                        <Link v-if="can.viewSystemSettings" :href="route('settings.index', { tab: 'general' })" class="text-primary hover:underline">Settings → General</Link>
+                        <template v-else>Settings → General</template>.
+                    </p>
+                </div>
+
+                <template v-else>
+                    <div v-if="board.unreachable_since" class="ops-banner" role="status">
+                        Resolv unreachable since {{ formatDateTime(board.unreachable_since) }}.
+                        <template v-if="board.fetched_at">Showing what it returned {{ formatRelative(board.fetched_at) }}.</template>
+                        <template v-else>Nothing to show yet.</template>
+                        <span v-if="board.error" class="ops-banner__detail">{{ board.error }}</span>
+                    </div>
+
+                    <form class="ops-filters" @submit.prevent="applyFilters">
+                        <label>
+                            <span>Status</span>
+                            <select v-model="filters.status" @change="applyFilters">
+                                <option v-for="option in STATUS_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span>Priority</span>
+                            <select v-model="filters.priority" @change="applyFilters">
+                                <option value="">Any</option>
+                                <option v-for="priority in PRIORITY_OPTIONS" :key="priority" :value="priority">{{ priority }}</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span>Application</span>
+                            <select v-model="filters.application" @change="applyFilters">
+                                <option value="">All</option>
+                                <option v-for="application in applications" :key="application" :value="application">{{ application }}</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span>SLA</span>
+                            <select v-model="filters.sla" @change="applyFilters">
+                                <option value="">Any</option>
+                                <option value="at-risk">At risk</option>
+                                <option value="breached">Breached</option>
+                            </select>
+                        </label>
+                    </form>
+
+                    <ul v-if="board.systems.length" class="ops-systems" aria-label="Linked systems">
+                        <li v-for="system in board.systems" :key="system.id">
+                            <button
+                                type="button"
+                                class="ops-system"
+                                :class="[`ops-system--${tileTone(system)}`, { 'ops-system--selected': filters.application === system.application }]"
+                                :aria-pressed="filters.application === system.application"
+                                @click="showApplication(system.application)"
+                            >
+                                <span class="ops-system__name">
+                                    <span class="ops-dot" :class="system.is_online === false ? 'ops-dot--down' : 'ops-dot--up'" />
+                                    {{ system.name }}
+                                    <span class="sr-only">{{ system.is_online === false ? '(down)' : '(up)' }}</span>
+                                </span>
+                                <span class="ops-system__app">{{ system.application }}</span>
+                                <span v-if="system.counts" class="ops-system__counts">
+                                    <span>{{ system.counts.open }} open</span>
+                                    <span>{{ system.counts.pending }} pending</span>
+                                    <span v-if="system.counts.urgent" class="text-critical">{{ system.counts.urgent }} urgent</span>
+                                    <span v-if="system.counts.sla_breached" class="text-critical">{{ system.counts.sla_breached }} breached</span>
+                                    <span v-if="system.counts.sla_at_risk" class="text-warn">{{ system.counts.sla_at_risk }} at risk</span>
+                                </span>
+                                <span v-else class="ops-system__counts text-muted">Not found in Resolv</span>
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="ops-table-wrap">
+                        <table class="ops-table">
+                            <caption class="sr-only">Resolv tickets</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Ticket</th>
+                                    <th scope="col">Application</th>
+                                    <th scope="col">Priority</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Assignee</th>
+                                    <th scope="col">SLA</th>
+                                    <th scope="col">Opened</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="ticket in board.tickets" :key="ticket.reference_id" :class="{ 'ops-row--selected': selected?.reference_id === ticket.reference_id }">
+                                    <td>
+                                        <span class="ops-ref">{{ ticket.reference_id }}</span>
+                                        <button type="button" class="ops-subject" @click="openTicket(ticket)">{{ ticket.subject }}</button>
+                                    </td>
+                                    <td>{{ ticket.application?.name ?? '—' }}</td>
+                                    <td><span class="ops-pill" :class="`ops-pill--${ticket.priority}`">{{ ticket.priority }}</span></td>
+                                    <td class="capitalize">{{ ticket.status }}</td>
+                                    <td>{{ ticket.assignee?.name ?? 'Unassigned' }}</td>
+                                    <td>
+                                        <span v-if="slaState(ticket)" :class="`text-${slaState(ticket).tone}`">{{ slaState(ticket).text }}</span>
+                                        <span v-else class="text-muted">—</span>
+                                    </td>
+                                    <td :title="formatDateTime(ticket.created_at)">{{ formatRelative(ticket.created_at) }}</td>
+                                </tr>
+                                <tr v-if="!board.tickets.length">
+                                    <td colspan="7" class="ops-empty">No tickets match these filters.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p v-if="board.total > board.tickets.length" class="ops-more">
+                            Showing {{ board.tickets.length }} of {{ board.total }} tickets. Narrow the filters to see the rest.
+                        </p>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <Teleport to="body">
+            <div v-if="selected" class="ops-panel-backdrop" @click.self="closeTicket">
+                <aside ref="panel" class="ops-panel" role="dialog" aria-modal="true" aria-labelledby="ops-panel-title">
+                    <header class="ops-panel__head">
+                        <div class="min-w-0">
+                            <p class="ops-ref">{{ selected.reference_id }} · {{ selected.application?.name ?? '—' }}</p>
+                            <h2 id="ops-panel-title" class="ops-panel__title">{{ selected.subject }}</h2>
+                            <p class="ops-panel__meta">
+                                <span class="ops-pill" :class="`ops-pill--${selected.priority}`">{{ selected.priority }}</span>
+                                <span class="capitalize">{{ selected.status }}</span>
+                                <span>· {{ selected.assignee?.name ?? 'Unassigned' }}</span>
+                            </p>
+                        </div>
+                        <button type="button" class="ops-panel__close" aria-label="Close ticket" @click="closeTicket">×</button>
+                    </header>
+
+                    <div class="ops-panel__body">
+                        <a v-if="selected.url" :href="selected.url" target="_blank" rel="noopener noreferrer" class="ops-open-link">Open in Resolv ↗</a>
+
+                        <p v-if="loadingDetail" class="text-muted text-sm" role="status">Loading the ticket…</p>
+                        <p v-else-if="detailError" class="ops-banner" role="alert">{{ detailError }}</p>
+
+                        <template v-else-if="detail">
+                            <section v-if="detail.description" aria-labelledby="ops-description">
+                                <h3 id="ops-description" class="ops-panel__section">Description</h3>
+                                <p class="ops-body">{{ detail.description }}</p>
+                                <p v-if="detail.requester?.name" class="ops-panel__meta">From {{ detail.requester.name }}</p>
+                            </section>
+
+                            <section aria-labelledby="ops-thread">
+                                <h3 id="ops-thread" class="ops-panel__section">Thread</h3>
+                                <ol v-if="detail.thread?.length" class="ops-thread">
+                                    <li v-for="(reply, index) in detail.thread" :key="index" class="ops-reply" :class="{ 'ops-reply--internal': reply.is_internal }">
+                                        <p class="ops-reply__head">
+                                            <span class="font-medium text-light">{{ reply.author }}</span>
+                                            <span class="text-muted">{{ AUTHOR_LABELS[reply.author_type] ?? reply.author_type }}</span>
+                                            <span v-if="reply.is_internal" class="ops-internal">Internal note</span>
+                                            <span class="text-muted ms-auto" :title="formatDateTime(reply.created_at)">{{ formatRelative(reply.created_at) }}</span>
+                                        </p>
+                                        <p class="ops-body">{{ reply.body }}</p>
+                                        <ul v-if="reply.attachments?.length" class="ops-attachments">
+                                            <li v-for="attachment in reply.attachments" :key="attachment.name">{{ attachment.name }} <span class="text-muted">{{ formatSize(attachment.size) }}</span></li>
+                                        </ul>
+                                    </li>
+                                </ol>
+                                <p v-else class="text-muted text-sm">No replies yet.</p>
+                            </section>
+                        </template>
+                    </div>
+                </aside>
+            </div>
+        </Teleport>
+    </AuthenticatedLayout>
+</template>
+
+<style scoped>
+.ops-notice,
+.ops-table-wrap {
+    padding: 1.25rem;
+    border-radius: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-primary);
+}
+
+.ops-banner {
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--status-warning) 55%, transparent);
+    background: color-mix(in srgb, var(--status-warning) 10%, transparent);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+}
+
+.ops-banner__detail {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+.ops-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.ops-filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+.ops-filters select {
+    min-width: 10rem;
+    padding: 0.375rem 2rem 0.375rem 0.625rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-primary);
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    text-transform: capitalize;
+}
+
+.ops-systems {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ops-system {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    width: 100%;
+    padding: 0.875rem 1rem;
+    border-radius: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-primary);
+    text-align: left;
+}
+
+.ops-system:hover { border-color: var(--text-accent); }
+.ops-system--warn { border-color: color-mix(in srgb, var(--status-warning) 55%, transparent); }
+.ops-system--critical { border-color: color-mix(in srgb, var(--status-error) 55%, transparent); }
+.ops-system--selected { box-shadow: 0 0 0 2px var(--text-accent); }
+
+.ops-system__name {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: 0.9375rem;
+}
+
+.ops-system__app {
+    color: var(--text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+}
+
+.ops-system__counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin-top: 0.25rem;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+}
+
+.ops-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    flex: none;
+}
+
+.ops-dot--up { background: var(--status-success); }
+.ops-dot--down { background: var(--status-error); }
+
+.ops-table-wrap { padding: 0; overflow-x: auto; }
+
+.ops-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.ops-table th {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-primary);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.ops-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-secondary);
+    color: var(--text-primary);
+    vertical-align: top;
+}
+
+.ops-ref {
+    display: block;
+    color: var(--text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+}
+
+.ops-subject { font-weight: 500; }
+
+.ops-pill {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.ops-pill--urgent { color: var(--status-error); }
+.ops-pill--high { color: var(--status-warning); }
+.ops-pill--medium { color: var(--text-accent); }
+.ops-pill--low { color: var(--text-secondary); }
+
+.ops-empty,
+.ops-more {
+    padding: 1.5rem 1rem;
+    color: var(--text-muted);
+    text-align: center;
+    font-size: 0.875rem;
+}
+
+.ops-subject {
+    padding: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ops-subject:hover { text-decoration: underline; }
+.ops-row--selected td { background: var(--surface-subtle); }
+
+.ops-panel-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    justify-content: flex-end;
+    background: rgb(0 0 0 / 0.45);
+}
+
+.ops-panel {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 36rem);
+    height: 100%;
+    background: var(--bg-card);
+    border-left: 1px solid var(--border-primary);
+    box-shadow: -12px 0 32px rgb(0 0 0 / 0.3);
+}
+
+.ops-panel__head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem;
+    border-bottom: 1px solid var(--border-primary);
+}
+
+.ops-panel__title {
+    margin: 0.25rem 0;
+    color: var(--text-primary);
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.ops-panel__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+}
+
+.ops-panel__close {
+    align-self: flex-start;
+    padding: 0 0.5rem;
+    background: none;
+    border: 0;
+    color: var(--text-muted);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ops-panel__body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.25rem;
+    overflow-y: auto;
+}
+
+.ops-panel__section {
+    margin: 0 0 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.ops-open-link {
+    align-self: flex-start;
+    color: var(--text-accent);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.ops-open-link:hover { text-decoration: underline; }
+
+.ops-body {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.ops-thread {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ops-reply {
+    padding: 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-secondary);
+}
+
+.ops-reply--internal {
+    border-color: color-mix(in srgb, var(--status-warning) 45%, transparent);
+    background: color-mix(in srgb, var(--status-warning) 6%, transparent);
+}
+
+.ops-reply__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.375rem;
+    font-size: 0.8125rem;
+}
+
+.ops-internal {
+    padding: 0 6px;
+    border-radius: 4px;
+    color: var(--status-warning);
+    border: 1px solid currentColor;
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+.ops-attachments {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+}
+
+.text-critical { color: var(--status-error); }
+.text-warn { color: var(--status-warning); }
+.text-muted { color: var(--text-muted); }
+</style>

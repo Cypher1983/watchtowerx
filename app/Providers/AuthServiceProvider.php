@@ -53,6 +53,7 @@ class AuthServiceProvider extends ServiceProvider
         // throwing a 500) if the permission row is missing.
         Gate::define('view-system-settings', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewSystemSettings->value));
         Gate::define('update-system-settings', fn (User $user): bool => $user->checkPermissionTo(Permission::UpdateSystemSettings->value));
+        Gate::define('view-ops-board', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewOpsBoard->value));
         Gate::define('view-dashboard', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewDashboard->value));
     }
 }

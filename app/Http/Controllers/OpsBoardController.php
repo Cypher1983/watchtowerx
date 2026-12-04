@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Services\Resolv\OpsBoardService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class OpsBoardController extends Controller
+{
+    public function __construct(private readonly OpsBoardService $board) {}
+
+    public function index(Request $request): Response
+    {
+        Gate::authorize('view-ops-board');
+
+        $filters = $request->validate([
+            'status' => ['nullable', Rule::in(OpsBoardService::STATUS_FILTERS)],
+            'priority' => ['nullable', Rule::in(OpsBoardService::PRIORITY_FILTERS)],
+            'application' => ['nullable', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
+            'sla' => ['nullable', Rule::in(OpsBoardService::SLA_FILTERS)],
+        ]);
+
+        return Inertia::render('OpsBoard/Index', [
+            'board' => $this->board->board($filters),
+        ]);
+    }
+
+    /**
+     * JSON for the ticket detail panel. Resolv being down is a 502, not a 500:
+     * the panel shows the reason and keeps its Open in Resolv link.
+     */
+    public function ticket(string $reference): JsonResponse
+    {
+        Gate::authorize('view-ops-board');
+
+        $response = $this->board->ticket($reference);
+
+        if (! $response->ok) {
+            $status = $response->status === 404 ? 404 : 502;
+
+            return response()->json(['message' => $response->error ?? 'Resolv could not be reached.'], $status);
+        }
+
+        return response()->json(['data' => $response->data()]);
+    }
+}
