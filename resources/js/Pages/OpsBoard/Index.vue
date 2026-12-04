@@ -201,7 +201,7 @@ const tileTone = (system) => {
                                     <span v-if="system.counts.sla_breached" class="text-critical">{{ system.counts.sla_breached }} breached</span>
                                     <span v-if="system.counts.sla_at_risk" class="text-warn">{{ system.counts.sla_at_risk }} at risk</span>
                                 </span>
-                                <span v-else class="ops-system__counts text-muted">Not found in Resolv</span>
+                                <span v-else class="ops-system__counts text-muted" title="Not found in Resolv">N/A<span class="sr-only"> (not found in Resolv)</span></span>
                             </button>
                             <div v-if="githubFor(system)" class="ops-github" :class="`ops-github--${tileTone(system)}`">
                                 <p v-if="githubFor(system).deploy_before_outage" class="ops-github__flag" role="status">
