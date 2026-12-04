@@ -1,6 +1,6 @@
 <script setup>
-import { computed } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed, reactive } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 
@@ -23,6 +23,54 @@ const ciState = (ci) => {
     if (ci.failing) return { text: 'Failing', tone: 'critical' };
     if (ci.conclusion === 'success') return { text: 'Passing', tone: 'ok' };
     return { text: ci.conclusion ? ci.conclusion.replace('_', ' ') : 'Unknown', tone: 'muted' };
+};
+
+// ── Filters (kept in the query string) ───────────────────────────────────────
+
+const filters = reactive({
+    filter: props.overview.filters?.filter ?? '',
+    site: props.overview.filters?.site ?? '',
+    q: props.overview.filters?.q ?? '',
+    archived: props.overview.filters?.archived ?? false,
+});
+
+const FILTERS = computed(() => [
+    { value: '', label: 'All' },
+    { value: 'failing', label: 'Failing builds' },
+    ...(props.overview.security ? [{ value: 'critical', label: 'Critical alerts' }] : []),
+    { value: 'stale', label: 'Stale PRs' },
+    { value: 'unlinked', label: 'Not linked' },
+]);
+
+const EMPTY_STATES = {
+    failing: { title: 'No failing builds', text: 'Every default branch passed its last run.', good: true },
+    critical: { title: 'No critical alerts', text: 'No repository has an open critical security alert.', good: true },
+    stale: { title: 'No stale pull requests', text: 'Every open pull request has had activity in the last 7 days.', good: true },
+    unlinked: { title: 'Every repository is linked', text: 'Each one is linked to a monitored site.', good: true },
+};
+
+const applyFilters = () => {
+    const query = Object.fromEntries(Object.entries({ ...filters, archived: filters.archived ? 1 : '' }).filter(([, value]) => value !== '' && value !== null));
+    router.get(route('repos.index'), query, { preserveState: true, preserveScroll: true, replace: true });
+};
+
+const setFilter = (value) => {
+    filters.filter = value;
+    applyFilters();
+};
+
+const clearFilters = () => {
+    Object.assign(filters, { filter: '', site: '', q: '', archived: false });
+    applyFilters();
+};
+
+const filtered = computed(() => Boolean(filters.filter || filters.site || filters.q));
+const emptyState = computed(() => EMPTY_STATES[props.overview.filters?.filter] ?? { title: 'No repositories match', text: 'Try another search or filter.', good: false });
+
+let searchTimer = null;
+const searchChanged = () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(applyFilters, 300);
 };
 
 const DEPLOY_SOURCES = { deployment: 'Deployment', release: 'Release', merge: 'Merge' };
@@ -133,7 +181,45 @@ const pullRequestText = (pullRequests) => {
                         </li>
                     </ul>
 
-                    <div v-if="sync.last_success_at || repositories.length" class="repos-card repos-table-wrap">
+                    <form v-if="sync.last_success_at || repositories.length || filtered" class="repos-filters" role="search" @submit.prevent="applyFilters">
+                        <div class="repos-chips" role="group" aria-label="Show">
+                            <button
+                                v-for="option in FILTERS"
+                                :key="option.value"
+                                type="button"
+                                class="repos-chip"
+                                :class="{ 'repos-chip--active': filters.filter === option.value }"
+                                :aria-pressed="filters.filter === option.value"
+                                @click="setFilter(option.value)"
+                            >
+                                {{ option.label }}
+                            </button>
+                        </div>
+                        <label class="repos-field">
+                            <span class="sr-only">Linked site</span>
+                            <select v-model="filters.site" @change="applyFilters">
+                                <option value="">All sites</option>
+                                <option v-for="site in overview.sites" :key="site.id" :value="site.id">{{ site.name }}</option>
+                            </select>
+                        </label>
+                        <label class="repos-field repos-field--search">
+                            <span class="sr-only">Search repositories</span>
+                            <input v-model="filters.q" type="search" maxlength="100" placeholder="Search repositories" @input="searchChanged">
+                        </label>
+                        <label class="repos-check">
+                            <input v-model="filters.archived" type="checkbox" @change="applyFilters">
+                            Show archived
+                        </label>
+                    </form>
+
+                    <div v-if="filtered && !repositories.length" class="repos-card repos-empty">
+                        <span v-if="emptyState.good" class="repos-dot repos-dot--up repos-dot--glow" aria-hidden="true" />
+                        <p class="repos-empty__title">{{ emptyState.title }}</p>
+                        <p>{{ emptyState.text }}</p>
+                        <button type="button" class="repos-button" @click="clearFilters">Clear filter</button>
+                    </div>
+
+                    <div v-else-if="sync.last_success_at || repositories.length" class="repos-card repos-table-wrap">
                         <table class="repos-table">
                             <caption class="sr-only">Repositories</caption>
                             <thead>
@@ -150,7 +236,7 @@ const pullRequestText = (pullRequests) => {
                             <tbody>
                                 <tr v-for="repository in repositories" :key="repository.id">
                                     <td>
-                                        <span class="repos-name">{{ repository.name }}</span>
+                                        <span class="repos-name">{{ repository.name }}<span v-if="repository.archived" class="repos-pill repos-pill--archived">archived</span></span>
                                         <span class="repos-meta">
                                             <span class="repos-pill">{{ repository.visibility }}</span>
                                             {{ repository.default_branch }}<template v-if="repository.pushed_at"> · pushed {{ formatRelative(repository.pushed_at) }}</template>
@@ -257,6 +343,73 @@ const pullRequestText = (pullRequests) => {
 .repos-dot--off,
 .repos-dot--paused { background: var(--text-muted); }
 .repos-dot--down { background: var(--status-error); }
+
+.repos-dot--glow {
+    width: 0.875rem;
+    height: 0.875rem;
+    box-shadow: 0 0 7px color-mix(in srgb, var(--status-success) 60%, transparent);
+}
+
+.repos-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.repos-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.repos-chip {
+    min-height: 2rem;
+    padding: 0 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.repos-chip:hover { border-color: var(--text-accent); }
+
+.repos-chip--active {
+    border-color: var(--text-accent);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--text-accent);
+}
+
+.repos-field select,
+.repos-field input {
+    min-height: 2rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-primary);
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    font-size: 0.8125rem;
+}
+
+.repos-field select { padding-right: 2rem; }
+.repos-field--search { flex: 1 1 14rem; }
+.repos-field--search input { width: 100%; }
+
+.repos-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+}
+
+.repos-pill--archived {
+    margin-left: 0.375rem;
+    color: var(--text-muted);
+    font-weight: 400;
+}
 
 .repos-tiles {
     display: grid;

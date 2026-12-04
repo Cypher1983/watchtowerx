@@ -23,6 +23,16 @@ class RepositoryOverviewService
     /** An open pull request with no activity for this long is stale. */
     public const STALE_PULL_REQUEST_DAYS = 7;
 
+    public const FILTER_FAILING = 'failing';
+
+    public const FILTER_CRITICAL = 'critical';
+
+    public const FILTER_STALE = 'stale';
+
+    public const FILTER_UNLINKED = 'unlinked';
+
+    public const FILTERS = [self::FILTER_FAILING, self::FILTER_CRITICAL, self::FILTER_STALE, self::FILTER_UNLINKED];
+
     /** The newest alert snapshot counts if it is at most this old. */
     private const ALERT_LOOKBACK_DAYS = 7;
 
@@ -32,12 +42,16 @@ class RepositoryOverviewService
     ) {}
 
     /**
+     * The tiles always count every active repository; the filters narrow only the table.
+     *
+     * @param  array{filter?: ?string, site?: int|string|null, q?: ?string, archived?: bool|string|null}  $filters
      * @return array<string, mixed>
      */
-    public function overview(bool $canViewSecurity): array
+    public function overview(bool $canViewSecurity, array $filters = []): array
     {
         $security = $canViewSecurity && $this->securityGranted();
         $rows = $this->rows($security);
+        $active = array_values(array_filter($rows, fn (array $row) => ! $row['archived']));
 
         return [
             'connected' => $this->github->isConfigured(),
@@ -48,9 +62,47 @@ class RepositoryOverviewService
                 'rate_limited_until' => $this->github->rateLimitedUntil()?->toIso8601String(),
             ],
             'security' => $security,
-            'summary' => $this->summary($rows, $security),
-            'repositories' => $rows,
+            'summary' => $this->summary($active, $security),
+            'repositories' => $this->filter($rows, $filters, $security),
+            'sites' => MonitoredSystem::query()
+                ->whereNotNull('github_repository_id')
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->map(fn (MonitoredSystem $site) => ['id' => $site->id, 'name' => $site->name])
+                ->all(),
+            'filters' => [
+                'filter' => $filters['filter'] ?? null,
+                'site' => isset($filters['site']) ? (int) $filters['site'] : null,
+                'q' => $filters['q'] ?? null,
+                'archived' => filter_var($filters['archived'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            ],
         ];
+    }
+
+    /**
+     * Archived repositories are hidden unless asked for. The critical filter
+     * matches nothing for people who can't see security counts.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @param  array<string, mixed>  $filters
+     * @return list<array<string, mixed>>
+     */
+    private function filter(array $rows, array $filters, bool $security): array
+    {
+        $search = mb_strtolower(trim((string) ($filters['q'] ?? '')));
+        $site = isset($filters['site']) ? (int) $filters['site'] : null;
+        $archived = filter_var($filters['archived'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        return array_values(array_filter($rows, fn (array $row): bool => ($archived || ! $row['archived'])
+            && ($search === '' || str_contains(mb_strtolower($row['full_name']), $search))
+            && ($site === null || in_array($site, array_column($row['sites'], 'id'), true))
+            && match ($filters['filter'] ?? null) {
+                self::FILTER_FAILING => $row['ci']['failing'] ?? false,
+                self::FILTER_CRITICAL => $security && ($row['security']['critical'] ?? 0) > 0,
+                self::FILTER_STALE => $row['pull_requests']['stale'] > 0,
+                self::FILTER_UNLINKED => $row['sites'] === [],
+                default => true,
+            }));
     }
 
     /**
@@ -71,7 +123,6 @@ class RepositoryOverviewService
     private function rows(bool $security): array
     {
         $repositories = GitHubRepository::query()
-            ->where('archived', false)
             ->with([
                 'latestWorkflowRun',
                 'latestDeploy',
@@ -83,6 +134,7 @@ class RepositoryOverviewService
                     ->where('github_updated_at', '<', now()->subDays(self::STALE_PULL_REQUEST_DAYS)),
             ])
             ->withMin(['pullRequests as oldest_pull_request_at' => fn (Builder $query) => $query->whereNull('closed_at')], 'opened_at')
+            ->orderBy('archived')
             ->orderBy('name')
             ->get();
 
