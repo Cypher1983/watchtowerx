@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -12,6 +13,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use App\Models\AlertContact;
 use App\Models\MonitoredSystem;
+use App\Services\GitHub\GitHubClient;
 use App\Services\SystemServices\ConfigService;
 use App\Services\SystemServices\TelegramConfigService;
 use App\Services\SystemServices\ThemeService;
@@ -245,6 +247,27 @@ class SettingsController extends Controller
         }
 
         return redirect()->back()->with('success', 'GitHub connection updated.');
+    }
+
+    /**
+     * Ask GitHub, with the saved app details, how many repositories the
+     * installation can see and how many requests are left this hour.
+     */
+    public function testGitHubConnection(GitHubClient $github): JsonResponse
+    {
+        Gate::authorize('update-system-settings');
+
+        $response = $github->testConnection();
+
+        if (! $response->ok) {
+            return response()->json(['ok' => false, 'message' => $response->error], 422);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'repositories' => (int) ($response->body['total_count'] ?? 0),
+            'rate_limit' => $github->rateLimit(),
+        ]);
     }
 
     /**
