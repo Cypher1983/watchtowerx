@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Enums\Permission;
 use App\Models\GitHubDeploy;
 use App\Models\GitHubRepository;
 use App\Models\GitHubWorkflowRun;
 use App\Models\MonitoredSystem;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\SystemServices\ConfigService;
 use Database\Seeders\RolePermissionSeeder;
@@ -153,6 +155,36 @@ it('only lists events for repositories linked to a system on the board', functio
 
     $this->actingAs($this->admin)->get(route('ops-board.index'))
         ->assertInertia(fn (Assert $page) => $page->has('github.timeline', 0));
+});
+
+it('keeps the GitHub context from people without view repos', function () {
+    ($this->deployFor)($this->payments, 'v2.4.1', 40);
+    $manager = tap(User::factory()->create())->assignRole('manager');
+    Role::findByName('manager')->givePermissionTo(Permission::ViewOpsBoard->value);
+
+    $this->actingAs($manager)->get(route('ops-board.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('board.systems', 1)
+            ->where('github', null));
+
+    Role::findByName('manager')->givePermissionTo(Permission::ViewRepos->value);
+
+    $this->actingAs($manager->fresh())->get(route('ops-board.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where("github.systems.{$this->system->id}.last_deploy.name", 'v2.4.1'));
+});
+
+it('shows deploys without CI when the app cannot read Actions', function () {
+    ConfigService::set('github_permissions', ['metadata' => 'read', 'contents' => 'read']);
+    ($this->deployFor)($this->payments, 'v2.4.1', 40);
+
+    $this->actingAs($this->admin)->get(route('ops-board.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where("github.systems.{$this->system->id}.ci", null)
+            ->where("github.systems.{$this->system->id}.last_deploy.name", 'v2.4.1')
+            ->has('github.timeline', 1));
 });
 
 it('ignores a soft-deleted repository', function () {
