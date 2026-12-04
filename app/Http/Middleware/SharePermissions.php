@@ -53,6 +53,7 @@ class SharePermissions
                     'manageUsers' => $gate->allows('viewAny', \App\Models\User::class),
                     'viewSystemSettings' => $user->checkPermissionTo(Permission::ViewSystemSettings->value),
                     'updateSystemSettings' => $user->checkPermissionTo(Permission::UpdateSystemSettings->value),
+                    'viewOpsBoard' => $gate->allows('view-ops-board'),
                     'isAdmin' => $user->hasRole('admin'),
                     'isManager' => $user->hasRole('manager'),
                     'isViewer' => $user->hasRole('viewer'),
