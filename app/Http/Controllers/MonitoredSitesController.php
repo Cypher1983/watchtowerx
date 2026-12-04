@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\DashboardRangeRequest;
 use App\Http\Requests\StoreMonitoredSiteRequest;
 use App\Http\Requests\UpdateMonitoredSiteRequest;
+use App\Models\GitHubRepository;
 use App\Models\Isp;
 use App\Models\MonitoredSystem;
 use App\Models\Server;
@@ -18,6 +19,7 @@ use App\Services\MonitoredSystemServices\SiteDashboardService;
 use App\Services\MonitoredSystemServices\UrlMonitorService;
 use App\Services\SystemServices\CsvExporter;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -126,6 +128,19 @@ class MonitoredSitesController extends Controller
     }
 
     /**
+     * The synced repositories a site can be linked to, archived ones last.
+     *
+     * @return Collection<int, GitHubRepository>
+     */
+    private function githubRepositoryOptions(): Collection
+    {
+        return GitHubRepository::query()
+            ->orderBy('archived')
+            ->orderBy('full_name')
+            ->get(['id', 'full_name', 'archived']);
+    }
+
+    /**
      * Show the form for creating a new monitored site.
      */
     public function create(): Response
@@ -137,6 +152,7 @@ class MonitoredSitesController extends Controller
         return Inertia::render('MonitoredSites/Create', [
             'isps' => $isps,
             'servers' => Server::active()->orderBy('name')->get(['id', 'name']),
+            'githubRepositories' => $this->githubRepositoryOptions(),
         ]);
     }
 
@@ -172,6 +188,7 @@ class MonitoredSitesController extends Controller
                 'env_type' => $validated['type'] ?? null,
                 'verify_ssl' => $validated['verify_ssl'] ?? true,
                 'resolv_application_slug' => $validated['resolv_application_slug'] ?? null,
+                'github_repository_id' => $validated['github_repository_id'] ?? null,
                 'http_checks_enabled' => $validated['http_checks_enabled'] ?? true,
                 'enable_beaconx_monitoring' => $validated['enable_beaconx_monitoring'] ?? false,
                 'beacon_alerts_enabled' => $validated['beacon_alerts_enabled'] ?? true,
@@ -239,6 +256,7 @@ class MonitoredSitesController extends Controller
             'site' => $monitoredSite,
             'isps' => $isps,
             'servers' => Server::active()->orderBy('name')->get(['id', 'name']),
+            'githubRepositories' => $this->githubRepositoryOptions(),
             'siteContacts' => $this->contactService->getContactsForSystem($monitoredSite),
             'telegramConfigs' => $telegramConfigs,
             'canRegenerateApiToken' => request()->user()->can('regenerateApiToken', $monitoredSite),
@@ -278,6 +296,7 @@ class MonitoredSitesController extends Controller
                 'env_type' => $validated['type'] ?? null,
                 'verify_ssl' => $validated['verify_ssl'] ?? true,
                 'resolv_application_slug' => $validated['resolv_application_slug'] ?? null,
+                'github_repository_id' => $validated['github_repository_id'] ?? null,
                 'enable_beaconx_monitoring' => $validated['enable_beaconx_monitoring'] ?? false,
                 'http_checks_enabled' => $validated['http_checks_enabled'] ?? true,
                 'beacon_alerts_enabled' => $validated['beacon_alerts_enabled'] ?? true,

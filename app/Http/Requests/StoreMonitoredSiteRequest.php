@@ -40,6 +40,7 @@ class StoreMonitoredSiteRequest extends FormRequest
             'is_active' => 'boolean',
             'verify_ssl' => 'boolean',
             'resolv_application_slug' => ['nullable', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
+            'github_repository_id' => ['nullable', 'integer', Rule::exists('github_repositories', 'id')->whereNull('deleted_at')],
             'http_checks_enabled' => 'boolean',
             'enable_beaconx_monitoring' => 'boolean',
             'beacon_alerts_enabled' => 'boolean',
