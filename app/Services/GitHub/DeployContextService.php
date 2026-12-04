@@ -13,13 +13,24 @@ use Illuminate\Database\Eloquent\Collection;
 /**
  * GitHub context for the Ops Board: for each monitored system linked to a
  * repository, that repository's last deploy and default-branch CI status,
- * and whether a deploy landed shortly before the system went down.
+ * whether a deploy landed shortly before the system went down, and a timeline
+ * of recent deploys and failed builds beside the outages.
  */
 class DeployContextService
 {
+    public const TIMELINE_HOURS = 24;
+
+    public const TIMELINE_LIMIT = 20;
+
+    public const EVENT_DEPLOY = 'deploy';
+
+    public const EVENT_FAILED_BUILD = 'failed_build';
+
+    public const EVENT_OUTAGE = 'outage';
+
     /**
      * @param  array<int, int>  $systemIds
-     * @return array{systems: array<int, array<string, mixed>>}
+     * @return array{systems: array<int, array<string, mixed>>, timeline: list<array<string, mixed>>}
      */
     public function forSystems(array $systemIds): array
     {
@@ -29,6 +40,7 @@ class DeployContextService
             'systems' => $systems
                 ->mapWithKeys(fn (MonitoredSystem $system) => [$system->id => $this->context($system)])
                 ->all(),
+            'timeline' => $this->timeline($systems),
         ];
     }
 
@@ -97,6 +109,69 @@ class DeployContextService
             'minutes_before' => (int) $deploy->deployed_at->diffInMinutes($system->last_downtime_at),
             'deploy' => $this->deploy($deploy),
         ];
+    }
+
+    /**
+     * Deploys and failed default-branch builds of the linked repositories, and
+     * the linked systems' outages, over the last day, newest first.
+     *
+     * @param  Collection<int, MonitoredSystem>  $systems
+     * @return list<array<string, mixed>>
+     */
+    private function timeline(Collection $systems): array
+    {
+        if ($systems->isEmpty()) {
+            return [];
+        }
+
+        $since = now()->subHours(self::TIMELINE_HOURS);
+        $repositories = $systems->pluck('githubRepository')->unique('id')->keyBy('id');
+
+        $deploys = GitHubDeploy::query()
+            ->whereIn('github_repository_id', $repositories->keys())
+            ->where('deployed_at', '>=', $since)
+            ->orderByDesc('deployed_at')
+            ->limit(self::TIMELINE_LIMIT)
+            ->get()
+            ->map(fn (GitHubDeploy $deploy) => [
+                'type' => self::EVENT_DEPLOY,
+                'at' => $deploy->deployed_at->toIso8601String(),
+                'repository' => $repositories->get($deploy->github_repository_id)?->full_name,
+                'title' => $deploy->name ?? substr((string) $deploy->sha, 0, 7),
+                'html_url' => $deploy->html_url,
+            ]);
+
+        $builds = GitHubWorkflowRun::query()
+            ->whereIn('github_repository_id', $repositories->keys())
+            ->whereIn('conclusion', GitHubWorkflowRun::FAILING_CONCLUSIONS)
+            ->where('run_started_at', '>=', $since)
+            ->orderByDesc('run_started_at')
+            ->limit(self::TIMELINE_LIMIT)
+            ->get()
+            ->filter(fn (GitHubWorkflowRun $run) => $run->head_branch === $repositories->get($run->github_repository_id)?->default_branch)
+            ->map(fn (GitHubWorkflowRun $run) => [
+                'type' => self::EVENT_FAILED_BUILD,
+                'at' => $run->run_started_at?->toIso8601String(),
+                'repository' => $repositories->get($run->github_repository_id)?->full_name,
+                'title' => $run->workflow_name.' #'.$run->run_number,
+                'html_url' => $run->html_url,
+            ]);
+
+        $outages = $systems
+            ->filter(fn (MonitoredSystem $system) => $system->last_downtime_at !== null && $system->last_downtime_at->greaterThanOrEqualTo($since))
+            ->map(fn (MonitoredSystem $system) => [
+                'type' => self::EVENT_OUTAGE,
+                'at' => $system->last_downtime_at?->toIso8601String(),
+                'repository' => $system->githubRepository?->full_name,
+                'title' => $system->name.' went down',
+                'html_url' => null,
+            ]);
+
+        return collect([...$deploys->all(), ...$builds->all(), ...$outages->all()])
+            ->sortByDesc('at')
+            ->take(self::TIMELINE_LIMIT)
+            ->values()
+            ->all();
     }
 
     /**
