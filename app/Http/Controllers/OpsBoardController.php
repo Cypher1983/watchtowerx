@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\GitHub\DeployContextService;
 use App\Services\Resolv\OpsBoardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,10 @@ use Inertia\Response;
 
 class OpsBoardController extends Controller
 {
-    public function __construct(private readonly OpsBoardService $board) {}
+    public function __construct(
+        private readonly OpsBoardService $board,
+        private readonly DeployContextService $deploys,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -27,8 +31,14 @@ class OpsBoardController extends Controller
             'sla' => ['nullable', Rule::in(OpsBoardService::SLA_FILTERS)],
         ]);
 
+        $board = $this->board->board($filters);
+
         return Inertia::render('OpsBoard/Index', [
-            'board' => $this->board->board($filters),
+            'board' => $board,
+            // Deploys and builds are Repos-page data: only for those who may see it.
+            'github' => Gate::allows('view-repos')
+                ? $this->deploys->forSystems(array_column($board['systems'], 'id'))
+                : null,
         ]);
     }
 
