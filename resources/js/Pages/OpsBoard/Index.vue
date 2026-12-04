@@ -407,6 +407,7 @@ const tileTone = (system) => {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    flex: 1 1 auto;
     width: 100%;
     padding: 0.875rem 1rem;
     border-radius: 10px;
