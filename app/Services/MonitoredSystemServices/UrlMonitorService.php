@@ -14,6 +14,7 @@ use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
 use App\Models\MonitoredSystemStatusLog;
 use App\Services\AlertContactService;
+use App\Services\Resolv\ResolvOutageService;
 use App\Services\SystemServices\PublicAddressGuard;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Client\ConnectionException;
@@ -66,6 +67,7 @@ class UrlMonitorService
         protected readonly UptimeCalculatorService $uptimeCalculator,
         protected readonly PublicAddressGuard $addressGuard,
         protected readonly AlertChannelResolver $channels,
+        protected readonly ResolvOutageService $resolvOutages,
     ) {
         // Load timeout from DB-backed app config with safe fallback.
         try {
@@ -574,6 +576,7 @@ class UrlMonitorService
             Log::info("Site back online: {$site->name} ({$site->url})");
             $this->sendUpAlert($site, $responseTime, $statusCode);
             $site->last_alert_sent_at = null; // picked up by markHttpOnline's save below
+            $this->recordResolvRecovery($site);
         }
 
         $site->markHttpOnline($responseTime);
@@ -659,6 +662,10 @@ class UrlMonitorService
         $site->last_alert_sent_at = now();
         $site->save();
 
+        if (! $isReminder) {
+            $this->openResolvTicket($site);
+        }
+
         $recipients = $this->contactService->getRecipientsForSystem($site)->all();
 
         if ($this->deferredDownAlerts !== null) {
@@ -668,6 +675,27 @@ class UrlMonitorService
         }
 
         SendSiteDownAlertJob::dispatch($site, $isReminder, $recipients);
+    }
+
+    /**
+     * A Resolv problem must never hold back the Telegram and email alerts.
+     */
+    protected function openResolvTicket(MonitoredSystem $site): void
+    {
+        try {
+            $this->resolvOutages->outageConfirmed($site);
+        } catch (\Throwable $e) {
+            Log::error('Failed to queue a Resolv outage ticket', ['site_id' => $site->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    protected function recordResolvRecovery(MonitoredSystem $site): void
+    {
+        try {
+            $this->resolvOutages->outageRecovered($site);
+        } catch (\Throwable $e) {
+            Log::error('Failed to queue a Resolv recovery event', ['site_id' => $site->id, 'error' => $e->getMessage()]);
+        }
     }
 
     protected function sendUpAlert(MonitoredSystem $site, float $responseTime, int $statusCode): void

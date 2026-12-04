@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * The Resolv ticket opened for one outage of a monitored system.
+ */
+class ResolvOutageTicket extends Model
+{
+    public const STATUS_PENDING = 'pending';
+
+    public const STATUS_OPENED = 'opened';
+
+    public const STATUS_FAILED = 'failed';
+
+    public const SOURCE = 'watchtowerx';
+
+    protected $fillable = [
+        'monitored_system_id',
+        'application_slug',
+        'status',
+        'down_at',
+        'recovered_at',
+        'reference_id',
+        'ticket_url',
+        'opened_at',
+        'last_error',
+        'recovery_posted_at',
+        'recovery_error',
+    ];
+
+    protected $casts = [
+        'monitored_system_id' => 'integer',
+        'down_at' => 'datetime',
+        'recovered_at' => 'datetime',
+        'opened_at' => 'datetime',
+        'recovery_posted_at' => 'datetime',
+    ];
+
+    /**
+     * @return BelongsTo<MonitoredSystem, $this>
+     */
+    public function monitoredSystem(): BelongsTo
+    {
+        return $this->belongsTo(MonitoredSystem::class);
+    }
+
+    /**
+     * The reference Resolv deduplicates on: the same outage never opens two tickets.
+     */
+    public function externalRef(): string
+    {
+        return 'wtx-outage-'.$this->id;
+    }
+
+    /**
+     * @param  Builder<ResolvOutageTicket>  $query
+     * @return Builder<ResolvOutageTicket>
+     */
+    public function scopeOngoing(Builder $query): Builder
+    {
+        return $query->whereNull('recovered_at');
+    }
+}
