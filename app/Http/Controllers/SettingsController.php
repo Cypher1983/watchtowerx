@@ -165,6 +165,39 @@ class SettingsController extends Controller
     }
 
     /**
+     * Save where Resolv lives and the integration key WatchTowerX calls it with.
+     * A blank key keeps the saved one, so the form never has to show it.
+     */
+    public function updateResolvConnection(Request $request): RedirectResponse
+    {
+        Gate::authorize('update-system-settings');
+
+        $validated = $request->validate([
+            'resolv_base_url' => ['nullable', 'url:http,https', 'max:255'],
+            'resolv_api_key' => ['nullable', 'string', 'max:255'],
+            'clear_resolv_api_key' => ['boolean'],
+        ]);
+
+        $baseUrl = filled($validated['resolv_base_url'] ?? null)
+            ? rtrim($validated['resolv_base_url'], '/')
+            : null;
+
+        $success = ConfigService::set('resolv_base_url', $baseUrl);
+
+        if ($request->boolean('clear_resolv_api_key')) {
+            $success = $success && ConfigService::set('resolv_api_key', null);
+        } elseif (filled($validated['resolv_api_key'] ?? null)) {
+            $success = $success && ConfigService::set('resolv_api_key', trim($validated['resolv_api_key']));
+        }
+
+        if (! $success) {
+            return redirect()->back()->withErrors(['resolv_base_url' => 'Failed to update the Resolv connection.']);
+        }
+
+        return redirect()->back()->with('success', 'Resolv connection updated.');
+    }
+
+    /**
      * Generic route handler for future settings
      * Usage: Route::patch('/settings/toggle/{field}', [SettingsController::class, 'toggleGeneric']);
      */

@@ -106,6 +106,42 @@
                             </div>
                         </div>
 
+
+                        <!-- Resolv -->
+                        <div class="settings-card">
+                            <h4 class="settings-card-title">Resolv</h4>
+                            <p class="settings-card-desc">Connect to Resolv to see its tickets on the Ops Board and open a ticket for each confirmed outage</p>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between py-3 border-b border-(--border-secondary)">
+                                    <div class="flex-1">
+                                        <h5 class="text-sm font-medium text-light">Resolv Integration</h5>
+                                        <p class="text-xs text-muted mt-1">While off, WatchTowerX makes no calls to Resolv.</p>
+                                    </div>
+                                    <ToggleSwitch label="Resolv integration" :is-active="Boolean(config?.resolv_integration)" :disabled="isSettingLoading('resolv_integration')" @toggle="toggleSetting('resolv_integration')" />
+                                </div>
+                                <form class="flex flex-col gap-3 py-3" @submit.prevent="saveResolvConnection">
+                                    <div>
+                                        <label for="resolv-base-url" class="text-sm font-medium text-light">Resolv URL</label>
+                                        <p class="text-xs text-muted mt-1">The address of the Resolv app, for example https://resolv.example.com</p>
+                                        <input id="resolv-base-url" v-model="resolvForm.resolv_base_url" type="url" maxlength="255" placeholder="https://resolv.example.com" class="timeout-input resolv-input mt-2" :disabled="resolvForm.processing">
+                                        <InputError :message="resolvForm.errors.resolv_base_url" class="mt-1" />
+                                    </div>
+                                    <div>
+                                        <label for="resolv-api-key" class="text-sm font-medium text-light">Integration key</label>
+                                        <p class="text-xs text-muted mt-1">
+                                            <template v-if="config?.resolv_api_key_set">A key is saved. Leave this blank to keep it.</template>
+                                            <template v-else>Create it in Resolv under Admin → API Keys, with the tickets:read, tickets:read-internal, summary:read and tickets:write scopes.</template>
+                                        </p>
+                                        <input id="resolv-api-key" v-model="resolvForm.resolv_api_key" type="password" autocomplete="new-password" maxlength="255" :placeholder="config?.resolv_api_key_set ? 'Saved key kept' : 'rsv_…'" class="timeout-input resolv-input mt-2" :disabled="resolvForm.processing">
+                                        <InputError :message="resolvForm.errors.resolv_api_key" class="mt-1" />
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button type="submit" class="save-btn" :disabled="resolvForm.processing">{{ resolvForm.processing ? 'Saving...' : 'Save' }}</button>
+                                        <button v-if="config?.resolv_api_key_set" type="button" class="save-btn" :disabled="resolvForm.processing" @click="clearResolvKey">Remove key</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -986,6 +1022,7 @@ const settingsRoutes = {
     'send_monitored_site_email':         'settings.toggle-email',
     'send_monitored_site_notifications': 'settings.toggle-notifications',
     'telegram_disabled':                 'settings.toggle-generic',
+    'resolv_integration':                'settings.toggle-generic',
 };
 
 const loadingStates = reactive(
@@ -1073,6 +1110,34 @@ const saveMonitoringChannel = () => {
         onError:   () => { isSavingMonitoringChannel.value = false; },
         preserveState: true, preserveScroll: true,
     });
+};
+
+// ── General — Resolv connection ──────────────────────────────────────────────
+
+const resolvForm = useForm({
+    resolv_base_url: getConfig('resolv_base_url', '') ?? '',
+    resolv_api_key: '',
+    clear_resolv_api_key: false,
+});
+
+const saveResolvConnection = () => {
+    resolvForm.patch(route('settings.update-resolv'), {
+        preserveScroll: true,
+        onSuccess: () => resolvForm.reset('resolv_api_key', 'clear_resolv_api_key'),
+    });
+};
+
+const clearResolvKey = async () => {
+    const ok = await confirm({
+        title: 'Remove the Resolv key?',
+        message: 'WatchTowerX will stop calling Resolv until a new key is saved.',
+        confirmText: 'Remove key',
+        type: 'danger',
+    });
+    if (!ok) return;
+    resolvForm.clear_resolv_api_key = true;
+    resolvForm.resolv_api_key = '';
+    saveResolvConnection();
 };
 
 const beaconSilenceThresholdMinutes = ref(Number(getConfig('beacon_silence_threshold_minutes', 5)));
@@ -1606,6 +1671,7 @@ const submitTaskForm = () => {
     color: var(--text-primary); font-size: 0.875rem;
 }
 .channel-select { width: auto; min-width: 14rem; }
+.resolv-input { width: 100%; max-width: 28rem; }
 .timeout-input:focus { outline: none; border-color: color-mix(in srgb, var(--text-accent) 50%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-accent) 15%, transparent); }
 
 /* ── Theme buttons ───────────────────────────────────────────────────────── */
