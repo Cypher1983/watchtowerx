@@ -58,6 +58,8 @@ class GitHubClient
 
     private const ETAG_CACHE_PREFIX = 'github:etag:';
 
+    private const PERMISSIONS_CACHE_PREFIX = 'github:installation_permissions:';
+
     public const RATE_LIMITED_UNTIL_KEY = 'github:rate_limited_until';
 
     public const RATE_LIMIT_KEY = 'github:rate_limit';
@@ -94,16 +96,17 @@ class GitHubClient
      * GET every page of a list. Only the first page carries an ETag: if it is
      * unchanged, the whole list is. $itemsKey names the array inside an object
      * response (e.g. "workflow_runs"); null means the response is the list.
+     * Without $useEtag every page is read fresh, for data that must be recounted.
      *
      * @param  array<string, string|int>  $query
      */
-    public function paginate(string $path, array $query = [], ?string $itemsKey = null, int $maxPages = self::MAX_PAGES): GitHubResponse
+    public function paginate(string $path, array $query = [], ?string $itemsKey = null, int $maxPages = self::MAX_PAGES, bool $useEtag = true): GitHubResponse
     {
         $items = [];
         $query['per_page'] = self::PER_PAGE;
 
         for ($page = 1; $page <= $maxPages; $page++) {
-            $response = $this->send($path, [...$query, 'page' => $page], $page === 1);
+            $response = $this->send($path, [...$query, 'page' => $page], $useEtag && $page === 1);
 
             if (! $response->ok || $response->notModified) {
                 return $response;
@@ -131,6 +134,34 @@ class GitHubClient
         }
 
         return $this->send('/installation/repositories', ['per_page' => 1], false);
+    }
+
+    /**
+     * The permissions the installation grants, e.g. ['actions' => 'read'], as
+     * GitHub reported them with the current installation token.
+     *
+     * @return array<string, string>|GitHubResponse
+     */
+    public function permissions(): array|GitHubResponse
+    {
+        if (! $this->isConfigured()) {
+            return GitHubResponse::failed('GitHub is not configured.');
+        }
+
+        $permissions = Cache::get($this->permissionsCacheKey());
+
+        if (! is_array($permissions)) {
+            Cache::forget($this->tokenCacheKey());
+            $token = $this->installationToken();
+
+            if ($token instanceof GitHubResponse) {
+                return $token;
+            }
+
+            $permissions = Cache::get($this->permissionsCacheKey(), []);
+        }
+
+        return $permissions;
     }
 
     /**
@@ -256,6 +287,11 @@ class GitHubClient
 
         Cache::put($this->tokenCacheKey(), Crypt::encryptString($token), self::TOKEN_CACHE_SECONDS);
 
+        // GitHub lists what the token may do; an owner can change it at any time,
+        // so it is re-read with every new token.
+        $permissions = $response->json('permissions');
+        Cache::put($this->permissionsCacheKey(), is_array($permissions) ? $permissions : [], self::TOKEN_CACHE_SECONDS);
+
         return $token;
     }
 
@@ -300,6 +336,11 @@ class GitHubClient
     private function tokenCacheKey(): string
     {
         return self::TOKEN_CACHE_PREFIX.app_config('github_app_id').':'.app_config('github_installation_id');
+    }
+
+    private function permissionsCacheKey(): string
+    {
+        return self::PERMISSIONS_CACHE_PREFIX.app_config('github_app_id').':'.app_config('github_installation_id');
     }
 
     private function request(): PendingRequest

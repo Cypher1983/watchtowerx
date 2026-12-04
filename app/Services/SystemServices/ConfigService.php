@@ -45,6 +45,7 @@ class ConfigService
                 // As with Resolv: whether a key is saved and when, never the key.
                 'github_private_key_set' => filled($config->github_private_key),
                 'github_private_key_uploaded_at' => $config->github_private_key_uploaded_at?->toIso8601String(),
+                'github_permissions' => $config->github_permissions,
             ];
         });
     }

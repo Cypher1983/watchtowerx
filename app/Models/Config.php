@@ -29,6 +29,7 @@ class Config extends Model
         'github_installation_id',
         'github_private_key',
         'github_private_key_uploaded_at',
+        'github_permissions',
     ];
 
     protected $hidden = ['resolv_api_key', 'github_private_key'];
@@ -48,6 +49,7 @@ class Config extends Model
         'github_installation_id' => 'integer',
         'github_private_key' => 'encrypted',
         'github_private_key_uploaded_at' => 'datetime',
+        'github_permissions' => 'array',
     ];
 
     /**

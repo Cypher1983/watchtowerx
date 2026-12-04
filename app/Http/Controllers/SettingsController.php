@@ -251,7 +251,8 @@ class SettingsController extends Controller
 
     /**
      * Ask GitHub, with the saved app details, how many repositories the
-     * installation can see and how many requests are left this hour.
+     * installation can see, what it may read, and how many requests are left
+     * this hour. The permissions are saved, so Settings keeps listing them.
      */
     public function testGitHubConnection(GitHubClient $github): JsonResponse
     {
@@ -263,9 +264,17 @@ class SettingsController extends Controller
             return response()->json(['ok' => false, 'message' => $response->error], 422);
         }
 
+        $permissions = $github->permissions();
+        $permissions = is_array($permissions) ? $permissions : null;
+
+        if ($permissions !== null) {
+            ConfigService::set('github_permissions', $permissions);
+        }
+
         return response()->json([
             'ok' => true,
             'repositories' => (int) ($response->body['total_count'] ?? 0),
+            'permissions' => $permissions,
             'rate_limit' => $github->rateLimit(),
         ]);
     }
