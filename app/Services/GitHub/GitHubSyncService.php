@@ -9,6 +9,7 @@ use App\Models\GitHubDeploy;
 use App\Models\GitHubPullRequest;
 use App\Models\GitHubRepository;
 use App\Models\GitHubWorkflowRun;
+use App\Services\SystemServices\ConfigService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -36,6 +37,22 @@ class GitHubSyncService
 
     private const TITLE_LENGTH = 255;
 
+    /** GitHub App permission names, as the installation reports them. */
+    public const PERMISSION_ACTIONS = 'actions';
+
+    public const PERMISSION_PULL_REQUESTS = 'pull_requests';
+
+    public const PERMISSION_DEPLOYMENTS = 'deployments';
+
+    public const PERMISSION_CONTENTS = 'contents';
+
+    public const PERMISSION_DEPENDABOT_ALERTS = 'vulnerability_alerts';
+
+    public const PERMISSION_CODE_SCANNING_ALERTS = 'security_events';
+
+    /** @var array<string, string> what the installation grants, for the current run */
+    private array $permissions = [];
+
     public function __construct(private readonly GitHubClient $github) {}
 
     public function sync(): GitHubSyncResult
@@ -47,6 +64,7 @@ class GitHubSyncService
         $this->recordAttempt();
 
         try {
+            $this->loadPermissions();
             $repositories = $this->syncRepositories();
             $active = $repositories->reject(fn (GitHubRepository $repository) => $repository->archived)->values();
 
@@ -80,6 +98,35 @@ class GitHubSyncService
             'error' => null,
             'progress' => null,
         ], Cache::get(self::STATUS_CACHE_KEY, []));
+    }
+
+    /**
+     * The permissions the installation grants, read with each new token and
+     * saved for Settings. Whatever is missing is skipped, not treated as a failure.
+     */
+    private function loadPermissions(): void
+    {
+        $permissions = $this->github->permissions();
+
+        if ($permissions instanceof GitHubResponse) {
+            throw GitHubSyncAborted::from($permissions);
+        }
+
+        $this->permissions = $permissions;
+
+        // MySQL keeps JSON keys in its own order, so compare without it.
+        $saved = app_config('github_permissions') ?? [];
+        ksort($saved);
+        ksort($permissions);
+
+        if ($saved !== $permissions) {
+            ConfigService::set('github_permissions', $permissions);
+        }
+    }
+
+    private function can(string $permission): bool
+    {
+        return isset($this->permissions[$permission]);
     }
 
     /**
@@ -132,6 +179,10 @@ class GitHubSyncService
 
     private function syncWorkflowRuns(GitHubRepository $repository): void
     {
+        if (! $this->can(self::PERMISSION_ACTIONS)) {
+            return;
+        }
+
         $response = $this->github->paginate("/repos/{$repository->full_name}/actions/runs", [
             'branch' => $repository->default_branch,
         ], 'workflow_runs', self::RECENT_PAGES);
@@ -165,6 +216,10 @@ class GitHubSyncService
      */
     private function syncPullRequests(GitHubRepository $repository): void
     {
+        if (! $this->can(self::PERMISSION_PULL_REQUESTS)) {
+            return;
+        }
+
         $response = $this->github->paginate("/repos/{$repository->full_name}/pulls", [
             'state' => 'all',
             'sort' => 'updated',
@@ -254,6 +309,10 @@ class GitHubSyncService
 
     private function syncDeployments(GitHubRepository $repository): void
     {
+        if (! $this->can(self::PERMISSION_DEPLOYMENTS)) {
+            return;
+        }
+
         $response = $this->github->paginate("/repos/{$repository->full_name}/deployments", [], null, self::RECENT_PAGES);
 
         if (! $this->usable($response, $repository, 'deployments')) {
@@ -274,6 +333,10 @@ class GitHubSyncService
 
     private function syncReleases(GitHubRepository $repository): void
     {
+        if (! $this->can(self::PERMISSION_CONTENTS)) {
+            return;
+        }
+
         $response = $this->github->paginate("/repos/{$repository->full_name}/releases", [], null, self::RECENT_PAGES);
 
         if (! $this->usable($response, $repository, 'releases')) {
@@ -298,6 +361,10 @@ class GitHubSyncService
 
     private function syncMerges(GitHubRepository $repository): void
     {
+        if (! $this->can(self::PERMISSION_CONTENTS)) {
+            return;
+        }
+
         $response = $this->github->paginate("/repos/{$repository->full_name}/commits", [
             'sha' => $repository->default_branch,
         ], null, self::RECENT_PAGES);
@@ -341,11 +408,15 @@ class GitHubSyncService
     private function syncSecurityAlerts(GitHubRepository $repository): void
     {
         $tools = [
-            GitHubAlertSnapshot::TOOL_DEPENDABOT => ["/repos/{$repository->full_name}/dependabot/alerts", fn (array $alert) => $alert['security_advisory']['severity'] ?? null],
-            GitHubAlertSnapshot::TOOL_CODE_SCANNING => ["/repos/{$repository->full_name}/code-scanning/alerts", fn (array $alert) => $this->codeScanningSeverity($alert)],
+            GitHubAlertSnapshot::TOOL_DEPENDABOT => [self::PERMISSION_DEPENDABOT_ALERTS, "/repos/{$repository->full_name}/dependabot/alerts", fn (array $alert) => $alert['security_advisory']['severity'] ?? null],
+            GitHubAlertSnapshot::TOOL_CODE_SCANNING => [self::PERMISSION_CODE_SCANNING_ALERTS, "/repos/{$repository->full_name}/code-scanning/alerts", fn (array $alert) => $this->codeScanningSeverity($alert)],
         ];
 
-        foreach ($tools as $tool => [$path, $severity]) {
+        foreach ($tools as $tool => [$permission, $path, $severity]) {
+            if (! $this->can($permission)) {
+                continue;
+            }
+
             $snapshot = $repository->alertSnapshots()->where('tool', $tool)->whereDate('captured_on', today())->first();
 
             if ($snapshot !== null && $snapshot->updated_at?->gt(now()->subMinutes(self::SECURITY_REFRESH_MINUTES))) {
