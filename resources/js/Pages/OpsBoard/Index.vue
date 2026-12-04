@@ -398,7 +398,6 @@ const tileTone = (system) => {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
     gap: 0.75rem;
-    margin: 0;
     padding: 0;
     list-style: none;
 }
