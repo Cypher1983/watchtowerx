@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\SystemStatusController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rule;
 
 // Public API routes (no authentication required)
 Route::get('/health', function () {
@@ -35,9 +36,12 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('/tokens', function (Request $request) {
         $request->validate([
             'name' => 'required|string|max:255',
+            // Omitted: a full-access token, as before. Listed: only these abilities.
+            'abilities' => 'sometimes|array|min:1',
+            'abilities.*' => ['string', Rule::in([SystemStatusController::ABILITY])],
         ]);
 
-        $token = $request->user()->createToken($request->name);
+        $token = $request->user()->createToken($request->name, $request->input('abilities', ['*']));
 
         return response()->json([
             'success' => true,
