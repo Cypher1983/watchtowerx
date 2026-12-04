@@ -19,6 +19,8 @@ class ResolvClient
 {
     private const READ_TIMEOUT_SECONDS = 5;
 
+    private const WRITE_TIMEOUT_SECONDS = 10;
+
     private const CONNECT_TIMEOUT_SECONDS = 3;
 
     private const API_PREFIX = '/api/v1';
@@ -51,6 +53,29 @@ class ResolvClient
     public function applicationsSummary(): ResolvResponse
     {
         return $this->send('GET', '/applications/summary');
+    }
+
+    /**
+     * POST /tickets as an integration: application, subject, description,
+     * priority, source and external_ref. A repeat with the same source and
+     * external_ref returns the ticket already opened (200) instead of a new one.
+     *
+     * @param  array<string, mixed>  $ticket
+     */
+    public function openTicket(array $ticket): ResolvResponse
+    {
+        return $this->send('POST', '/tickets', $ticket, self::WRITE_TIMEOUT_SECONDS);
+    }
+
+    /**
+     * POST /tickets/{reference}/events: type (recovered|update), body, internal,
+     * external_ref and occurred_at. Never changes the ticket's status.
+     *
+     * @param  array<string, mixed>  $event
+     */
+    public function postEvent(string $reference, array $event): ResolvResponse
+    {
+        return $this->send('POST', '/tickets/'.rawurlencode($reference).'/events', $event, self::WRITE_TIMEOUT_SECONDS);
     }
 
     /**
