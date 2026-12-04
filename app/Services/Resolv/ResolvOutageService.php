@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Resolv;
 
 use App\Jobs\OpenResolvOutageTicketJob;
+use App\Jobs\PostResolvRecoveryEventJob;
 use App\Models\MonitoredSystem;
 use App\Models\ResolvOutageTicket;
 
@@ -36,5 +37,26 @@ class ResolvOutageService
         OpenResolvOutageTicketJob::dispatch($ticket);
 
         return $ticket;
+    }
+
+    /**
+     * Called when a system that alerted down is back up. Runs whether or not the
+     * integration is still on, so an outage opened earlier is always closed out
+     * locally; the event itself is only posted while it is on.
+     */
+    public function outageRecovered(MonitoredSystem $system): void
+    {
+        $ticket = $system->resolvOutageTickets()->ongoing()->latest('id')->first();
+
+        if ($ticket === null) {
+            return;
+        }
+
+        $ticket->update(['recovered_at' => now()]);
+
+        // Still opening: OpenResolvOutageTicketJob posts the recovery once it has a reference.
+        if ($ticket->status === ResolvOutageTicket::STATUS_OPENED && is_feature_enabled('resolv_integration')) {
+            PostResolvRecoveryEventJob::dispatch($ticket);
+        }
     }
 }

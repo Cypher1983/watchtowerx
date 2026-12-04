@@ -61,6 +61,11 @@ class OpenResolvOutageTicketJob implements ShouldQueue
                 'last_error' => null,
             ]);
 
+            // The system came back while the ticket was still being opened.
+            if ($this->ticket->recovered_at !== null) {
+                PostResolvRecoveryEventJob::dispatch($this->ticket);
+            }
+
             return;
         }
 

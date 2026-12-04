@@ -576,6 +576,7 @@ class UrlMonitorService
             Log::info("Site back online: {$site->name} ({$site->url})");
             $this->sendUpAlert($site, $responseTime, $statusCode);
             $site->last_alert_sent_at = null; // picked up by markHttpOnline's save below
+            $this->recordResolvRecovery($site);
         }
 
         $site->markHttpOnline($responseTime);
@@ -685,6 +686,15 @@ class UrlMonitorService
             $this->resolvOutages->outageConfirmed($site);
         } catch (\Throwable $e) {
             Log::error('Failed to queue a Resolv outage ticket', ['site_id' => $site->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    protected function recordResolvRecovery(MonitoredSystem $site): void
+    {
+        try {
+            $this->resolvOutages->outageRecovered($site);
+        } catch (\Throwable $e) {
+            Log::error('Failed to queue a Resolv recovery event', ['site_id' => $site->id, 'error' => $e->getMessage()]);
         }
     }
 
