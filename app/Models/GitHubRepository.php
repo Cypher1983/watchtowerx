@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * A repository the GitHub App can see. Soft-deleted when it disappears from
+ * GitHub, so its history stays.
+ */
+class GitHubRepository extends Model
+{
+    use SoftDeletes;
+
+    protected $table = 'github_repositories';
+
+    protected $fillable = [
+        'github_id',
+        'name',
+        'full_name',
+        'html_url',
+        'visibility',
+        'default_branch',
+        'archived',
+        'pushed_at',
+        'synced_at',
+    ];
+
+    protected $casts = [
+        'github_id' => 'integer',
+        'archived' => 'boolean',
+        'pushed_at' => 'datetime',
+        'synced_at' => 'datetime',
+    ];
+}
