@@ -16,6 +16,21 @@ class GitHubRepository extends Model
 {
     use SoftDeletes;
 
+    public const DEPLOY_SIGNAL_AUTO = 'auto';
+
+    public const DEPLOY_SIGNAL_DEPLOYMENTS = 'deployments';
+
+    public const DEPLOY_SIGNAL_RELEASES = 'releases';
+
+    public const DEPLOY_SIGNAL_MERGES = 'merges';
+
+    public const DEPLOY_SIGNALS = [
+        self::DEPLOY_SIGNAL_AUTO,
+        self::DEPLOY_SIGNAL_DEPLOYMENTS,
+        self::DEPLOY_SIGNAL_RELEASES,
+        self::DEPLOY_SIGNAL_MERGES,
+    ];
+
     protected $table = 'github_repositories';
 
     protected $fillable = [
@@ -27,6 +42,7 @@ class GitHubRepository extends Model
         'default_branch',
         'archived',
         'pushed_at',
+        'deploy_signal',
         'synced_at',
     ];
 
@@ -51,5 +67,13 @@ class GitHubRepository extends Model
     public function pullRequests(): HasMany
     {
         return $this->hasMany(GitHubPullRequest::class, 'github_repository_id');
+    }
+
+    /**
+     * @return HasMany<GitHubDeploy, $this>
+     */
+    public function deploys(): HasMany
+    {
+        return $this->hasMany(GitHubDeploy::class, 'github_repository_id');
     }
 }
