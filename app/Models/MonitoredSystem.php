@@ -264,6 +264,16 @@ class MonitoredSystem extends Model
     }
 
     /**
+     * The Resolv tickets opened for this system's outages.
+     *
+     * @return HasMany<ResolvOutageTicket, $this>
+     */
+    public function resolvOutageTickets(): HasMany
+    {
+        return $this->hasMany(ResolvOutageTicket::class);
+    }
+
+    /**
      * Get the ISP that this monitored system belongs to
      *
      * @return BelongsTo<Isp, $this>
@@ -392,6 +402,7 @@ class MonitoredSystem extends Model
             'beacon errors' => $this->beaconErrors()->count(),
             'alerts' => $this->alerts()->count(),
             'active-state changes' => $this->activeLogs()->count(),
+            'Resolv outage tickets' => $this->resolvOutageTickets()->count(),
         ]);
     }
 
