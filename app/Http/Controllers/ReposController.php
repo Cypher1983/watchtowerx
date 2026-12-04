@@ -18,7 +18,7 @@ class ReposController extends Controller
         Gate::authorize('view-repos');
 
         return Inertia::render('Repos/Index', [
-            'overview' => $this->repos->overview(),
+            'overview' => $this->repos->overview(Gate::allows('view-security-alerts')),
         ]);
     }
 }

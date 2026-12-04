@@ -4,12 +4,28 @@ declare(strict_types=1);
 
 namespace App\Services\GitHub;
 
+use App\Models\GitHubAlertSnapshot;
+use App\Models\GitHubDeploy;
+use App\Models\GitHubRepository;
+use App\Models\GitHubWorkflowRun;
+use App\Models\MonitoredSystem;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
 /**
  * What the Repos page shows: whether GitHub is connected, how the last syncs
- * went, and the repositories WatchTowerX keeps.
+ * went, and one row per repository with its linked sites, default-branch CI,
+ * last deploy, open pull requests and (for those allowed) security alert counts.
  */
 class RepositoryOverviewService
 {
+    /** An open pull request with no activity for this long is stale. */
+    public const STALE_PULL_REQUEST_DAYS = 7;
+
+    /** The newest alert snapshot counts if it is at most this old. */
+    private const ALERT_LOOKBACK_DAYS = 7;
+
     public function __construct(
         private readonly GitHubClient $github,
         private readonly GitHubSyncService $sync,
@@ -18,8 +34,11 @@ class RepositoryOverviewService
     /**
      * @return array<string, mixed>
      */
-    public function overview(): array
+    public function overview(bool $canViewSecurity): array
     {
+        $security = $canViewSecurity && $this->securityGranted();
+        $rows = $this->rows($security);
+
         return [
             'connected' => $this->github->isConfigured(),
             'enabled' => $this->github->isEnabled(),
@@ -28,6 +47,171 @@ class RepositoryOverviewService
                 ...$this->sync->status(),
                 'rate_limited_until' => $this->github->rateLimitedUntil()?->toIso8601String(),
             ],
+            'security' => $security,
+            'summary' => $this->summary($rows, $security),
+            'repositories' => $rows,
         ];
+    }
+
+    /**
+     * Security counts show only when the GitHub App may read at least one of
+     * the alert tools; otherwise the column is left out rather than shown empty.
+     */
+    private function securityGranted(): bool
+    {
+        $permissions = app_config('github_permissions') ?? [];
+
+        return isset($permissions[GitHubSyncService::PERMISSION_DEPENDABOT_ALERTS])
+            || isset($permissions[GitHubSyncService::PERMISSION_CODE_SCANNING_ALERTS]);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function rows(bool $security): array
+    {
+        $repositories = GitHubRepository::query()
+            ->where('archived', false)
+            ->with([
+                'latestWorkflowRun',
+                'latestDeploy',
+                'monitoredSystems' => fn ($query) => $query->orderBy('name'),
+            ])
+            ->withCount([
+                'pullRequests as open_pull_requests' => fn (Builder $query) => $query->whereNull('closed_at'),
+                'pullRequests as stale_pull_requests' => fn (Builder $query) => $query->whereNull('closed_at')
+                    ->where('github_updated_at', '<', now()->subDays(self::STALE_PULL_REQUEST_DAYS)),
+            ])
+            ->withMin(['pullRequests as oldest_pull_request_at' => fn (Builder $query) => $query->whereNull('closed_at')], 'opened_at')
+            ->orderBy('name')
+            ->get();
+
+        $alerts = $security ? $this->alertCounts($repositories->modelKeys()) : [];
+
+        return $repositories->map(fn (GitHubRepository $repository): array => [
+            'id' => $repository->id,
+            'name' => $repository->name,
+            'full_name' => $repository->full_name,
+            'html_url' => $repository->html_url,
+            'visibility' => $repository->visibility,
+            'archived' => $repository->archived,
+            'default_branch' => $repository->default_branch,
+            'pushed_at' => $repository->pushed_at?->toIso8601String(),
+            'sites' => $repository->monitoredSystems->map(fn (MonitoredSystem $site) => $this->site($site))->values()->all(),
+            'ci' => $this->run($repository->latestWorkflowRun),
+            'last_deploy' => $this->deploy($repository->latestDeploy),
+            'pull_requests' => [
+                'open' => (int) $repository->getAttribute('open_pull_requests'),
+                'stale' => (int) $repository->getAttribute('stale_pull_requests'),
+                'oldest_opened_at' => $this->iso($repository->getAttribute('oldest_pull_request_at')),
+            ],
+            ...($security ? ['security' => $alerts[$repository->id] ?? null] : []),
+        ])->values()->all();
+    }
+
+    /**
+     * Open alerts per repository, from the newest snapshot of each tool.
+     *
+     * @param  array<int, int>  $repositoryIds
+     * @return array<int, array<string, int>>
+     */
+    private function alertCounts(array $repositoryIds): array
+    {
+        return GitHubAlertSnapshot::query()
+            ->whereIn('github_repository_id', $repositoryIds)
+            ->where('captured_on', '>=', today()->subDays(self::ALERT_LOOKBACK_DAYS))
+            ->orderBy('captured_on')
+            ->get()
+            ->groupBy(fn (GitHubAlertSnapshot $snapshot) => $snapshot->github_repository_id.'|'.$snapshot->tool)
+            ->map(fn (Collection $snapshots) => $snapshots->last())
+            ->groupBy('github_repository_id')
+            ->map(fn (Collection $snapshots) => collect(GitHubAlertSnapshot::SEVERITIES)
+                ->mapWithKeys(fn (string $severity) => [$severity => (int) $snapshots->sum($severity)])
+                ->all())
+            ->all();
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return array<string, int|null>
+     */
+    private function summary(array $rows, bool $security): array
+    {
+        $rows = collect($rows);
+
+        return [
+            'repositories' => $rows->count(),
+            'failing_builds' => $rows->filter(fn (array $row) => $row['ci']['failing'] ?? false)->count(),
+            'critical_alerts' => $security ? (int) $rows->sum(fn (array $row) => $row['security']['critical'] ?? 0) : null,
+            'open_pull_requests' => (int) $rows->sum(fn (array $row) => $row['pull_requests']['open']),
+            'stale_pull_requests' => $rows->filter(fn (array $row) => $row['pull_requests']['stale'] > 0)->count(),
+            'deploys_this_week' => GitHubDeploy::query()
+                ->whereHas('repository', fn (Builder $query) => $query->where('archived', false))
+                ->where('deployed_at', '>=', now()->startOfWeek())
+                ->count(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function site(MonitoredSystem $site): array
+    {
+        return [
+            'id' => $site->id,
+            'name' => $site->name,
+            'state' => match (true) {
+                ! $site->is_active => 'paused',
+                $site->is_online === false => 'down',
+                default => 'up',
+            },
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function run(?GitHubWorkflowRun $run): ?array
+    {
+        if ($run === null) {
+            return null;
+        }
+
+        return [
+            'workflow' => $run->workflow_name,
+            'number' => $run->run_number,
+            'title' => $run->display_title,
+            'status' => $run->status,
+            'conclusion' => $run->conclusion,
+            'failing' => $run->isFailing(),
+            'html_url' => $run->html_url,
+            'started_at' => $run->run_started_at?->toIso8601String(),
+            'completed_at' => $run->completed_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function deploy(?GitHubDeploy $deploy): ?array
+    {
+        if ($deploy === null) {
+            return null;
+        }
+
+        return [
+            'name' => $deploy->name,
+            'source' => $deploy->source,
+            'ref' => $deploy->ref,
+            'sha' => $deploy->sha,
+            'environment' => $deploy->environment,
+            'html_url' => $deploy->html_url,
+            'deployed_at' => $deploy->deployed_at->toIso8601String(),
+        ];
+    }
+
+    private function iso(mixed $value): ?string
+    {
+        return $value === null ? null : Carbon::parse($value)->toIso8601String();
     }
 }

@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -62,6 +63,16 @@ class GitHubRepository extends Model
     }
 
     /**
+     * The newest default-branch run: what the CI column shows.
+     *
+     * @return HasOne<GitHubWorkflowRun, $this>
+     */
+    public function latestWorkflowRun(): HasOne
+    {
+        return $this->hasOne(GitHubWorkflowRun::class, 'github_repository_id')->ofMany(['run_started_at' => 'max', 'id' => 'max']);
+    }
+
+    /**
      * @return HasMany<GitHubPullRequest, $this>
      */
     public function pullRequests(): HasMany
@@ -75,6 +86,14 @@ class GitHubRepository extends Model
     public function deploys(): HasMany
     {
         return $this->hasMany(GitHubDeploy::class, 'github_repository_id');
+    }
+
+    /**
+     * @return HasOne<GitHubDeploy, $this>
+     */
+    public function latestDeploy(): HasOne
+    {
+        return $this->hasOne(GitHubDeploy::class, 'github_repository_id')->ofMany(['deployed_at' => 'max', 'id' => 'max']);
     }
 
     /**
