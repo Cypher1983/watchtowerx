@@ -38,6 +38,8 @@ const applications = computed(() => [...new Set(props.board.systems.map((system)
 
 const githubFor = (system) => props.github?.systems?.[system.id] ?? null;
 
+const TIMELINE_LABELS = { deploy: 'Deploy', failed_build: 'Build failed', outage: 'Outage' };
+
 const applyFilters = () => {
     const query = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
     router.get(route('ops-board.index'), query, { preserveState: true, preserveScroll: true, replace: true });
@@ -228,6 +230,21 @@ const tileTone = (system) => {
                         </li>
                     </ul>
 
+                    <section v-if="github" class="ops-timeline" aria-labelledby="ops-timeline-heading">
+                        <h2 id="ops-timeline-heading" class="ops-timeline__heading">Deploys, failed builds and outages <span class="text-muted">· last 24 hours</span></h2>
+                        <ol v-if="github.timeline.length" class="ops-timeline__list">
+                            <li v-for="(event, index) in github.timeline" :key="index" class="ops-timeline__event">
+                                <span class="ops-timeline__type" :class="`ops-timeline__type--${event.type}`">{{ TIMELINE_LABELS[event.type] }}</span>
+                                <span class="ops-timeline__title">
+                                    <a v-if="event.html_url" :href="event.html_url" target="_blank" rel="noopener noreferrer">{{ event.title }}</a>
+                                    <template v-else>{{ event.title }}</template>
+                                </span>
+                                <span class="ops-timeline__repo">{{ event.repository }}</span>
+                                <time :datetime="event.at" :title="formatDateTime(event.at)" class="ops-timeline__at">{{ formatRelative(event.at) }}</time>
+                            </li>
+                        </ol>
+                        <p v-else class="text-sm text-muted">Nothing deployed, broken or down on linked systems in the last 24 hours.</p>
+                    </section>
 
                     <div class="ops-table-wrap">
                         <table class="ops-table">
@@ -433,6 +450,36 @@ const tileTone = (system) => {
 .ops-github__ci--passing { color: var(--status-success); }
 .ops-github__link { align-self: flex-start; margin-top: 0.25rem; color: var(--text-accent); font-weight: 600; }
 .ops-github__link:hover { text-decoration: underline; }
+
+.ops-timeline {
+    padding: 1rem;
+    border-radius: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-primary);
+}
+.ops-timeline__heading { margin: 0 0 0.75rem; color: var(--text-primary); font-size: 0.9375rem; font-weight: 600; }
+.ops-timeline__list { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.ops-timeline__event {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr) auto auto;
+    align-items: baseline;
+    gap: 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+}
+.ops-timeline__type { font-weight: 600; }
+.ops-timeline__type--deploy { color: var(--text-accent); }
+.ops-timeline__type--failed_build,
+.ops-timeline__type--outage { color: var(--status-error); }
+.ops-timeline__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+.ops-timeline__title a:hover { text-decoration: underline; }
+.ops-timeline__repo { color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; }
+.ops-timeline__at { color: var(--text-muted); white-space: nowrap; }
+
+@media (max-width: 640px) {
+    .ops-timeline__event { grid-template-columns: 1fr auto; }
+    .ops-timeline__repo { display: none; }
+}
 
 .ops-system__name {
     display: flex;
