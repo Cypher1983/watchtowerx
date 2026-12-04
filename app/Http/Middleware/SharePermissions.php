@@ -55,6 +55,7 @@ class SharePermissions
                     'updateSystemSettings' => $user->checkPermissionTo(Permission::UpdateSystemSettings->value),
                     'viewOpsBoard' => $gate->allows('view-ops-board'),
                     'viewRepos' => $gate->allows('view-repos'),
+                    'viewSecurityAlerts' => $gate->allows('view-security-alerts'),
                     'isAdmin' => $user->hasRole('admin'),
                     'isManager' => $user->hasRole('manager'),
                     'isViewer' => $user->hasRole('viewer'),
