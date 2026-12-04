@@ -76,4 +76,12 @@ class GitHubRepository extends Model
     {
         return $this->hasMany(GitHubDeploy::class, 'github_repository_id');
     }
+
+    /**
+     * @return HasMany<GitHubAlertSnapshot, $this>
+     */
+    public function alertSnapshots(): HasMany
+    {
+        return $this->hasMany(GitHubAlertSnapshot::class, 'github_repository_id');
+    }
 }
