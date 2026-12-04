@@ -8,6 +8,8 @@ import { useDialogFocus } from '@/composables/useDialogFocus.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
+    // Deploy context; null unless the viewer may see repositories.
+    github: { type: Object, default: null },
 });
 
 // Matches the 30-second cache on the server: a quicker refresh would only re-read it.
@@ -34,6 +36,8 @@ const PRIORITY_OPTIONS = ['urgent', 'high', 'medium', 'low'];
 
 const applications = computed(() => [...new Set(props.board.systems.map((system) => system.application))].sort());
 
+const githubFor = (system) => props.github?.systems?.[system.id] ?? null;
+
 const applyFilters = () => {
     const query = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
     router.get(route('ops-board.index'), query, { preserveState: true, preserveScroll: true, replace: true });
@@ -48,7 +52,7 @@ let timer = null;
 onMounted(() => {
     timer = setInterval(() => {
         if (document.visibilityState === 'visible') {
-            router.reload({ only: ['board'], preserveScroll: true });
+            router.reload({ only: ['board', 'github'], preserveScroll: true });
         }
     }, REFRESH_MS);
 });
@@ -174,11 +178,11 @@ const tileTone = (system) => {
                     </form>
 
                     <ul v-if="board.systems.length" class="ops-systems" aria-label="Linked systems">
-                        <li v-for="system in board.systems" :key="system.id">
+                        <li v-for="system in board.systems" :key="system.id" class="ops-system-item">
                             <button
                                 type="button"
                                 class="ops-system"
-                                :class="[`ops-system--${tileTone(system)}`, { 'ops-system--selected': filters.application === system.application }]"
+                                :class="[`ops-system--${tileTone(system)}`, { 'ops-system--selected': filters.application === system.application, 'ops-system--joined': githubFor(system) }]"
                                 :aria-pressed="filters.application === system.application"
                                 @click="showApplication(system.application)"
                             >
@@ -197,8 +201,33 @@ const tileTone = (system) => {
                                 </span>
                                 <span v-else class="ops-system__counts text-muted">Not found in Resolv</span>
                             </button>
+                            <div v-if="githubFor(system)" class="ops-github" :class="`ops-github--${tileTone(system)}`">
+                                <p v-if="githubFor(system).deploy_before_outage" class="ops-github__flag" role="status">
+                                    Deployed {{ githubFor(system).deploy_before_outage.minutes_before }} min before it went down
+                                </p>
+                                <p class="ops-github__line">
+                                    <span class="text-muted">Deploy</span>
+                                    <span
+                                        v-if="githubFor(system).last_deploy"
+                                        :title="formatDateTime(githubFor(system).last_deploy.deployed_at)"
+                                    >{{ formatRelative(githubFor(system).last_deploy.deployed_at) }}</span>
+                                    <span v-else class="text-muted">none yet</span>
+                                </p>
+                                <p class="ops-github__line">
+                                    <span class="text-muted">CI</span>
+                                    <span v-if="!githubFor(system).ci" class="text-muted">no runs</span>
+                                    <span v-else-if="githubFor(system).ci.failing" class="ops-github__ci--failing">failing</span>
+                                    <span v-else-if="githubFor(system).ci.conclusion === 'success'" class="ops-github__ci--passing">passing</span>
+                                    <span v-else>{{ githubFor(system).ci.conclusion ?? githubFor(system).ci.status }}</span>
+                                </p>
+                                <Link
+                                    :href="route('repos.index', { site: system.id })"
+                                    class="ops-github__link"
+                                >View repo<span class="sr-only"> {{ githubFor(system).repository.full_name }}</span></Link>
+                            </div>
                         </li>
                     </ul>
+
 
                     <div class="ops-table-wrap">
                         <table class="ops-table">
@@ -373,6 +402,37 @@ const tileTone = (system) => {
 .ops-system--warn { border-color: color-mix(in srgb, var(--status-warning) 55%, transparent); }
 .ops-system--critical { border-color: color-mix(in srgb, var(--status-error) 55%, transparent); }
 .ops-system--selected { box-shadow: 0 0 0 2px var(--text-accent); }
+.ops-system--joined { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+.ops-system-item { display: flex; flex-direction: column; }
+
+.ops-github {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding: 0.5rem 1rem 0.625rem;
+    border: 1px solid var(--border-primary);
+    border-top: none;
+    border-radius: 0 0 10px 10px;
+    background: var(--bg-card);
+    font-size: 0.8125rem;
+}
+.ops-github--warn { border-color: color-mix(in srgb, var(--status-warning) 55%, transparent); }
+.ops-github--critical { border-color: color-mix(in srgb, var(--status-error) 55%, transparent); }
+
+.ops-github__flag {
+    margin: 0 0 0.25rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--status-warning) 15%, transparent);
+    color: var(--status-warning);
+    font-weight: 600;
+}
+.ops-github__line { display: flex; gap: 0.5rem; margin: 0; color: var(--text-secondary); }
+.ops-github__ci--failing { color: var(--status-error); font-weight: 600; }
+.ops-github__ci--passing { color: var(--status-success); }
+.ops-github__link { align-self: flex-start; margin-top: 0.25rem; color: var(--text-accent); font-weight: 600; }
+.ops-github__link:hover { text-decoration: underline; }
 
 .ops-system__name {
     display: flex;
