@@ -39,6 +39,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->where('reference', '[A-Za-z0-9-]{1,40}')
         ->name('ops-board.ticket');
 
+    // Repos: the GitHub organisation's repositories, builds, deploys and pull requests.
+    Route::get('/repos', [App\Http\Controllers\ReposController::class, 'index'])->name('repos.index');
+
     // Settings routes
     Route::get('/settings', [App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
     Route::get('/settings/email-test', [App\Http\Controllers\EmailTestController::class, 'index'])->name('settings.email-test.index');
