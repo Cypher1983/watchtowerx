@@ -39,6 +39,7 @@ class StoreMonitoredSiteRequest extends FormRequest
             'notes' => 'nullable|string|max:255',
             'is_active' => 'boolean',
             'verify_ssl' => 'boolean',
+            'resolv_application_slug' => ['nullable', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
             'http_checks_enabled' => 'boolean',
             'enable_beaconx_monitoring' => 'boolean',
             'beacon_alerts_enabled' => 'boolean',
@@ -64,6 +65,7 @@ class StoreMonitoredSiteRequest extends FormRequest
             'isp_id.exists' => 'The selected ISP is invalid.',
             'type.in' => 'The environment type must be Production, Staging, or Development.',
             'notes.max' => 'Notes cannot exceed 255 characters.',
+            'resolv_application_slug.regex' => 'The Resolv slug may only contain lowercase letters, numbers and single dashes.',
         ];
     }
 }
