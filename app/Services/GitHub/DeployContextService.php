@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Collection;
 
 /**
  * GitHub context for the Ops Board: for each monitored system linked to a
- * repository, that repository's last deploy and default-branch CI status.
+ * repository, that repository's last deploy and default-branch CI status,
+ * and whether a deploy landed shortly before the system went down.
  */
 class DeployContextService
 {
@@ -67,6 +68,34 @@ class DeployContextService
             ],
             'last_deploy' => $this->deploy($repository->latestDeploy),
             'ci' => $this->run($repository->latestWorkflowRun),
+            'deploy_before_outage' => $this->deployBeforeOutage($system, $repository),
+        ];
+    }
+
+    /**
+     * The latest deploy in the hour before a system that is down now went
+     * down: the first thing to rule out.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function deployBeforeOutage(MonitoredSystem $system, GitHubRepository $repository): ?array
+    {
+        if ($system->is_online !== false || $system->last_downtime_at === null) {
+            return null;
+        }
+
+        $deploy = $repository->deploys()
+            ->whereBetween('deployed_at', [
+                $system->last_downtime_at->copy()->subMinutes(RepositoryOverviewService::OUTAGE_DEPLOY_WINDOW_MINUTES),
+                $system->last_downtime_at,
+            ])
+            ->orderByDesc('deployed_at')
+            ->first();
+
+        return $deploy === null ? null : [
+            'down_at' => $system->last_downtime_at->toIso8601String(),
+            'minutes_before' => (int) $deploy->deployed_at->diffInMinutes($system->last_downtime_at),
+            'deploy' => $this->deploy($deploy),
         ];
     }
 
