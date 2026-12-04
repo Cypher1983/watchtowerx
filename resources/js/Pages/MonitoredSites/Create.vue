@@ -23,6 +23,7 @@ const form = useForm({
     url: '',
     type: '',
     notes: '',
+    resolv_application_slug: '',
     is_active: true,
     verify_ssl: true,
     enable_beaconx_monitoring: false,
@@ -188,6 +189,20 @@ const dbTypes = [
                                         />
                                         <InputError class="mt-2" :message="form.errors.notes" />
                                         <p class="mt-1 text-xs text-muted">Optional notes or description for this monitored site</p>
+                                    </div>
+
+                                    <div>
+                                        <InputLabel for="resolv_application_slug" value="Resolv Application Slug (Optional)" />
+                                        <TextInput
+                                            id="resolv_application_slug"
+                                            v-model="form.resolv_application_slug"
+                                            type="text"
+                                            maxlength="100"
+                                            class="mt-1 block w-full font-mono"
+                                            placeholder="e.g. payments-api"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.resolv_application_slug" />
+                                        <p class="mt-1 text-xs text-muted">Links this site to its Resolv application, for the Ops Board and outage tickets. Leave blank if it has none.</p>
                                     </div>
 
                                     <div class="pt-2 border-t border-white/10 space-y-3">
