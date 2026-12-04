@@ -94,16 +94,17 @@ class GitHubClient
      * GET every page of a list. Only the first page carries an ETag: if it is
      * unchanged, the whole list is. $itemsKey names the array inside an object
      * response (e.g. "workflow_runs"); null means the response is the list.
+     * Without $useEtag every page is read fresh, for data that must be recounted.
      *
      * @param  array<string, string|int>  $query
      */
-    public function paginate(string $path, array $query = [], ?string $itemsKey = null, int $maxPages = self::MAX_PAGES): GitHubResponse
+    public function paginate(string $path, array $query = [], ?string $itemsKey = null, int $maxPages = self::MAX_PAGES, bool $useEtag = true): GitHubResponse
     {
         $items = [];
         $query['per_page'] = self::PER_PAGE;
 
         for ($page = 1; $page <= $maxPages; $page++) {
-            $response = $this->send($path, [...$query, 'page' => $page], $page === 1);
+            $response = $this->send($path, [...$query, 'page' => $page], $useEtag && $page === 1);
 
             if (! $response->ok || $response->notModified) {
                 return $response;
