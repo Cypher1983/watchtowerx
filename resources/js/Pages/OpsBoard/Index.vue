@@ -184,7 +184,7 @@ const tileTone = (system) => {
                             <button
                                 type="button"
                                 class="ops-system"
-                                :class="[`ops-system--${tileTone(system)}`, { 'ops-system--selected': filters.application === system.application, 'ops-system--joined': githubFor(system) }]"
+                                :class="[`ops-system--${tileTone(system)}`, { 'ops-system--selected': filters.application === system.application, 'ops-system--joined': github }]"
                                 :aria-pressed="filters.application === system.application"
                                 @click="showApplication(system.application)"
                             >
@@ -226,6 +226,11 @@ const tileTone = (system) => {
                                     :href="route('repos.index', { site: system.id })"
                                     class="ops-github__link"
                                 >View repo<span class="sr-only"> {{ githubFor(system).repository.full_name }}</span></Link>
+                            </div>
+                            <div v-else-if="github" class="ops-github" :class="`ops-github--${tileTone(system)}`">
+                                <p class="ops-github__line"><span class="text-muted">Deploy</span><span class="text-muted">N/A</span></p>
+                                <p class="ops-github__line"><span class="text-muted">CI</span><span class="text-muted">N/A</span></p>
+                                <span class="ops-github__none">No repo linked</span>
                             </div>
                         </li>
                     </ul>
@@ -450,6 +455,7 @@ const tileTone = (system) => {
 .ops-github__ci--passing { color: var(--status-success); }
 .ops-github__link { align-self: flex-start; margin-top: 0.25rem; color: var(--text-accent); font-weight: 600; }
 .ops-github__link:hover { text-decoration: underline; }
+.ops-github__none { margin-top: 0.25rem; color: var(--text-muted); }
 
 .ops-timeline {
     padding: 1rem;
