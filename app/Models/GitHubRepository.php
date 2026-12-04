@@ -78,6 +78,16 @@ class GitHubRepository extends Model
     }
 
     /**
+     * The monitored systems built from this repository.
+     *
+     * @return HasMany<MonitoredSystem, $this>
+     */
+    public function monitoredSystems(): HasMany
+    {
+        return $this->hasMany(MonitoredSystem::class, 'github_repository_id');
+    }
+
+    /**
      * @return HasMany<GitHubAlertSnapshot, $this>
      */
     public function alertSnapshots(): HasMany

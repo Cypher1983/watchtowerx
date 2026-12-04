@@ -74,9 +74,11 @@ class MonitoredSystem extends Model
         'http_online',
         'beacon_online',
         'resolv_application_slug',
+        'github_repository_id',
     ];
 
     protected $casts = [
+        'github_repository_id' => 'integer',
         'is_active' => 'boolean',
         'is_online' => 'boolean',
         'last_checked_at' => 'datetime',
@@ -271,6 +273,16 @@ class MonitoredSystem extends Model
     public function resolvOutageTickets(): HasMany
     {
         return $this->hasMany(ResolvOutageTicket::class);
+    }
+
+    /**
+     * The GitHub repository this system is built from, if linked.
+     *
+     * @return BelongsTo<GitHubRepository, $this>
+     */
+    public function githubRepository(): BelongsTo
+    {
+        return $this->belongsTo(GitHubRepository::class);
     }
 
     /**
