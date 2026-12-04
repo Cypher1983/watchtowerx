@@ -484,11 +484,12 @@ const tileTone = (system) => {
 
 .ops-system__name {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.5rem;
     color: var(--text-primary);
     font-weight: 600;
     font-size: 0.9375rem;
+    line-height: 1.375rem;
 }
 
 .ops-system__app {
@@ -509,6 +510,7 @@ const tileTone = (system) => {
 .ops-dot {
     width: 0.5rem;
     height: 0.5rem;
+    margin-top: 0.4375rem;
     border-radius: 999px;
     flex: none;
 }
