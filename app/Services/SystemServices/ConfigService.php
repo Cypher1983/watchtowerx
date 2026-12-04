@@ -33,8 +33,23 @@ class ConfigService
                 'beacon_silence_threshold_minutes' => $config->beacon_silence_threshold_minutes,
                 'resource_alert_thresholds' => $config->resource_alert_thresholds ?? [50, 75, 90],
                 'monitoring_telegram_config_id' => $config->monitoring_telegram_config_id,
+                'resolv_integration' => $config->resolv_integration,
+                'resolv_base_url' => $config->resolv_base_url,
+                // This array is cached and shared with every page, so it says
+                // only whether a key is saved, never the key itself.
+                'resolv_api_key_set' => filled($config->resolv_api_key),
             ];
         });
+    }
+
+    /**
+     * The Resolv integration key, read uncached so it never lands in the cache store.
+     */
+    public static function resolvApiKey(): ?string
+    {
+        $key = Config::getInstance()->resolv_api_key;
+
+        return filled($key) ? $key : null;
     }
 
     /**
@@ -173,6 +188,12 @@ class ConfigService
                 'description' => 'Telegram channel for site and server alerts (a site can name its own instead)',
                 'type' => 'select',
                 'category' => 'monitoring'
+            ],
+            'resolv_integration' => [
+                'title' => 'Resolv Integration',
+                'description' => 'Read Resolv tickets on the Ops Board and open a Resolv ticket for each confirmed outage',
+                'type' => 'boolean',
+                'category' => 'integrations'
             ],
         ];
     }

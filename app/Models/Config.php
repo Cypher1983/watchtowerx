@@ -20,7 +20,12 @@ class Config extends Model
         'beacon_silence_threshold_minutes',
         'resource_alert_thresholds',
         'monitoring_telegram_config_id',
+        'resolv_integration',
+        'resolv_base_url',
+        'resolv_api_key',
     ];
+
+    protected $hidden = ['resolv_api_key'];
 
     protected $casts = [
         'send_monitored_site_email' => 'boolean',
@@ -30,6 +35,8 @@ class Config extends Model
         'beacon_silence_threshold_minutes' => 'integer',
         'resource_alert_thresholds' => 'array',
         'monitoring_telegram_config_id' => 'integer',
+        'resolv_integration' => 'boolean',
+        'resolv_api_key' => 'encrypted',
     ];
 
     /**
