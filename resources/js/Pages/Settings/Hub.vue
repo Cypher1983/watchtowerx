@@ -182,6 +182,15 @@
                                         <input id="github-private-key" :key="githubKeyInput" type="file" accept=".pem" class="github-file mt-2" :disabled="githubForm.processing" @change="githubForm.github_private_key = $event.target.files[0] ?? null">
                                         <InputError :message="githubForm.errors.github_private_key" class="mt-1" />
                                     </div>
+                                    <div v-if="githubPermissions" class="github-permissions">
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-muted">Permissions the installation grants</p>
+                                        <ul class="github-permissions__list">
+                                            <li v-for="permission in GITHUB_PERMISSIONS" :key="permission.key" class="github-chip" :class="githubPermissions[permission.key] ? 'github-chip--granted' : 'github-chip--missing'">
+                                                {{ githubPermissions[permission.key] ? '✓' : 'Missing:' }} {{ permission.label }}
+                                            </li>
+                                        </ul>
+                                        <p class="text-xs text-muted">All read-only. A missing permission hides that column instead of failing the sync.</p>
+                                    </div>
                                     <div class="flex flex-wrap items-center gap-2">
                                         <button type="submit" class="save-btn" :disabled="githubForm.processing">{{ githubForm.processing ? 'Saving...' : 'Save' }}</button>
                                         <button v-if="config?.github_private_key_set" type="button" class="save-btn" :disabled="githubForm.processing" @click="clearGitHubKey">Remove key</button>
@@ -1234,6 +1243,20 @@ const clearGitHubKey = async () => {
 
 const githubTest = reactive({ running: false, ok: false, message: '' });
 
+// The read-only permissions the plan asks the GitHub App for, by GitHub's names.
+const GITHUB_PERMISSIONS = [
+    { key: 'metadata', label: 'Metadata' },
+    { key: 'actions', label: 'Actions' },
+    { key: 'pull_requests', label: 'Pull requests' },
+    { key: 'deployments', label: 'Deployments' },
+    { key: 'contents', label: 'Contents' },
+    { key: 'vulnerability_alerts', label: 'Dependabot alerts' },
+    { key: 'security_events', label: 'Code scanning alerts' },
+];
+
+const testedPermissions = ref(null);
+const githubPermissions = computed(() => testedPermissions.value ?? config.value?.github_permissions ?? null);
+
 const testGitHubConnection = async () => {
     githubTest.running = true;
     githubTest.message = '';
@@ -1243,6 +1266,7 @@ const testGitHubConnection = async () => {
         const left = data.rate_limit ? ` · ${data.rate_limit.remaining.toLocaleString()} requests left this hour` : '';
         githubTest.ok = true;
         githubTest.message = `Connected · ${repos}${left}`;
+        testedPermissions.value = data.permissions;
     } catch (error) {
         githubTest.ok = false;
         githubTest.message = error.response?.data?.message ?? 'GitHub could not be reached.';
@@ -1798,6 +1822,40 @@ const submitTaskForm = () => {
 }
 
 .github-test--ok { color: var(--status-success); }
+
+.github-permissions {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--border-secondary);
+    border-radius: 10px;
+}
+
+.github-permissions__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.github-chip {
+    padding: 0.25rem 0.625rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.github-chip--granted {
+    color: var(--status-success);
+    background: color-mix(in srgb, var(--status-success) 15%, transparent);
+}
+
+.github-chip--missing {
+    color: var(--status-warning);
+    background: color-mix(in srgb, var(--status-warning) 15%, transparent);
+}
 .github-test--error { color: var(--status-error); }
 .timeout-input:focus { outline: none; border-color: color-mix(in srgb, var(--text-accent) 50%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-accent) 15%, transparent); }
 
