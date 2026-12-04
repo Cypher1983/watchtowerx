@@ -91,6 +91,10 @@ enum Permission: string
 
     case ViewOpsBoard = 'view ops board';
 
+    case ViewRepos = 'view repos';
+
+    case ViewSecurityAlerts = 'view security alerts';
+
     /**
      * @return list<string>
      */

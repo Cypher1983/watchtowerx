@@ -24,6 +24,7 @@ const props = defineProps({
     site: Object,
     isps: Array,
     servers: { type: Array, default: () => [] },
+    githubRepositories: { type: Array, default: () => [] },
     siteContacts: { type: Array, default: () => [] },
     telegramConfigs: { type: Array, default: () => [] },
     canRegenerateApiToken: { type: Boolean, default: false },
@@ -61,6 +62,7 @@ const form = useForm({
     type: props.site.env_type,
     notes: props.site.notes || '',
     resolv_application_slug: props.site.resolv_application_slug || '',
+    github_repository_id: props.site.github_repository_id || '',
     is_active: props.site.is_active,
     verify_ssl: props.site.verify_ssl ?? true,
     enable_beaconx_monitoring: props.site.enable_beaconx_monitoring ?? false,
@@ -350,6 +352,19 @@ async function destroyContact(contact) {
                                         />
                                         <InputError class="mt-2" :message="form.errors.resolv_application_slug" />
                                         <p class="mt-1 text-xs text-muted">Links this site to its Resolv application, for the Ops Board and outage tickets. Leave blank if it has none.</p>
+                                    </div>
+
+                                    <div v-if="githubRepositories.length">
+                                        <InputLabel for="github_repository_id" value="GitHub Repository (Optional)" />
+                                        <SelectInput
+                                            id="github_repository_id"
+                                            v-model="form.github_repository_id"
+                                            :options="[{ value: '', label: 'Not linked' }, ...githubRepositories.map(repository => ({ value: repository.id, label: repository.archived ? `${repository.full_name} (archived)` : repository.full_name }))]"
+                                            placeholder="Not linked"
+                                            class="mt-1 block w-full"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.github_repository_id" />
+                                        <p class="mt-1 text-xs text-muted">The repository this site is built from, so its deploys and build status show beside its outages.</p>
                                     </div>
 
                                     <div class="pt-2 border-t border-(--border-primary) space-y-3">
