@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -35,4 +36,12 @@ class GitHubRepository extends Model
         'pushed_at' => 'datetime',
         'synced_at' => 'datetime',
     ];
+
+    /**
+     * @return HasMany<GitHubWorkflowRun, $this>
+     */
+    public function workflowRuns(): HasMany
+    {
+        return $this->hasMany(GitHubWorkflowRun::class, 'github_repository_id');
+    }
 }
