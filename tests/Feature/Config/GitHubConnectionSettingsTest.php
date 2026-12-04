@@ -102,7 +102,7 @@ it('turns syncing on and off', function () {
 it('tests the connection and reports the repository count and requests left', function () {
     ($this->save)(['github_private_key' => ($this->keyFile)()]);
     Http::fake([
-        'api.github.com/app/installations/58213307/access_tokens' => Http::response(['token' => 'ghs_TOKEN'], 201),
+        'api.github.com/app/installations/58213307/access_tokens' => Http::response(['token' => 'ghs_TOKEN', 'permissions' => ['metadata' => 'read', 'actions' => 'read']], 201),
         'api.github.com/installation/repositories*' => Http::response(['total_count' => 8, 'repositories' => []], 200, [
             'X-RateLimit-Remaining' => '4812',
             'X-RateLimit-Limit' => '5000',
@@ -112,7 +112,14 @@ it('tests the connection and reports the repository count and requests left', fu
 
     $this->actingAs($this->admin)->postJson(route('settings.test-github'))
         ->assertOk()
-        ->assertJson(['ok' => true, 'repositories' => 8, 'rate_limit' => ['remaining' => 4812, 'limit' => 5000]]);
+        ->assertJson([
+            'ok' => true,
+            'repositories' => 8,
+            'permissions' => ['metadata' => 'read', 'actions' => 'read'],
+            'rate_limit' => ['remaining' => 4812, 'limit' => 5000],
+        ]);
+
+    expect(app_config('github_permissions'))->toEqual(['metadata' => 'read', 'actions' => 'read']);
 });
 
 it('explains why the connection test failed', function () {

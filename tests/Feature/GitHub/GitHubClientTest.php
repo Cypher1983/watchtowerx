@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Services\GitHub\GitHubClient;
+use App\Services\GitHub\GitHubResponse;
 use App\Services\SystemServices\ConfigService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -190,6 +191,20 @@ it('makes no calls until the app is configured', function () {
     expect(($this->client)()->isConfigured())->toBeFalse()
         ->and(($this->client)()->get('/orgs/example-org/repos')->error)->toBe('GitHub is not configured.');
     Http::assertNothingSent();
+});
+
+it('reports the permissions the installation grants, read with the token', function () {
+    Http::fake([GITHUB_TOKEN_URL => Http::response(['token' => 'ghs_TOKEN', 'permissions' => ['metadata' => 'read', 'actions' => 'read']], 201)]);
+
+    expect(($this->client)()->permissions())->toBe(['metadata' => 'read', 'actions' => 'read'])
+        ->and(($this->client)()->permissions())->toBe(['metadata' => 'read', 'actions' => 'read']);
+    Http::assertSentCount(1);
+});
+
+it('reports why the permissions could not be read', function () {
+    Http::fake([GITHUB_TOKEN_URL => Http::response(['message' => 'Integration not found'], 404)]);
+
+    expect(($this->client)()->permissions())->toBeInstanceOf(GitHubResponse::class);
 });
 
 it('is enabled only while syncing is on', function () {
