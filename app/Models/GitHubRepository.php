@@ -44,4 +44,12 @@ class GitHubRepository extends Model
     {
         return $this->hasMany(GitHubWorkflowRun::class, 'github_repository_id');
     }
+
+    /**
+     * @return HasMany<GitHubPullRequest, $this>
+     */
+    public function pullRequests(): HasMany
+    {
+        return $this->hasMany(GitHubPullRequest::class, 'github_repository_id');
+    }
 }
