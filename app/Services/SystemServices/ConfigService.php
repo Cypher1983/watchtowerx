@@ -38,6 +38,13 @@ class ConfigService
                 // This array is cached and shared with every page, so it says
                 // only whether a key is saved, never the key itself.
                 'resolv_api_key_set' => filled($config->resolv_api_key),
+                'github_integration' => $config->github_integration,
+                'github_organisation' => $config->github_organisation,
+                'github_app_id' => $config->github_app_id,
+                'github_installation_id' => $config->github_installation_id,
+                // As with Resolv: whether a key is saved and when, never the key.
+                'github_private_key_set' => filled($config->github_private_key),
+                'github_private_key_uploaded_at' => $config->github_private_key_uploaded_at?->toIso8601String(),
             ];
         });
     }
@@ -48,6 +55,16 @@ class ConfigService
     public static function resolvApiKey(): ?string
     {
         $key = Config::getInstance()->resolv_api_key;
+
+        return filled($key) ? $key : null;
+    }
+
+    /**
+     * The GitHub App's private key (PEM), read uncached so it never lands in the cache store.
+     */
+    public static function githubPrivateKey(): ?string
+    {
+        $key = Config::getInstance()->github_private_key;
 
         return filled($key) ? $key : null;
     }
@@ -192,6 +209,12 @@ class ConfigService
             'resolv_integration' => [
                 'title' => 'Resolv Integration',
                 'description' => 'Read Resolv tickets on the Ops Board and open a Resolv ticket for each confirmed outage',
+                'type' => 'boolean',
+                'category' => 'integrations'
+            ],
+            'github_integration' => [
+                'title' => 'Sync GitHub data',
+                'description' => 'Read repositories, builds, deploys, pull requests and security alert counts from the GitHub organisation',
                 'type' => 'boolean',
                 'category' => 'integrations'
             ],
