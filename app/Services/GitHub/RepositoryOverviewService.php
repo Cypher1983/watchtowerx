@@ -6,6 +6,7 @@ namespace App\Services\GitHub;
 
 use App\Models\GitHubAlertSnapshot;
 use App\Models\GitHubDeploy;
+use App\Models\GitHubPullRequest;
 use App\Models\GitHubRepository;
 use App\Models\GitHubWorkflowRun;
 use App\Models\MonitoredSystem;
@@ -32,6 +33,12 @@ class RepositoryOverviewService
     public const FILTER_UNLINKED = 'unlinked';
 
     public const FILTERS = [self::FILTER_FAILING, self::FILTER_CRITICAL, self::FILTER_STALE, self::FILTER_UNLINKED];
+
+    /** A deploy this soon before a linked site went down is flagged beside the outage. */
+    public const OUTAGE_DEPLOY_WINDOW_MINUTES = 60;
+
+    /** Runs and deploys listed in the slide-over. */
+    private const DETAIL_LIMIT = 10;
 
     /** The newest alert snapshot counts if it is at most this old. */
     private const ALERT_LOOKBACK_DAYS = 7;
@@ -103,6 +110,134 @@ class RepositoryOverviewService
                 self::FILTER_UNLINKED => $row['sites'] === [],
                 default => true,
             }));
+    }
+
+    /**
+     * Everything the slide-over shows for one repository.
+     *
+     * @return array<string, mixed>
+     */
+    public function detail(GitHubRepository $repository, bool $canViewSecurity): array
+    {
+        $security = $canViewSecurity && $this->securityGranted();
+        $runs = $repository->workflowRuns()->orderByDesc('run_started_at')->orderByDesc('id')->limit(self::DETAIL_LIMIT)->get();
+        $sites = $repository->monitoredSystems()->orderBy('name')->get();
+
+        return [
+            'id' => $repository->id,
+            'name' => $repository->name,
+            'full_name' => $repository->full_name,
+            'html_url' => $repository->html_url,
+            'visibility' => $repository->visibility,
+            'archived' => $repository->archived,
+            'default_branch' => $repository->default_branch,
+            'deploy_signal' => $repository->deploy_signal,
+            'pushed_at' => $repository->pushed_at?->toIso8601String(),
+            'synced_at' => $repository->synced_at?->toIso8601String(),
+            'sites' => $sites->map(fn (MonitoredSystem $site) => $this->site($site))->values()->all(),
+            'outages' => $this->deploysBeforeOutages($repository, $sites),
+            'ci' => $this->run($runs->first()),
+            'failing_since' => $this->failingSince($runs),
+            'runs' => $runs->map(fn (GitHubWorkflowRun $run) => $this->run($run))->all(),
+            'deploys' => $repository->deploys()
+                ->orderByDesc('deployed_at')
+                ->limit(self::DETAIL_LIMIT)
+                ->get()
+                ->map(fn (GitHubDeploy $deploy) => $this->deploy($deploy))
+                ->all(),
+            'pull_requests' => $repository->pullRequests()
+                ->open()
+                ->orderBy('opened_at')
+                ->get()
+                ->map(fn (GitHubPullRequest $pullRequest) => [
+                    'number' => $pullRequest->number,
+                    'title' => $pullRequest->title,
+                    'author' => $pullRequest->author,
+                    'draft' => $pullRequest->draft,
+                    'review_state' => $pullRequest->review_state,
+                    'html_url' => $pullRequest->html_url,
+                    'opened_at' => $pullRequest->opened_at->toIso8601String(),
+                    'stale' => $pullRequest->github_updated_at->lt(now()->subDays(self::STALE_PULL_REQUEST_DAYS)),
+                ])
+                ->all(),
+            ...($security ? ['security' => $this->alertsByTool($repository)] : []),
+        ];
+    }
+
+    /**
+     * For each linked site that is down now: the newest deploy in the hour
+     * before it went down, if any.
+     *
+     * @param  Collection<int, MonitoredSystem>  $sites
+     * @return list<array<string, mixed>>
+     */
+    private function deploysBeforeOutages(GitHubRepository $repository, Collection $sites): array
+    {
+        $outages = [];
+
+        foreach ($sites as $site) {
+            if ($site->is_online !== false || $site->last_downtime_at === null) {
+                continue;
+            }
+
+            $deploy = $repository->deploys()
+                ->whereBetween('deployed_at', [$site->last_downtime_at->copy()->subMinutes(self::OUTAGE_DEPLOY_WINDOW_MINUTES), $site->last_downtime_at])
+                ->orderByDesc('deployed_at')
+                ->first();
+
+            if ($deploy !== null) {
+                $outages[] = [
+                    'site' => $site->name,
+                    'down_at' => $site->last_downtime_at->toIso8601String(),
+                    'minutes_before' => (int) $deploy->deployed_at->diffInMinutes($site->last_downtime_at),
+                    'deploy' => $this->deploy($deploy),
+                ];
+            }
+        }
+
+        return $outages;
+    }
+
+    /**
+     * When the current run of failures on the default branch began.
+     *
+     * @param  Collection<int, GitHubWorkflowRun>  $runs  newest first
+     */
+    private function failingSince(Collection $runs): ?string
+    {
+        $since = null;
+
+        foreach ($runs as $run) {
+            if (! $run->isFailing()) {
+                break;
+            }
+
+            $since = $run->run_started_at;
+        }
+
+        return $since?->toIso8601String();
+    }
+
+    /**
+     * The newest snapshot per tool: counts only, details stay in GitHub.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function alertsByTool(GitHubRepository $repository): array
+    {
+        return $repository->alertSnapshots()
+            ->where('captured_on', '>=', today()->subDays(self::ALERT_LOOKBACK_DAYS))
+            ->orderBy('captured_on')
+            ->get()
+            ->keyBy('tool')
+            ->map(fn (GitHubAlertSnapshot $snapshot) => [
+                'critical' => $snapshot->critical,
+                'high' => $snapshot->high,
+                'medium' => $snapshot->medium,
+                'low' => $snapshot->low,
+                'captured_on' => $snapshot->captured_on->toDateString(),
+            ])
+            ->all();
     }
 
     /**

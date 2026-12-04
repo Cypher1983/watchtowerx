@@ -41,6 +41,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Repos: the GitHub organisation's repositories, builds, deploys and pull requests.
     Route::get('/repos', [App\Http\Controllers\ReposController::class, 'index'])->name('repos.index');
+    Route::get('/repos/{repository}', [App\Http\Controllers\ReposController::class, 'show'])->whereNumber('repository')->name('repos.show');
 
     // Settings routes
     Route::get('/settings', [App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
