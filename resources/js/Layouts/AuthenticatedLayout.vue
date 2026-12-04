@@ -103,6 +103,13 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                                     Servers
                                 </NavLink>
                                 <NavLink
+                                    v-if="$page.props.auth.user.can?.viewOpsBoard"
+                                    :href="route('ops-board.index')"
+                                    :active="route().current('ops-board.*')"
+                                >
+                                    Ops Board
+                                </NavLink>
+                                <NavLink
                                     v-if="alertsHref"
                                     :href="alertsHref"
                                     :active="onAlertsPage()"
@@ -251,6 +258,13 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                             :active="route().current('servers.*')"
                         >
                             Servers
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="$page.props.auth.user.can?.viewOpsBoard"
+                            :href="route('ops-board.index')"
+                            :active="route().current('ops-board.*')"
+                        >
+                            Ops Board
                         </ResponsiveNavLink>
                         <ResponsiveNavLink
                             v-if="alertsHref"

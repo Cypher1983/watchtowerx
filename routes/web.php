@@ -33,6 +33,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/monitored-sites/{monitoredSite}/contacts/{alertContact}/toggle-active', [App\Http\Controllers\AlertContactsController::class, 'siteToggleActive'])->name('monitored-sites.contacts.toggle-active');
     Route::delete('/monitored-sites/{monitoredSite}/contacts/{alertContact}', [App\Http\Controllers\AlertContactsController::class, 'siteDestroy'])->name('monitored-sites.contacts.destroy');
 
+    // Ops Board: Resolv tickets beside the systems they concern.
+    Route::get('/ops-board', [App\Http\Controllers\OpsBoardController::class, 'index'])->name('ops-board.index');
+
     // Settings routes
     Route::get('/settings', [App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
     Route::get('/settings/email-test', [App\Http\Controllers\EmailTestController::class, 'index'])->name('settings.email-test.index');
