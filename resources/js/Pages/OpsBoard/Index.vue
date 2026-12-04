@@ -8,6 +8,8 @@ import { useDialogFocus } from '@/composables/useDialogFocus.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
+    // Deploy context; null unless the viewer may see repositories.
+    github: { type: Object, default: null },
 });
 
 // Matches the 30-second cache on the server: a quicker refresh would only re-read it.
@@ -34,6 +36,10 @@ const PRIORITY_OPTIONS = ['urgent', 'high', 'medium', 'low'];
 
 const applications = computed(() => [...new Set(props.board.systems.map((system) => system.application))].sort());
 
+const githubFor = (system) => props.github?.systems?.[system.id] ?? null;
+
+const TIMELINE_LABELS = { deploy: 'Deploy', failed_build: 'Build failed', outage: 'Outage' };
+
 const applyFilters = () => {
     const query = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
     router.get(route('ops-board.index'), query, { preserveState: true, preserveScroll: true, replace: true });
@@ -48,7 +54,7 @@ let timer = null;
 onMounted(() => {
     timer = setInterval(() => {
         if (document.visibilityState === 'visible') {
-            router.reload({ only: ['board'], preserveScroll: true });
+            router.reload({ only: ['board', 'github'], preserveScroll: true });
         }
     }, REFRESH_MS);
 });
@@ -174,11 +180,11 @@ const tileTone = (system) => {
                     </form>
 
                     <ul v-if="board.systems.length" class="ops-systems" aria-label="Linked systems">
-                        <li v-for="system in board.systems" :key="system.id">
+                        <li v-for="system in board.systems" :key="system.id" class="ops-system-item">
                             <button
                                 type="button"
                                 class="ops-system"
-                                :class="[`ops-system--${tileTone(system)}`, { 'ops-system--selected': filters.application === system.application }]"
+                                :class="[`ops-system--${tileTone(system)}`, { 'ops-system--selected': filters.application === system.application, 'ops-system--joined': githubFor(system) }]"
                                 :aria-pressed="filters.application === system.application"
                                 @click="showApplication(system.application)"
                             >
@@ -197,8 +203,48 @@ const tileTone = (system) => {
                                 </span>
                                 <span v-else class="ops-system__counts text-muted">Not found in Resolv</span>
                             </button>
+                            <div v-if="githubFor(system)" class="ops-github" :class="`ops-github--${tileTone(system)}`">
+                                <p v-if="githubFor(system).deploy_before_outage" class="ops-github__flag" role="status">
+                                    Deployed {{ githubFor(system).deploy_before_outage.minutes_before }} min before it went down
+                                </p>
+                                <p class="ops-github__line">
+                                    <span class="text-muted">Deploy</span>
+                                    <span
+                                        v-if="githubFor(system).last_deploy"
+                                        :title="formatDateTime(githubFor(system).last_deploy.deployed_at)"
+                                    >{{ formatRelative(githubFor(system).last_deploy.deployed_at) }}</span>
+                                    <span v-else class="text-muted">none yet</span>
+                                </p>
+                                <p class="ops-github__line">
+                                    <span class="text-muted">CI</span>
+                                    <span v-if="!githubFor(system).ci" class="text-muted">no runs</span>
+                                    <span v-else-if="githubFor(system).ci.failing" class="ops-github__ci--failing">failing</span>
+                                    <span v-else-if="githubFor(system).ci.conclusion === 'success'" class="ops-github__ci--passing">passing</span>
+                                    <span v-else>{{ githubFor(system).ci.conclusion ?? githubFor(system).ci.status }}</span>
+                                </p>
+                                <Link
+                                    :href="route('repos.index', { site: system.id })"
+                                    class="ops-github__link"
+                                >View repo<span class="sr-only"> {{ githubFor(system).repository.full_name }}</span></Link>
+                            </div>
                         </li>
                     </ul>
+
+                    <section v-if="github" class="ops-timeline" aria-labelledby="ops-timeline-heading">
+                        <h2 id="ops-timeline-heading" class="ops-timeline__heading">Deploys, failed builds and outages <span class="text-muted">· last 24 hours</span></h2>
+                        <ol v-if="github.timeline.length" class="ops-timeline__list">
+                            <li v-for="(event, index) in github.timeline" :key="index" class="ops-timeline__event">
+                                <span class="ops-timeline__type" :class="`ops-timeline__type--${event.type}`">{{ TIMELINE_LABELS[event.type] }}</span>
+                                <span class="ops-timeline__title">
+                                    <a v-if="event.html_url" :href="event.html_url" target="_blank" rel="noopener noreferrer">{{ event.title }}</a>
+                                    <template v-else>{{ event.title }}</template>
+                                </span>
+                                <span class="ops-timeline__repo">{{ event.repository }}</span>
+                                <time :datetime="event.at" :title="formatDateTime(event.at)" class="ops-timeline__at">{{ formatRelative(event.at) }}</time>
+                            </li>
+                        </ol>
+                        <p v-else class="text-sm text-muted">Nothing deployed, broken or down on linked systems in the last 24 hours.</p>
+                    </section>
 
                     <div class="ops-table-wrap">
                         <table class="ops-table">
@@ -373,6 +419,67 @@ const tileTone = (system) => {
 .ops-system--warn { border-color: color-mix(in srgb, var(--status-warning) 55%, transparent); }
 .ops-system--critical { border-color: color-mix(in srgb, var(--status-error) 55%, transparent); }
 .ops-system--selected { box-shadow: 0 0 0 2px var(--text-accent); }
+.ops-system--joined { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+.ops-system-item { display: flex; flex-direction: column; }
+
+.ops-github {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding: 0.5rem 1rem 0.625rem;
+    border: 1px solid var(--border-primary);
+    border-top: none;
+    border-radius: 0 0 10px 10px;
+    background: var(--bg-card);
+    font-size: 0.8125rem;
+}
+.ops-github--warn { border-color: color-mix(in srgb, var(--status-warning) 55%, transparent); }
+.ops-github--critical { border-color: color-mix(in srgb, var(--status-error) 55%, transparent); }
+
+.ops-github__flag {
+    margin: 0 0 0.25rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--status-warning) 15%, transparent);
+    color: var(--status-warning);
+    font-weight: 600;
+}
+.ops-github__line { display: flex; gap: 0.5rem; margin: 0; color: var(--text-secondary); }
+.ops-github__ci--failing { color: var(--status-error); font-weight: 600; }
+.ops-github__ci--passing { color: var(--status-success); }
+.ops-github__link { align-self: flex-start; margin-top: 0.25rem; color: var(--text-accent); font-weight: 600; }
+.ops-github__link:hover { text-decoration: underline; }
+
+.ops-timeline {
+    padding: 1rem;
+    border-radius: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-primary);
+}
+.ops-timeline__heading { margin: 0 0 0.75rem; color: var(--text-primary); font-size: 0.9375rem; font-weight: 600; }
+.ops-timeline__list { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.ops-timeline__event {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr) auto auto;
+    align-items: baseline;
+    gap: 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+}
+.ops-timeline__type { font-weight: 600; }
+.ops-timeline__type--deploy { color: var(--text-accent); }
+.ops-timeline__type--failed_build,
+.ops-timeline__type--outage { color: var(--status-error); }
+.ops-timeline__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+.ops-timeline__title a:hover { text-decoration: underline; }
+.ops-timeline__repo { color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; }
+.ops-timeline__at { color: var(--text-muted); white-space: nowrap; }
+
+@media (max-width: 640px) {
+    .ops-timeline__event { grid-template-columns: 1fr auto; }
+    .ops-timeline__repo { display: none; }
+}
 
 .ops-system__name {
     display: flex;
