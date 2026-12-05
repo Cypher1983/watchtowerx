@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import ClientFeedback from '@/Components/OpsBoard/ClientFeedback.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDialogFocus } from '@/composables/useDialogFocus.js';
 
@@ -10,6 +11,8 @@ const props = defineProps({
     board: { type: Object, required: true },
     // Deploy context; null unless the viewer may see repositories.
     github: { type: Object, default: null },
+    // Latest client feedback; deferred, so undefined until it arrives.
+    feedback: { type: Object, default: null },
 });
 
 // Matches the 30-second cache on the server: a quicker refresh would only re-read it.
@@ -54,7 +57,7 @@ let timer = null;
 onMounted(() => {
     timer = setInterval(() => {
         if (document.visibilityState === 'visible') {
-            router.reload({ only: ['board', 'github'], preserveScroll: true });
+            router.reload({ only: ['board', 'github', 'feedback'], preserveScroll: true });
         }
     }, REFRESH_MS);
 });
@@ -245,6 +248,8 @@ const tileTone = (system) => {
                         </ol>
                         <p v-else class="text-sm text-muted">Nothing deployed, broken or down on linked systems in the last 24 hours.</p>
                     </section>
+
+                    <ClientFeedback :feedback="feedback" :application="filters.application" />
 
                     <div class="ops-table-wrap">
                         <table class="ops-table">
