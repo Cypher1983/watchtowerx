@@ -76,7 +76,7 @@ let timer = null;
 onMounted(() => {
     timer = setInterval(() => {
         if (document.visibilityState === 'visible') {
-            router.reload({ only: ['board', 'github', 'feedback'], preserveScroll: true });
+            router.reload({ only: ['board', 'github', 'feedback', 'stats'], preserveScroll: true });
         }
     }, REFRESH_MS);
 });
