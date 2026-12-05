@@ -23,8 +23,9 @@
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <div>
                     <form @submit.prevent="submitForm" class="space-y-6">
-                        <!-- Role Name -->
-                        <FormSection :step="1" title="Role">
+                        <FormTabs v-model="activeTab" :tabs="tabs" :errors="form.errors" label="Role settings" sync-hash>
+                        <template #role>
+                        <FormSection title="Role">
                         <div>
                             <InputLabel for="name" value="Role Name" />
                             <TextInput
@@ -43,9 +44,10 @@
                         </div>
 
                         </FormSection>
+                        </template>
 
-                        <!-- Permissions -->
-                        <FormSection :step="2" title="Permissions" description="Users with this role get every permission ticked here.">
+                        <template #permissions>
+                        <FormSection title="Permissions" description="Users with this role get every permission ticked here.">
                         <div>
                             <PermissionGrid v-model="form.permissions" :permissions="permissions" />
 
@@ -53,6 +55,8 @@
                         </div>
 
                         </FormSection>
+                        </template>
+                        </FormTabs>
 
                         <FormActionsBar
                             save-label="Create role"
@@ -78,6 +82,7 @@ import TextInput from '@/Components/TextInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import FormSection from '@/Components/Form/FormSection.vue';
+import FormTabs from '@/Components/Form/FormTabs.vue';
 import PermissionGrid from '@/Components/Roles/PermissionGrid.vue';
 import FormActionsBar from '@/Components/Form/FormActionsBar.vue';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js';
@@ -92,6 +97,15 @@ const form = useForm({
 });
 
 useUnsavedChangesGuard(form);
+
+// Each tab lists its fields, so a tab can flag errors on fields it hides
+// (permissions also covers the permissions.N errors).
+const tabs = [
+    { key: 'role', label: 'Role', fields: ['name'] },
+    { key: 'permissions', label: 'Permissions', fields: ['permissions'] },
+];
+
+const activeTab = ref('role');
 
 const submitForm = () => {
     form.post(route('roles.store'));
