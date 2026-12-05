@@ -9,6 +9,7 @@ import SignalBadges from '@/Components/SignalBadges.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDialogFocus } from '@/composables/useDialogFocus.js';
 import { useDownDuration } from '@/composables/useDownDuration.js';
+import { useResourceLevels } from '@/composables/useResourceLevels.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
@@ -24,6 +25,7 @@ const REFRESH_MS = 30_000;
 const can = computed(() => usePage().props.auth.user.can ?? {});
 const { formatRelative, formatDateTime } = useDateTime();
 const { downFor } = useDownDuration();
+const { busiest } = useResourceLevels();
 
 const filters = reactive({
     status: props.board.filters?.status ?? 'open,pending',
@@ -128,10 +130,22 @@ const formatSize = (bytes) => {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
+// One line on how an up system is doing: a silent agent or a strained
+// resource first, else the latest response time, else the busiest resource.
+const healthLine = (system) => {
+    if (system.metrics?.stale) return { text: `Last report ${formatRelative(system.metrics.reported_at)}`, tone: 'warn' };
+    const resource = busiest(system.metrics);
+    if (resource && resource.level !== 'ok') return { text: `${resource.label} ${resource.value}%`, tone: resource.level };
+    if (system.response_ms !== null && system.response_ms !== undefined) return { text: `${system.response_ms} ms`, tone: 'muted' };
+    if (resource) return { text: `${resource.label} ${resource.value}%`, tone: 'muted' };
+    return null;
+};
+
 const tileTone = (system) => {
     if (system.is_online === false) return 'critical';
-    if (system.counts?.sla_breached || system.counts?.urgent) return 'critical';
-    if (system.counts?.sla_at_risk) return 'warn';
+    const health = healthLine(system)?.tone;
+    if (system.counts?.sla_breached || system.counts?.urgent || health === 'critical') return 'critical';
+    if (system.counts?.sla_at_risk || health === 'warn') return 'warn';
     return 'ok';
 };
 </script>
@@ -193,6 +207,9 @@ const tileTone = (system) => {
                                         Down{{ system.down_since ? ` ${downFor(system.down_since)}` : '' }}
                                     </span>
                                     <SignalBadges :down-sources="system.down_sources ?? []" />
+                                </span>
+                                <span v-else-if="healthLine(system)" class="ops-system__state" :class="`text-${healthLine(system).tone}`">
+                                    {{ healthLine(system).text }}
                                 </span>
                                 <span v-if="system.acknowledged_by" class="ops-system__acked">Acknowledged by {{ system.acknowledged_by }}</span>
                                 <span v-if="system.counts" class="ops-system__counts">
