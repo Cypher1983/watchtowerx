@@ -9,6 +9,7 @@ import InputError from '@/Components/InputError.vue';
 import Textarea from '@/Components/Textarea.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import FormSection from '@/Components/Form/FormSection.vue';
+import FormTabs from '@/Components/Form/FormTabs.vue';
 import FormActionsBar from '@/Components/Form/FormActionsBar.vue';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js';
 import SelectInput from '@/Components/SelectInput.vue';
@@ -48,6 +49,20 @@ useUnsavedChangesGuard(form);
 // The server reports a bad address as cc_emails.N; show whichever CC error came back.
 const ccEmailsError = computed(() => form.errors.cc_emails
     ?? Object.entries(form.errors).find(([key]) => key.startsWith('cc_emails.'))?.[1]);
+
+// Each tab lists its fields, so a tab can flag errors on fields it hides
+// (cc_emails also covers the cc_emails.N errors for single addresses).
+const tabs = [
+    { key: 'isp', label: 'The ISP', fields: ['name', 'code', 'country_id', 'website', 'is_active'] },
+    {
+        key: 'contacts',
+        label: 'Department contacts',
+        fields: ['info_email', 'info_phone', 'sales_email', 'sales_phone', 'support_email', 'support_phone', 'cc_emails'],
+    },
+    { key: 'notes', label: 'Notes', fields: ['notes'] },
+];
+
+const activeTab = ref('isp');
 
 const submit = () => {
     form.put(route('isps.update', props.isp.id), {
@@ -96,7 +111,9 @@ const submit = () => {
                     <!-- Form Section -->
                     <div class="min-w-0">
                         <form @submit.prevent="submit" class="space-y-6">
-                            <FormSection :step="1" title="The ISP">
+                            <FormTabs v-model="activeTab" :tabs="tabs" :errors="form.errors" label="ISP settings" sync-hash>
+                            <template #isp>
+                            <FormSection title="The ISP">
                             <div class="space-y-6">
                             <!-- ISP Name -->
                             <div>
@@ -172,8 +189,10 @@ const submit = () => {
                             </div>
                             </div>
                             </FormSection>
+                            </template>
 
-                            <FormSection :step="2" title="Department contacts" description="All optional. Shown on the ISP page and on outage alerts.">
+                            <template #contacts>
+                            <FormSection title="Department contacts" description="All optional. Shown on the ISP page and on outage alerts.">
                             <div>
 
                                 <!-- Info Email & Phone -->
@@ -269,8 +288,10 @@ const submit = () => {
                                 </div>
                             </div>
                             </FormSection>
+                            </template>
 
-                            <FormSection :step="3" title="Notes">
+                            <template #notes>
+                            <FormSection title="Notes">
                             <div>
                                 <InputLabel for="notes" value="Notes (Optional)" />
                                 <Textarea
@@ -284,6 +305,8 @@ const submit = () => {
                                 <p class="mt-1 text-xs text-muted">Any additional information or notes about this ISP</p>
                             </div>
                             </FormSection>
+                            </template>
+                            </FormTabs>
 
                             <FormActionsBar
                                 save-label="Update ISP"
