@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use App\Services\SystemServices\ConfigService;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia as Assert;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->seed(RolePermissionSeeder::class);
+    $this->admin = tap(User::factory()->create())->assignRole('admin');
+
+    ConfigService::set('resolv_integration', true);
+    ConfigService::set('resolv_base_url', 'https://resolv.example');
+    ConfigService::set('resolv_api_key', 'rsv_SECRET');
+    Http::fake([
+        'resolv.example/api/v1/tickets?*' => Http::response(['data' => [], 'meta' => ['total' => 0]]),
+        'resolv.example/api/v1/applications/summary' => Http::response(['data' => []]),
+    ]);
+});
+
+it('opens the board in TV mode with tv=1', function () {
+    $this->actingAs($this->admin)->get(route('ops-board.index', ['tv' => 1]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('OpsBoard/Index')->where('tv', true));
+});
+
+it('opens the normal board without tv or with tv=0', function () {
+    $this->actingAs($this->admin)->get(route('ops-board.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('tv', false));
+
+    $this->actingAs($this->admin)->get(route('ops-board.index', ['tv' => 0]))
+        ->assertInertia(fn (Assert $page) => $page->where('tv', false));
+});
+
+it('does not pass tv to Resolv as a ticket filter', function () {
+    $this->actingAs($this->admin)->get(route('ops-board.index', ['tv' => 1]))
+        ->assertInertia(fn (Assert $page) => $page->missing('board.filters.tv'));
+
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'tv='));
+});
+
+it('refuses a tv value that is not a yes or no', function () {
+    $this->actingAs($this->admin)->get(route('ops-board.index', ['tv' => 'kiosk']))
+        ->assertSessionHasErrors('tv');
+});
+
+it('keeps TV mode behind the Ops Board permission', function () {
+    $viewer = User::factory()->create();
+
+    $this->actingAs($viewer)->get(route('ops-board.index', ['tv' => 1]))->assertForbidden();
+});
