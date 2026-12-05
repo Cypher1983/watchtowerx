@@ -4,6 +4,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClientFeedback from '@/Components/OpsBoard/ClientFeedback.vue';
+import FormTabs from '@/Components/Form/FormTabs.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDialogFocus } from '@/composables/useDialogFocus.js';
 
@@ -36,6 +37,13 @@ const STATUS_OPTIONS = [
     { value: 'closed', label: 'Closed' },
 ];
 const PRIORITY_OPTIONS = ['urgent', 'high', 'medium', 'low'];
+
+// Wall: the systems at a glance. Tickets: the Resolv queue behind them.
+const tabs = [
+    { key: 'wall', label: 'Wall' },
+    { key: 'tickets', label: 'Tickets' },
+];
+const activeTab = ref('wall');
 
 const applications = computed(() => [...new Set(props.board.systems.map((system) => system.application))].sort());
 
@@ -151,36 +159,12 @@ const tileTone = (system) => {
                         <span v-if="board.error" class="ops-banner__detail">{{ board.error }}</span>
                     </div>
 
-                    <form class="ops-filters" @submit.prevent="applyFilters">
-                        <label>
-                            <span>Status</span>
-                            <select v-model="filters.status" @change="applyFilters">
-                                <option v-for="option in STATUS_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
-                            </select>
-                        </label>
-                        <label>
-                            <span>Priority</span>
-                            <select v-model="filters.priority" @change="applyFilters">
-                                <option value="">Any</option>
-                                <option v-for="priority in PRIORITY_OPTIONS" :key="priority" :value="priority">{{ priority }}</option>
-                            </select>
-                        </label>
-                        <label>
-                            <span>Application</span>
-                            <select v-model="filters.application" @change="applyFilters">
-                                <option value="">All</option>
-                                <option v-for="application in applications" :key="application" :value="application">{{ application }}</option>
-                            </select>
-                        </label>
-                        <label>
-                            <span>SLA</span>
-                            <select v-model="filters.sla" @change="applyFilters">
-                                <option value="">Any</option>
-                                <option value="at-risk">At risk</option>
-                                <option value="breached">Breached</option>
-                            </select>
-                        </label>
-                    </form>
+                    <FormTabs v-model="activeTab" :tabs="tabs" label="Ops Board views" sync-hash>
+                    <template #wall>
+                    <div class="space-y-4">
+                    <p v-if="!board.systems.length" class="ops-notice text-sm text-muted">
+                        No active monitored system is linked to a Resolv application yet.
+                    </p>
 
                     <ul v-if="board.systems.length" class="ops-systems" aria-label="Linked systems">
                         <li v-for="system in board.systems" :key="system.id" class="ops-system-item">
@@ -253,6 +237,41 @@ const tileTone = (system) => {
                         </ol>
                         <p v-else class="text-sm text-muted">Nothing deployed, broken or down on linked systems in the last 24 hours.</p>
                     </section>
+                    </div>
+                    </template>
+
+                    <template #tickets>
+                    <div class="space-y-4">
+                    <form class="ops-filters" @submit.prevent="applyFilters">
+                        <label>
+                            <span>Status</span>
+                            <select v-model="filters.status" @change="applyFilters">
+                                <option v-for="option in STATUS_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span>Priority</span>
+                            <select v-model="filters.priority" @change="applyFilters">
+                                <option value="">Any</option>
+                                <option v-for="priority in PRIORITY_OPTIONS" :key="priority" :value="priority">{{ priority }}</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span>Application</span>
+                            <select v-model="filters.application" @change="applyFilters">
+                                <option value="">All</option>
+                                <option v-for="application in applications" :key="application" :value="application">{{ application }}</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span>SLA</span>
+                            <select v-model="filters.sla" @change="applyFilters">
+                                <option value="">Any</option>
+                                <option value="at-risk">At risk</option>
+                                <option value="breached">Breached</option>
+                            </select>
+                        </label>
+                    </form>
 
                     <ClientFeedback :feedback="feedback" :application="filters.application" />
 
@@ -295,6 +314,9 @@ const tileTone = (system) => {
                             Showing {{ board.tickets.length }} of {{ board.total }} tickets. Narrow the filters to see the rest.
                         </p>
                     </div>
+                    </div>
+                    </template>
+                    </FormTabs>
                 </template>
             </div>
         </div>
