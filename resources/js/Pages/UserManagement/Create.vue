@@ -23,8 +23,6 @@ const props = defineProps({
 const form = useForm({
     name: '',
     email: '',
-    password: '',
-    password_confirmation: '',
     roles: []
 });
 
@@ -34,7 +32,6 @@ useUnsavedChangesGuard(form);
 // (roles also covers the roles.N errors). Roles only shows when there are any.
 const tabs = computed(() => [
     { key: 'who', label: 'Who', fields: ['name', 'email'] },
-    { key: 'password', label: 'Password', fields: ['password', 'password_confirmation'] },
     ...(props.roles.length > 0 ? [{ key: 'roles', label: 'Roles', fields: ['roles'] }] : []),
 ]);
 
@@ -112,39 +109,7 @@ const toggleRole = (roleName) => {
                                 required
                             />
                             <InputError class="mt-2" :message="form.errors.email" />
-                        </div>
-
-                        </div>
-                        </FormSection>
-                        </template>
-
-                        <template #password>
-                        <FormSection title="Password">
-                        <div class="space-y-6">
-                        <!-- Password -->
-                        <div>
-                            <InputLabel for="password" value="Password" />
-                            <TextInput
-                                id="password"
-                                v-model="form.password"
-                                type="password"
-                                class="mt-1 block w-full"
-                                required
-                            />
-                            <InputError class="mt-2" :message="form.errors.password" />
-                        </div>
-
-                        <!-- Confirm Password -->
-                        <div>
-                            <InputLabel for="password_confirmation" value="Confirm Password" />
-                            <TextInput
-                                id="password_confirmation"
-                                v-model="form.password_confirmation"
-                                type="password"
-                                class="mt-1 block w-full"
-                                required
-                            />
-                            <InputError class="mt-2" :message="form.errors.password_confirmation" />
+                            <p class="mt-1 text-xs text-muted">A password is generated for them and sent to this address in a welcome email.</p>
                         </div>
 
                         </div>
