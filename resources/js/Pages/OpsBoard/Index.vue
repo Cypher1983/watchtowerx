@@ -38,11 +38,12 @@ const STATUS_OPTIONS = [
 ];
 const PRIORITY_OPTIONS = ['urgent', 'high', 'medium', 'low'];
 
-// Wall: the systems at a glance. Tickets: the Resolv queue behind them.
-const tabs = [
+// Wall: the systems at a glance. Tickets: the Resolv queue behind them,
+// counted across every page of results that match the filters.
+const tabs = computed(() => [
     { key: 'wall', label: 'Wall' },
-    { key: 'tickets', label: 'Tickets' },
-];
+    { key: 'tickets', label: `Tickets · ${props.board.total}` },
+]);
 const activeTab = ref('wall');
 
 const applications = computed(() => [...new Set(props.board.systems.map((system) => system.application))].sort());
