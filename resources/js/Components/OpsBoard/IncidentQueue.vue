@@ -23,7 +23,17 @@ const { healthLine, outageTicketLabel, tileTone, worstFirst, slaState } = useSys
 const { canAcknowledge, acknowledging, acknowledge } = useOutageAcknowledge();
 const { canRunChecks, checking, runCheck } = useRunSiteCheck();
 
-const incidents = computed(() => worstFirst(props.systems).filter((system) => tileTone(system) !== 'ok'));
+// Worst first, with each outage that joined another's ticket (same server)
+// right under that system's row.
+const incidents = computed(() => {
+    const rows = worstFirst(props.systems).filter((system) => tileTone(system) !== 'ok');
+    const shown = new Set(rows.map((system) => system.id));
+    const joined = (system) => system.grouped_with && shown.has(system.grouped_with.id);
+    return rows
+        .filter((system) => !joined(system))
+        .flatMap((system) => [system, ...rows.filter((other) => joined(other) && other.grouped_with.id === system.id)]);
+});
+const groupSize = (system) => props.systems.filter((other) => other.grouped_with?.id === system.id && other.is_online === false).length;
 
 const isDown = (system) => system.is_online === false;
 
@@ -77,11 +87,13 @@ const showRunCheck = (system) => canRunChecks.value && system.http_checkable;
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="system in incidents" :key="system.id">
+                <tr v-for="system in incidents" :key="system.id" :class="{ 'queue__row--joined': system.grouped_with }">
                     <td>
                         <span class="queue__sev" :class="`queue__sev--${tileTone(system)}`" aria-hidden="true" />
                         <span class="queue__name">{{ system.name }}</span>
                         <span class="queue__app">{{ system.application }}</span>
+                        <span v-if="system.grouped_with" class="queue__group">Same server as {{ system.grouped_with.name }}: one ticket</span>
+                        <span v-else-if="groupSize(system)" class="queue__group">+{{ groupSize(system) }} on the same server</span>
                         <ul v-if="affected(system).shown.length" class="queue__customers" :aria-label="`Customers affected by ${system.name}`">
                             <li v-for="customer in affected(system).shown" :key="customer.name">
                                 <span class="queue__customer">{{ customer.name }}</span>
@@ -225,6 +237,15 @@ const showRunCheck = (system) => canRunChecks.value && system.http_checkable;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.75rem;
 }
+
+.queue__group {
+    display: block;
+    margin: 0.25rem 0 0 1.125rem;
+    color: var(--status-warning);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.queue__row--joined td:first-child { padding-left: 2rem; }
 
 .queue__customers {
     display: grid;
