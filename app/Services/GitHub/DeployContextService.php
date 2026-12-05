@@ -14,34 +14,27 @@ use Illuminate\Support\Carbon;
 /**
  * GitHub context for the Ops Board: for each monitored system linked to a
  * repository, that repository's last deploy and default-branch CI status,
- * whether a deploy landed shortly before the system went down, and a timeline
- * of recent deploys and failed builds beside the outages.
+ * whether a deploy landed shortly before the system went down, and recent
+ * deploys and failed builds for the board's timeline.
  */
 class DeployContextService
 {
-    public const TIMELINE_HOURS = 24;
-
     public const TIMELINE_LIMIT = 20;
 
     public const EVENT_DEPLOY = 'deploy';
 
     public const EVENT_FAILED_BUILD = 'failed_build';
 
-    public const EVENT_OUTAGE = 'outage';
-
     /**
      * @param  array<int, int>  $systemIds
-     * @return array{systems: array<int, array<string, mixed>>, timeline: list<array<string, mixed>>}
+     * @return array{systems: array<int, array<string, mixed>>}
      */
     public function forSystems(array $systemIds): array
     {
-        $systems = $this->linkedSystems($systemIds);
-
         return [
-            'systems' => $systems
+            'systems' => $this->linkedSystems($systemIds)
                 ->mapWithKeys(fn (MonitoredSystem $system) => [$system->id => $this->context($system)])
                 ->all(),
-            'timeline' => $this->timeline($systems),
         ];
     }
 
@@ -110,39 +103,6 @@ class DeployContextService
             'minutes_before' => (int) $deploy->deployed_at->diffInMinutes($system->last_downtime_at),
             'deploy' => $this->deploy($deploy),
         ];
-    }
-
-    /**
-     * Deploys and failed default-branch builds of the linked repositories, and
-     * the linked systems' outages, over the last day, newest first.
-     *
-     * @param  Collection<int, MonitoredSystem>  $systems
-     * @return list<array<string, mixed>>
-     */
-    private function timeline(Collection $systems): array
-    {
-        if ($systems->isEmpty()) {
-            return [];
-        }
-
-        $since = now()->subHours(self::TIMELINE_HOURS);
-        $deploysAndBuilds = $this->eventsFor($systems, $since);
-
-        $outages = $systems
-            ->filter(fn (MonitoredSystem $system) => $system->last_downtime_at !== null && $system->last_downtime_at->greaterThanOrEqualTo($since))
-            ->map(fn (MonitoredSystem $system) => [
-                'type' => self::EVENT_OUTAGE,
-                'at' => $system->last_downtime_at?->toIso8601String(),
-                'repository' => $system->githubRepository?->full_name,
-                'title' => $system->name.' went down',
-                'html_url' => null,
-            ]);
-
-        return collect([...$deploysAndBuilds, ...$outages->all()])
-            ->sortByDesc('at')
-            ->take(self::TIMELINE_LIMIT)
-            ->values()
-            ->all();
     }
 
     /**
