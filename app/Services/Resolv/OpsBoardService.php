@@ -220,7 +220,7 @@ class OpsBoardService
             ->get([
                 'id', 'name', 'resolv_application_slug', 'is_online', 'http_online', 'beacon_online',
                 'last_downtime_at', 'outage_acknowledged_at', 'outage_acknowledged_by', 'response_times',
-                'enable_beaconx_monitoring',
+                'enable_beaconx_monitoring', 'type', 'http_checks_enabled',
             ])
             ->map(function (MonitoredSystem $system) use ($counts): array {
                 $row = $counts->get($system->resolv_application_slug);
@@ -232,6 +232,8 @@ class OpsBoardService
                     'name' => $system->name,
                     'application' => $system->resolv_application_slug,
                     'is_online' => $system->is_online,
+                    // What "Run check now" needs: an HTTP-probed website (the board lists active systems only).
+                    'http_checkable' => $system->type === 'Website' && $system->http_checks_enabled,
                     // Only while down: an Up system's last_downtime_at is history, not state.
                     'down_since' => $down ? $system->last_downtime_at?->toIso8601String() : null,
                     'down_sources' => $system->down_sources,
