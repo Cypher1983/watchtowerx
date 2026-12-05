@@ -51,6 +51,9 @@ const affected = (system) => {
 };
 const contactLine = (customer) => customer.contacts.map((contact) => (contact.role ? `${contact.name} (${contact.role})` : contact.name)).join(', ');
 
+// Tickets customers raised on a down system's application since it went down.
+const reportsOf = (system) => (isDown(system) ? (system.outage_reports ?? []) : []);
+
 const ticketOf = (system) => (isDown(system) ? system.outage_ticket : null);
 
 // "I'm on it" while down and nobody has said so yet.
@@ -110,7 +113,23 @@ const showRunCheck = (system) => canRunChecks.value && system.http_checkable;
                         >{{ outageTicketLabel(system) }}<span class="sr-only"> (opens in Resolv)</span></a>
                         <span v-else-if="ticketOf(system)" class="queue__ticket" :class="`queue__ticket--${ticketOf(system).status}`">{{ outageTicketLabel(system) }}</span>
                         <span v-else-if="!isDown(system) && system.counts" class="text-secondary">{{ system.counts.open + system.counts.pending }} open</span>
-                        <span v-else class="text-muted">—</span>
+                        <span v-else-if="!reportsOf(system).length" class="text-muted">—</span>
+                        <div v-if="reportsOf(system).length" class="queue__reports">
+                            <span class="queue__reports-label">{{ reportsOf(system).length }} raised since it went down</span>
+                            <ul :aria-label="`Tickets raised since ${system.name} went down`">
+                                <li v-for="report in reportsOf(system)" :key="report.reference_id">
+                                    <a
+                                        v-if="report.url"
+                                        :href="report.url"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="queue__ticket queue__ticket--link"
+                                        :title="report.subject"
+                                    >{{ report.reference_id }}<span class="sr-only"> (opens in Resolv)</span></a>
+                                    <span v-else class="queue__ticket" :title="report.subject">{{ report.reference_id }}</span>
+                                </li>
+                            </ul>
+                        </div>
                     </td>
                     <td>
                         <template v-if="ticketOf(system)?.reference_id">
@@ -244,6 +263,10 @@ const showRunCheck = (system) => canRunChecks.value && system.http_checkable;
 .queue__ticket--link:hover { text-decoration: underline; }
 .queue__ticket--pending { color: var(--text-muted); }
 .queue__ticket--failed { color: var(--status-warning); }
+
+.queue__reports { display: grid; gap: 0.125rem; margin-top: 0.375rem; font-size: 0.75rem; }
+.queue__reports-label { color: var(--text-muted); }
+.queue__reports ul { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin: 0; padding: 0; list-style: none; }
 
 .queue__actions {
     white-space: nowrap;
