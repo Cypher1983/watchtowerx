@@ -9,6 +9,7 @@ import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import FormSection from '@/Components/Form/FormSection.vue';
+import FormTabs from '@/Components/Form/FormTabs.vue';
 import FormActionsBar from '@/Components/Form/FormActionsBar.vue';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js';
 
@@ -39,6 +40,16 @@ const changesOwnLogin = computed(() =>
 );
 
 useUnsavedChangesGuard(form);
+
+// Each tab lists its fields, so a tab can flag errors on fields it hides
+// (roles also covers the roles.N errors). Roles only shows when there are any.
+const tabs = computed(() => [
+    { key: 'who', label: 'Who', fields: ['name', 'email'] },
+    { key: 'password', label: 'Password', fields: ['password', 'password_confirmation', 'current_password'] },
+    ...(props.roles.length > 0 ? [{ key: 'roles', label: 'Roles', fields: ['roles'] }] : []),
+]);
+
+const activeTab = ref('who');
 
 const submit = () => {
     form.patch(route('users.update', props.user.id), {
@@ -92,7 +103,9 @@ const toggleRole = (roleName) => {
             <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
                 <div>
                     <form @submit.prevent="submit" class="space-y-6">
-                        <FormSection :step="1" title="Who">
+                        <FormTabs v-model="activeTab" :tabs="tabs" :errors="form.errors" label="User settings" sync-hash>
+                        <template #who>
+                        <FormSection title="Who">
                         <div class="space-y-6">
                         <!-- Name -->
                         <div>
@@ -123,8 +136,10 @@ const toggleRole = (roleName) => {
 
                         </div>
                         </FormSection>
+                        </template>
 
-                        <FormSection :step="2" title="Password" description="Leave the new password blank to keep the current one.">
+                        <template #password>
+                        <FormSection title="Password" description="Leave the new password blank to keep the current one.">
                         <div class="space-y-6">
                         <!-- Password (Optional) -->
                         <div>
@@ -165,9 +180,10 @@ const toggleRole = (roleName) => {
 
                         </div>
                         </FormSection>
+                        </template>
 
-                        <!-- Roles -->
-                        <FormSection v-if="roles.length > 0" :step="3" title="Roles">
+                        <template v-if="roles.length > 0" #roles>
+                        <FormSection title="Roles">
                         <div>
                             <div class="space-y-2">
                                 <div v-for="role in roles" :key="role.id" class="flex items-center">
@@ -185,6 +201,8 @@ const toggleRole = (roleName) => {
                         </div>
 
                         </FormSection>
+                        </template>
+                        </FormTabs>
 
                         <FormActionsBar
                             save-label="Update user"
