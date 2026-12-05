@@ -211,9 +211,12 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
 
     <AuthenticatedLayout>
         <template #header>
-            <div>
-                <h1 class="text-xl font-semibold text-light">Ops Board</h1>
-                <p class="text-sm text-muted mt-1">Resolv tickets beside the systems they concern</p>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h1 class="text-xl font-semibold text-light">Ops Board</h1>
+                    <p class="text-sm text-muted mt-1">Resolv tickets beside the systems they concern</p>
+                </div>
+                <Link :href="route('ops-board.index', { tv: 1 })" class="ops-tv-link">TV mode</Link>
             </div>
         </template>
 
@@ -489,6 +492,17 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
     color: var(--text-muted);
     font-size: 0.75rem;
 }
+
+.ops-tv-link {
+    padding: 0.375rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-primary);
+    color: var(--text-accent);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.ops-tv-link:hover { border-color: var(--text-accent); }
 
 .ops-kpis {
     display: grid;

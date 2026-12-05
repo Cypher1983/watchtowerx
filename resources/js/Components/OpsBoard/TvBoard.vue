@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { Link } from '@inertiajs/vue3';
 import OpsTimeline from '@/Components/OpsBoard/OpsTimeline.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDownDuration } from '@/composables/useDownDuration.js';
@@ -37,6 +38,14 @@ const systems = computed(() => worstFirst(props.board.systems));
 onMounted(() => { document.documentElement.style.overflow = 'hidden'; });
 onUnmounted(() => { document.documentElement.style.overflow = ''; });
 
+// The browser only goes full screen on a click; F11 does the same.
+const fullscreen = ref(false);
+const canFullscreen = typeof document !== 'undefined' && Boolean(document.documentElement.requestFullscreen);
+const syncFullscreen = () => { fullscreen.value = document.fullscreenElement !== null; };
+const toggleFullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+onMounted(() => document.addEventListener('fullscreenchange', syncFullscreen));
+onUnmounted(() => document.removeEventListener('fullscreenchange', syncFullscreen));
+
 // How an up system is doing, worded as on the wall.
 const stateOf = (system) => healthLine(system) ?? { text: 'Up', tone: 'muted' };
 
@@ -56,6 +65,10 @@ const ticketsOf = (system) => {
             <span v-if="board.unreachable_since" class="tv-top__warn" role="status">Resolv unreachable since {{ formatDateTime(board.unreachable_since) }}</span>
             <span class="tv-top__live">
                 <i aria-hidden="true"></i>Live · refreshed {{ refreshedClock }} · next in {{ nextIn }}s
+            </span>
+            <span class="tv-top__actions">
+                <button v-if="canFullscreen" type="button" class="tv-btn" @click="toggleFullscreen">{{ fullscreen ? 'Exit full screen' : 'Full screen' }}</button>
+                <Link :href="route('ops-board.index')" class="tv-btn">Exit TV</Link>
             </span>
         </header>
 
@@ -130,6 +143,19 @@ const ticketsOf = (system) => {
 }
 @keyframes tv-pulse { 50% { box-shadow: 0 0 0 0.15em color-mix(in srgb, var(--status-success) 10%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .tv-top__live i { animation: none; } }
+.tv-top__actions { display: inline-flex; gap: 0.5rem; }
+.tv-btn {
+    padding: 0.375rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-card);
+    color: var(--text-accent);
+    font: inherit;
+    font-size: 0.9em;
+    font-weight: 600;
+    cursor: pointer;
+}
+.tv-btn:hover { border-color: var(--text-accent); }
 
 /* As the board's KPI row, larger. */
 .tv-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; margin: 0; }
