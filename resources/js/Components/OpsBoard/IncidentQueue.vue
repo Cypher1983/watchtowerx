@@ -13,6 +13,9 @@ const props = defineProps({
     systems: { type: Array, required: true },
 });
 
+// The system's Resolv application, to list its tickets on the Tickets tab.
+const emit = defineEmits(['show-tickets']);
+
 const { formatDateTime } = useDateTime();
 const { downFor } = useDownDuration();
 const { healthLine, outageTicketLabel, tileTone, worstFirst, slaState } = useSystemHealth();
@@ -83,7 +86,14 @@ const showRunCheck = (system) => canRunChecks.value && system.http_checkable;
                         {{ isDown(system) ? downDuration(system) : '—' }}
                     </td>
                     <td>
-                        <span v-if="ticketOf(system)" class="queue__ticket" :class="`queue__ticket--${ticketOf(system).status}`">{{ outageTicketLabel(system) }}</span>
+                        <a
+                            v-if="ticketOf(system)?.url"
+                            :href="ticketOf(system).url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="queue__ticket queue__ticket--link"
+                        >{{ outageTicketLabel(system) }}<span class="sr-only"> (opens in Resolv)</span></a>
+                        <span v-else-if="ticketOf(system)" class="queue__ticket" :class="`queue__ticket--${ticketOf(system).status}`">{{ outageTicketLabel(system) }}</span>
                         <span v-else-if="!isDown(system) && system.counts" class="text-secondary">{{ system.counts.open + system.counts.pending }} open</span>
                         <span v-else class="text-muted">—</span>
                     </td>
@@ -113,6 +123,12 @@ const showRunCheck = (system) => canRunChecks.value && system.http_checkable;
                             :disabled="checking.has(system.id)"
                             @click="runCheck(system)"
                         >{{ checking.has(system.id) ? 'Checking…' : 'Run check now' }}<span class="sr-only"> on {{ system.name }}</span></button>
+                        <button
+                            v-if="system.counts"
+                            type="button"
+                            class="queue__btn"
+                            @click="emit('show-tickets', system.application)"
+                        >View tickets<span class="sr-only"> for {{ system.name }}</span></button>
                     </td>
                 </tr>
             </tbody>
@@ -199,6 +215,7 @@ const showRunCheck = (system) => canRunChecks.value && system.http_checkable;
     font-size: 0.8125rem;
 }
 
+.queue__ticket--link:hover { text-decoration: underline; }
 .queue__ticket--pending { color: var(--text-muted); }
 .queue__ticket--failed { color: var(--status-warning); }
 

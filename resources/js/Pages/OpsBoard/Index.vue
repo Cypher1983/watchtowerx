@@ -76,6 +76,13 @@ const showApplication = (application) => {
     applyFilters();
 };
 
+// From the incident queue: always that application's tickets.
+const showTicketsFor = (application) => {
+    filters.application = application;
+    activeTab.value = 'tickets';
+    applyFilters();
+};
+
 let timer = null;
 onMounted(() => {
     timer = setInterval(() => {
@@ -221,7 +228,7 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
 
                     <FormTabs v-model="activeTab" :tabs="tabs" label="Ops Board views" sync-hash>
                     <template #incidents>
-                    <IncidentQueue :systems="board.systems" />
+                    <IncidentQueue :systems="board.systems" @show-tickets="showTicketsFor" />
                     </template>
 
                     <template #wall>
