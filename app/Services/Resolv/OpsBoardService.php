@@ -260,6 +260,8 @@ class OpsBoardService
                     'response_ms' => isset($system->response_times[0]) ? (int) round((float) $system->response_times[0]) : null,
                     'metrics' => $this->metrics($system),
                     'outage_ticket' => $down ? $this->outageTicket($system, $ticketsByReference->all()) : null,
+                    // Who an outage of this system affects, as Resolv knows them.
+                    'customers' => $this->customers($row),
                     'counts' => $row === null ? null : [
                         'open' => (int) ($row['open'] ?? 0),
                         'pending' => (int) ($row['pending'] ?? 0),
@@ -270,6 +272,32 @@ class OpsBoardService
                     ],
                 ];
             })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The customers of a system's Resolv application, with their contacts'
+     * names and roles (all Resolv shares). Empty when Resolv lists none.
+     *
+     * @param  array<string, mixed>|null  $row  the application's summary row
+     * @return list<array{name: string, contacts: list<array{name: string, role: ?string}>}>
+     */
+    private function customers(?array $row): array
+    {
+        return collect($row['customers'] ?? [])
+            ->filter(fn ($customer) => is_array($customer) && is_string($customer['name'] ?? null))
+            ->map(fn (array $customer): array => [
+                'name' => $customer['name'],
+                'contacts' => collect($customer['contacts'] ?? [])
+                    ->filter(fn ($contact) => is_array($contact) && is_string($contact['name'] ?? null))
+                    ->map(fn (array $contact): array => [
+                        'name' => $contact['name'],
+                        'role' => is_string($contact['role'] ?? null) ? $contact['role'] : null,
+                    ])
+                    ->values()
+                    ->all(),
+            ])
             ->values()
             ->all();
     }
