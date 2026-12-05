@@ -11,6 +11,7 @@ import Textarea from '@/Components/Textarea.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import SelectInput from '@/Components/SelectInput.vue';
 import FormSection from '@/Components/Form/FormSection.vue';
+import FormTabs from '@/Components/Form/FormTabs.vue';
 import FormActionsBar from '@/Components/Form/FormActionsBar.vue';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
@@ -135,6 +136,26 @@ const toggleThresholdsEnabled = () => {
 
 useUnsavedChangesGuard(form);
 
+// Each tab lists its fields, so a tab can flag errors on fields it hides.
+const tabs = [
+    {
+        key: 'site',
+        label: 'The site',
+        fields: ['name', 'url', 'isp_id', 'server_id', 'type', 'notes', 'resolv_application_slug', 'github_repository_id', 'is_active', 'verify_ssl'],
+    },
+    {
+        key: 'checks',
+        label: 'How we check it',
+        fields: [
+            'http_checks_enabled', 'enable_beaconx_monitoring', 'beacon_alerts_enabled', 'telegram_config_id', 'resource_alert_thresholds',
+            'maintenance_starts_at', 'maintenance_ends_at', 'maintenance_suppress_alerts', 'maintenance_suppress_status_flips',
+        ],
+    },
+    { key: 'beacon', label: 'BeaconX agent', fields: ['db_type', 'beacon_silence_threshold_minutes'] },
+];
+
+const activeTab = ref('site');
+
 const submit = () => {
     form
         .transform((data) => ({
@@ -252,12 +273,13 @@ async function destroyContact(contact) {
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
-                    <!-- Form (2/3 width): numbered sections, so no error hides on another tab -->
+                    <!-- Form (2/3 width): tabs flag their own errors, so none hides unseen -->
                     <div class="lg:col-span-2 min-w-0">
                         <form @submit.prevent="submit">
-                            <div class="space-y-6">
+                            <FormTabs v-model="activeTab" :tabs="tabs" :errors="form.errors" label="Site settings" sync-hash>
+                                <template #site>
 
-                                <FormSection :step="1" title="The site">
+                                <FormSection title="The site">
                                 <div class="space-y-6">
                                     <div>
                                         <InputLabel for="name" value="Site Name" />
@@ -388,8 +410,10 @@ async function destroyContact(contact) {
                                     </div>
                                 </div>
                                 </FormSection>
+                                </template>
 
-                                <FormSection :step="2" title="How we check it">
+                                <template #checks>
+                                <FormSection title="How we check it">
                                 <div class="space-y-6">
                                     <div class="space-y-4">
 
@@ -574,8 +598,10 @@ async function destroyContact(contact) {
                                     </div>
                                 </div>
                                 </FormSection>
+                                </template>
 
-                                <FormSection :step="3" title="BeaconX agent">
+                                <template #beacon>
+                                <FormSection title="BeaconX agent">
                                 <div class="space-y-6">
                                     <div>
                                         <InputLabel for="db_type" value="Database Type" />
@@ -656,8 +682,8 @@ async function destroyContact(contact) {
                                     </div>
                                 </div>
                                 </FormSection>
-
-                            </div>
+                                </template>
+                            </FormTabs>
 
                             <FormActionsBar
                                 save-label="Update site"
@@ -707,18 +733,18 @@ async function destroyContact(contact) {
 
                         <!-- Quick nav hint -->
                         <div class="bg-dark-card rounded-lg border border-(--border-primary) p-4">
-                            <p class="text-xs text-muted mb-3 font-medium uppercase tracking-wider">Sections</p>
+                            <p class="text-xs text-muted mb-3 font-medium uppercase tracking-wider">Tabs</p>
                             <ul class="space-y-2 text-xs text-muted">
                                 <li class="flex items-start gap-2">
-                                    <span class="text-light font-medium shrink-0">1 · The site</span>
+                                    <span class="text-light font-medium shrink-0">The site</span>
                                     <span>Name, URL, ISP, type, notes, and status flags</span>
                                 </li>
                                 <li class="flex items-start gap-2">
-                                    <span class="text-light font-medium shrink-0">2 · How we check it</span>
+                                    <span class="text-light font-medium shrink-0">How we check it</span>
                                     <span>Cron, HTTP, BeaconX toggles and resource thresholds</span>
                                 </li>
                                 <li class="flex items-start gap-2">
-                                    <span class="text-light font-medium shrink-0">3 · BeaconX agent</span>
+                                    <span class="text-light font-medium shrink-0">BeaconX agent</span>
                                     <span>Database type and API token for the agent</span>
                                 </li>
                             </ul>
