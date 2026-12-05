@@ -141,6 +141,15 @@ const healthLine = (system) => {
     return null;
 };
 
+// The ticket WatchTowerX opened for this outage. Plain text: the tile is a
+// button, and clicking it lists the ticket on the Tickets tab.
+const outageTicketLabel = (system) => {
+    const ticket = system.outage_ticket;
+    if (!ticket) return null;
+    if (ticket.reference_id) return ticket.reference_id;
+    return ticket.status === 'failed' ? 'Ticket not opened' : 'Opening ticket…';
+};
+
 const tileTone = (system) => {
     if (system.is_online === false) return 'critical';
     const health = healthLine(system)?.tone;
@@ -207,6 +216,9 @@ const tileTone = (system) => {
                                         Down{{ system.down_since ? ` ${downFor(system.down_since)}` : '' }}
                                     </span>
                                     <SignalBadges :down-sources="system.down_sources ?? []" />
+                                    <span v-if="outageTicketLabel(system)" class="ops-system__ticket" :class="`ops-system__ticket--${system.outage_ticket.status}`">
+                                        {{ outageTicketLabel(system) }}
+                                    </span>
                                 </span>
                                 <span v-else-if="healthLine(system)" class="ops-system__state" :class="`text-${healthLine(system).tone}`">
                                     {{ healthLine(system).text }}
@@ -582,6 +594,15 @@ const tileTone = (system) => {
 }
 
 .ops-system__state--down { color: var(--status-error); }
+
+.ops-system__ticket {
+    color: var(--text-accent);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+}
+
+.ops-system__ticket--pending { color: var(--text-muted); }
+.ops-system__ticket--failed { color: var(--status-warning); }
 
 .ops-system__acked {
     color: var(--text-secondary);
