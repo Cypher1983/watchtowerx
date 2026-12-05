@@ -14,6 +14,9 @@ use Illuminate\Validation\Rule;
  */
 class IspRequest extends FormRequest
 {
+    /** Most addresses one ISP's outage email may copy. */
+    private const MAX_CC_EMAILS = 10;
+
     public function authorize(): bool
     {
         $isp = $this->isp();
@@ -39,9 +42,40 @@ class IspRequest extends FormRequest
             'sales_phone' => 'nullable|string|max:50',
             'support_email' => 'nullable|email|max:255',
             'support_phone' => 'nullable|string|max:50',
+            'cc_emails' => 'nullable|array|max:'.self::MAX_CC_EMAILS,
+            'cc_emails.*' => 'email|max:255|distinct:ignore_case',
             'notes' => 'nullable|string|max:1000',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'cc_emails.max' => 'No more than '.self::MAX_CC_EMAILS.' CC addresses.',
+            'cc_emails.*.email' => '":input" is not a valid email address.',
+            'cc_emails.*.distinct' => '":input" is listed more than once.',
+        ];
+    }
+
+    /**
+     * The form sends CC addresses as one comma-, semicolon- or newline-separated
+     * string; validate them as a list.
+     */
+    protected function prepareForValidation(): void
+    {
+        $cc = $this->input('cc_emails');
+
+        if (is_string($cc)) {
+            $cc = preg_split('/[\s,;]+/', $cc, -1, PREG_SPLIT_NO_EMPTY);
+        }
+
+        if (is_array($cc)) {
+            $this->merge(['cc_emails' => $cc === [] ? null : array_values($cc)]);
+        }
     }
 
     /** The ISP being updated, or null when one is being created. */
