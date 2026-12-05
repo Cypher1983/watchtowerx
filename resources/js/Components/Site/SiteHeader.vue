@@ -1,11 +1,12 @@
 <script setup>
-import { computed, ref } from 'vue';
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDownDuration } from '@/composables/useDownDuration.js';
 import { useOutageAcknowledge } from '@/composables/useOutageAcknowledge.js';
+import { useRunSiteCheck } from '@/composables/useRunSiteCheck.js';
 
 // The shared header of a site's pages (Overview, History & details): where you
 // are, what state the site is in, and the outage with its Acknowledge button.
@@ -22,16 +23,11 @@ const { canAcknowledge, acknowledging, acknowledge } = useOutageAcknowledge();
 const canEdit = computed(() => page.props.auth?.user?.can?.manageMonitoredSites === true);
 
 // "Run check now": only for sites checked over HTTP, and people allowed to.
-const canRunCheck = computed(() => page.props.auth?.user?.can?.runSiteChecks === true
+const { canRunChecks, checking: checkingSites, runCheck: runSiteCheck } = useRunSiteCheck();
+const canRunCheck = computed(() => canRunChecks.value
     && props.site.is_active && props.site.http_checks_enabled && props.site.type === 'Website');
-const checking = ref(false);
-function runCheck() {
-    checking.value = true;
-    router.post(route('monitored-sites.check', props.site.id), {}, {
-        preserveScroll: true,
-        onFinish: () => { checking.value = false; },
-    });
-}
+const checking = computed(() => checkingSites.value.has(props.site.id));
+const runCheck = () => runSiteCheck(props.site);
 
 // Paused (monitoring off) wins over Up/Down, which may be stale then.
 const status = computed(() => {

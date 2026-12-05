@@ -4,12 +4,13 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClientFeedback from '@/Components/OpsBoard/ClientFeedback.vue';
+import IncidentQueue from '@/Components/OpsBoard/IncidentQueue.vue';
 import FormTabs from '@/Components/Form/FormTabs.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDialogFocus } from '@/composables/useDialogFocus.js';
 import { useDownDuration } from '@/composables/useDownDuration.js';
-import { useResourceLevels } from '@/composables/useResourceLevels.js';
+import { useSystemHealth } from '@/composables/useSystemHealth.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
@@ -27,7 +28,7 @@ const REFRESH_MS = 30_000;
 const can = computed(() => usePage().props.auth.user.can ?? {});
 const { formatRelative, formatDateTime } = useDateTime();
 const { downFor } = useDownDuration();
-const { busiest } = useResourceLevels();
+const { healthLine, outageTicketLabel, tileTone, worstFirst, slaState } = useSystemHealth();
 
 const filters = reactive({
     status: props.board.filters?.status ?? 'open,pending',
@@ -45,13 +46,16 @@ const STATUS_OPTIONS = [
 ];
 const PRIORITY_OPTIONS = ['urgent', 'high', 'medium', 'low'];
 
-// Wall: the systems at a glance. Tickets: the Resolv queue behind them,
-// counted across every page of results that match the filters.
+// Incidents: what needs someone now. Wall: every system at a glance.
+// Tickets: the Resolv queue behind them, counted across every page of
+// results that match the filters.
+const incidentCount = computed(() => props.board.systems.filter((system) => tileTone(system) !== 'ok').length);
 const tabs = computed(() => [
+    { key: 'incidents', label: `Incidents · ${incidentCount.value}` },
     { key: 'wall', label: 'Wall' },
     { key: 'tickets', label: `Tickets · ${props.board.total}` },
 ]);
-const activeTab = ref('wall');
+const activeTab = ref('incidents');
 
 const applications = computed(() => [...new Set(props.board.systems.map((system) => system.application))].sort());
 
@@ -72,6 +76,13 @@ const showApplication = (application) => {
     applyFilters();
 };
 
+// From the incident queue: always that application's tickets.
+const showTicketsFor = (application) => {
+    filters.application = application;
+    activeTab.value = 'tickets';
+    applyFilters();
+};
+
 let timer = null;
 onMounted(() => {
     timer = setInterval(() => {
@@ -81,15 +92,6 @@ onMounted(() => {
     }, REFRESH_MS);
 });
 onUnmounted(() => clearInterval(timer));
-
-const slaState = (ticket) => {
-    if (ticket.sla_breached_at) return { text: 'Breached', tone: 'critical' };
-    if (!ticket.sla_due_at) return null;
-    const minutesLeft = (new Date(ticket.sla_due_at) - Date.now()) / 60_000;
-    if (minutesLeft <= 0) return { text: 'Overdue', tone: 'critical' };
-    if (minutesLeft <= 120) return { text: `Due ${formatRelative(ticket.sla_due_at)}`, tone: 'warn' };
-    return { text: `Due ${formatRelative(ticket.sla_due_at)}`, tone: 'muted' };
-};
 
 // ── Ticket detail panel ──────────────────────────────────────────────────────
 
@@ -130,34 +132,6 @@ const formatSize = (bytes) => {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
-
-// One line on how an up system is doing: a silent agent or a strained
-// resource first, else the latest response time, else the busiest resource.
-const healthLine = (system) => {
-    if (system.metrics?.stale) return { text: `Last report ${formatRelative(system.metrics.reported_at)}`, tone: 'warn' };
-    const resource = busiest(system.metrics);
-    if (resource && resource.level !== 'ok') return { text: `${resource.label} ${resource.value}%`, tone: resource.level };
-    if (system.response_ms !== null && system.response_ms !== undefined) return { text: `${system.response_ms} ms`, tone: 'muted' };
-    if (resource) return { text: `${resource.label} ${resource.value}%`, tone: 'muted' };
-    return null;
-};
-
-// The ticket WatchTowerX opened for this outage. Plain text: the tile is a
-// button, and clicking it lists the ticket on the Tickets tab.
-const outageTicketLabel = (system) => {
-    const ticket = system.outage_ticket;
-    if (!ticket) return null;
-    if (ticket.reference_id) return ticket.reference_id;
-    return ticket.status === 'failed' ? 'Ticket not opened' : 'Opening ticket…';
-};
-
-const tileTone = (system) => {
-    if (system.is_online === false) return 'critical';
-    const health = healthLine(system)?.tone;
-    if (system.counts?.sla_breached || system.counts?.urgent || health === 'critical') return 'critical';
-    if (system.counts?.sla_at_risk || health === 'warn') return 'warn';
-    return 'ok';
 };
 
 // ── KPI row ──────────────────────────────────────────────────────────────────
@@ -211,12 +185,7 @@ const kpis = computed(() => {
     ];
 });
 
-// Worst first: down, then red, then amber, then OK; by name within each.
-const TONE_ORDER = { critical: 1, warn: 2, ok: 3 };
-const wallSystems = computed(() => [...props.board.systems]
-    .map((system) => ({ system, rank: system.is_online === false ? 0 : TONE_ORDER[tileTone(system)] }))
-    .sort((a, b) => a.rank - b.rank || a.system.name.localeCompare(b.system.name))
-    .map(({ system }) => system));
+const wallSystems = computed(() => worstFirst(props.board.systems));
 </script>
 
 <template>
@@ -258,6 +227,10 @@ const wallSystems = computed(() => [...props.board.systems]
                     </dl>
 
                     <FormTabs v-model="activeTab" :tabs="tabs" label="Ops Board views" sync-hash>
+                    <template #incidents>
+                    <IncidentQueue :systems="board.systems" @show-tickets="showTicketsFor" />
+                    </template>
+
                     <template #wall>
                     <div class="space-y-4">
                     <p v-if="!board.systems.length" class="ops-notice text-sm text-muted">

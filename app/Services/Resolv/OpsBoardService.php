@@ -65,15 +65,17 @@ class OpsBoardService
             ];
         }
 
-        $key = self::CACHE_PREFIX.md5((string) json_encode($filters));
+        $result = $this->cached($filters);
 
-        $result = Cache::remember($key.':fresh', self::CACHE_SECONDS, fn (): array => $this->fetch($key, $filters));
+        // Outage tickets are matched against every open ticket, not the filtered list.
+        $default = $this->normalise([]);
+        $open = $filters === $default ? $result : $this->cached($default);
 
         return [
             'enabled' => true,
             'filters' => $filters,
             ...Arr::except($result, 'summary'),
-            'systems' => $this->systems($result['summary']),
+            'systems' => $this->systems($result['summary'], $open['tickets']),
             'totals' => $this->totals($result['summary']),
         ];
     }
@@ -131,6 +133,20 @@ class OpsBoardService
         $last = Cache::get($key.':last') ?? ['items' => [], 'fetched_at' => null];
 
         return [...$last, 'error' => $response->error];
+    }
+
+    /**
+     * The tickets and summary for these filters, read from Resolv at most once
+     * every CACHE_SECONDS.
+     *
+     * @param  array{status: string, priority: ?string, application: ?string, sla: ?string}  $filters
+     * @return array<string, mixed>
+     */
+    private function cached(array $filters): array
+    {
+        $key = self::CACHE_PREFIX.md5((string) json_encode($filters));
+
+        return Cache::remember($key.':fresh', self::CACHE_SECONDS, fn (): array => $this->fetch($key, $filters));
     }
 
     /**
@@ -198,11 +214,13 @@ class OpsBoardService
      * system with no open tickets still shows on the board.
      *
      * @param  list<array<string, mixed>>  $summary
+     * @param  list<array<string, mixed>>  $openTickets  open and pending tickets, for the outage tickets' details
      * @return list<array<string, mixed>>
      */
-    private function systems(array $summary): array
+    private function systems(array $summary, array $openTickets = []): array
     {
         $counts = collect($summary)->keyBy('slug');
+        $ticketsByReference = collect($openTickets)->keyBy('reference_id');
 
         return MonitoredSystem::query()
             ->where('is_active', true)
@@ -220,9 +238,9 @@ class OpsBoardService
             ->get([
                 'id', 'name', 'resolv_application_slug', 'is_online', 'http_online', 'beacon_online',
                 'last_downtime_at', 'outage_acknowledged_at', 'outage_acknowledged_by', 'response_times',
-                'enable_beaconx_monitoring',
+                'enable_beaconx_monitoring', 'type', 'http_checks_enabled',
             ])
-            ->map(function (MonitoredSystem $system) use ($counts): array {
+            ->map(function (MonitoredSystem $system) use ($counts, $ticketsByReference): array {
                 $row = $counts->get($system->resolv_application_slug);
                 $down = $system->is_online === false;
                 $acknowledged = $system->isOutageAcknowledged();
@@ -232,6 +250,8 @@ class OpsBoardService
                     'name' => $system->name,
                     'application' => $system->resolv_application_slug,
                     'is_online' => $system->is_online,
+                    // What "Run check now" needs: an HTTP-probed website (the board lists active systems only).
+                    'http_checkable' => $system->type === 'Website' && $system->http_checks_enabled,
                     // Only while down: an Up system's last_downtime_at is history, not state.
                     'down_since' => $down ? $system->last_downtime_at?->toIso8601String() : null,
                     'down_sources' => $system->down_sources,
@@ -239,7 +259,7 @@ class OpsBoardService
                     // Newest HTTP probe first (ms); null for beacon-only systems.
                     'response_ms' => isset($system->response_times[0]) ? (int) round((float) $system->response_times[0]) : null,
                     'metrics' => $this->metrics($system),
-                    'outage_ticket' => $down ? $this->outageTicket($system) : null,
+                    'outage_ticket' => $down ? $this->outageTicket($system, $ticketsByReference->all()) : null,
                     'counts' => $row === null ? null : [
                         'open' => (int) ($row['open'] ?? 0),
                         'pending' => (int) ($row['pending'] ?? 0),
@@ -279,18 +299,31 @@ class OpsBoardService
     }
 
     /**
-     * The ticket WatchTowerX opened (or is opening) in Resolv for the current outage.
+     * The ticket WatchTowerX opened (or is opening) in Resolv for the current
+     * outage, with its priority, assignee and SLA when it is among the open
+     * tickets (null when it is not, e.g. already resolved in Resolv).
      *
-     * @return array{status: string, reference_id: ?string, url: ?string}|null
+     * @param  array<string, array<string, mixed>>  $openTickets  keyed by reference
+     * @return array{status: string, reference_id: ?string, url: ?string, priority: ?string, assignee: ?string, sla_due_at: ?string, sla_breached_at: ?string}|null
      */
-    private function outageTicket(MonitoredSystem $system): ?array
+    private function outageTicket(MonitoredSystem $system, array $openTickets): ?array
     {
         $ticket = $system->resolvOutageTickets->first();
 
-        return $ticket === null ? null : [
+        if ($ticket === null) {
+            return null;
+        }
+
+        $open = $ticket->reference_id === null ? null : ($openTickets[$ticket->reference_id] ?? null);
+
+        return [
             'status' => $ticket->status,
             'reference_id' => $ticket->reference_id,
             'url' => $ticket->ticket_url,
+            'priority' => $open['priority'] ?? null,
+            'assignee' => $open['assignee']['name'] ?? null,
+            'sla_due_at' => $open['sla_due_at'] ?? null,
+            'sla_breached_at' => $open['sla_breached_at'] ?? null,
         ];
     }
 
