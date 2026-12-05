@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -38,11 +38,16 @@ const form = useForm({
     sales_phone: props.isp.sales_phone || '',
     support_email: props.isp.support_email || '',
     support_phone: props.isp.support_phone || '',
+    cc_emails: (props.isp.cc_emails || []).join(', '),
     notes: props.isp.notes || '',
     is_active: props.isp.is_active,
 });
 
 useUnsavedChangesGuard(form);
+
+// The server reports a bad address as cc_emails.N; show whichever CC error came back.
+const ccEmailsError = computed(() => form.errors.cc_emails
+    ?? Object.entries(form.errors).find(([key]) => key.startsWith('cc_emails.'))?.[1]);
 
 const submit = () => {
     form.put(route('isps.update', props.isp.id), {
@@ -247,6 +252,20 @@ const submit = () => {
                                         />
                                         <InputError class="mt-2" :message="form.errors.support_phone" />
                                     </div>
+                                </div>
+
+                                <!-- Outage email CC -->
+                                <div>
+                                    <InputLabel for="cc_emails" value="CC on Outage Emails (Optional)" />
+                                    <TextInput
+                                        id="cc_emails"
+                                        v-model="form.cc_emails"
+                                        type="text"
+                                        class="mt-1 block w-full"
+                                        placeholder="accounts@example.com, noc@example.com"
+                                    />
+                                    <InputError class="mt-2" :message="ccEmailsError" />
+                                    <p class="mt-1 text-xs text-muted">Copied when emailing this ISP about a site outage. Separate addresses with commas.</p>
                                 </div>
                             </div>
                             </FormSection>

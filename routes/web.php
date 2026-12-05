@@ -10,6 +10,11 @@ Route::get('/', function () {
     return auth()->check() ? redirect('/dashboard') : redirect('/login');
 });
 
+// "Email ISP" link in Telegram down alerts: signed and expiring, no login, as it is opened from a phone.
+Route::get('/isp-outage-email/{site}', App\Http\Controllers\IspOutageEmailController::class)
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name(App\Services\MonitoredSystemServices\IspOutageEmailService::ROUTE);
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardsController::class, 'index'])->name('dashboard');
     Route::get('/monitored-sites/dashboard/{system_id}', [MonitoredSitesController::class, 'dashboard'])->name('monitored-sites.dashboard');

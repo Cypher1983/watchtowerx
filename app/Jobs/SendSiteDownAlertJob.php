@@ -9,6 +9,7 @@ use App\Mail\SiteDownAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
+use App\Services\MonitoredSystemServices\IspOutageEmailService;
 use App\Services\ScreenshotService;
 use App\Services\TelegramService;
 use App\Services\SystemServices\TimezoneService;
@@ -33,7 +34,12 @@ class SendSiteDownAlertJob implements ShouldQueue
         private readonly array $recipients,
     ) {}
 
-    public function handle(TelegramService $telegram, ScreenshotService $screenshots, AlertChannelResolver $channels): void
+    public function handle(
+        TelegramService $telegram,
+        ScreenshotService $screenshots,
+        AlertChannelResolver $channels,
+        IspOutageEmailService $outageEmail,
+    ): void
     {
         // The model is re-fetched when the job runs; after queue delay the site may
         // already be back up (or deactivated), and a "down" alert would be false.
@@ -77,6 +83,15 @@ class SendSiteDownAlertJob implements ShouldQueue
         }
 
         $message .= "\n\n_Please investigate this issue as soon as possible\\._";
+
+        $ispEmailLink = $outageEmail->linkFor($this->site);
+
+        if ($ispEmailLink !== null) {
+            // Inside a MarkdownV2 link target only ")" and "\" need escaping.
+            $target = str_replace(['\\', ')'], ['\\\\', '\\)'], $ispEmailLink);
+
+            $message .= "\n\n[" . $telegram->escapeMarkdownV2('📧 Email ' . $this->site->isp->name . ' about this outage') . "]({$target})";
+        }
 
         $telegramConfigName = $channels->nameFor($this->site);
 

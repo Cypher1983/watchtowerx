@@ -99,6 +99,12 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                                     </a>
                                 </li>
                             </ul>
+                            <p v-if="isp.cc_emails?.length" class="text-sm text-muted">
+                                CC on outage emails:
+                                <template v-for="(email, index) in isp.cc_emails" :key="email">
+                                    <a :href="`mailto:${email}`" class="text-light hover:underline">{{ email }}</a><span v-if="index < isp.cc_emails.length - 1">, </span>
+                                </template>
+                            </p>
                         </section>
 
                         <!-- Sites on this ISP: is it one site, or the network? -->

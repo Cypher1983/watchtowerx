@@ -75,6 +75,7 @@ class IspController extends Controller
             'sales_phone' => $request->sales_phone,
             'support_email' => $request->support_email,
             'support_phone' => $request->support_phone,
+            'cc_emails' => $request->validated('cc_emails'),
             'notes' => $request->notes,
             'is_active' => $request->boolean('is_active', true),
         ]);
@@ -156,6 +157,7 @@ class IspController extends Controller
             'sales_phone' => $request->sales_phone,
             'support_email' => $request->support_email,
             'support_phone' => $request->support_phone,
+            'cc_emails' => $request->validated('cc_emails'),
             'notes' => $request->notes,
             'is_active' => $request->boolean('is_active'),
         ]);

@@ -26,12 +26,14 @@ class Isp extends Model
         'sales_phone',
         'support_email',
         'support_phone',
+        'cc_emails',
         'notes',
         'is_active',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'cc_emails' => 'array',
         'deleted_at' => 'datetime',
     ];
 
