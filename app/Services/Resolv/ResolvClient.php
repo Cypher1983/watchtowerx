@@ -67,6 +67,19 @@ class ResolvClient
     }
 
     /**
+     * GET /ticket-activity: recent ticket events (opened, assigned, unassigned,
+     * status, priority), newest first. Filters: since (at most 24 hours back),
+     * application (comma list), limit. Needs the key's tickets:read scope and
+     * a Resolv version that has the endpoint (older ones answer 404).
+     *
+     * @param  array<string, string|int>  $filters
+     */
+    public function ticketActivity(array $filters = []): ResolvResponse
+    {
+        return $this->send('GET', '/ticket-activity', $filters);
+    }
+
+    /**
      * POST /tickets as an integration: application, subject, description,
      * priority, source and external_ref. A repeat with the same source and
      * external_ref returns the ticket already opened (200) instead of a new one.
