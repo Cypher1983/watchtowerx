@@ -39,6 +39,8 @@ class OpsBoardController extends Controller
             'github' => Gate::allows('view-repos')
                 ? $this->deploys->forSystems(array_column($board['systems'], 'id'))
                 : null,
+            // A second Resolv call: loaded after the page so it never holds the board up.
+            'feedback' => Inertia::defer(fn (): array => $this->board->feedback($board['filters']['application'])),
         ]);
     }
 
