@@ -157,6 +157,13 @@ const tileTone = (system) => {
     if (system.counts?.sla_at_risk || health === 'warn') return 'warn';
     return 'ok';
 };
+
+// Worst first: down, then red, then amber, then OK; by name within each.
+const TONE_ORDER = { critical: 1, warn: 2, ok: 3 };
+const wallSystems = computed(() => [...props.board.systems]
+    .map((system) => ({ system, rank: system.is_online === false ? 0 : TONE_ORDER[tileTone(system)] }))
+    .sort((a, b) => a.rank - b.rank || a.system.name.localeCompare(b.system.name))
+    .map(({ system }) => system));
 </script>
 
 <template>
@@ -197,7 +204,7 @@ const tileTone = (system) => {
                     </p>
 
                     <ul v-if="board.systems.length" class="ops-systems" aria-label="Linked systems">
-                        <li v-for="system in board.systems" :key="system.id" class="ops-system-item">
+                        <li v-for="system in wallSystems" :key="system.id" class="ops-system-item">
                             <button
                                 type="button"
                                 class="ops-system"
