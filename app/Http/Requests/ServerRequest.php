@@ -73,6 +73,20 @@ class ServerRequest extends FormRequest
         ];
     }
 
+    /**
+     * Each address is checked on its own (ip_addresses.0, .1, ...): name the
+     * bad value instead of "The ip_addresses.0 field".
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'ip_addresses.max' => 'No more than '.self::MAX_IP_ADDRESSES.' IP addresses.',
+            'ip_addresses.*.ip' => '":input" is not a valid IP address.',
+        ];
+    }
+
     /** The server being updated, or null when one is being created. */
     public function existingServer(): ?Server
     {
