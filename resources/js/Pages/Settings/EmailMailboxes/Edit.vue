@@ -243,7 +243,7 @@ function moveRule(index, direction) {
                 <!-- ── Mailbox connection form ────────────────────────────── -->
                 <div>
                     <form @submit.prevent="saveMailbox" class="space-y-5">
-                        <FormSection :step="1" title="Connection">
+                        <FormSection title="Connection">
                         <div class="space-y-5">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
