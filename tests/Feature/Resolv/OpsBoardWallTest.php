@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\SystemServices\ConfigService;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -22,8 +23,12 @@ beforeEach(function () {
     ConfigService::set('resolv_base_url', 'https://resolv.example');
     ConfigService::set('resolv_api_key', 'rsv_SECRET');
 
+    // Open tickets Resolv lists when asked without filters; any filter returns none.
+    $this->openTickets = [];
     Http::fake([
-        'resolv.example/api/v1/tickets?*' => Http::response(['data' => [], 'meta' => ['total' => 0]]),
+        'resolv.example/api/v1/tickets?*' => fn (Request $request) => Http::response(isset($request['priority'])
+            ? ['data' => [], 'meta' => ['total' => 0]]
+            : ['data' => $this->openTickets, 'meta' => ['total' => count($this->openTickets)]]),
         'resolv.example/api/v1/applications/summary' => Http::response(['data' => []]),
     ]);
 
@@ -134,4 +139,51 @@ it("sends the current outage's Resolv ticket for a down system only", function (
         ->where('board.systems.1.outage_ticket.status', ResolvOutageTicket::STATUS_PENDING)
         ->where('board.systems.1.outage_ticket.reference_id', null)
         ->where('board.systems.2.outage_ticket', null));
+});
+
+it('says which systems can be checked over HTTP now', function () {
+    ($this->linked)(['name' => 'A website', 'type' => 'Website', 'http_checks_enabled' => true]);
+    ($this->linked)(['name' => 'B checks off', 'type' => 'Website', 'http_checks_enabled' => false]);
+    ($this->linked)(['name' => 'C mailbox', 'type' => 'Email', 'http_checks_enabled' => true]);
+
+    ($this->wall)()->assertInertia(fn (Assert $page) => $page
+        ->where('board.systems.0.http_checkable', true)
+        ->where('board.systems.1.http_checkable', false)
+        ->where('board.systems.2.http_checkable', false));
+});
+
+it("adds the outage ticket's priority, assignee and SLA from all open tickets, whatever the filters", function () {
+    // The filtered list (priority=low) leaves the outage ticket out; the open list has it.
+    $this->openTickets = [[
+        'reference_id' => 'TKT-00412', 'priority' => 'urgent', 'assignee' => ['name' => 'Thandi M.'],
+        'sla_due_at' => '2026-12-05T16:00:00+02:00', 'sla_breached_at' => null,
+    ]];
+
+    $down = ($this->linked)(['is_online' => false, 'http_online' => false, 'last_downtime_at' => now()]);
+    $down->resolvOutageTickets()->create([
+        'application_slug' => 'payments-api', 'down_at' => now(),
+        'status' => ResolvOutageTicket::STATUS_OPENED, 'reference_id' => 'TKT-00412',
+    ]);
+
+    $this->actingAs($this->admin)->get(route('ops-board.index', ['priority' => 'low']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('board.tickets', [])
+            ->where('board.systems.0.outage_ticket.priority', 'urgent')
+            ->where('board.systems.0.outage_ticket.assignee', 'Thandi M.')
+            ->where('board.systems.0.outage_ticket.sla_due_at', '2026-12-05T16:00:00+02:00')
+            ->where('board.systems.0.outage_ticket.sla_breached_at', null));
+});
+
+it('leaves the details empty when the outage ticket is no longer open', function () {
+    $down = ($this->linked)(['is_online' => false, 'http_online' => false, 'last_downtime_at' => now()]);
+    $down->resolvOutageTickets()->create([
+        'application_slug' => 'payments-api', 'down_at' => now(),
+        'status' => ResolvOutageTicket::STATUS_OPENED, 'reference_id' => 'TKT-00412',
+    ]);
+
+    ($this->wall)()->assertInertia(fn (Assert $page) => $page
+        ->where('board.systems.0.outage_ticket.reference_id', 'TKT-00412')
+        ->where('board.systems.0.outage_ticket.assignee', null)
+        ->where('board.systems.0.outage_ticket.priority', null));
 });
