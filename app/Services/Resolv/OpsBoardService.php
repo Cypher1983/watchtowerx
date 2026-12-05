@@ -58,6 +58,7 @@ class OpsBoardService
                 'tickets' => [],
                 'total' => 0,
                 'systems' => $this->systems([]),
+                'totals' => null,
                 'fetched_at' => null,
                 'unreachable_since' => null,
                 'error' => null,
@@ -73,6 +74,7 @@ class OpsBoardService
             'filters' => $filters,
             ...Arr::except($result, 'summary'),
             'systems' => $this->systems($result['summary']),
+            'totals' => $this->totals($result['summary']),
         ];
     }
 
@@ -164,6 +166,30 @@ class OpsBoardService
             ...$last,
             'unreachable_since' => Cache::get(self::UNREACHABLE_KEY),
             'error' => $summary->error,
+        ];
+    }
+
+    /**
+     * Ticket counts over every application in the summary, linked to a system
+     * or not; unlike the ticket list, they ignore the filters. Null until
+     * Resolv has answered once.
+     *
+     * @param  list<array<string, mixed>>  $summary
+     * @return array{open: int, pending: int, sla_at_risk: int, sla_breached: int}|null
+     */
+    private function totals(array $summary): ?array
+    {
+        if ($summary === []) {
+            return null;
+        }
+
+        $rows = collect($summary);
+
+        return [
+            'open' => (int) $rows->sum('open'),
+            'pending' => (int) $rows->sum('pending'),
+            'sla_at_risk' => (int) $rows->sum('sla_at_risk'),
+            'sla_breached' => (int) $rows->sum('sla_breached'),
         ];
     }
 
