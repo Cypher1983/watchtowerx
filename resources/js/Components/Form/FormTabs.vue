@@ -1,5 +1,6 @@
 <script setup>
-import { nextTick, ref, useId, watch } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue';
+import { router } from '@inertiajs/vue3';
 
 // Tabs for a long form. Every panel stays mounted (v-show), so all fields
 // still submit and dirty tracking sees them; each panel is a named slot
@@ -31,9 +32,22 @@ if (props.syncHash && typeof window !== 'undefined') {
 
     // replaceState with the current state: Inertia keeps its page in it, and
     // switching tabs should not add a Back-button step.
-    watch(active, (key) => {
-        window.history.replaceState(window.history.state, '', `#${key}`);
+    const writeHash = (key) => window.history.replaceState(window.history.state, '', `#${key}`);
+    watch(active, writeHash);
+
+    // A failed save replaces the page in place (no "navigate" event) and its
+    // URL drops the hash: put it back once the request finishes, but only
+    // while still on this form's page, not after leaving it.
+    const formPath = window.location.pathname;
+    let stopListening = () => {};
+    onMounted(() => {
+        stopListening = router.on('finish', () => {
+            if (window.location.pathname === formPath && window.location.hash !== `#${active.value}`) {
+                writeHash(active.value);
+            }
+        });
     });
+    onUnmounted(() => stopListening());
 }
 
 // A failed save hands back a new errors object: if the open tab is clean,
