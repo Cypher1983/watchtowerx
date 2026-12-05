@@ -1,0 +1,116 @@
+<script setup>
+import { nextTick, ref, useId } from 'vue';
+
+// Tabs for a long form. Every panel stays mounted (v-show), so all fields
+// still submit and dirty tracking sees them; each panel is a named slot
+// matching its tab key: <template #site>…</template>.
+const props = defineProps({
+    // [{ key: 'site', label: 'The site' }]
+    tabs: { type: Array, required: true },
+    label: { type: String, required: true },
+});
+
+const active = defineModel({ type: String, required: true });
+
+const uid = useId();
+const tabRefs = ref([]);
+
+const tabId = (key) => `${uid}-tab-${key}`;
+const panelId = (key) => `${uid}-panel-${key}`;
+
+// WAI-ARIA tabs pattern: arrows move and select, Home/End jump to the ends.
+const onKeydown = (event, index) => {
+    const last = props.tabs.length - 1;
+    const next = {
+        ArrowRight: index === last ? 0 : index + 1,
+        ArrowLeft: index === 0 ? last : index - 1,
+        Home: 0,
+        End: last,
+    }[event.key];
+
+    if (next === undefined) {
+        return;
+    }
+
+    event.preventDefault();
+    active.value = props.tabs[next].key;
+    nextTick(() => tabRefs.value[next]?.focus());
+};
+</script>
+
+<template>
+    <div>
+        <div role="tablist" :aria-label="label" class="form-tabs">
+            <button
+                v-for="(tab, index) in tabs"
+                :id="tabId(tab.key)"
+                :key="tab.key"
+                ref="tabRefs"
+                type="button"
+                role="tab"
+                :aria-selected="active === tab.key"
+                :aria-controls="panelId(tab.key)"
+                :tabindex="active === tab.key ? 0 : -1"
+                class="form-tab"
+                :class="{ 'form-tab--current': active === tab.key }"
+                @click="active = tab.key"
+                @keydown="onKeydown($event, index)"
+            >
+                {{ tab.label }}
+            </button>
+        </div>
+
+        <div
+            v-for="tab in tabs"
+            v-show="active === tab.key"
+            :id="panelId(tab.key)"
+            :key="tab.key"
+            role="tabpanel"
+            :aria-labelledby="tabId(tab.key)"
+            class="form-tabs__panel"
+        >
+            <slot :name="tab.key" />
+        </div>
+    </div>
+</template>
+
+<style scoped>
+.form-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--border-primary);
+}
+
+.form-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0 0.875rem;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.form-tab:hover {
+    color: var(--text-primary);
+}
+
+.form-tab:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: -2px;
+}
+
+.form-tab--current {
+    border-bottom-color: var(--text-accent);
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.form-tabs__panel {
+    padding-top: 1.5rem;
+}
+</style>
