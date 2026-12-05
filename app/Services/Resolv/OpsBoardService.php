@@ -260,6 +260,8 @@ class OpsBoardService
                     'response_ms' => isset($system->response_times[0]) ? (int) round((float) $system->response_times[0]) : null,
                     'metrics' => $this->metrics($system),
                     'outage_ticket' => $down ? $this->outageTicket($system, $ticketsByReference->all()) : null,
+                    // Tickets raised on the system's application since it went down.
+                    'outage_reports' => $down ? $this->outageReports($system, $ticketsByReference->values()->all()) : [],
                     // Who an outage of this system affects, as Resolv knows them.
                     'customers' => $this->customers($row),
                     'counts' => $row === null ? null : [
@@ -272,6 +274,40 @@ class OpsBoardService
                     ],
                 ];
             })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Open tickets on a down system's application raised since it went down,
+     * other than the outage ticket itself: most likely reports of the same
+     * outage. Oldest first. Taken from the open-and-pending list the board
+     * already reads, so its first page bounds them.
+     *
+     * @param  list<array<string, mixed>>  $openTickets
+     * @return list<array{reference_id: string, subject: ?string, url: ?string, created_at: string}>
+     */
+    private function outageReports(MonitoredSystem $system, array $openTickets): array
+    {
+        if ($system->last_downtime_at === null) {
+            return [];
+        }
+
+        $outageReference = $system->resolvOutageTickets->first()?->reference_id;
+
+        return collect($openTickets)
+            ->filter(fn (array $ticket): bool => is_string($ticket['reference_id'] ?? null)
+                && $ticket['reference_id'] !== $outageReference
+                && ($ticket['application']['slug'] ?? null) === $system->resolv_application_slug
+                && is_string($ticket['created_at'] ?? null)
+                && Carbon::parse($ticket['created_at'])->greaterThanOrEqualTo($system->last_downtime_at))
+            ->sortBy(fn (array $ticket): int => Carbon::parse($ticket['created_at'])->getTimestamp())
+            ->map(fn (array $ticket): array => [
+                'reference_id' => $ticket['reference_id'],
+                'subject' => is_string($ticket['subject'] ?? null) ? $ticket['subject'] : null,
+                'url' => is_string($ticket['url'] ?? null) ? $ticket['url'] : null,
+                'created_at' => Carbon::parse($ticket['created_at'])->toIso8601String(),
+            ])
             ->values()
             ->all();
     }
