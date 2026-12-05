@@ -5,8 +5,10 @@ import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClientFeedback from '@/Components/OpsBoard/ClientFeedback.vue';
 import FormTabs from '@/Components/Form/FormTabs.vue';
+import SignalBadges from '@/Components/SignalBadges.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDialogFocus } from '@/composables/useDialogFocus.js';
+import { useDownDuration } from '@/composables/useDownDuration.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
@@ -21,6 +23,7 @@ const REFRESH_MS = 30_000;
 
 const can = computed(() => usePage().props.auth.user.can ?? {});
 const { formatRelative, formatDateTime } = useDateTime();
+const { downFor } = useDownDuration();
 
 const filters = reactive({
     status: props.board.filters?.status ?? 'open,pending',
@@ -185,6 +188,13 @@ const tileTone = (system) => {
                                     <span class="sr-only">{{ system.is_online === false ? '(down)' : '(up)' }}</span>
                                 </span>
                                 <span class="ops-system__app">{{ system.application }}</span>
+                                <span v-if="system.is_online === false" class="ops-system__state ops-system__state--down">
+                                    <span :title="system.down_since ? `Down since ${formatDateTime(system.down_since)}` : null">
+                                        Down{{ system.down_since ? ` ${downFor(system.down_since)}` : '' }}
+                                    </span>
+                                    <SignalBadges :down-sources="system.down_sources ?? []" />
+                                </span>
+                                <span v-if="system.acknowledged_by" class="ops-system__acked">Acknowledged by {{ system.acknowledged_by }}</span>
                                 <span v-if="system.counts" class="ops-system__counts">
                                     <span>{{ system.counts.open }} open</span>
                                     <span>{{ system.counts.pending }} pending</span>
@@ -541,6 +551,23 @@ const tileTone = (system) => {
 .ops-system__app {
     color: var(--text-muted);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+}
+
+.ops-system__state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.ops-system__state--down { color: var(--status-error); }
+
+.ops-system__acked {
+    color: var(--text-secondary);
     font-size: 0.75rem;
 }
 
