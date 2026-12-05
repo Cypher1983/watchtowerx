@@ -5,8 +5,11 @@ import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClientFeedback from '@/Components/OpsBoard/ClientFeedback.vue';
 import FormTabs from '@/Components/Form/FormTabs.vue';
+import SignalBadges from '@/Components/SignalBadges.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDialogFocus } from '@/composables/useDialogFocus.js';
+import { useDownDuration } from '@/composables/useDownDuration.js';
+import { useResourceLevels } from '@/composables/useResourceLevels.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
@@ -21,6 +24,8 @@ const REFRESH_MS = 30_000;
 
 const can = computed(() => usePage().props.auth.user.can ?? {});
 const { formatRelative, formatDateTime } = useDateTime();
+const { downFor } = useDownDuration();
+const { busiest } = useResourceLevels();
 
 const filters = reactive({
     status: props.board.filters?.status ?? 'open,pending',
@@ -125,12 +130,40 @@ const formatSize = (bytes) => {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
+// One line on how an up system is doing: a silent agent or a strained
+// resource first, else the latest response time, else the busiest resource.
+const healthLine = (system) => {
+    if (system.metrics?.stale) return { text: `Last report ${formatRelative(system.metrics.reported_at)}`, tone: 'warn' };
+    const resource = busiest(system.metrics);
+    if (resource && resource.level !== 'ok') return { text: `${resource.label} ${resource.value}%`, tone: resource.level };
+    if (system.response_ms !== null && system.response_ms !== undefined) return { text: `${system.response_ms} ms`, tone: 'muted' };
+    if (resource) return { text: `${resource.label} ${resource.value}%`, tone: 'muted' };
+    return null;
+};
+
+// The ticket WatchTowerX opened for this outage. Plain text: the tile is a
+// button, and clicking it lists the ticket on the Tickets tab.
+const outageTicketLabel = (system) => {
+    const ticket = system.outage_ticket;
+    if (!ticket) return null;
+    if (ticket.reference_id) return ticket.reference_id;
+    return ticket.status === 'failed' ? 'Ticket not opened' : 'Opening ticket…';
+};
+
 const tileTone = (system) => {
     if (system.is_online === false) return 'critical';
-    if (system.counts?.sla_breached || system.counts?.urgent) return 'critical';
-    if (system.counts?.sla_at_risk) return 'warn';
+    const health = healthLine(system)?.tone;
+    if (system.counts?.sla_breached || system.counts?.urgent || health === 'critical') return 'critical';
+    if (system.counts?.sla_at_risk || health === 'warn') return 'warn';
     return 'ok';
 };
+
+// Worst first: down, then red, then amber, then OK; by name within each.
+const TONE_ORDER = { critical: 1, warn: 2, ok: 3 };
+const wallSystems = computed(() => [...props.board.systems]
+    .map((system) => ({ system, rank: system.is_online === false ? 0 : TONE_ORDER[tileTone(system)] }))
+    .sort((a, b) => a.rank - b.rank || a.system.name.localeCompare(b.system.name))
+    .map(({ system }) => system));
 </script>
 
 <template>
@@ -171,11 +204,11 @@ const tileTone = (system) => {
                     </p>
 
                     <ul v-if="board.systems.length" class="ops-systems" aria-label="Linked systems">
-                        <li v-for="system in board.systems" :key="system.id" class="ops-system-item">
+                        <li v-for="system in wallSystems" :key="system.id" class="ops-system-item">
                             <button
                                 type="button"
                                 class="ops-system"
-                                :class="[`ops-system--${tileTone(system)}`, { 'ops-system--selected': filters.application === system.application, 'ops-system--joined': github }]"
+                                :class="[`ops-system--${tileTone(system)}`, { 'ops-system--down': system.is_online === false, 'ops-system--selected': filters.application === system.application, 'ops-system--joined': github }]"
                                 :aria-pressed="filters.application === system.application"
                                 @click="showApplication(system.application)"
                             >
@@ -185,6 +218,19 @@ const tileTone = (system) => {
                                     <span class="sr-only">{{ system.is_online === false ? '(down)' : '(up)' }}</span>
                                 </span>
                                 <span class="ops-system__app">{{ system.application }}</span>
+                                <span v-if="system.is_online === false" class="ops-system__state ops-system__state--down">
+                                    <span :title="system.down_since ? `Down since ${formatDateTime(system.down_since)}` : null">
+                                        Down{{ system.down_since ? ` ${downFor(system.down_since)}` : '' }}
+                                    </span>
+                                    <SignalBadges :down-sources="system.down_sources ?? []" />
+                                    <span v-if="outageTicketLabel(system)" class="ops-system__ticket" :class="`ops-system__ticket--${system.outage_ticket.status}`">
+                                        {{ outageTicketLabel(system) }}
+                                    </span>
+                                </span>
+                                <span v-else-if="healthLine(system)" class="ops-system__state" :class="`text-${healthLine(system).tone}`">
+                                    {{ healthLine(system).text }}
+                                </span>
+                                <span v-if="system.acknowledged_by" class="ops-system__acked">Acknowledged by {{ system.acknowledged_by }}</span>
                                 <span v-if="system.counts" class="ops-system__counts">
                                     <span>{{ system.counts.open }} open</span>
                                     <span>{{ system.counts.pending }} pending</span>
@@ -194,7 +240,7 @@ const tileTone = (system) => {
                                 </span>
                                 <span v-else class="ops-system__counts text-muted" title="Not found in Resolv">N/A<span class="sr-only"> (not found in Resolv)</span></span>
                             </button>
-                            <div v-if="githubFor(system)" class="ops-github" :class="`ops-github--${tileTone(system)}`">
+                            <div v-if="githubFor(system)" class="ops-github" :class="[`ops-github--${tileTone(system)}`, { 'ops-github--down': system.is_online === false }]">
                                 <p v-if="githubFor(system).deploy_before_outage" class="ops-github__flag" role="status">
                                     Deployed {{ githubFor(system).deploy_before_outage.minutes_before }} min before it went down
                                 </p>
@@ -218,7 +264,7 @@ const tileTone = (system) => {
                                     class="ops-github__link"
                                 >View repo<span class="sr-only"> {{ githubFor(system).repository.full_name }}</span></Link>
                             </div>
-                            <div v-else-if="github" class="ops-github" :class="`ops-github--${tileTone(system)}`">
+                            <div v-else-if="github" class="ops-github" :class="[`ops-github--${tileTone(system)}`, { 'ops-github--down': system.is_online === false }]">
                                 <p class="ops-github__line"><span class="text-muted">Deploy</span><span class="text-muted">N/A</span></p>
                                 <p class="ops-github__line"><span class="text-muted">CI</span><span class="text-muted">N/A</span></p>
                                 <span class="ops-github__none">No repo linked</span>
@@ -473,6 +519,16 @@ const tileTone = (system) => {
 .ops-github--warn { border-color: color-mix(in srgb, var(--status-warning) 55%, transparent); }
 .ops-github--critical { border-color: color-mix(in srgb, var(--status-error) 55%, transparent); }
 
+/* Status edge down the left of the tile and its footer: green, amber or red. */
+.ops-system,
+.ops-github { border-left: 4px solid var(--status-success); }
+.ops-system--warn,
+.ops-github--warn { border-left-color: var(--status-warning); }
+.ops-system--critical,
+.ops-github--critical { border-left-color: var(--status-error); }
+.ops-system--down,
+.ops-github--down { background: color-mix(in srgb, var(--status-error) 10%, var(--bg-card)); }
+
 .ops-github__flag {
     margin: 0 0 0.25rem;
     padding: 0.25rem 0.5rem;
@@ -531,6 +587,32 @@ const tileTone = (system) => {
 .ops-system__app {
     color: var(--text-muted);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+}
+
+.ops-system__state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.ops-system__state--down { color: var(--status-error); }
+
+.ops-system__ticket {
+    color: var(--text-accent);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+}
+
+.ops-system__ticket--pending { color: var(--text-muted); }
+.ops-system__ticket--failed { color: var(--status-warning); }
+
+.ops-system__acked {
+    color: var(--text-secondary);
     font-size: 0.75rem;
 }
 
