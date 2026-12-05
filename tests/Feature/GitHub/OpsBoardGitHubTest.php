@@ -9,6 +9,7 @@ use App\Models\GitHubWorkflowRun;
 use App\Models\MonitoredSystem;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\GitHub\DeployContextService;
 use App\Services\SystemServices\ConfigService;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -128,33 +129,27 @@ it('does not flag a deploy more than an hour before the outage, or a system that
             ->where("github.systems.{$this->system->id}.deploy_before_outage", null));
 });
 
-it('lists deploys, failed default-branch builds and outages from the last day, newest first', function () {
-    $this->system->update(['is_online' => false, 'last_downtime_at' => now()->subMinutes(10)]);
+it('gives the timeline deploys and failed default-branch builds from the last day', function () {
     ($this->deployFor)($this->payments, 'v2.4.1', 40);
     ($this->deployFor)($this->payments, 'v2.3.0', 60 * 30);
     ($this->runFor)($this->payments, 482, 'failure', 25);
     ($this->runFor)($this->payments, 483, 'failure', 15, 'feature/fees');
     ($this->runFor)($this->payments, 484, 'success', 5);
 
-    $this->actingAs($this->admin)->get(route('ops-board.index'))
-        ->assertInertia(fn (Assert $page) => $page
-            ->has('github.timeline', 3)
-            ->where('github.timeline.0.type', 'outage')
-            ->where('github.timeline.0.title', 'Payments API went down')
-            ->where('github.timeline.1.type', 'failed_build')
-            ->where('github.timeline.1.title', 'CI #482')
-            ->where('github.timeline.1.repository', 'example-org/payments-api')
-            ->where('github.timeline.2.type', 'deploy')
-            ->where('github.timeline.2.title', 'v2.4.1'));
+    $events = app(DeployContextService::class)->events([$this->system->id], now()->subDay());
+
+    expect(array_map(fn ($e) => [$e['type'], $e['title'], $e['repository']], $events))->toBe([
+        ['deploy', 'v2.4.1', 'example-org/payments-api'],
+        ['failed_build', 'CI #482', 'example-org/payments-api'],
+    ]);
 });
 
-it('only lists events for repositories linked to a system on the board', function () {
+it('gives the timeline only events of repositories linked to the systems asked for', function () {
     $unlinked = ($this->repository)('internal-tools');
     ($this->deployFor)($unlinked, 'v9.0.0', 10);
     ($this->runFor)($unlinked, 900, 'failure', 10);
 
-    $this->actingAs($this->admin)->get(route('ops-board.index'))
-        ->assertInertia(fn (Assert $page) => $page->has('github.timeline', 0));
+    expect(app(DeployContextService::class)->events([$this->system->id], now()->subDay()))->toBe([]);
 });
 
 it('keeps the GitHub context from people without view repos', function () {
@@ -184,7 +179,7 @@ it('shows deploys without CI when the app cannot read Actions', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where("github.systems.{$this->system->id}.ci", null)
             ->where("github.systems.{$this->system->id}.last_deploy.name", 'v2.4.1')
-            ->has('github.timeline', 1));
+            ->missing('github.timeline'));
 });
 
 it('ignores a soft-deleted repository', function () {
@@ -193,6 +188,5 @@ it('ignores a soft-deleted repository', function () {
 
     $this->actingAs($this->admin)->get(route('ops-board.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->missing("github.systems.{$this->system->id}")
-            ->has('github.timeline', 0));
+            ->missing("github.systems.{$this->system->id}"));
 });

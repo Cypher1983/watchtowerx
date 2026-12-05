@@ -9,38 +9,32 @@ use App\Models\GitHubRepository;
 use App\Models\GitHubWorkflowRun;
 use App\Models\MonitoredSystem;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 
 /**
  * GitHub context for the Ops Board: for each monitored system linked to a
  * repository, that repository's last deploy and default-branch CI status,
- * whether a deploy landed shortly before the system went down, and a timeline
- * of recent deploys and failed builds beside the outages.
+ * whether a deploy landed shortly before the system went down, and recent
+ * deploys and failed builds for the board's timeline.
  */
 class DeployContextService
 {
-    public const TIMELINE_HOURS = 24;
-
     public const TIMELINE_LIMIT = 20;
 
     public const EVENT_DEPLOY = 'deploy';
 
     public const EVENT_FAILED_BUILD = 'failed_build';
 
-    public const EVENT_OUTAGE = 'outage';
-
     /**
      * @param  array<int, int>  $systemIds
-     * @return array{systems: array<int, array<string, mixed>>, timeline: list<array<string, mixed>>}
+     * @return array{systems: array<int, array<string, mixed>>}
      */
     public function forSystems(array $systemIds): array
     {
-        $systems = $this->linkedSystems($systemIds);
-
         return [
-            'systems' => $systems
+            'systems' => $this->linkedSystems($systemIds)
                 ->mapWithKeys(fn (MonitoredSystem $system) => [$system->id => $this->context($system)])
                 ->all(),
-            'timeline' => $this->timeline($systems),
         ];
     }
 
@@ -112,20 +106,28 @@ class DeployContextService
     }
 
     /**
-     * Deploys and failed default-branch builds of the linked repositories, and
-     * the linked systems' outages, over the last day, newest first.
+     * Deploys and failed default-branch builds since $since of the repositories
+     * linked to these systems, newest first, at most TIMELINE_LIMIT of each.
      *
-     * @param  Collection<int, MonitoredSystem>  $systems
-     * @return list<array<string, mixed>>
+     * @param  array<int, int>  $systemIds
+     * @return list<array{type: string, at: ?string, repository: ?string, title: string, html_url: ?string}>
      */
-    private function timeline(Collection $systems): array
+    public function events(array $systemIds, Carbon $since): array
     {
-        if ($systems->isEmpty()) {
+        return $this->eventsFor($this->linkedSystems($systemIds), $since);
+    }
+
+    /**
+     * @param  Collection<int, MonitoredSystem>  $systems
+     * @return list<array{type: string, at: ?string, repository: ?string, title: string, html_url: ?string}>
+     */
+    private function eventsFor(Collection $systems, Carbon $since): array
+    {
+        $repositories = $systems->pluck('githubRepository')->unique('id')->keyBy('id');
+
+        if ($repositories->isEmpty()) {
             return [];
         }
-
-        $since = now()->subHours(self::TIMELINE_HOURS);
-        $repositories = $systems->pluck('githubRepository')->unique('id')->keyBy('id');
 
         $deploys = GitHubDeploy::query()
             ->whereIn('github_repository_id', $repositories->keys())
@@ -157,21 +159,7 @@ class DeployContextService
                 'html_url' => $run->html_url,
             ]);
 
-        $outages = $systems
-            ->filter(fn (MonitoredSystem $system) => $system->last_downtime_at !== null && $system->last_downtime_at->greaterThanOrEqualTo($since))
-            ->map(fn (MonitoredSystem $system) => [
-                'type' => self::EVENT_OUTAGE,
-                'at' => $system->last_downtime_at?->toIso8601String(),
-                'repository' => $system->githubRepository?->full_name,
-                'title' => $system->name.' went down',
-                'html_url' => null,
-            ]);
-
-        return collect([...$deploys->all(), ...$builds->all(), ...$outages->all()])
-            ->sortByDesc('at')
-            ->take(self::TIMELINE_LIMIT)
-            ->values()
-            ->all();
+        return [...$deploys->values()->all(), ...$builds->values()->all()];
     }
 
     /**

@@ -20,6 +20,9 @@ const props = defineProps({
     feedback: { type: Object, default: null },
     // 30-day uptime and recovery; deferred, so null until it arrives.
     stats: { type: Object, default: null },
+    // Last day's outages, beacon silences, ticket events and (with repository
+    // access) deploys; deferred, so null until it arrives.
+    timeline: { type: Object, default: null },
 });
 
 // Matches the 30-second cache on the server: a quicker refresh would only re-read it.
@@ -61,7 +64,21 @@ const applications = computed(() => [...new Set(props.board.systems.map((system)
 
 const githubFor = (system) => props.github?.systems?.[system.id] ?? null;
 
-const TIMELINE_LABELS = { deploy: 'Deploy', failed_build: 'Build failed', outage: 'Outage' };
+// Label and dot colour per timeline event type.
+const TIMELINE_TYPES = {
+    outage: { label: 'Outage', tone: 'bad' },
+    recovered: { label: 'Recovered', tone: 'good' },
+    beacon_silent: { label: 'Beacon silent', tone: 'bad' },
+    beacon_back: { label: 'Beacon back', tone: 'good' },
+    ticket_opened: { label: 'Ticket', tone: 'ticket' },
+    ticket_assigned: { label: 'Assigned', tone: 'ticket' },
+    ticket_unassigned: { label: 'Unassigned', tone: 'ticket' },
+    ticket_status: { label: 'Status', tone: 'ticket' },
+    ticket_priority: { label: 'Priority', tone: 'ticket' },
+    deploy: { label: 'Deploy', tone: 'accent' },
+    failed_build: { label: 'Build failed', tone: 'bad' },
+};
+const timelineType = (type) => TIMELINE_TYPES[type] ?? { label: 'Event', tone: 'muted' };
 
 const applyFilters = () => {
     const query = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
@@ -87,7 +104,7 @@ let timer = null;
 onMounted(() => {
     timer = setInterval(() => {
         if (document.visibilityState === 'visible') {
-            router.reload({ only: ['board', 'github', 'feedback', 'stats'], preserveScroll: true });
+            router.reload({ only: ['board', 'github', 'feedback', 'stats', 'timeline'], preserveScroll: true });
         }
     }, REFRESH_MS);
 });
@@ -306,20 +323,26 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
                         </li>
                     </ul>
 
-                    <section v-if="github" class="ops-timeline" aria-labelledby="ops-timeline-heading">
-                        <h2 id="ops-timeline-heading" class="ops-timeline__heading">Deploys, failed builds and outages <span class="text-muted">· last 24 hours</span></h2>
-                        <ol v-if="github.timeline.length" class="ops-timeline__list">
-                            <li v-for="(event, index) in github.timeline" :key="index" class="ops-timeline__event">
-                                <span class="ops-timeline__type" :class="`ops-timeline__type--${event.type}`">{{ TIMELINE_LABELS[event.type] }}</span>
-                                <span class="ops-timeline__title">
-                                    <a v-if="event.html_url" :href="event.html_url" target="_blank" rel="noopener noreferrer">{{ event.title }}</a>
-                                    <template v-else>{{ event.title }}</template>
-                                </span>
-                                <span class="ops-timeline__repo">{{ event.repository }}</span>
-                                <time :datetime="event.at" :title="formatDateTime(event.at)" class="ops-timeline__at">{{ formatRelative(event.at) }}</time>
-                            </li>
-                        </ol>
-                        <p v-else class="text-sm text-muted">Nothing deployed, broken or down on linked systems in the last 24 hours.</p>
+                    <section class="ops-timeline" aria-labelledby="ops-timeline-heading">
+                        <h2 id="ops-timeline-heading" class="ops-timeline__heading">Timeline <span class="text-muted">· last 24 hours</span></h2>
+                        <p v-if="!timeline" class="text-sm text-muted">Loading the timeline…</p>
+                        <template v-else>
+                            <p v-if="timeline.tickets_error" class="ops-timeline__note">Ticket events unavailable: {{ timeline.tickets_error }}</p>
+                            <ol v-if="timeline.events.length" class="ops-timeline__list">
+                                <li v-for="(event, index) in timeline.events" :key="`${event.at}-${index}`" class="ops-timeline__event">
+                                    <span class="ops-timeline__type" :class="`ops-timeline__type--${timelineType(event.type).tone}`">
+                                        <span class="ops-timeline__dot" aria-hidden="true"></span>{{ timelineType(event.type).label }}
+                                    </span>
+                                    <span class="ops-timeline__title">
+                                        <a v-if="event.url" :href="event.url" target="_blank" rel="noopener noreferrer">{{ event.title }}</a>
+                                        <template v-else>{{ event.title }}</template>
+                                    </span>
+                                    <span class="ops-timeline__detail">{{ event.detail }}</span>
+                                    <time :datetime="event.at" :title="formatDateTime(event.at)" class="ops-timeline__at">{{ formatRelative(event.at) }}</time>
+                                </li>
+                            </ol>
+                            <p v-else class="text-sm text-muted">Nothing happened on systems linked to Resolv in the last 24 hours.</p>
+                        </template>
                     </section>
                     </div>
                     </template>
@@ -640,18 +663,22 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
     font-size: 0.8125rem;
     color: var(--text-secondary);
 }
-.ops-timeline__type { font-weight: 600; }
-.ops-timeline__type--deploy { color: var(--text-accent); }
-.ops-timeline__type--failed_build,
-.ops-timeline__type--outage { color: var(--status-error); }
+.ops-timeline__type { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; }
+.ops-timeline__dot { width: 0.5rem; height: 0.5rem; flex: none; border-radius: 9999px; background: currentColor; }
+.ops-timeline__type--bad { color: var(--status-error); }
+.ops-timeline__type--good { color: var(--status-success); }
+.ops-timeline__type--ticket { color: var(--status-warning); }
+.ops-timeline__type--accent { color: var(--text-accent); }
+.ops-timeline__type--muted { color: var(--text-muted); }
+.ops-timeline__note { margin: 0 0 0.75rem; color: var(--status-warning); font-size: 0.8125rem; }
 .ops-timeline__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
 .ops-timeline__title a:hover { text-decoration: underline; }
-.ops-timeline__repo { color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; }
+.ops-timeline__detail { overflow: hidden; max-width: 18rem; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 0.75rem; }
 .ops-timeline__at { color: var(--text-muted); white-space: nowrap; }
 
 @media (max-width: 640px) {
     .ops-timeline__event { grid-template-columns: 1fr auto; }
-    .ops-timeline__repo { display: none; }
+    .ops-timeline__detail { display: none; }
 }
 
 .ops-system__name {
