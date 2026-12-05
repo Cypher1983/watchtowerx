@@ -4,6 +4,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClientFeedback from '@/Components/OpsBoard/ClientFeedback.vue';
+import IncidentQueue from '@/Components/OpsBoard/IncidentQueue.vue';
 import FormTabs from '@/Components/Form/FormTabs.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
@@ -45,13 +46,16 @@ const STATUS_OPTIONS = [
 ];
 const PRIORITY_OPTIONS = ['urgent', 'high', 'medium', 'low'];
 
-// Wall: the systems at a glance. Tickets: the Resolv queue behind them,
-// counted across every page of results that match the filters.
+// Incidents: what needs someone now. Wall: every system at a glance.
+// Tickets: the Resolv queue behind them, counted across every page of
+// results that match the filters.
+const incidentCount = computed(() => props.board.systems.filter((system) => tileTone(system) !== 'ok').length);
 const tabs = computed(() => [
+    { key: 'incidents', label: `Incidents · ${incidentCount.value}` },
     { key: 'wall', label: 'Wall' },
     { key: 'tickets', label: `Tickets · ${props.board.total}` },
 ]);
-const activeTab = ref('wall');
+const activeTab = ref('incidents');
 
 const applications = computed(() => [...new Set(props.board.systems.map((system) => system.application))].sort());
 
@@ -216,6 +220,10 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
                     </dl>
 
                     <FormTabs v-model="activeTab" :tabs="tabs" label="Ops Board views" sync-hash>
+                    <template #incidents>
+                    <IncidentQueue :systems="board.systems" />
+                    </template>
+
                     <template #wall>
                     <div class="space-y-4">
                     <p v-if="!board.systems.length" class="ops-notice text-sm text-muted">
