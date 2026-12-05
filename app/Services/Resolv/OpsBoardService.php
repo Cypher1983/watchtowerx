@@ -232,7 +232,9 @@ class OpsBoardService
                     'health_logs.id', 'health_logs.monitored_system_id', 'cpu_usage', 'ram_usage', 'disk_usage', 'health_logs.created_at',
                 ]),
                 'resolvOutageTickets' => fn ($query) => $query->ongoing()->latest('id')
-                    ->select(['id', 'monitored_system_id', 'status', 'reference_id', 'ticket_url']),
+                    ->select(['id', 'monitored_system_id', 'grouped_into_id', 'status', 'reference_id', 'ticket_url']),
+                'resolvOutageTickets.groupedInto' => fn ($query) => $query->select(['id', 'monitored_system_id']),
+                'resolvOutageTickets.groupedInto.monitoredSystem' => fn ($query) => $query->select(['id', 'name']),
             ])
             ->orderBy('name')
             ->get([
@@ -260,6 +262,8 @@ class OpsBoardService
                     'response_ms' => isset($system->response_times[0]) ? (int) round((float) $system->response_times[0]) : null,
                     'metrics' => $this->metrics($system),
                     'outage_ticket' => $down ? $this->outageTicket($system, $ticketsByReference->all()) : null,
+                    // The system whose outage this one joined, on the same server.
+                    'grouped_with' => $down ? $this->groupedWith($system) : null,
                     // Tickets raised on the system's application since it went down.
                     'outage_reports' => $down ? $this->outageReports($system, $ticketsByReference->values()->all()) : [],
                     // Who an outage of this system affects, as Resolv knows them.
@@ -276,6 +280,19 @@ class OpsBoardService
             })
             ->values()
             ->all();
+    }
+
+    /**
+     * The system whose outage ticket this down system's outage joined, because
+     * both went down together on one server. Null when it has its own ticket.
+     *
+     * @return array{id: int, name: string}|null
+     */
+    private function groupedWith(MonitoredSystem $system): ?array
+    {
+        $first = $system->resolvOutageTickets->first()?->groupedInto?->monitoredSystem;
+
+        return $first === null ? null : ['id' => $first->id, 'name' => $first->name];
     }
 
     /**

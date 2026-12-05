@@ -7,9 +7,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * The Resolv ticket opened for one outage of a monitored system.
+ * The Resolv ticket opened for one outage of a monitored system, or, for an
+ * outage that began with another on the same server, the ticket it joined.
  */
 class ResolvOutageTicket extends Model
 {
@@ -23,6 +25,7 @@ class ResolvOutageTicket extends Model
 
     protected $fillable = [
         'monitored_system_id',
+        'grouped_into_id',
         'application_slug',
         'status',
         'down_at',
@@ -37,6 +40,7 @@ class ResolvOutageTicket extends Model
 
     protected $casts = [
         'monitored_system_id' => 'integer',
+        'grouped_into_id' => 'integer',
         'down_at' => 'datetime',
         'recovered_at' => 'datetime',
         'opened_at' => 'datetime',
@@ -49,6 +53,31 @@ class ResolvOutageTicket extends Model
     public function monitoredSystem(): BelongsTo
     {
         return $this->belongsTo(MonitoredSystem::class);
+    }
+
+    /**
+     * The outage whose ticket this one joined; null when it has its own.
+     *
+     * @return BelongsTo<ResolvOutageTicket, $this>
+     */
+    public function groupedInto(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'grouped_into_id');
+    }
+
+    /**
+     * Outages that joined this one's ticket.
+     *
+     * @return HasMany<ResolvOutageTicket, $this>
+     */
+    public function groupMembers(): HasMany
+    {
+        return $this->hasMany(self::class, 'grouped_into_id');
+    }
+
+    public function isGrouped(): bool
+    {
+        return $this->grouped_into_id !== null;
     }
 
     /**
