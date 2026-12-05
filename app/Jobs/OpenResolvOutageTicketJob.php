@@ -66,6 +66,11 @@ class OpenResolvOutageTicketJob implements ShouldQueue
                 PostResolvRecoveryEventJob::dispatch($this->ticket);
             }
 
+            // Outages on the same server that joined this ticket while it was opening.
+            $this->ticket->groupMembers()
+                ->where('status', ResolvOutageTicket::STATUS_PENDING)
+                ->each(fn (ResolvOutageTicket $member) => PostResolvGroupedOutageJob::dispatch($member));
+
             return;
         }
 
@@ -87,6 +92,11 @@ class OpenResolvOutageTicketJob implements ShouldQueue
         $error = $exception?->getMessage() ?? 'Unknown error';
 
         $this->ticket->update(['status' => ResolvOutageTicket::STATUS_FAILED, 'last_error' => $error]);
+
+        // Outages waiting to join this ticket have nothing to join.
+        $this->ticket->groupMembers()
+            ->where('status', ResolvOutageTicket::STATUS_PENDING)
+            ->update(['status' => ResolvOutageTicket::STATUS_FAILED, 'last_error' => 'The shared ticket could not be opened: '.$error]);
 
         Log::error('Failed to open a Resolv outage ticket', [
             'site_id' => $this->ticket->monitored_system_id,
