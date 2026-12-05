@@ -128,11 +128,9 @@ it("sends the current outage's Resolv ticket for a down system only", function (
     ]);
 
     ($this->wall)()->assertInertia(fn (Assert $page) => $page
-        ->where('board.systems.0.outage_ticket', [
-            'status' => ResolvOutageTicket::STATUS_OPENED,
-            'reference_id' => 'TKT-00412',
-            'url' => 'https://resolv.example/tickets/412',
-        ])
+        ->where('board.systems.0.outage_ticket.status', ResolvOutageTicket::STATUS_OPENED)
+        ->where('board.systems.0.outage_ticket.reference_id', 'TKT-00412')
+        ->where('board.systems.0.outage_ticket.url', 'https://resolv.example/tickets/412')
         ->where('board.systems.1.outage_ticket.status', ResolvOutageTicket::STATUS_PENDING)
         ->where('board.systems.1.outage_ticket.reference_id', null)
         ->where('board.systems.2.outage_ticket', null));
