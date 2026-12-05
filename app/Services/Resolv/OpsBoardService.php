@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Resolv;
 
 use App\Models\MonitoredSystem;
+use App\Models\Server;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -180,11 +181,18 @@ class OpsBoardService
         return MonitoredSystem::query()
             ->where('is_active', true)
             ->whereNotNull('resolv_application_slug')
-            ->with('outageAcknowledgedBy:id,name')
+            ->with([
+                'outageAcknowledgedBy:id,name',
+                // Newest BeaconX report per system, without its (large) payload.
+                'latestHealthLog' => fn ($query) => $query->select([
+                    'health_logs.id', 'health_logs.monitored_system_id', 'cpu_usage', 'ram_usage', 'disk_usage', 'health_logs.created_at',
+                ]),
+            ])
             ->orderBy('name')
             ->get([
                 'id', 'name', 'resolv_application_slug', 'is_online', 'http_online', 'beacon_online',
                 'last_downtime_at', 'outage_acknowledged_at', 'outage_acknowledged_by', 'response_times',
+                'enable_beaconx_monitoring',
             ])
             ->map(function (MonitoredSystem $system) use ($counts): array {
                 $row = $counts->get($system->resolv_application_slug);
@@ -202,6 +210,7 @@ class OpsBoardService
                     'acknowledged_by' => $acknowledged ? ($system->outageAcknowledgedBy->name ?? 'someone') : null,
                     // Newest HTTP probe first (ms); null for beacon-only systems.
                     'response_ms' => isset($system->response_times[0]) ? (int) round((float) $system->response_times[0]) : null,
+                    'metrics' => $this->metrics($system),
                     'counts' => $row === null ? null : [
                         'open' => (int) ($row['open'] ?? 0),
                         'pending' => (int) ($row['pending'] ?? 0),
@@ -214,6 +223,30 @@ class OpsBoardService
             })
             ->values()
             ->all();
+    }
+
+    /**
+     * The latest BeaconX report, same shape as a server's latest_metrics. Null
+     * when BeaconX is off for the system (an old report would read as silent)
+     * or it has never reported.
+     *
+     * @return array{cpu: ?float, ram: ?float, disk: ?float, reported_at: string, stale: bool}|null
+     */
+    private function metrics(MonitoredSystem $system): ?array
+    {
+        $log = $system->latestHealthLog;
+
+        if (! $system->enable_beaconx_monitoring || $log === null) {
+            return null;
+        }
+
+        return [
+            'cpu' => $log->cpu_usage,
+            'ram' => $log->ram_usage,
+            'disk' => $log->disk_usage,
+            'reported_at' => $log->created_at->toIso8601String(),
+            'stale' => $log->created_at->lessThan(now()->subMinutes(Server::METRICS_STALE_AFTER_MINUTES)),
+        ];
     }
 
     /**
