@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, ref, useId } from 'vue';
+import { nextTick, ref, useId, watch } from 'vue';
 
 // Tabs for a long form. Every panel stays mounted (v-show), so all fields
 // still submit and dirty tracking sees them; each panel is a named slot
@@ -19,6 +19,23 @@ const errorCount = (tab) =>
     ).length;
 
 const active = defineModel({ type: String, required: true });
+
+// A failed save hands back a new errors object: if the open tab is clean,
+// show the first tab that has an error instead of leaving it out of sight.
+watch(
+    () => props.errors,
+    () => {
+        const current = props.tabs.find((tab) => tab.key === active.value);
+        if (current && errorCount(current) > 0) {
+            return;
+        }
+
+        const firstWithErrors = props.tabs.find((tab) => errorCount(tab) > 0);
+        if (firstWithErrors) {
+            active.value = firstWithErrors.key;
+        }
+    },
+);
 
 const uid = useId();
 const tabRefs = ref([]);
