@@ -9,6 +9,7 @@ use App\Models\GitHubRepository;
 use App\Models\GitHubWorkflowRun;
 use App\Models\MonitoredSystem;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 
 /**
  * GitHub context for the Ops Board: for each monitored system linked to a
@@ -125,7 +126,48 @@ class DeployContextService
         }
 
         $since = now()->subHours(self::TIMELINE_HOURS);
+        $deploysAndBuilds = $this->eventsFor($systems, $since);
+
+        $outages = $systems
+            ->filter(fn (MonitoredSystem $system) => $system->last_downtime_at !== null && $system->last_downtime_at->greaterThanOrEqualTo($since))
+            ->map(fn (MonitoredSystem $system) => [
+                'type' => self::EVENT_OUTAGE,
+                'at' => $system->last_downtime_at?->toIso8601String(),
+                'repository' => $system->githubRepository?->full_name,
+                'title' => $system->name.' went down',
+                'html_url' => null,
+            ]);
+
+        return collect([...$deploysAndBuilds, ...$outages->all()])
+            ->sortByDesc('at')
+            ->take(self::TIMELINE_LIMIT)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Deploys and failed default-branch builds since $since of the repositories
+     * linked to these systems, newest first, at most TIMELINE_LIMIT of each.
+     *
+     * @param  array<int, int>  $systemIds
+     * @return list<array{type: string, at: ?string, repository: ?string, title: string, html_url: ?string}>
+     */
+    public function events(array $systemIds, Carbon $since): array
+    {
+        return $this->eventsFor($this->linkedSystems($systemIds), $since);
+    }
+
+    /**
+     * @param  Collection<int, MonitoredSystem>  $systems
+     * @return list<array{type: string, at: ?string, repository: ?string, title: string, html_url: ?string}>
+     */
+    private function eventsFor(Collection $systems, Carbon $since): array
+    {
         $repositories = $systems->pluck('githubRepository')->unique('id')->keyBy('id');
+
+        if ($repositories->isEmpty()) {
+            return [];
+        }
 
         $deploys = GitHubDeploy::query()
             ->whereIn('github_repository_id', $repositories->keys())
@@ -157,21 +199,7 @@ class DeployContextService
                 'html_url' => $run->html_url,
             ]);
 
-        $outages = $systems
-            ->filter(fn (MonitoredSystem $system) => $system->last_downtime_at !== null && $system->last_downtime_at->greaterThanOrEqualTo($since))
-            ->map(fn (MonitoredSystem $system) => [
-                'type' => self::EVENT_OUTAGE,
-                'at' => $system->last_downtime_at?->toIso8601String(),
-                'repository' => $system->githubRepository?->full_name,
-                'title' => $system->name.' went down',
-                'html_url' => null,
-            ]);
-
-        return collect([...$deploys->all(), ...$builds->all(), ...$outages->all()])
-            ->sortByDesc('at')
-            ->take(self::TIMELINE_LIMIT)
-            ->values()
-            ->all();
+        return [...$deploys->values()->all(), ...$builds->values()->all()];
     }
 
     /**
