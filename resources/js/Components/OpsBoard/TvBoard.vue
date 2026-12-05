@@ -1,0 +1,225 @@
+<script setup>
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { Link } from '@inertiajs/vue3';
+import OpsTimeline from '@/Components/OpsBoard/OpsTimeline.vue';
+import { useDateTime } from '@/composables/useDateTime.js';
+import { useDownDuration } from '@/composables/useDownDuration.js';
+import { useSystemHealth } from '@/composables/useSystemHealth.js';
+
+const props = defineProps({
+    board: { type: Object, required: true },
+    // The KPI row as the board page builds it.
+    kpis: { type: Array, required: true },
+    timeline: { type: Object, default: null },
+    // When the board's data last arrived, and how often it reloads.
+    refreshedAt: { type: Date, required: true },
+    refreshMs: { type: Number, required: true },
+});
+
+const TICK_MS = 1000;
+const MS_PER_SECOND = 1000;
+
+const { formatDateTime } = useDateTime();
+const { downFor } = useDownDuration();
+const { healthLine, outageTicketLabel, tileTone, worstFirst } = useSystemHealth();
+
+// Ticks every second for the countdown.
+const now = ref(Date.now());
+let ticker = null;
+onMounted(() => { ticker = setInterval(() => { now.value = Date.now(); }, TICK_MS); });
+onUnmounted(() => clearInterval(ticker));
+
+const refreshedClock = computed(() => props.refreshedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }));
+const nextIn = computed(() => Math.max(0, Math.ceil((props.refreshedAt.getTime() + props.refreshMs - now.value) / MS_PER_SECOND)));
+
+const systems = computed(() => worstFirst(props.board.systems));
+
+// The board covers the screen; the page under it (and its footer) must not scroll.
+onMounted(() => { document.documentElement.style.overflow = 'hidden'; });
+onUnmounted(() => { document.documentElement.style.overflow = ''; });
+
+// The browser only goes full screen on a click; F11 does the same.
+const fullscreen = ref(false);
+const canFullscreen = typeof document !== 'undefined' && Boolean(document.documentElement.requestFullscreen);
+const syncFullscreen = () => { fullscreen.value = document.fullscreenElement !== null; };
+const toggleFullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+onMounted(() => document.addEventListener('fullscreenchange', syncFullscreen));
+onUnmounted(() => document.removeEventListener('fullscreenchange', syncFullscreen));
+
+// How an up system is doing, worded as on the wall.
+const stateOf = (system) => healthLine(system) ?? { text: 'Up', tone: 'muted' };
+
+// The outage ticket, else open and pending tickets.
+const ticketsOf = (system) => {
+    const outage = outageTicketLabel(system);
+    if (outage) return outage;
+    const open = system.counts ? system.counts.open + system.counts.pending : 0;
+    return open ? `${open} open` : null;
+};
+</script>
+
+<template>
+    <div class="tv">
+        <header class="tv-top">
+            <h1 class="tv-top__title">Ops Board</h1>
+            <span v-if="board.unreachable_since" class="tv-top__warn" role="status">Resolv unreachable since {{ formatDateTime(board.unreachable_since) }}</span>
+            <span class="tv-top__live">
+                <i aria-hidden="true"></i>Live · refreshed {{ refreshedClock }} · next in {{ nextIn }}s
+            </span>
+            <span class="tv-top__actions">
+                <button v-if="canFullscreen" type="button" class="tv-btn" @click="toggleFullscreen">{{ fullscreen ? 'Exit full screen' : 'Full screen' }}</button>
+                <Link :href="route('ops-board.index')" class="tv-btn">Exit TV</Link>
+            </span>
+        </header>
+
+        <p v-if="!board.enabled" class="tv-empty">The Resolv integration is off.</p>
+        <template v-else>
+            <dl class="tv-kpis">
+                <div v-for="kpi in kpis" :key="kpi.key" class="tv-kpi" :class="`tv-kpi--${kpi.tone}`">
+                    <dt class="tv-kpi__label">{{ kpi.label }}</dt>
+                    <dd class="tv-kpi__value">{{ kpi.value }}</dd>
+                    <dd v-if="kpi.detail" class="tv-kpi__detail">{{ kpi.detail }}</dd>
+                </div>
+            </dl>
+
+            <div class="tv-main">
+                <ul v-if="systems.length" class="tv-systems" aria-label="Linked systems">
+                    <li
+                        v-for="system in systems"
+                        :key="system.id"
+                        class="tv-system"
+                        :class="[`tv-system--${tileTone(system)}`, { 'tv-system--down': system.is_online === false }]"
+                    >
+                        <span class="tv-system__name">
+                            <span class="tv-dot" :class="system.is_online === false ? 'tv-dot--down' : 'tv-dot--up'" />
+                            <span class="tv-system__label">{{ system.name }}</span>
+                            <span class="sr-only">{{ system.is_online === false ? '(down)' : '(up)' }}</span>
+                        </span>
+                        <span class="tv-system__meta">
+                            <span v-if="system.is_online === false" class="tv-system__state tv-tone--critical">
+                                Down{{ system.down_since ? ` ${downFor(system.down_since)}` : '' }}
+                            </span>
+                            <span v-else class="tv-system__state" :class="`tv-tone--${stateOf(system).tone}`">{{ stateOf(system).text }}</span>
+                            <span v-if="ticketsOf(system)" class="tv-system__tickets">{{ ticketsOf(system) }}</span>
+                        </span>
+                    </li>
+                </ul>
+                <p v-else class="tv-empty">No active monitored system is linked to a Resolv application yet.</p>
+
+                <OpsTimeline :timeline="timeline" class="tv-feed" />
+            </div>
+        </template>
+    </div>
+</template>
+
+<style scoped>
+/* The app's own theme, sized up to read across a room. */
+.tv {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: clamp(0.75rem, 1vw, 1.25rem);
+    padding: clamp(0.75rem, 1.5vw, 1.75rem);
+    overflow: hidden;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: clamp(0.875rem, 0.9vw, 1.25rem);
+}
+
+.tv-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; color: var(--text-muted); font-size: 0.9em; }
+.tv-top__title { margin: 0; color: var(--text-primary); font-size: 1.5em; font-weight: 600; }
+.tv-top__warn { color: var(--status-warning); font-weight: 600; }
+.tv-top__live { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; font-variant-numeric: tabular-nums; }
+.tv-top__live i {
+    width: 0.6em;
+    height: 0.6em;
+    border-radius: 9999px;
+    background: var(--status-success);
+    box-shadow: 0 0 0 0.3em color-mix(in srgb, var(--status-success) 25%, transparent);
+    animation: tv-pulse 2s ease-in-out infinite;
+}
+@keyframes tv-pulse { 50% { box-shadow: 0 0 0 0.15em color-mix(in srgb, var(--status-success) 10%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .tv-top__live i { animation: none; } }
+.tv-top__actions { display: inline-flex; gap: 0.5rem; }
+.tv-btn {
+    padding: 0.375rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-card);
+    color: var(--text-accent);
+    font: inherit;
+    font-size: 0.9em;
+    font-weight: 600;
+    cursor: pointer;
+}
+.tv-btn:hover { border-color: var(--text-accent); }
+
+/* As the board's KPI row, larger. */
+.tv-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; margin: 0; }
+.tv-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding: 0.75em 1em;
+    border-radius: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-primary);
+}
+.tv-kpi__value { order: -1; margin: 0; color: var(--text-primary); font-size: 2.25em; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.tv-kpi__label { color: var(--text-muted); font-size: 0.8em; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+.tv-kpi__detail { margin: 0; color: var(--text-secondary); font-size: 0.8em; }
+.tv-kpi--critical .tv-kpi__value { color: var(--status-error); }
+.tv-kpi--warn .tv-kpi__value { color: var(--status-warning); }
+.tv-kpi--ok .tv-kpi__value { color: var(--status-success); }
+
+.tv-main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 0.75rem; min-height: 0; }
+
+/* As the wall's tiles: status edge, dot, ticket in the accent colour. */
+.tv-systems {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
+    align-content: start;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+}
+.tv-system {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.75em 1em;
+    border-radius: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-primary);
+    border-left: 4px solid var(--status-success);
+}
+.tv-system--warn { border-color: color-mix(in srgb, var(--status-warning) 55%, transparent); border-left-color: var(--status-warning); }
+.tv-system--critical { border-color: color-mix(in srgb, var(--status-error) 55%, transparent); border-left-color: var(--status-error); }
+.tv-system--down { background: color-mix(in srgb, var(--status-error) 10%, var(--bg-card)); }
+.tv-system__name { display: flex; align-items: center; gap: 0.5rem; min-width: 0; color: var(--text-primary); font-weight: 600; }
+.tv-system__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-system__meta { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; font-size: 0.875em; }
+.tv-system__state { font-weight: 600; color: var(--text-secondary); }
+.tv-system__tickets { color: var(--text-accent); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; white-space: nowrap; }
+.tv-tone--critical { color: var(--status-error); }
+.tv-tone--warn { color: var(--status-warning); }
+.tv-tone--muted { color: var(--text-secondary); font-weight: 500; }
+
+.tv-dot { width: 0.55em; height: 0.55em; flex: none; border-radius: 999px; }
+.tv-dot--up { background: var(--status-success); }
+.tv-dot--down { background: var(--status-error); }
+
+/* The timeline fills its column; what does not fit is cut, not scrolled. */
+.tv-feed { min-height: 0; overflow: hidden; }
+.tv-feed :deep(.ops-timeline__event) { grid-template-columns: 7.5em minmax(0, 1fr) auto; row-gap: 0.1rem; font-size: 0.9em; }
+.tv-feed :deep(.ops-timeline__detail) { grid-row: 2; grid-column: 2 / 4; max-width: none; font-size: 0.85em; }
+.tv-feed :deep(.ops-timeline__at) { grid-row: 1; grid-column: 3; }
+.tv-feed :deep(.ops-timeline__title a) { pointer-events: none; }
+
+.tv-empty { color: var(--text-muted); }
+</style>

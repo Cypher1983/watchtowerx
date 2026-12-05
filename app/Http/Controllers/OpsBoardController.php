@@ -10,6 +10,7 @@ use App\Services\Resolv\OpsBoardStatsService;
 use App\Services\Resolv\OpsBoardTimelineService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -28,17 +29,21 @@ class OpsBoardController extends Controller
     {
         Gate::authorize('view-ops-board');
 
-        $filters = $request->validate([
+        $validated = $request->validate([
             'status' => ['nullable', Rule::in(OpsBoardService::STATUS_FILTERS)],
             'priority' => ['nullable', Rule::in(OpsBoardService::PRIORITY_FILTERS)],
             'application' => ['nullable', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
             'sla' => ['nullable', Rule::in(OpsBoardService::SLA_FILTERS)],
+            // The full-screen wallboard for a screen on the support floor.
+            'tv' => ['nullable', 'boolean'],
         ]);
+        $filters = Arr::except($validated, 'tv');
 
         $board = $this->board->board($filters);
 
         return Inertia::render('OpsBoard/Index', [
             'board' => $board,
+            'tv' => (bool) ($validated['tv'] ?? false),
             // Deploys and builds are Repos-page data: only for those who may see it.
             'github' => Gate::allows('view-repos')
                 ? $this->deploys->forSystems(array_column($board['systems'], 'id'))
