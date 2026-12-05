@@ -6,6 +6,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClientFeedback from '@/Components/OpsBoard/ClientFeedback.vue';
 import IncidentQueue from '@/Components/OpsBoard/IncidentQueue.vue';
 import OpsTimeline from '@/Components/OpsBoard/OpsTimeline.vue';
+import TvBoard from '@/Components/OpsBoard/TvBoard.vue';
 import FormTabs from '@/Components/Form/FormTabs.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
@@ -24,6 +25,8 @@ const props = defineProps({
     // Last day's outages, beacon silences, ticket events and (with repository
     // access) deploys; deferred, so null until it arrives.
     timeline: { type: Object, default: null },
+    // Full-screen wallboard (?tv=1) instead of the app page.
+    tv: { type: Boolean, default: false },
 });
 
 // Matches the 30-second cache on the server: a quicker refresh would only re-read it.
@@ -85,11 +88,18 @@ const showTicketsFor = (application) => {
     applyFilters();
 };
 
+// When the board's data last arrived: the TV board shows it and counts down to the next.
+const refreshedAt = ref(new Date());
+
 let timer = null;
 onMounted(() => {
     timer = setInterval(() => {
         if (document.visibilityState === 'visible') {
-            router.reload({ only: ['board', 'github', 'feedback', 'stats', 'timeline'], preserveScroll: true });
+            router.reload({
+                only: ['board', 'github', 'feedback', 'stats', 'timeline'],
+                preserveScroll: true,
+                onSuccess: () => { refreshedAt.value = new Date(); },
+            });
         }
     }, REFRESH_MS);
 });
@@ -191,6 +201,12 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
 </script>
 
 <template>
+    <template v-if="tv">
+        <Head title="Ops Board · TV" />
+        <TvBoard :board="board" :kpis="kpis" :timeline="timeline" :refreshed-at="refreshedAt" :refresh-ms="REFRESH_MS" />
+    </template>
+
+    <template v-else>
     <Head title="Ops Board" />
 
     <AuthenticatedLayout>
@@ -446,6 +462,7 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
             </div>
         </Teleport>
     </AuthenticatedLayout>
+    </template>
 </template>
 
 <style scoped>
