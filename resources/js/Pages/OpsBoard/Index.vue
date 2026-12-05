@@ -175,7 +175,7 @@ const tileTone = (system) => {
                             <button
                                 type="button"
                                 class="ops-system"
-                                :class="[`ops-system--${tileTone(system)}`, { 'ops-system--selected': filters.application === system.application, 'ops-system--joined': github }]"
+                                :class="[`ops-system--${tileTone(system)}`, { 'ops-system--down': system.is_online === false, 'ops-system--selected': filters.application === system.application, 'ops-system--joined': github }]"
                                 :aria-pressed="filters.application === system.application"
                                 @click="showApplication(system.application)"
                             >
@@ -194,7 +194,7 @@ const tileTone = (system) => {
                                 </span>
                                 <span v-else class="ops-system__counts text-muted" title="Not found in Resolv">N/A<span class="sr-only"> (not found in Resolv)</span></span>
                             </button>
-                            <div v-if="githubFor(system)" class="ops-github" :class="`ops-github--${tileTone(system)}`">
+                            <div v-if="githubFor(system)" class="ops-github" :class="[`ops-github--${tileTone(system)}`, { 'ops-github--down': system.is_online === false }]">
                                 <p v-if="githubFor(system).deploy_before_outage" class="ops-github__flag" role="status">
                                     Deployed {{ githubFor(system).deploy_before_outage.minutes_before }} min before it went down
                                 </p>
@@ -218,7 +218,7 @@ const tileTone = (system) => {
                                     class="ops-github__link"
                                 >View repo<span class="sr-only"> {{ githubFor(system).repository.full_name }}</span></Link>
                             </div>
-                            <div v-else-if="github" class="ops-github" :class="`ops-github--${tileTone(system)}`">
+                            <div v-else-if="github" class="ops-github" :class="[`ops-github--${tileTone(system)}`, { 'ops-github--down': system.is_online === false }]">
                                 <p class="ops-github__line"><span class="text-muted">Deploy</span><span class="text-muted">N/A</span></p>
                                 <p class="ops-github__line"><span class="text-muted">CI</span><span class="text-muted">N/A</span></p>
                                 <span class="ops-github__none">No repo linked</span>
@@ -472,6 +472,16 @@ const tileTone = (system) => {
 }
 .ops-github--warn { border-color: color-mix(in srgb, var(--status-warning) 55%, transparent); }
 .ops-github--critical { border-color: color-mix(in srgb, var(--status-error) 55%, transparent); }
+
+/* Status edge down the left of the tile and its footer: green, amber or red. */
+.ops-system,
+.ops-github { border-left: 4px solid var(--status-success); }
+.ops-system--warn,
+.ops-github--warn { border-left-color: var(--status-warning); }
+.ops-system--critical,
+.ops-github--critical { border-left-color: var(--status-error); }
+.ops-system--down,
+.ops-github--down { background: color-mix(in srgb, var(--status-error) 10%, var(--bg-card)); }
 
 .ops-github__flag {
     margin: 0 0 0.25rem;
