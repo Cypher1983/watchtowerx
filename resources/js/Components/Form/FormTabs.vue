@@ -5,10 +5,18 @@ import { nextTick, ref, useId } from 'vue';
 // still submit and dirty tracking sees them; each panel is a named slot
 // matching its tab key: <template #site>…</template>.
 const props = defineProps({
-    // [{ key: 'site', label: 'The site' }]
+    // [{ key: 'site', label: 'The site', fields: ['name', 'url'] }]
     tabs: { type: Array, required: true },
     label: { type: String, required: true },
+    // The form's errors (form.errors); a tab counts those on its own fields
+    // (or nested keys such as "thresholds.cpu"), so no error hides unseen.
+    errors: { type: Object, default: () => ({}) },
 });
+
+const errorCount = (tab) =>
+    Object.keys(props.errors).filter((key) =>
+        (tab.fields ?? []).some((field) => key === field || key.startsWith(`${field}.`)),
+    ).length;
 
 const active = defineModel({ type: String, required: true });
 
@@ -57,6 +65,10 @@ const onKeydown = (event, index) => {
                 @keydown="onKeydown($event, index)"
             >
                 {{ tab.label }}
+                <span v-if="errorCount(tab)" class="form-tab__errors">
+                    {{ errorCount(tab) }}
+                    <span class="sr-only">{{ errorCount(tab) === 1 ? 'error' : 'errors' }}</span>
+                </span>
             </button>
         </div>
 
@@ -108,6 +120,19 @@ const onKeydown = (event, index) => {
     border-bottom-color: var(--text-accent);
     color: var(--text-primary);
     font-weight: 600;
+}
+
+.form-tab__errors {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--status-error) 20%, transparent);
+    color: var(--status-error);
+    font-size: 0.75rem;
+    font-weight: 700;
 }
 
 .form-tabs__panel {
