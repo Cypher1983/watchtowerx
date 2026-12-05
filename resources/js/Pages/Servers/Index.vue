@@ -7,6 +7,7 @@ import TextInput from '@/Components/TextInput.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
+import { useResourceLevels } from '@/composables/useResourceLevels.js';
 
 const props = defineProps({
     servers: { type: Array, default: () => [] },
@@ -42,17 +43,8 @@ const restoreServer = (server) => router.patch(route('servers.restore', server.i
 
 const { formatRelative } = useDateTime();
 
-// Resource levels: amber from WARN_AT, red from CRITICAL_AT (percent).
-const WARN_AT = 75;
-const CRITICAL_AT = 90;
-const METRICS = [['cpu', 'CPU'], ['ram', 'RAM'], ['disk', 'Disk']];
-
-const levelOf = (value) => (value >= CRITICAL_AT ? 'critical' : value >= WARN_AT ? 'warn' : 'ok');
-
-const meters = (server) => METRICS.map(([key, label]) => {
-    const value = server.latest_metrics?.[key];
-    return { key, label, value: value === null || value === undefined ? null : Math.round(value), level: levelOf(value ?? 0) };
-});
+const { meters: metersOf, busiest } = useResourceLevels();
+const meters = (server) => metersOf(server.latest_metrics);
 
 // The one thing to know about a server first; the most urgent wins.
 const flag = (server) => {
@@ -61,7 +53,7 @@ const flag = (server) => {
     if (server.down_count) return { text: `${server.down_count} ${server.down_count === 1 ? 'site' : 'sites'} down`, tone: 'critical' };
     if (!server.latest_metrics) return { text: 'No beacon', tone: 'muted' };
     if (server.latest_metrics.stale) return { text: 'Silent', tone: 'warn' };
-    const worst = meters(server).filter((m) => m.value !== null).sort((a, b) => b.value - a.value)[0];
+    const worst = busiest(server.latest_metrics);
     if (worst && worst.level !== 'ok') return { text: `${worst.label} ${worst.value}%`, tone: worst.level };
     return { text: 'OK', tone: 'ok' };
 };
