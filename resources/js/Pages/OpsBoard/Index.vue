@@ -56,8 +56,11 @@ const applyFilters = () => {
     router.get(route('ops-board.index'), query, { preserveState: true, preserveScroll: true, replace: true });
 };
 
+// A tile leads to its tickets; clicking the selected tile again clears the
+// filter and stays on the wall.
 const showApplication = (application) => {
     filters.application = filters.application === application ? '' : application;
+    if (filters.application) activeTab.value = 'tickets';
     applyFilters();
 };
 
