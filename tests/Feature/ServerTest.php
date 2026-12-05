@@ -66,6 +66,20 @@ it('validates names, addresses and specs', function () {
     ]))->assertSessionHasErrors(['name', 'ip_addresses.0', 'cpu_cores']);
 });
 
+it('names the bad IP address in its validation message', function () {
+    $this->actingAs($this->manager)->post(route('servers.store'), serverForm([
+        'ip_addresses' => ['93.184.216.34', 'not-an-ip'],
+    ]))->assertSessionHasErrors(['ip_addresses.1' => '"not-an-ip" is not a valid IP address.']);
+});
+
+it('caps the number of IP addresses with a readable message', function () {
+    $tooMany = array_map(fn (int $n): string => "203.0.113.{$n}", range(1, 11));
+
+    $this->actingAs($this->manager)->post(route('servers.store'), serverForm([
+        'ip_addresses' => $tooMany,
+    ]))->assertSessionHasErrors(['ip_addresses' => 'No more than 10 IP addresses.']);
+});
+
 it('soft-deletes and restores a server without touching its systems', function () {
     $server = Server::factory()->create();
     $site = MonitoredSystem::factory()->create(['server_id' => $server->id]);
