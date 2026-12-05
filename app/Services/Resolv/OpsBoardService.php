@@ -184,7 +184,7 @@ class OpsBoardService
             ->orderBy('name')
             ->get([
                 'id', 'name', 'resolv_application_slug', 'is_online', 'http_online', 'beacon_online',
-                'last_downtime_at', 'outage_acknowledged_at', 'outage_acknowledged_by',
+                'last_downtime_at', 'outage_acknowledged_at', 'outage_acknowledged_by', 'response_times',
             ])
             ->map(function (MonitoredSystem $system) use ($counts): array {
                 $row = $counts->get($system->resolv_application_slug);
@@ -200,6 +200,8 @@ class OpsBoardService
                     'down_since' => $down ? $system->last_downtime_at?->toIso8601String() : null,
                     'down_sources' => $system->down_sources,
                     'acknowledged_by' => $acknowledged ? ($system->outageAcknowledgedBy->name ?? 'someone') : null,
+                    // Newest HTTP probe first (ms); null for beacon-only systems.
+                    'response_ms' => isset($system->response_times[0]) ? (int) round((float) $system->response_times[0]) : null,
                     'counts' => $row === null ? null : [
                         'open' => (int) ($row['open'] ?? 0),
                         'pending' => (int) ($row['pending'] ?? 0),
