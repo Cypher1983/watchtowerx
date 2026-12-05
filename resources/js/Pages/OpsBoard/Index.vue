@@ -17,6 +17,8 @@ const props = defineProps({
     github: { type: Object, default: null },
     // Latest client feedback; deferred, so undefined until it arrives.
     feedback: { type: Object, default: null },
+    // 30-day uptime and recovery; deferred, so null until it arrives.
+    stats: { type: Object, default: null },
 });
 
 // Matches the 30-second cache on the server: a quicker refresh would only re-read it.
@@ -158,6 +160,57 @@ const tileTone = (system) => {
     return 'ok';
 };
 
+// ── KPI row ──────────────────────────────────────────────────────────────────
+
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 3600;
+
+const formatDuration = (seconds) => {
+    if (seconds < SECONDS_PER_MINUTE) return `${seconds}s`;
+    if (seconds < SECONDS_PER_HOUR) return `${Math.round(seconds / SECONDS_PER_MINUTE)}m`;
+    const minutes = Math.round((seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
+    return `${Math.floor(seconds / SECONDS_PER_HOUR)}h${minutes ? ` ${minutes}m` : ''}`;
+};
+
+// "…" while a figure is still loading, "—" when there is nothing to quote.
+const kpis = computed(() => {
+    const down = props.board.systems.filter((system) => system.is_online === false).length;
+    const totals = props.board.totals;
+    const stats = props.stats;
+    const days = stats?.window_days ?? 30;
+
+    return [
+        { key: 'down', label: 'Systems down', value: String(down), tone: down ? 'critical' : 'ok' },
+        {
+            key: 'sla',
+            label: 'SLA at risk',
+            value: totals ? String(totals.sla_at_risk) : '—',
+            detail: totals?.sla_breached ? `${totals.sla_breached} breached` : null,
+            tone: totals?.sla_breached ? 'critical' : totals?.sla_at_risk ? 'warn' : 'neutral',
+        },
+        {
+            key: 'open',
+            label: 'Open tickets',
+            value: totals ? String(totals.open + totals.pending) : '—',
+            detail: totals?.pending ? `${totals.pending} pending` : null,
+            tone: 'neutral',
+        },
+        {
+            key: 'uptime',
+            label: `Uptime · ${days} days`,
+            value: stats === null ? '…' : stats.uptime_percent === null ? '—' : `${stats.uptime_percent.toFixed(2)}%`,
+            tone: stats?.uptime_percent === null || stats === null ? 'neutral' : 'ok',
+        },
+        {
+            key: 'recovery',
+            label: `Time to recover · ${days} days`,
+            value: stats === null ? '…' : stats.mean_recovery_seconds === null ? '—' : formatDuration(stats.mean_recovery_seconds),
+            detail: stats?.outages ? `mean of ${stats.outages} ${stats.outages === 1 ? 'outage' : 'outages'}` : null,
+            tone: 'neutral',
+        },
+    ];
+});
+
 // Worst first: down, then red, then amber, then OK; by name within each.
 const TONE_ORDER = { critical: 1, warn: 2, ok: 3 };
 const wallSystems = computed(() => [...props.board.systems]
@@ -195,6 +248,14 @@ const wallSystems = computed(() => [...props.board.systems]
                         <template v-else>Nothing to show yet.</template>
                         <span v-if="board.error" class="ops-banner__detail">{{ board.error }}</span>
                     </div>
+
+                    <dl class="ops-kpis">
+                        <div v-for="kpi in kpis" :key="kpi.key" class="ops-kpi" :class="`ops-kpi--${kpi.tone}`">
+                            <dt class="ops-kpi__label">{{ kpi.label }}</dt>
+                            <dd class="ops-kpi__value">{{ kpi.value }}</dd>
+                            <dd v-if="kpi.detail" class="ops-kpi__detail">{{ kpi.detail }}</dd>
+                        </div>
+                    </dl>
 
                     <FormTabs v-model="activeTab" :tabs="tabs" label="Ops Board views" sync-hash>
                     <template #wall>
@@ -450,6 +511,52 @@ const wallSystems = computed(() => [...props.board.systems]
     color: var(--text-muted);
     font-size: 0.75rem;
 }
+
+.ops-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: 0.75rem;
+    margin: 0;
+}
+
+/* Value first, as on a wallboard; the label stays first for screen readers. */
+.ops-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-primary);
+}
+
+.ops-kpi__value {
+    order: -1;
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+.ops-kpi__label {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.ops-kpi__detail {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+}
+
+.ops-kpi--critical .ops-kpi__value { color: var(--status-error); }
+.ops-kpi--warn .ops-kpi__value { color: var(--status-warning); }
+.ops-kpi--ok .ops-kpi__value { color: var(--status-success); }
 
 .ops-filters {
     display: flex;
