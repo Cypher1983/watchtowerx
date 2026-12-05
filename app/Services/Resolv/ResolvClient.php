@@ -56,6 +56,17 @@ class ResolvClient
     }
 
     /**
+     * GET /feedback: client ratings, newest first. Filters: application (comma list), per_page, page.
+     * Needs the key's feedback:read scope.
+     *
+     * @param  array<string, string|int>  $filters
+     */
+    public function feedback(array $filters = []): ResolvResponse
+    {
+        return $this->send('GET', '/feedback', $filters);
+    }
+
+    /**
      * POST /tickets as an integration: application, subject, description,
      * priority, source and external_ref. A repeat with the same source and
      * external_ref returns the ticket already opened (200) instead of a new one.
