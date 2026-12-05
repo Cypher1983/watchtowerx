@@ -2,17 +2,22 @@
 
 declare(strict_types=1);
 
+use App\Enums\Permission;
 use App\Models\GitHubDeploy;
 use App\Models\GitHubRepository;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
 use App\Models\MonitoredSystemStatusLog;
+use App\Models\Role;
+use App\Models\User;
 use App\Services\Resolv\OpsBoardTimelineService;
 use App\Services\SystemServices\ConfigService;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
@@ -164,4 +169,45 @@ it('caches the timeline for 30 seconds', function () {
 
     $this->travel(31)->seconds();
     expect(($this->timeline)()['events'])->toHaveCount(1);
+});
+
+it('sends the timeline after the page, with deploys only for people who may see repositories', function () {
+    $this->seed(RolePermissionSeeder::class);
+    Http::fake([
+        'resolv.example/api/v1/tickets?*' => Http::response(['data' => [], 'meta' => ['total' => 0]]),
+        'resolv.example/api/v1/applications/summary' => Http::response(['data' => []]),
+        'resolv.example/api/v1/feedback*' => Http::response(['data' => []]),
+    ]);
+    ($this->checks)($this->payments, '2026-12-05 09:00', ['Up', 'Down']);
+
+    $repository = GitHubRepository::create([
+        'github_id' => 1, 'name' => 'payments-api', 'full_name' => 'example-org/payments-api',
+        'html_url' => 'https://github.com/example-org/payments-api', 'visibility' => 'private', 'default_branch' => 'main',
+    ]);
+    $this->payments->update(['github_repository_id' => $repository->id]);
+    GitHubDeploy::create([
+        'github_repository_id' => $repository->id, 'source' => GitHubDeploy::SOURCE_RELEASE, 'source_id' => 'v2.4.1',
+        'name' => 'v2.4.1', 'ref' => 'v2.4.1', 'sha' => str_repeat('b', 40),
+        'html_url' => 'https://github.com/releases/v2.4.1', 'deployed_at' => '2026-12-05 09:10:00',
+    ]);
+
+    $admin = tap(User::factory()->create())->assignRole('admin');
+    $this->actingAs($admin)->get(route('ops-board.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->missing('timeline')
+            ->loadDeferredProps(fn ($reload) => $reload
+                ->where('timeline.events.0.title', 'Deployed v2.4.1')
+                ->where('timeline.events.1.title', 'Payments API went down')));
+
+    // A manager given the Ops Board, but not the repositories.
+    Role::findByName('manager')->givePermissionTo(Permission::ViewOpsBoard->value);
+    $viewer = tap(User::factory()->create())->assignRole('manager');
+
+    $this->actingAs($viewer)->get(route('ops-board.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->loadDeferredProps(fn ($reload) => $reload
+                ->has('timeline.events', 1)
+                ->where('timeline.events.0.title', 'Payments API went down')));
 });

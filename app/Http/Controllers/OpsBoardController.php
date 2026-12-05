@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Services\GitHub\DeployContextService;
 use App\Services\Resolv\OpsBoardService;
 use App\Services\Resolv\OpsBoardStatsService;
+use App\Services\Resolv\OpsBoardTimelineService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -20,6 +21,7 @@ class OpsBoardController extends Controller
         private readonly OpsBoardService $board,
         private readonly DeployContextService $deploys,
         private readonly OpsBoardStatsService $stats,
+        private readonly OpsBoardTimelineService $timeline,
     ) {}
 
     public function index(Request $request): Response
@@ -45,6 +47,8 @@ class OpsBoardController extends Controller
             'feedback' => Inertia::defer(fn (): array => $this->board->feedback($board['filters']['application'])),
             // 30-day uptime and recovery read the monitoring history: also after the page.
             'stats' => Inertia::defer(fn (): array => $this->stats->stats()),
+            // Outages, ticket events and (for those who may see repositories) deploys.
+            'timeline' => Inertia::defer(fn (): array => $this->timeline->timeline(Gate::allows('view-repos'))),
         ]);
     }
 
