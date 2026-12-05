@@ -180,16 +180,26 @@ class OpsBoardService
         return MonitoredSystem::query()
             ->where('is_active', true)
             ->whereNotNull('resolv_application_slug')
+            ->with('outageAcknowledgedBy:id,name')
             ->orderBy('name')
-            ->get(['id', 'name', 'resolv_application_slug', 'is_online', 'http_online', 'beacon_online'])
+            ->get([
+                'id', 'name', 'resolv_application_slug', 'is_online', 'http_online', 'beacon_online',
+                'last_downtime_at', 'outage_acknowledged_at', 'outage_acknowledged_by',
+            ])
             ->map(function (MonitoredSystem $system) use ($counts): array {
                 $row = $counts->get($system->resolv_application_slug);
+                $down = $system->is_online === false;
+                $acknowledged = $system->isOutageAcknowledged();
 
                 return [
                     'id' => $system->id,
                     'name' => $system->name,
                     'application' => $system->resolv_application_slug,
                     'is_online' => $system->is_online,
+                    // Only while down: an Up system's last_downtime_at is history, not state.
+                    'down_since' => $down ? $system->last_downtime_at?->toIso8601String() : null,
+                    'down_sources' => $system->down_sources,
+                    'acknowledged_by' => $acknowledged ? ($system->outageAcknowledgedBy->name ?? 'someone') : null,
                     'counts' => $row === null ? null : [
                         'open' => (int) ($row['open'] ?? 0),
                         'pending' => (int) ($row['pending'] ?? 0),
