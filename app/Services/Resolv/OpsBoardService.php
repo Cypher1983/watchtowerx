@@ -34,6 +34,12 @@ class OpsBoardService
 
     private const UNREACHABLE_KEY = 'ops_board:unreachable_since';
 
+    private const FEEDBACK_LIMIT = 10;
+
+    private const FEEDBACK_CACHE_PREFIX = 'ops_board:feedback:';
+
+    private const HTTP_UNPROCESSABLE = 422;
+
     public function __construct(private readonly ResolvClient $resolv) {}
 
     /**
@@ -76,6 +82,52 @@ class OpsBoardService
     public function ticket(string $reference): ResolvResponse
     {
         return $this->resolv->ticket($reference);
+    }
+
+    /**
+     * The latest client feedback, for one application or all, cached like the
+     * board. It is read apart from the tickets so that a key without the
+     * feedback:read scope, or a failed call, leaves the rest of the board intact.
+     *
+     * @return array{items: list<array<string, mixed>>, fetched_at: ?string, error: ?string}
+     */
+    public function feedback(?string $application): array
+    {
+        if (! $this->resolv->isEnabled()) {
+            return ['items' => [], 'fetched_at' => null, 'error' => null];
+        }
+
+        $key = self::FEEDBACK_CACHE_PREFIX.($application ?? '*');
+
+        return Cache::remember($key.':fresh', self::CACHE_SECONDS, fn (): array => $this->fetchFeedback($key, $application));
+    }
+
+    /**
+     * @return array{items: list<array<string, mixed>>, fetched_at: ?string, error: ?string}
+     */
+    private function fetchFeedback(string $key, ?string $application): array
+    {
+        $response = $this->resolv->feedback(array_filter([
+            'application' => $application,
+            'per_page' => self::FEEDBACK_LIMIT,
+        ]));
+
+        // Resolv refuses an application it does not know: that system simply has no feedback.
+        if ($response->ok || $response->status === self::HTTP_UNPROCESSABLE) {
+            $good = [
+                'items' => $response->ok && is_array($response->data()) ? array_values($response->data()) : [],
+                'fetched_at' => now()->toIso8601String(),
+                'error' => null,
+            ];
+
+            Cache::put($key.':last', $good, self::LAST_GOOD_SECONDS);
+
+            return $good;
+        }
+
+        $last = Cache::get($key.':last') ?? ['items' => [], 'fetched_at' => null];
+
+        return [...$last, 'error' => $response->error];
     }
 
     /**
