@@ -93,7 +93,7 @@ async function testConnection() {
                     <!-- Form -->
                     <div class="lg:col-span-2">
                         <form @submit.prevent="submit" class="space-y-6">
-                            <FormSection :step="1" title="Connection">
+                            <FormSection title="Connection">
                             <div class="space-y-6">
 
                             <div>
