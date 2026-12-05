@@ -43,6 +43,14 @@ const upState = (system) => {
 // "for 14 min" reads oddly under a "Down for" heading.
 const downDuration = (system) => (system.down_since ? downFor(system.down_since).replace(/^for /, '') : '—');
 
+// Who a down system affects: its customers and their contacts, the first few named.
+const CUSTOMERS_SHOWN = 3;
+const affected = (system) => {
+    const customers = isDown(system) ? (system.customers ?? []) : [];
+    return { shown: customers.slice(0, CUSTOMERS_SHOWN), more: Math.max(0, customers.length - CUSTOMERS_SHOWN) };
+};
+const contactLine = (customer) => customer.contacts.map((contact) => (contact.role ? `${contact.name} (${contact.role})` : contact.name)).join(', ');
+
 const ticketOf = (system) => (isDown(system) ? system.outage_ticket : null);
 
 // "I'm on it" while down and nobody has said so yet.
@@ -71,6 +79,13 @@ const showRunCheck = (system) => canRunChecks.value && system.http_checkable;
                         <span class="queue__sev" :class="`queue__sev--${tileTone(system)}`" aria-hidden="true" />
                         <span class="queue__name">{{ system.name }}</span>
                         <span class="queue__app">{{ system.application }}</span>
+                        <ul v-if="affected(system).shown.length" class="queue__customers" :aria-label="`Customers affected by ${system.name}`">
+                            <li v-for="customer in affected(system).shown" :key="customer.name">
+                                <span class="queue__customer">{{ customer.name }}</span>
+                                <span v-if="customer.contacts.length" class="queue__contacts"> · {{ contactLine(customer) }}</span>
+                            </li>
+                            <li v-if="affected(system).more" class="queue__contacts">and {{ affected(system).more }} more</li>
+                        </ul>
                     </td>
                     <td>
                         <template v-if="isDown(system)">
@@ -191,6 +206,17 @@ const showRunCheck = (system) => canRunChecks.value && system.http_checkable;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.75rem;
 }
+
+.queue__customers {
+    display: grid;
+    gap: 0.125rem;
+    margin: 0.375rem 0 0 1.125rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+}
+.queue__customer { color: var(--text-primary); font-weight: 500; }
+.queue__contacts { color: var(--text-muted); }
 
 .queue__state {
     display: inline-flex;
