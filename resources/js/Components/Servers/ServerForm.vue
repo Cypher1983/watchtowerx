@@ -1,5 +1,7 @@
 <script setup>
+import { ref } from 'vue';
 import FormSection from '@/Components/Form/FormSection.vue';
+import FormTabs from '@/Components/Form/FormTabs.vue';
 import FormActionsBar from '@/Components/Form/FormActionsBar.vue';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js';
 import TextInput from '@/Components/TextInput.vue';
@@ -20,9 +22,6 @@ const emit = defineEmits(['submit']);
 
 useUnsavedChangesGuard(props.form);
 
-// Numbered after Identity (1) and Hosting (2).
-const FIRST_LISTED_SECTION = 3;
-
 const envTypes = [
     { value: 'Production', label: 'Production' },
     { value: 'Staging', label: 'Staging' },
@@ -37,6 +36,7 @@ const ipErrors = () => Object.entries(props.form.errors)
 
 const sections = [
     {
+        key: 'specs',
         title: 'Specs',
         fields: [
             { key: 'cpu_cores', label: 'CPU cores', type: 'number' },
@@ -47,14 +47,18 @@ const sections = [
         ],
     },
     {
+        key: 'stack',
         title: 'Tech stack',
         fields: [
             { key: 'web_server', label: 'Web server', placeholder: 'nginx 1.24' },
             { key: 'php_version', label: 'PHP', placeholder: '8.4' },
             { key: 'database', label: 'Database', placeholder: 'MySQL 8.0' },
         ],
+        // Shown under the grid as a textarea, not a grid field.
+        extraFields: ['tech_notes'],
     },
     {
+        key: 'lifecycle',
         title: 'Ownership & lifecycle',
         fields: [
             { key: 'owner', label: 'Owner' },
@@ -65,11 +69,27 @@ const sections = [
         ],
     },
 ];
+
+// Each tab lists its fields, so a tab can flag errors on fields it hides.
+// IP addresses are edited as ip_text but validated as ip_addresses(.N).
+const tabs = [
+    { key: 'identity', label: 'Identity & access', fields: ['name', 'hostname', 'ip_text', 'ip_addresses', 'env_type', 'notes', 'is_active'] },
+    { key: 'hosting', label: 'Hosting', fields: ['isp_id', 'location', 'plan_reference', 'monthly_cost'] },
+    ...sections.map((section) => ({
+        key: section.key,
+        label: section.title,
+        fields: [...section.fields.map((field) => field.key), ...(section.extraFields ?? [])],
+    })),
+];
+
+const activeTab = ref('identity');
 </script>
 
 <template>
     <form @submit.prevent="emit('submit')" class="space-y-6">
-        <FormSection :step="1" title="Identity & access">
+        <FormTabs v-model="activeTab" :tabs="tabs" :errors="form.errors" label="Server settings" sync-hash>
+        <template #identity>
+        <FormSection title="Identity & access">
             <div class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -105,8 +125,10 @@ const sections = [
             </label>
             </div>
         </FormSection>
+        </template>
 
-        <FormSection :step="2" title="Hosting">
+        <template #hosting>
+        <FormSection title="Hosting">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <InputLabel for="isp_id" value="Hosting provider" />
@@ -136,14 +158,11 @@ const sections = [
                 </div>
             </div>
         </FormSection>
+        </template>
 
         <!-- Specs, tech stack, lifecycle -->
-        <FormSection
-            v-for="(section, index) in sections"
-            :key="section.title"
-            :step="FIRST_LISTED_SECTION + index"
-            :title="section.title"
-        >
+        <template v-for="section in sections" :key="section.key" #[section.key]>
+        <FormSection :title="section.title">
             <div class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div v-for="field in section.fields" :key="field.key">
@@ -166,6 +185,8 @@ const sections = [
             </div>
             </div>
         </FormSection>
+        </template>
+        </FormTabs>
 
         <FormActionsBar
             :save-label="submitLabel"
