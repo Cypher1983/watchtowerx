@@ -187,6 +187,8 @@ class OpsBoardService
                 'latestHealthLog' => fn ($query) => $query->select([
                     'health_logs.id', 'health_logs.monitored_system_id', 'cpu_usage', 'ram_usage', 'disk_usage', 'health_logs.created_at',
                 ]),
+                'resolvOutageTickets' => fn ($query) => $query->ongoing()->latest('id')
+                    ->select(['id', 'monitored_system_id', 'status', 'reference_id', 'ticket_url']),
             ])
             ->orderBy('name')
             ->get([
@@ -211,6 +213,7 @@ class OpsBoardService
                     // Newest HTTP probe first (ms); null for beacon-only systems.
                     'response_ms' => isset($system->response_times[0]) ? (int) round((float) $system->response_times[0]) : null,
                     'metrics' => $this->metrics($system),
+                    'outage_ticket' => $down ? $this->outageTicket($system) : null,
                     'counts' => $row === null ? null : [
                         'open' => (int) ($row['open'] ?? 0),
                         'pending' => (int) ($row['pending'] ?? 0),
@@ -246,6 +249,22 @@ class OpsBoardService
             'disk' => $log->disk_usage,
             'reported_at' => $log->created_at->toIso8601String(),
             'stale' => $log->created_at->lessThan(now()->subMinutes(Server::METRICS_STALE_AFTER_MINUTES)),
+        ];
+    }
+
+    /**
+     * The ticket WatchTowerX opened (or is opening) in Resolv for the current outage.
+     *
+     * @return array{status: string, reference_id: ?string, url: ?string}|null
+     */
+    private function outageTicket(MonitoredSystem $system): ?array
+    {
+        $ticket = $system->resolvOutageTickets->first();
+
+        return $ticket === null ? null : [
+            'status' => $ticket->status,
+            'reference_id' => $ticket->reference_id,
+            'url' => $ticket->ticket_url,
         ];
     }
 
