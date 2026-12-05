@@ -276,7 +276,7 @@ async function destroyContact(contact) {
                     <!-- Form (2/3 width): tabs flag their own errors, so none hides unseen -->
                     <div class="lg:col-span-2 min-w-0">
                         <form @submit.prevent="submit">
-                            <FormTabs v-model="activeTab" :tabs="tabs" :errors="form.errors" label="Site settings">
+                            <FormTabs v-model="activeTab" :tabs="tabs" :errors="form.errors" label="Site settings" sync-hash>
                                 <template #site>
 
                                 <FormSection title="The site">

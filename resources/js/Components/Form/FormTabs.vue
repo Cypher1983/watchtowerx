@@ -11,6 +11,9 @@ const props = defineProps({
     // The form's errors (form.errors); a tab counts those on its own fields
     // (or nested keys such as "thresholds.cpu"), so no error hides unseen.
     errors: { type: Object, default: () => ({}) },
+    // Keep the open tab in the URL hash (#checks), so a reload or a shared
+    // link opens the same tab.
+    syncHash: { type: Boolean, default: false },
 });
 
 const errorCount = (tab) =>
@@ -19,6 +22,19 @@ const errorCount = (tab) =>
     ).length;
 
 const active = defineModel({ type: String, required: true });
+
+if (props.syncHash && typeof window !== 'undefined') {
+    const fromHash = window.location.hash.slice(1);
+    if (props.tabs.some((tab) => tab.key === fromHash)) {
+        active.value = fromHash;
+    }
+
+    // replaceState with the current state: Inertia keeps its page in it, and
+    // switching tabs should not add a Back-button step.
+    watch(active, (key) => {
+        window.history.replaceState(window.history.state, '', `#${key}`);
+    });
+}
 
 // A failed save hands back a new errors object: if the open tab is clean,
 // show the first tab that has an error instead of leaving it out of sight.
