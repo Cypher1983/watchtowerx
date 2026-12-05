@@ -3,6 +3,8 @@ import { computed } from 'vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDownDuration } from '@/composables/useDownDuration.js';
+import { useOutageAcknowledge } from '@/composables/useOutageAcknowledge.js';
+import { useRunSiteCheck } from '@/composables/useRunSiteCheck.js';
 import { useSystemHealth } from '@/composables/useSystemHealth.js';
 
 // One row per system that needs someone: down, straining, gone quiet, or with
@@ -14,6 +16,9 @@ const props = defineProps({
 const { formatDateTime } = useDateTime();
 const { downFor } = useDownDuration();
 const { healthLine, outageTicketLabel, tileTone, worstFirst, slaState } = useSystemHealth();
+
+const { canAcknowledge, acknowledging, acknowledge } = useOutageAcknowledge();
+const { canRunChecks, checking, runCheck } = useRunSiteCheck();
 
 const incidents = computed(() => worstFirst(props.systems).filter((system) => tileTone(system) !== 'ok'));
 
@@ -36,6 +41,10 @@ const upState = (system) => {
 const downDuration = (system) => (system.down_since ? downFor(system.down_since).replace(/^for /, '') : '—');
 
 const ticketOf = (system) => (isDown(system) ? system.outage_ticket : null);
+
+// "I'm on it" while down and nobody has said so yet.
+const showAcknowledge = (system) => canAcknowledge.value && isDown(system) && !system.acknowledged_by;
+const showRunCheck = (system) => canRunChecks.value && system.http_checkable;
 </script>
 
 <template>
@@ -50,6 +59,7 @@ const ticketOf = (system) => (isDown(system) ? system.outage_ticket : null);
                     <th scope="col">Ticket</th>
                     <th scope="col">Assignee</th>
                     <th scope="col">SLA</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
                 </tr>
             </thead>
             <tbody>
@@ -87,6 +97,22 @@ const ticketOf = (system) => (isDown(system) ? system.outage_ticket : null);
                     <td>
                         <span v-if="ticketOf(system) && slaState(ticketOf(system))" :class="`text-${slaState(ticketOf(system)).tone}`">{{ slaState(ticketOf(system)).text }}</span>
                         <span v-else class="text-muted">—</span>
+                    </td>
+                    <td class="queue__actions">
+                        <button
+                            v-if="showAcknowledge(system)"
+                            type="button"
+                            class="queue__btn"
+                            :disabled="acknowledging.has(system.id)"
+                            @click="acknowledge(system)"
+                        >{{ acknowledging.has(system.id) ? 'Acknowledging…' : 'Acknowledge' }}<span class="sr-only"> the outage on {{ system.name }}</span></button>
+                        <button
+                            v-if="showRunCheck(system)"
+                            type="button"
+                            class="queue__btn"
+                            :disabled="checking.has(system.id)"
+                            @click="runCheck(system)"
+                        >{{ checking.has(system.id) ? 'Checking…' : 'Run check now' }}<span class="sr-only"> on {{ system.name }}</span></button>
                     </td>
                 </tr>
             </tbody>
@@ -175,6 +201,26 @@ const ticketOf = (system) => (isDown(system) ? system.outage_ticket : null);
 
 .queue__ticket--pending { color: var(--text-muted); }
 .queue__ticket--failed { color: var(--status-warning); }
+
+.queue__actions {
+    white-space: nowrap;
+    text-align: right;
+}
+
+.queue__btn {
+    margin-left: 0.375rem;
+    padding: 0.3125rem 0.625rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-secondary, transparent);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.queue__btn:hover:not(:disabled) { border-color: var(--text-accent); }
+.queue__btn:disabled { opacity: 0.6; cursor: wait; }
+.queue__btn:focus-visible { outline: 2px solid var(--text-accent); outline-offset: 2px; }
 
 .queue__empty {
     margin: 0;
