@@ -241,7 +241,9 @@ class OpsBoardTimelineService
     }
 
     /**
-     * Deploys and failed builds, as the GitHub context gives them.
+     * Deploys and failed builds, as the GitHub context gives them. The event's
+     * label says what happened, so the title is only what shipped or failed;
+     * the detail says where it went.
      *
      * @param  Collection<int, MonitoredSystem>  $systems
      * @return list<array<string, mixed>>
@@ -251,11 +253,28 @@ class OpsBoardTimelineService
         return array_map(fn (array $row) => $this->event(
             $row['type'],
             Carbon::parse($row['at']),
-            $row['type'] === DeployContextService::EVENT_DEPLOY ? "Deployed {$row['title']}" : "Build failed: {$row['title']}",
-            (string) $row['repository'],
+            $row['title'],
+            $this->githubDetail($row),
             self::SOURCE_GITHUB,
             $row['html_url'],
-        ), array_filter($this->deploys->events($systems->modelKeys(), $since), fn (array $row) => $row['at'] !== null));
+        ), array_values(array_filter($this->deploys->events($systems->modelKeys(), $since), fn (array $row) => $row['at'] !== null)));
+    }
+
+    /**
+     * "owner/repo · into main", "· to production" or "· on main".
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function githubDetail(array $row): string
+    {
+        $where = match ($row['type']) {
+            DeployContextService::EVENT_MERGE => 'into',
+            DeployContextService::EVENT_DEPLOY => 'to',
+            DeployContextService::EVENT_FAILED_BUILD => 'on',
+            default => null,
+        };
+
+        return (string) $row['repository'].($where !== null && filled($row['target']) ? " · {$where} {$row['target']}" : '');
     }
 
     /**
