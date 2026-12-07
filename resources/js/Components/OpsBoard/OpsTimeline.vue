@@ -20,6 +20,8 @@ const TYPES = {
     ticket_status: { label: 'Status', tone: 'ticket' },
     ticket_priority: { label: 'Priority', tone: 'ticket' },
     deploy: { label: 'Deploy', tone: 'accent' },
+    release: { label: 'Release', tone: 'accent' },
+    merge: { label: 'Merged', tone: 'accent' },
     failed_build: { label: 'Build failed', tone: 'bad' },
 };
 const typeOf = (type) => TYPES[type] ?? { label: 'Event', tone: 'muted' };
