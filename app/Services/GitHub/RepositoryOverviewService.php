@@ -392,6 +392,7 @@ class RepositoryOverviewService
             'ref' => $deploy->ref,
             'sha' => $deploy->sha,
             'environment' => $deploy->environment,
+            'actor' => $deploy->actor,
             'html_url' => $deploy->html_url,
             'deployed_at' => $deploy->deployed_at->toIso8601String(),
         ];
