@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Permission;
 use App\Models\GitHubDeploy;
 use App\Models\GitHubRepository;
+use App\Models\GitHubWorkflowRun;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
 use App\Models\MonitoredSystemStatusLog;
@@ -157,8 +158,35 @@ it('shows deploys only to people who may see repositories', function () {
         'html_url' => 'https://github.com/releases/v2.4.1', 'deployed_at' => '2026-12-05 09:10:00',
     ]);
 
-    expect(array_column(($this->timeline)(true)['events'], 'title'))->toBe(['Deployed v2.4.1'])
+    expect(array_column(($this->timeline)(true)['events'], 'title'))->toBe(['v2.4.1'])
         ->and(($this->timeline)(false)['events'])->toBe([]);
+});
+
+it('titles GitHub events by what shipped or failed, and says where it went', function () {
+    $repository = GitHubRepository::create([
+        'github_id' => 1, 'name' => 'payments-api', 'full_name' => 'example-org/payments-api',
+        'html_url' => 'https://github.com/example-org/payments-api', 'visibility' => 'private', 'default_branch' => 'main',
+    ]);
+    $this->payments->update(['github_repository_id' => $repository->id]);
+    GitHubDeploy::create([
+        'github_repository_id' => $repository->id, 'source' => GitHubDeploy::SOURCE_MERGE, 'source_id' => str_repeat('c', 40),
+        'name' => '#246 Warehouse filter', 'ref' => 'main', 'sha' => str_repeat('c', 40), 'deployed_at' => '2026-12-05 11:00:00',
+    ]);
+    GitHubDeploy::create([
+        'github_repository_id' => $repository->id, 'source' => GitHubDeploy::SOURCE_DEPLOYMENT, 'source_id' => '900',
+        'name' => 'Fix the fee totals', 'ref' => 'main', 'environment' => 'production', 'deployed_at' => '2026-12-05 10:00:00',
+    ]);
+    GitHubWorkflowRun::create([
+        'github_repository_id' => $repository->id, 'run_id' => 482, 'workflow_name' => 'CI', 'run_number' => 482,
+        'head_branch' => 'main', 'head_sha' => str_repeat('a', 40), 'event' => 'push', 'status' => 'completed',
+        'conclusion' => 'failure', 'html_url' => 'https://github.com/runs/482', 'run_started_at' => '2026-12-05 09:00:00',
+    ]);
+
+    expect(array_map(fn ($e) => [$e['type'], $e['title'], $e['detail']], ($this->timeline)(true)['events']))->toBe([
+        ['merge', '#246 Warehouse filter', 'example-org/payments-api · into main'],
+        ['deploy', 'Fix the fee totals', 'example-org/payments-api · to production'],
+        ['failed_build', 'CI #482', 'example-org/payments-api · on main'],
+    ]);
 });
 
 it('caches the timeline for 30 seconds', function () {
@@ -197,7 +225,7 @@ it('sends the timeline after the page, with deploys only for people who may see 
         ->assertInertia(fn (Assert $page) => $page
             ->missing('timeline')
             ->loadDeferredProps(fn ($reload) => $reload
-                ->where('timeline.events.0.title', 'Deployed v2.4.1')
+                ->where('timeline.events.0.title', 'v2.4.1')
                 ->where('timeline.events.1.title', 'Payments API went down')));
 
     // A manager given the Ops Board, but not the repositories.
