@@ -21,9 +21,23 @@ class DeployContextService
 {
     public const TIMELINE_LIMIT = 20;
 
+    /** A GitHub deployment. */
     public const EVENT_DEPLOY = 'deploy';
 
+    /** A published release, for a repository that ships by release. */
+    public const EVENT_RELEASE = 'release';
+
+    /** A merge or push to the default branch, for a repository with no deployments. */
+    public const EVENT_MERGE = 'merge';
+
     public const EVENT_FAILED_BUILD = 'failed_build';
+
+    /** The timeline event type of each deploy source. */
+    private const EVENT_BY_SOURCE = [
+        GitHubDeploy::SOURCE_DEPLOYMENT => self::EVENT_DEPLOY,
+        GitHubDeploy::SOURCE_RELEASE => self::EVENT_RELEASE,
+        GitHubDeploy::SOURCE_MERGE => self::EVENT_MERGE,
+    ];
 
     /**
      * @param  array<int, int>  $systemIds
@@ -110,7 +124,7 @@ class DeployContextService
      * linked to these systems, newest first, at most TIMELINE_LIMIT of each.
      *
      * @param  array<int, int>  $systemIds
-     * @return list<array{type: string, at: ?string, repository: ?string, title: string, html_url: ?string}>
+     * @return list<array{type: string, at: ?string, repository: ?string, title: string, target: ?string, html_url: ?string}>
      */
     public function events(array $systemIds, Carbon $since): array
     {
@@ -119,7 +133,7 @@ class DeployContextService
 
     /**
      * @param  Collection<int, MonitoredSystem>  $systems
-     * @return list<array{type: string, at: ?string, repository: ?string, title: string, html_url: ?string}>
+     * @return list<array{type: string, at: ?string, repository: ?string, title: string, target: ?string, html_url: ?string}>
      */
     private function eventsFor(Collection $systems, Carbon $since): array
     {
@@ -136,10 +150,11 @@ class DeployContextService
             ->limit(self::TIMELINE_LIMIT)
             ->get()
             ->map(fn (GitHubDeploy $deploy) => [
-                'type' => self::EVENT_DEPLOY,
+                'type' => self::EVENT_BY_SOURCE[$deploy->source] ?? self::EVENT_DEPLOY,
                 'at' => $deploy->deployed_at->toIso8601String(),
                 'repository' => $repositories->get($deploy->github_repository_id)?->full_name,
                 'title' => $deploy->name ?? substr((string) $deploy->sha, 0, 7),
+                'target' => $this->target($deploy),
                 'html_url' => $deploy->html_url,
             ]);
 
@@ -156,10 +171,24 @@ class DeployContextService
                 'at' => $run->run_started_at?->toIso8601String(),
                 'repository' => $repositories->get($run->github_repository_id)?->full_name,
                 'title' => $run->workflow_name.' #'.$run->run_number,
+                'target' => $run->head_branch,
                 'html_url' => $run->html_url,
             ]);
 
         return [...$deploys->values()->all(), ...$builds->values()->all()];
+    }
+
+    /**
+     * Where a deploy went: the branch a merge landed on, the environment a
+     * deployment went to. A release has neither.
+     */
+    private function target(GitHubDeploy $deploy): ?string
+    {
+        return match ($deploy->source) {
+            GitHubDeploy::SOURCE_MERGE => $deploy->ref,
+            GitHubDeploy::SOURCE_DEPLOYMENT => $deploy->environment,
+            default => null,
+        };
     }
 
     /**

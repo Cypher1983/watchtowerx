@@ -5,6 +5,7 @@ import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDialogFocus } from '@/composables/useDialogFocus.js';
+import { deployVerb } from '@/composables/useDeployWording.js';
 
 const props = defineProps({
     overview: { type: Object, required: true },
@@ -377,7 +378,7 @@ const pullRequestText = (pullRequests) => {
 
                         <template v-else-if="detail">
                             <div v-for="outage in detail.outages" :key="outage.site" class="repos-outage" role="status">
-                                <p class="font-semibold">Deployed {{ outage.minutes_before }} min before {{ outage.site }} went down</p>
+                                <p class="font-semibold">{{ deployVerb(outage.deploy.source) }} {{ outage.minutes_before }} min before {{ outage.site }} went down</p>
                                 <p class="text-sm">
                                     <span class="repos-mono">{{ deployLabel(outage.deploy) }}</span> at {{ formatTime(outage.deploy.deployed_at) }};
                                     down since {{ formatTime(outage.down_at) }}.
