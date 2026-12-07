@@ -261,7 +261,8 @@ class OpsBoardTimelineService
     }
 
     /**
-     * "owner/repo · into main", "· to production" or "· on main".
+     * "owner/repo · into main · by someone": where it went ("into main",
+     * "to production", "on main") and who did it, each when known.
      *
      * @param  array<string, mixed>  $row
      */
@@ -274,7 +275,11 @@ class OpsBoardTimelineService
             default => null,
         };
 
-        return (string) $row['repository'].($where !== null && filled($row['target']) ? " · {$where} {$row['target']}" : '');
+        return implode(' · ', array_filter([
+            (string) $row['repository'],
+            $where !== null && filled($row['target']) ? "{$where} {$row['target']}" : null,
+            filled($row['actor']) ? "by {$row['actor']}" : null,
+        ]));
     }
 
     /**

@@ -28,6 +28,7 @@ class GitHubDeploy extends Model
         'ref',
         'sha',
         'environment',
+        'actor',
         'html_url',
         'deployed_at',
     ];

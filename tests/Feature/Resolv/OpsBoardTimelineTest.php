@@ -170,7 +170,7 @@ it('titles GitHub events by what shipped or failed, and says where it went', fun
     $this->payments->update(['github_repository_id' => $repository->id]);
     GitHubDeploy::create([
         'github_repository_id' => $repository->id, 'source' => GitHubDeploy::SOURCE_MERGE, 'source_id' => str_repeat('c', 40),
-        'name' => '#246 Warehouse filter', 'ref' => 'main', 'sha' => str_repeat('c', 40), 'deployed_at' => '2026-12-05 11:00:00',
+        'name' => '#246 Warehouse filter', 'ref' => 'main', 'sha' => str_repeat('c', 40), 'actor' => 'merger', 'deployed_at' => '2026-12-05 11:00:00',
     ]);
     GitHubDeploy::create([
         'github_repository_id' => $repository->id, 'source' => GitHubDeploy::SOURCE_DEPLOYMENT, 'source_id' => '900',
@@ -178,14 +178,14 @@ it('titles GitHub events by what shipped or failed, and says where it went', fun
     ]);
     GitHubWorkflowRun::create([
         'github_repository_id' => $repository->id, 'run_id' => 482, 'workflow_name' => 'CI', 'run_number' => 482,
-        'head_branch' => 'main', 'head_sha' => str_repeat('a', 40), 'event' => 'push', 'status' => 'completed',
+        'head_branch' => 'main', 'head_sha' => str_repeat('a', 40), 'event' => 'push', 'actor' => 'pusher', 'status' => 'completed',
         'conclusion' => 'failure', 'html_url' => 'https://github.com/runs/482', 'run_started_at' => '2026-12-05 09:00:00',
     ]);
 
     expect(array_map(fn ($e) => [$e['type'], $e['title'], $e['detail']], ($this->timeline)(true)['events']))->toBe([
-        ['merge', '#246 Warehouse filter', 'example-org/payments-api · into main'],
+        ['merge', '#246 Warehouse filter', 'example-org/payments-api · into main · by merger'],
         ['deploy', 'Fix the fee totals', 'example-org/payments-api · to production'],
-        ['failed_build', 'CI #482', 'example-org/payments-api · on main'],
+        ['failed_build', 'CI #482', 'example-org/payments-api · on main · by pusher'],
     ]);
 });
 

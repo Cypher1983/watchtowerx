@@ -124,7 +124,7 @@ class DeployContextService
      * linked to these systems, newest first, at most TIMELINE_LIMIT of each.
      *
      * @param  array<int, int>  $systemIds
-     * @return list<array{type: string, at: ?string, repository: ?string, title: string, target: ?string, html_url: ?string}>
+     * @return list<array{type: string, at: ?string, repository: ?string, title: string, target: ?string, actor: ?string, html_url: ?string}>
      */
     public function events(array $systemIds, Carbon $since): array
     {
@@ -133,7 +133,7 @@ class DeployContextService
 
     /**
      * @param  Collection<int, MonitoredSystem>  $systems
-     * @return list<array{type: string, at: ?string, repository: ?string, title: string, target: ?string, html_url: ?string}>
+     * @return list<array{type: string, at: ?string, repository: ?string, title: string, target: ?string, actor: ?string, html_url: ?string}>
      */
     private function eventsFor(Collection $systems, Carbon $since): array
     {
@@ -155,6 +155,7 @@ class DeployContextService
                 'repository' => $repositories->get($deploy->github_repository_id)?->full_name,
                 'title' => $deploy->name ?? substr((string) $deploy->sha, 0, 7),
                 'target' => $this->target($deploy),
+                'actor' => $deploy->actor,
                 'html_url' => $deploy->html_url,
             ]);
 
@@ -172,6 +173,7 @@ class DeployContextService
                 'repository' => $repositories->get($run->github_repository_id)?->full_name,
                 'title' => $run->workflow_name.' #'.$run->run_number,
                 'target' => $run->head_branch,
+                'actor' => $run->actor,
                 'html_url' => $run->html_url,
             ]);
 

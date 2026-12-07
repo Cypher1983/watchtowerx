@@ -28,6 +28,7 @@ class GitHubWorkflowRun extends Model
         'head_branch',
         'head_sha',
         'event',
+        'actor',
         'status',
         'conclusion',
         'html_url',

@@ -157,13 +157,14 @@ it('types each timeline deploy by how the repository ships, with where it went',
     $deploy(GitHubDeploy::SOURCE_MERGE, '#246 Warehouse filter', 'main', null, 10);
     $deploy(GitHubDeploy::SOURCE_DEPLOYMENT, 'Fix the fee totals', 'main', 'production', 20);
     $deploy(GitHubDeploy::SOURCE_RELEASE, 'v2.4.1', 'v2.4.1', null, 30);
+    GitHubDeploy::where('source', GitHubDeploy::SOURCE_MERGE)->update(['actor' => 'merger']);
 
     $events = app(DeployContextService::class)->events([$this->system->id], now()->subDay());
 
-    expect(array_map(fn ($e) => [$e['type'], $e['title'], $e['target']], $events))->toBe([
-        [DeployContextService::EVENT_MERGE, '#246 Warehouse filter', 'main'],
-        [DeployContextService::EVENT_DEPLOY, 'Fix the fee totals', 'production'],
-        [DeployContextService::EVENT_RELEASE, 'v2.4.1', null],
+    expect(array_map(fn ($e) => [$e['type'], $e['title'], $e['target'], $e['actor']], $events))->toBe([
+        [DeployContextService::EVENT_MERGE, '#246 Warehouse filter', 'main', 'merger'],
+        [DeployContextService::EVENT_DEPLOY, 'Fix the fee totals', 'production', null],
+        [DeployContextService::EVENT_RELEASE, 'v2.4.1', null, null],
     ]);
 });
 

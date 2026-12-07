@@ -287,6 +287,56 @@ it('titles a merge deploy by what it merged', function (string $message, string 
     'direct push' => ['fix: typo in the footer', 'fix: typo in the footer'],
 ]);
 
+it('keeps who triggered each deployment and workflow run', function () {
+    ($this->fakeGitHub)([
+        'api.github.com/repos/example-org/payments-api/actions/runs*' => Http::response(['workflow_runs' => [
+            ($this->run)(482, 'failure', ['actor' => ['login' => 'pusher'], 'triggering_actor' => ['login' => 'rerunner']]),
+            ($this->run)(481, 'success', ['actor' => ['login' => 'pusher']]),
+        ]]),
+        'api.github.com/repos/example-org/payments-api/deployments*' => Http::response([
+            ['id' => 900, 'ref' => 'main', 'sha' => str_repeat('b', 40), 'environment' => 'production', 'description' => 'v2.14.0', 'creator' => ['login' => 'github-actions[bot]'], 'created_at' => '2026-12-04T07:16:00Z'],
+        ]),
+    ]);
+
+    ($this->sync)();
+
+    expect(GitHubWorkflowRun::orderBy('run_id')->pluck('actor')->all())->toBe(['pusher', 'rerunner'])
+        ->and(GitHubDeploy::sole()->actor)->toBe('github-actions[bot]');
+});
+
+it('keeps who merged, falling back to the commit author name off GitHub', function () {
+    $commit = fn (string $sha, array $parents, ?array $author, string $name) => [
+        'sha' => str_repeat($sha, 40),
+        'parents' => array_map(fn (string $parent) => ['sha' => str_repeat($parent, 40)], $parents),
+        'author' => $author,
+        'html_url' => "https://github.com/example-org/payments-api/commit/{$sha}",
+        'commit' => ['message' => "Commit {$sha}", 'author' => ['name' => $name], 'committer' => ['date' => '2026-12-04T09:00:00Z']],
+    ];
+    ($this->fakeGitHub)([
+        'api.github.com/repos/example-org/payments-api/deployments*' => Http::response([]),
+        'api.github.com/repos/example-org/payments-api/commits*' => Http::response([
+            $commit('b', ['a'], ['login' => 'merger'], 'Merger Name'),
+            $commit('a', [], null, 'Unlinked Dev'),
+        ]),
+    ]);
+
+    ($this->sync)();
+
+    expect(GitHubDeploy::orderBy('sha')->pluck('actor')->all())->toBe(['Unlinked Dev', 'merger']);
+});
+
+it('keeps who published a release', function () {
+    ($this->fakeGitHub)(['api.github.com/repos/example-org/payments-api/releases*' => Http::response([
+        ['id' => 51, 'name' => 'v1.3.0', 'tag_name' => 'v1.3.0', 'draft' => false, 'author' => ['login' => 'releaser'], 'published_at' => '2026-12-03T16:02:00Z', 'html_url' => 'https://github.com/r'],
+    ])]);
+    ($this->sync)();
+    GitHubRepository::sole()->update(['deploy_signal' => GitHubRepository::DEPLOY_SIGNAL_RELEASES]);
+
+    ($this->sync)();
+
+    expect(GitHubDeploy::where('source', GitHubDeploy::SOURCE_RELEASE)->sole()->actor)->toBe('releaser');
+});
+
 it('reads releases for a repository that ships by release', function () {
     ($this->fakeGitHub)(['api.github.com/repos/example-org/payments-api/releases*' => Http::response([
         ['id' => 51, 'name' => '', 'tag_name' => 'v1.3.0', 'draft' => false, 'published_at' => '2026-12-03T16:02:00Z', 'html_url' => 'https://github.com/r'],
