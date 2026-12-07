@@ -375,7 +375,7 @@ class GitHubSyncService
 
         foreach ($this->firstParentChain($response->body) as $commit) {
             $this->saveDeploy($repository, GitHubDeploy::SOURCE_MERGE, $commit['sha'], [
-                'name' => Str::limit(Str::before((string) ($commit['commit']['message'] ?? ''), "\n"), self::TITLE_LENGTH, ''),
+                'name' => Str::limit($this->mergeTitle((string) ($commit['commit']['message'] ?? '')), self::TITLE_LENGTH, ''),
                 'ref' => $repository->default_branch,
                 'sha' => $commit['sha'],
                 'environment' => null,
@@ -383,6 +383,22 @@ class GitHubSyncService
                 'deployed_at' => $this->time($commit['commit']['committer']['date'] ?? $commit['commit']['author']['date'] ?? null),
             ]);
         }
+    }
+
+    /**
+     * A commit's first line, except for a pull request merge: GitHub writes
+     * "Merge pull request #246 from owner/branch" there and the pull
+     * request's title on the third line, so that becomes "#246 <title>".
+     */
+    private function mergeTitle(string $message): string
+    {
+        $lines = explode("\n", str_replace("\r\n", "\n", $message));
+
+        if (preg_match('/^Merge pull request (#\d+) from \S+$/', $lines[0], $match) && filled($lines[2] ?? null)) {
+            return $match[1].' '.trim($lines[2]);
+        }
+
+        return $lines[0];
     }
 
     /**
