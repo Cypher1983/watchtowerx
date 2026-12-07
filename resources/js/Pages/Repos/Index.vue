@@ -80,7 +80,8 @@ const DEPLOY_SOURCES = { deployment: 'Deployment', release: 'Release', merge: 'M
 
 const shortSha = (sha) => (sha ? sha.slice(0, 7) : '');
 
-const deployLabel = (deploy) => (deploy.source === 'merge' ? `merge ${shortSha(deploy.sha)}` : deploy.name);
+// The stored title ("#246 Warehouse filter", "v2.4.1"); the short sha when there is none.
+const deployLabel = (deploy) => deploy.name || shortSha(deploy.sha);
 
 const daysSince = (value) => Math.max(0, Math.floor((Date.now() - new Date(value)) / 86_400_000));
 
@@ -320,7 +321,7 @@ const pullRequestText = (pullRequests) => {
                                     </td>
                                     <td>
                                         <template v-if="repository.last_deploy">
-                                            <span class="repos-mono">{{ deployLabel(repository.last_deploy) }}</span>
+                                            <span class="repos-mono repos-deploy-name" :title="deployLabel(repository.last_deploy)">{{ deployLabel(repository.last_deploy) }}</span>
                                             <span class="repos-meta" :title="formatDateTime(repository.last_deploy.deployed_at)">
                                                 {{ DEPLOY_SOURCES[repository.last_deploy.source] }}<template v-if="repository.last_deploy.environment"> to {{ repository.last_deploy.environment }}</template> · {{ formatRelative(repository.last_deploy.deployed_at) }}
                                             </span>
@@ -424,7 +425,7 @@ const pullRequestText = (pullRequests) => {
                                 <ol v-if="detail.deploys.length" class="repos-list">
                                     <li v-for="deploy in detail.deploys" :key="`${deploy.source}-${deploy.deployed_at}-${deploy.name}`">
                                         <component :is="deploy.html_url ? 'a' : 'span'" :href="deploy.html_url" target="_blank" rel="noopener noreferrer" class="repos-mono" :class="{ 'repos-link': deploy.html_url }">{{ deployLabel(deploy) }}</component>
-                                        <span class="repos-list__title">{{ DEPLOY_SOURCES[deploy.source] }}<template v-if="deploy.environment"> to {{ deploy.environment }}</template></span>
+                                        <span class="repos-list__title">{{ DEPLOY_SOURCES[deploy.source] }}<template v-if="deploy.environment"> to {{ deploy.environment }}</template><template v-if="deploy.actor"> · by {{ deploy.actor }}</template></span>
                                         <span class="repos-meta" :title="formatDateTime(deploy.deployed_at)">{{ formatRelative(deploy.deployed_at) }}</span>
                                     </li>
                                 </ol>
@@ -823,6 +824,14 @@ const pullRequestText = (pullRequests) => {
 .repos-mono {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.8125rem;
+}
+/* Deploy titles can be a whole pull request title: one line, cut, full text on hover. */
+.repos-deploy-name {
+    display: block;
+    max-width: 18rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .repos-pill {
