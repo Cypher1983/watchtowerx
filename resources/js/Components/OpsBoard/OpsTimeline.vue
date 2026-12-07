@@ -42,7 +42,7 @@ const typeOf = (type) => TYPES[type] ?? { label: 'Event', tone: 'muted' };
                         <a v-if="event.url" :href="event.url" target="_blank" rel="noopener noreferrer">{{ event.title }}</a>
                         <template v-else>{{ event.title }}</template>
                     </span>
-                    <span class="ops-timeline__detail">{{ event.detail }}</span>
+                    <span class="ops-timeline__detail" :title="event.detail">{{ event.detail }}</span>
                     <time :datetime="event.at" :title="formatDateTime(event.at)" class="ops-timeline__at">{{ formatRelative(event.at) }}</time>
                 </li>
             </ol>
