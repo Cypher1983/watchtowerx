@@ -243,6 +243,50 @@ it('falls back to merges to the default branch when a repository has no deployme
         ->name->toBe('Merge pull request #7');
 });
 
+it('counts only first-parent commits on the default branch as merges, not the commits a merge brought in', function () {
+    $commit = fn (string $sha, array $parents, string $message, string $date) => [
+        'sha' => str_repeat($sha, 40),
+        'parents' => array_map(fn (string $parent) => ['sha' => str_repeat($parent, 40)], $parents),
+        'html_url' => "https://github.com/example-org/payments-api/commit/{$sha}",
+        'commit' => ['message' => $message, 'committer' => ['date' => $date]],
+    ];
+
+    // GitHub lists every commit reachable from main, newest first: the merge
+    // commit, the two commits of the merged branch, then main before it.
+    ($this->fakeGitHub)([
+        'api.github.com/repos/example-org/payments-api/deployments*' => Http::response([]),
+        'api.github.com/repos/example-org/payments-api/commits*' => Http::response([
+            $commit('d', ['a', 'c'], "Merge pull request #8 from example-org/feature\n\nWarehouse filter", '2026-12-04T09:00:00Z'),
+            $commit('c', ['b'], 'test(products): cover the warehouse filter', '2026-12-04T08:30:00Z'),
+            $commit('b', ['a'], 'feat(products): add a warehouse filter', '2026-12-04T08:00:00Z'),
+            $commit('a', ['0'], 'fix: direct push to main', '2026-12-04T07:00:00Z'),
+        ]),
+    ]);
+
+    ($this->sync)();
+
+    expect(GitHubDeploy::orderByDesc('deployed_at')->pluck('sha')->all())
+        ->toBe([str_repeat('d', 40), str_repeat('a', 40)]);
+});
+
+it('titles a merge deploy by what it merged', function (string $message, string $title) {
+    ($this->fakeGitHub)([
+        'api.github.com/repos/example-org/payments-api/deployments*' => Http::response([]),
+        'api.github.com/repos/example-org/payments-api/commits*' => Http::response([
+            ['sha' => str_repeat('e', 40), 'parents' => [], 'html_url' => 'https://github.com/example-org/payments-api/commit/e', 'commit' => ['message' => $message, 'committer' => ['date' => '2026-12-04T09:00:00Z']]],
+        ]),
+    ]);
+
+    ($this->sync)();
+
+    expect(GitHubDeploy::sole()->name)->toBe($title);
+})->with([
+    'pull request' => ["Merge pull request #246 from example-org/dev\n\nWarehouse filter\n\nAdds a filter.", '#246 Warehouse filter'],
+    'pull request without a title' => ['Merge pull request #246 from example-org/dev', 'Merge pull request #246 from example-org/dev'],
+    'squash merge' => ["Add a warehouse filter (#247)\n\n* feat: filter", 'Add a warehouse filter (#247)'],
+    'direct push' => ['fix: typo in the footer', 'fix: typo in the footer'],
+]);
+
 it('reads releases for a repository that ships by release', function () {
     ($this->fakeGitHub)(['api.github.com/repos/example-org/payments-api/releases*' => Http::response([
         ['id' => 51, 'name' => '', 'tag_name' => 'v1.3.0', 'draft' => false, 'published_at' => '2026-12-03T16:02:00Z', 'html_url' => 'https://github.com/r'],

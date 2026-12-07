@@ -373,9 +373,9 @@ class GitHubSyncService
             return;
         }
 
-        foreach ($response->body as $commit) {
+        foreach ($this->firstParentChain($response->body) as $commit) {
             $this->saveDeploy($repository, GitHubDeploy::SOURCE_MERGE, $commit['sha'], [
-                'name' => Str::limit(Str::before((string) ($commit['commit']['message'] ?? ''), "\n"), self::TITLE_LENGTH, ''),
+                'name' => Str::limit($this->mergeTitle((string) ($commit['commit']['message'] ?? '')), self::TITLE_LENGTH, ''),
                 'ref' => $repository->default_branch,
                 'sha' => $commit['sha'],
                 'environment' => null,
@@ -383,6 +383,48 @@ class GitHubSyncService
                 'deployed_at' => $this->time($commit['commit']['committer']['date'] ?? $commit['commit']['author']['date'] ?? null),
             ]);
         }
+    }
+
+    /**
+     * A commit's first line, except for a pull request merge: GitHub writes
+     * "Merge pull request #246 from owner/branch" there and the pull
+     * request's title on the third line, so that becomes "#246 <title>".
+     */
+    private function mergeTitle(string $message): string
+    {
+        $lines = explode("\n", str_replace("\r\n", "\n", $message));
+
+        if (preg_match('/^Merge pull request (#\d+) from \S+$/', $lines[0], $match) && filled($lines[2] ?? null)) {
+            return $match[1].' '.trim($lines[2]);
+        }
+
+        return $lines[0];
+    }
+
+    /**
+     * The commits that landed on the branch itself, newest first: from the
+     * head, follow each commit's first parent. GitHub lists every commit
+     * reachable from the branch, so without this the commits a merge brought
+     * in would each count as a deploy, at the time they were made on their
+     * own branch.
+     *
+     * @param  array<int, array<string, mixed>>  $commits
+     * @return list<array<string, mixed>>
+     */
+    private function firstParentChain(array $commits): array
+    {
+        $bySha = array_column($commits, null, 'sha');
+        $sha = $commits[0]['sha'] ?? null;
+        $chain = [];
+
+        while ($sha !== null && isset($bySha[$sha])) {
+            $chain[] = $bySha[$sha];
+            $next = $bySha[$sha]['parents'][0]['sha'] ?? null;
+            unset($bySha[$sha]);
+            $sha = $next;
+        }
+
+        return $chain;
     }
 
     /**
