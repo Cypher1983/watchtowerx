@@ -287,6 +287,38 @@ it('titles a merge deploy by what it merged', function (string $message, string 
     'direct push' => ['fix: typo in the footer', 'fix: typo in the footer'],
 ]);
 
+it('titles a deployment without a description by the commit it shipped, looked up once', function () {
+    $sha = str_repeat('f', 40);
+    ($this->fakeGitHub)([
+        'api.github.com/repos/example-org/payments-api/deployments*' => Http::response([
+            ['id' => 901, 'ref' => 'main', 'sha' => $sha, 'environment' => 'staging', 'description' => null, 'created_at' => '2026-12-04T08:00:00Z'],
+        ]),
+        'api.github.com/repos/example-org/payments-api/commits*' => Http::response([
+            'sha' => $sha, 'commit' => ['message' => "Merge pull request #12 from example-org/dev\n\nMember import"],
+        ]),
+    ]);
+
+    ($this->sync)();
+    ($this->sync)();
+
+    expect(GitHubDeploy::sole()->name)->toBe('#12 Member import');
+    expect(collect(Http::recorded())->filter(fn (array $pair) => str_contains($pair[0]->url(), "/commits/{$sha}"))->count())->toBe(1);
+});
+
+it('names a deployment by its ref and short sha when its commit cannot be read', function () {
+    $sha = str_repeat('f', 40);
+    ($this->fakeGitHub)([
+        'api.github.com/repos/example-org/payments-api/deployments*' => Http::response([
+            ['id' => 901, 'ref' => 'main', 'sha' => $sha, 'environment' => 'staging', 'description' => '', 'created_at' => '2026-12-04T08:00:00Z'],
+        ]),
+        'api.github.com/repos/example-org/payments-api/commits*' => Http::response(['message' => 'Not Found'], 404),
+    ]);
+
+    ($this->sync)();
+
+    expect(GitHubDeploy::sole()->name)->toBe('main @ fffffff');
+});
+
 it('keeps who triggered each deployment and workflow run', function () {
     ($this->fakeGitHub)([
         'api.github.com/repos/example-org/payments-api/actions/runs*' => Http::response(['workflow_runs' => [
