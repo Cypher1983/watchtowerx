@@ -139,8 +139,31 @@ it('gives the timeline deploys and failed default-branch builds from the last da
     $events = app(DeployContextService::class)->events([$this->system->id], now()->subDay());
 
     expect(array_map(fn ($e) => [$e['type'], $e['title'], $e['repository']], $events))->toBe([
-        ['deploy', 'v2.4.1', 'example-org/payments-api'],
+        ['release', 'v2.4.1', 'example-org/payments-api'],
         ['failed_build', 'CI #482', 'example-org/payments-api'],
+    ]);
+});
+
+it('types each timeline deploy by how the repository ships, with where it went', function () {
+    $deploy = fn (string $source, string $name, ?string $ref, ?string $environment, int $minutesAgo) => GitHubDeploy::create([
+        'github_repository_id' => $this->payments->id,
+        'source' => $source,
+        'source_id' => $name,
+        'name' => $name,
+        'ref' => $ref,
+        'environment' => $environment,
+        'deployed_at' => now()->subMinutes($minutesAgo),
+    ]);
+    $deploy(GitHubDeploy::SOURCE_MERGE, '#246 Warehouse filter', 'main', null, 10);
+    $deploy(GitHubDeploy::SOURCE_DEPLOYMENT, 'Fix the fee totals', 'main', 'production', 20);
+    $deploy(GitHubDeploy::SOURCE_RELEASE, 'v2.4.1', 'v2.4.1', null, 30);
+
+    $events = app(DeployContextService::class)->events([$this->system->id], now()->subDay());
+
+    expect(array_map(fn ($e) => [$e['type'], $e['title'], $e['target']], $events))->toBe([
+        [DeployContextService::EVENT_MERGE, '#246 Warehouse filter', 'main'],
+        [DeployContextService::EVENT_DEPLOY, 'Fix the fee totals', 'production'],
+        [DeployContextService::EVENT_RELEASE, 'v2.4.1', null],
     ]);
 });
 
