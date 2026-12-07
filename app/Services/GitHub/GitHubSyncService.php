@@ -200,6 +200,7 @@ class GitHubSyncService
                 'head_branch' => $run['head_branch'] ?? $repository->default_branch,
                 'head_sha' => $run['head_sha'],
                 'event' => $run['event'],
+                'actor' => $run['triggering_actor']['login'] ?? $run['actor']['login'] ?? null,
                 'status' => $run['status'],
                 'conclusion' => $run['conclusion'] ?? null,
                 'html_url' => $run['html_url'],
@@ -325,6 +326,7 @@ class GitHubSyncService
                 'ref' => $deployment['ref'] ?? null,
                 'sha' => $deployment['sha'] ?? null,
                 'environment' => $deployment['environment'] ?? null,
+                'actor' => $deployment['creator']['login'] ?? null,
                 'html_url' => $repository->html_url.'/deployments',
                 'deployed_at' => $this->time($deployment['created_at']),
             ]);
@@ -353,6 +355,7 @@ class GitHubSyncService
                 'ref' => $release['tag_name'] ?? null,
                 'sha' => null,
                 'environment' => null,
+                'actor' => $release['author']['login'] ?? null,
                 'html_url' => $release['html_url'] ?? null,
                 'deployed_at' => $this->time($release['published_at']),
             ]);
@@ -379,6 +382,7 @@ class GitHubSyncService
                 'ref' => $repository->default_branch,
                 'sha' => $commit['sha'],
                 'environment' => null,
+                'actor' => $commit['author']['login'] ?? $commit['commit']['author']['name'] ?? null,
                 'html_url' => $commit['html_url'] ?? null,
                 'deployed_at' => $this->time($commit['commit']['committer']['date'] ?? $commit['commit']['author']['date'] ?? null),
             ]);
