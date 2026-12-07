@@ -34,7 +34,11 @@ class GitHubClient
 
     private const TIMEOUT_SECONDS = 10;
 
-    private const CONNECT_TIMEOUT_SECONDS = 3;
+    /**
+     * Includes the TLS handshake, which can take over 3s where PHP's OpenSSL
+     * is slow to load its CA bundle (seen on Windows with OpenSSL 3.0).
+     */
+    private const CONNECT_TIMEOUT_SECONDS = 8;
 
     private const RETRY_TIMES = 2;
 
