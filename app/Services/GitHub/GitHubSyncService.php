@@ -37,6 +37,14 @@ class GitHubSyncService
 
     private const TITLE_LENGTH = 255;
 
+    /**
+     * Commits looked up per repository per run to title deployments that
+     * have no description; the rest wait for the next run.
+     */
+    private const DEPLOYMENT_COMMIT_LOOKUPS = 20;
+
+    private const SHORT_SHA_LENGTH = 7;
+
     /** GitHub App permission names, as the installation reports them. */
     public const PERMISSION_ACTIONS = 'actions';
 
@@ -320,9 +328,16 @@ class GitHubSyncService
             return;
         }
 
+        $lookups = self::DEPLOYMENT_COMMIT_LOOKUPS;
+        $storedNames = $repository->deploys()
+            ->where('source', GitHubDeploy::SOURCE_DEPLOYMENT)
+            ->pluck('name', 'source_id');
+
         foreach ($response->body as $deployment) {
             $this->saveDeploy($repository, GitHubDeploy::SOURCE_DEPLOYMENT, (string) $deployment['id'], [
-                'name' => filled($deployment['description'] ?? null) ? $deployment['description'] : $deployment['ref'],
+                'name' => filled($deployment['description'] ?? null)
+                    ? $deployment['description']
+                    : $this->deploymentTitle($repository, $deployment, $storedNames->get((string) $deployment['id']), $lookups),
                 'ref' => $deployment['ref'] ?? null,
                 'sha' => $deployment['sha'] ?? null,
                 'environment' => $deployment['environment'] ?? null,
@@ -387,6 +402,38 @@ class GitHubSyncService
                 'deployed_at' => $this->time($commit['commit']['committer']['date'] ?? $commit['commit']['author']['date'] ?? null),
             ]);
         }
+    }
+
+    /**
+     * A title for a deployment with no description: the message of the commit
+     * it shipped, read from GitHub once and kept. Until then, or when the
+     * commit cannot be read, "main @ bf43cea".
+     *
+     * @param  array<string, mixed>  $deployment
+     */
+    private function deploymentTitle(GitHubRepository $repository, array $deployment, ?string $stored, int &$lookups): string
+    {
+        $sha = (string) ($deployment['sha'] ?? '');
+        $fallback = trim(($deployment['ref'] ?? '').' @ '.substr($sha, 0, self::SHORT_SHA_LENGTH), ' @');
+
+        if (filled($stored) && $stored !== $fallback && $stored !== ($deployment['ref'] ?? null)) {
+            return $stored;
+        }
+
+        if ($sha === '' || $lookups <= 0 || ! $this->can(self::PERMISSION_CONTENTS)) {
+            return $fallback;
+        }
+
+        $lookups--;
+        $response = $this->github->get("/repos/{$repository->full_name}/commits/{$sha}", [], false);
+
+        if (! $this->usable($response, $repository, 'deployed commit')) {
+            return $fallback;
+        }
+
+        $title = $this->mergeTitle((string) ($response->body['commit']['message'] ?? ''));
+
+        return filled($title) ? Str::limit($title, self::TITLE_LENGTH, '') : $fallback;
     }
 
     /**
