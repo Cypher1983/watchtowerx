@@ -6,6 +6,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClientFeedback from '@/Components/OpsBoard/ClientFeedback.vue';
 import IncidentQueue from '@/Components/OpsBoard/IncidentQueue.vue';
 import OpsTimeline from '@/Components/OpsBoard/OpsTimeline.vue';
+import { deployVerb } from '@/composables/useDeployWording.js';
 import TvBoard from '@/Components/OpsBoard/TvBoard.vue';
 import FormTabs from '@/Components/Form/FormTabs.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
@@ -297,7 +298,7 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
                             </button>
                             <div v-if="githubFor(system)" class="ops-github" :class="[`ops-github--${tileTone(system)}`, { 'ops-github--down': system.is_online === false }]">
                                 <p v-if="githubFor(system).deploy_before_outage" class="ops-github__flag" role="status">
-                                    Deployed {{ githubFor(system).deploy_before_outage.minutes_before }} min before it went down
+                                    {{ deployVerb(githubFor(system).deploy_before_outage.deploy.source) }} {{ githubFor(system).deploy_before_outage.minutes_before }} min before it went down
                                 </p>
                                 <p class="ops-github__line">
                                     <span class="text-muted">Deploy</span>
