@@ -82,6 +82,7 @@ beforeEach(function () {
         'source_id' => '900',
         'name' => 'v2.14.0',
         'environment' => 'production',
+        'actor' => 'deployer',
         'deployed_at' => now()->subMinutes(26),
     ]);
     ($this->pullFor)($this->payments, 7, 9);
@@ -217,6 +218,7 @@ it('returns the slide-over with runs, deploys, open pull requests, alerts and th
         ->assertJsonPath('data.runs.0.number', 482)
         ->assertJsonCount(2, 'data.runs')
         ->assertJsonPath('data.deploys.0.name', 'v2.14.0')
+        ->assertJsonPath('data.deploys.0.actor', 'deployer')
         ->assertJsonCount(2, 'data.pull_requests')
         ->assertJsonPath('data.pull_requests.0.number', 7)
         ->assertJsonPath('data.pull_requests.0.stale', true)
