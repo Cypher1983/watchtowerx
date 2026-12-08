@@ -5,6 +5,8 @@ import OpsTimeline from '@/Components/OpsBoard/OpsTimeline.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDownDuration } from '@/composables/useDownDuration.js';
 import { useSystemHealth } from '@/composables/useSystemHealth.js';
+import { ALERT_SOUNDS, loudestOf, useAlertSounds } from '@/composables/useAlertSounds.js';
+import { useNewTimelineEvents } from '@/composables/useNewTimelineEvents.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
@@ -46,6 +48,47 @@ const toggleFullscreen = () => (document.fullscreenElement ? document.exitFullsc
 onMounted(() => document.addEventListener('fullscreenchange', syncFullscreen));
 onUnmounted(() => document.removeEventListener('fullscreenchange', syncFullscreen));
 
+// Alert sounds, wanted or not per screen (on unless muted here). Browsers
+// only allow sound after a click, so until one comes the button asks for it;
+// a kiosk browser that allows autoplay starts with sound on.
+const SOUND_KEY = 'ops-board:tv-sound';
+const { unlocked, unlock, play } = useAlertSounds();
+const soundWanted = ref(localStorage.getItem(SOUND_KEY) !== 'off');
+const soundOn = computed(() => soundWanted.value && unlocked.value);
+const soundLabel = computed(() => {
+    if (!soundWanted.value) return '🔇 Sound off';
+
+    return unlocked.value ? '🔊 Sound on' : '🔇 Click to enable sound';
+});
+const toggleSound = async () => {
+    soundWanted.value = !soundOn.value;
+    localStorage.setItem(SOUND_KEY, soundWanted.value ? 'on' : 'off');
+    if (soundWanted.value) await unlock();
+};
+// Any click or key on the board unlocks sound when the screen wants it; the
+// sound button's own press is left to its click, which would else mute it.
+const unlockOnGesture = (event) => {
+    if (soundWanted.value && !unlocked.value && !event.target.closest?.('[data-sound-toggle]')) unlock();
+};
+const GESTURES = ['pointerdown', 'keydown'];
+onMounted(() => {
+    if (soundWanted.value) unlock();
+    GESTURES.forEach((type) => document.addEventListener(type, unlockOnGesture));
+});
+onUnmounted(() => GESTURES.forEach((type) => document.removeEventListener(type, unlockOnGesture)));
+
+// What arrived since the last reload sounds once, as its most severe event.
+useNewTimelineEvents(() => props.timeline, (events) => {
+    const key = loudestOf(events);
+    if (key && soundOn.value) play(key);
+});
+
+// Every alert sound on demand, to hear them and set the screen's volume.
+const testingSounds = ref(false);
+const testSound = async (key) => {
+    if (await unlock()) play(key);
+};
+
 // How an up system is doing, worded as on the wall.
 const stateOf = (system) => healthLine(system) ?? { text: 'Up', tone: 'muted' };
 
@@ -67,10 +110,24 @@ const ticketsOf = (system) => {
                 <i aria-hidden="true"></i>Live · refreshed {{ refreshedClock }} · next in {{ nextIn }}s
             </span>
             <span class="tv-top__actions">
+                <button
+                    type="button"
+                    class="tv-btn"
+                    :class="{ 'tv-btn--warn': soundWanted && !unlocked, 'tv-btn--muted': !soundWanted }"
+                    :aria-pressed="soundOn"
+                    data-sound-toggle
+                    @click="toggleSound"
+                >{{ soundLabel }}</button>
+                <button type="button" class="tv-btn" :aria-expanded="testingSounds" aria-controls="tv-sound-test" @click="testingSounds = !testingSounds">Test sounds</button>
                 <button v-if="canFullscreen" type="button" class="tv-btn" @click="toggleFullscreen">{{ fullscreen ? 'Exit full screen' : 'Full screen' }}</button>
                 <Link :href="route('ops-board.index')" class="tv-btn">Exit TV</Link>
             </span>
         </header>
+
+        <div v-if="testingSounds" id="tv-sound-test" class="tv-sound-test" role="group" aria-label="Test alert sounds" @keydown.esc="testingSounds = false">
+            <button v-for="sound in ALERT_SOUNDS" :key="sound.key" type="button" class="tv-btn" @click="testSound(sound.key)">{{ sound.label }}</button>
+            <button type="button" class="tv-btn tv-btn--muted" @click="testingSounds = false">Close</button>
+        </div>
 
         <p v-if="!board.enabled" class="tv-empty">The Resolv integration is off.</p>
         <template v-else>
@@ -156,6 +213,25 @@ const ticketsOf = (system) => {
     cursor: pointer;
 }
 .tv-btn:hover { border-color: var(--text-accent); }
+.tv-btn--muted { color: var(--text-muted); }
+.tv-btn--warn { color: var(--status-warning); border-color: var(--status-warning); }
+
+/* Over the board, under the header's buttons. */
+.tv-sound-test {
+    position: absolute;
+    top: clamp(3.5rem, 5vw, 5rem);
+    right: clamp(0.75rem, 1.5vw, 1.75rem);
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    max-width: 40em;
+    padding: 0.75rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-card);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}
 
 /* As the board's KPI row, larger. */
 .tv-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; margin: 0; }

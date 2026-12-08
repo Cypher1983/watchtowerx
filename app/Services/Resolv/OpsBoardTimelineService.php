@@ -38,6 +38,9 @@ class OpsBoardTimelineService
 
     private const TICKET_EVENTS_LIMIT = 100;
 
+    /** Resolv event types whose "to" is the ticket's priority. */
+    private const TICKET_PRIORITY_TYPES = ['opened', 'priority'];
+
     private const SECONDS_PER_MINUTE = 60;
 
     private const MINUTES_PER_HOUR = 60;
@@ -214,6 +217,7 @@ class OpsBoardTimelineService
                 trim('Resolv · '.($row['application']['name'] ?? '').($row['actor'] ? ' · by '.$row['actor'] : ''), ' ·'),
                 self::SOURCE_RESOLV,
                 $row['url'] ?? null,
+                in_array($row['type'], self::TICKET_PRIORITY_TYPES, true) ? ($row['to'] ?? null) : null,
             ))
             ->values()
             ->all();
@@ -283,9 +287,12 @@ class OpsBoardTimelineService
     }
 
     /**
-     * @return array{type: string, at: string, title: string, detail: string, source: string, url: ?string}
+     * priority is a ticket's priority on its opened and priority events (so
+     * the TV board can tell an urgent ticket from a routine one), else null.
+     *
+     * @return array{type: string, at: string, title: string, detail: string, source: string, url: ?string, priority: ?string}
      */
-    private function event(string $type, CarbonInterface $at, string $title, string $detail, string $source, ?string $url = null): array
+    private function event(string $type, CarbonInterface $at, string $title, string $detail, string $source, ?string $url = null, ?string $priority = null): array
     {
         return [
             'type' => $type,
@@ -294,6 +301,7 @@ class OpsBoardTimelineService
             'detail' => $detail,
             'source' => $source,
             'url' => $url,
+            'priority' => $priority,
         ];
     }
 
