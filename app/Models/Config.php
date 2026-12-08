@@ -66,7 +66,7 @@ class Config extends Model
     {
         $config = self::first();
 
-        if (!$config) {
+        if (! $config) {
             $config = self::create([
                 'send_monitored_site_email' => true,
                 'send_monitored_site_notifications' => true,
@@ -100,6 +100,7 @@ class Config extends Model
     public static function getValue(string $key, mixed $default = null): mixed
     {
         $config = self::getInstance();
+
         return $config->$key ?? $default;
     }
 
@@ -110,7 +111,7 @@ class Config extends Model
     {
         $config = self::getInstance();
 
-        if (!in_array($key, $config->getFillable())) {
+        if (! in_array($key, $config->getFillable())) {
             return false;
         }
 
