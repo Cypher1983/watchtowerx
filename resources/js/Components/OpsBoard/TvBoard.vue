@@ -47,8 +47,36 @@ const toggleFullscreen = () => (document.fullscreenElement ? document.exitFullsc
 onMounted(() => document.addEventListener('fullscreenchange', syncFullscreen));
 onUnmounted(() => document.removeEventListener('fullscreenchange', syncFullscreen));
 
+// Alert sounds, wanted or not per screen (on unless muted here). Browsers
+// only allow sound after a click, so until one comes the button asks for it;
+// a kiosk browser that allows autoplay starts with sound on.
+const SOUND_KEY = 'ops-board:tv-sound';
+const { unlocked, unlock, play } = useAlertSounds();
+const soundWanted = ref(localStorage.getItem(SOUND_KEY) !== 'off');
+const soundOn = computed(() => soundWanted.value && unlocked.value);
+const soundLabel = computed(() => {
+    if (!soundWanted.value) return '🔇 Sound off';
+
+    return unlocked.value ? '🔊 Sound on' : '🔇 Click to enable sound';
+});
+const toggleSound = async () => {
+    soundWanted.value = !soundOn.value;
+    localStorage.setItem(SOUND_KEY, soundWanted.value ? 'on' : 'off');
+    if (soundWanted.value) await unlock();
+};
+// Any click or key on the board unlocks sound when the screen wants it; the
+// sound button's own press is left to its click, which would else mute it.
+const unlockOnGesture = (event) => {
+    if (soundWanted.value && !unlocked.value && !event.target.closest?.('[data-sound-toggle]')) unlock();
+};
+const GESTURES = ['pointerdown', 'keydown'];
+onMounted(() => {
+    if (soundWanted.value) unlock();
+    GESTURES.forEach((type) => document.addEventListener(type, unlockOnGesture));
+});
+onUnmounted(() => GESTURES.forEach((type) => document.removeEventListener(type, unlockOnGesture)));
+
 // Every alert sound on demand, to hear them and set the screen's volume.
-const { unlock, play } = useAlertSounds();
 const testingSounds = ref(false);
 const testSound = async (key) => {
     if (await unlock()) play(key);
@@ -75,6 +103,14 @@ const ticketsOf = (system) => {
                 <i aria-hidden="true"></i>Live · refreshed {{ refreshedClock }} · next in {{ nextIn }}s
             </span>
             <span class="tv-top__actions">
+                <button
+                    type="button"
+                    class="tv-btn"
+                    :class="{ 'tv-btn--warn': soundWanted && !unlocked, 'tv-btn--muted': !soundWanted }"
+                    :aria-pressed="soundOn"
+                    data-sound-toggle
+                    @click="toggleSound"
+                >{{ soundLabel }}</button>
                 <button type="button" class="tv-btn" :aria-expanded="testingSounds" aria-controls="tv-sound-test" @click="testingSounds = !testingSounds">Test sounds</button>
                 <button v-if="canFullscreen" type="button" class="tv-btn" @click="toggleFullscreen">{{ fullscreen ? 'Exit full screen' : 'Full screen' }}</button>
                 <Link :href="route('ops-board.index')" class="tv-btn">Exit TV</Link>
@@ -171,6 +207,7 @@ const ticketsOf = (system) => {
 }
 .tv-btn:hover { border-color: var(--text-accent); }
 .tv-btn--muted { color: var(--text-muted); }
+.tv-btn--warn { color: var(--status-warning); border-color: var(--status-warning); }
 
 /* Over the board, under the header's buttons. */
 .tv-sound-test {
