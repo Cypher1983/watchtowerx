@@ -1,10 +1,12 @@
 import { ref } from 'vue';
 
-const MASTER_GAIN = 0.35;
-// Sound files are mastered at full level; this brings them near the tones.
-const FILE_VOLUME = 0.7;
+const MASTER_GAIN = 1;
+// Sound files play at full level, as the tones do.
+const FILE_VOLUME = 1;
 const ATTACK_S = 0.01;
 const SILENT_GAIN = 0.0001;
+// A limiter on the way out: loud tones that overlap are held down, not clipped.
+const LIMITER = { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.2 };
 const FILE_DIR = '/sounds/ops-board';
 const FILE_EXT = 'mp3';
 
@@ -63,6 +65,7 @@ export function loudestOf(events) {
 
 // One audio context and file cache for the page; browsers cap the number of contexts.
 let context = null;
+let output = null;
 const unlocked = ref(false);
 const files = new Map();
 
@@ -93,7 +96,7 @@ function playNotes(notes) {
         gain.gain.setValueAtTime(SILENT_GAIN, from);
         gain.gain.exponentialRampToValueAtTime(MASTER_GAIN * note.gain, from + ATTACK_S);
         gain.gain.exponentialRampToValueAtTime(SILENT_GAIN, until);
-        osc.connect(gain).connect(context.destination);
+        osc.connect(gain).connect(output);
         osc.start(from);
         osc.stop(until);
     }
@@ -107,7 +110,12 @@ export function useAlertSounds() {
     async function unlock() {
         const AudioContext = window.AudioContext ?? window.webkitAudioContext;
         if (!AudioContext) return false;
-        context ??= new AudioContext();
+        if (!context) {
+            context = new AudioContext();
+            output = context.createDynamicsCompressor();
+            Object.entries(LIMITER).forEach(([param, value]) => output[param].setValueAtTime(value, context.currentTime));
+            output.connect(context.destination);
+        }
         await context.resume().catch(() => {});
         unlocked.value = context.state === 'running';
         // Look for sound files now, so the first alert does not wait on them.
