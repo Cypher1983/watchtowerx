@@ -323,8 +323,9 @@ if (app()->environment('local')) {
 
     });
 }
+
 // ─────────────────────────────────────────────────────────────────────────────
-// Email Mailboxes
+// Alert sounds
 // An alert sound's file: for the Settings preview and the Ops Board TV, so outside /settings.
 Route::middleware(['auth', 'verified'])->get('/alert-sounds/{alertSound}/file', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'file'])
     ->name('alert-sounds.file');
@@ -333,11 +334,15 @@ Route::middleware(['auth', 'verified'])->get('/alert-sounds/{alertSound}/file', 
 Route::middleware(['auth', 'verified'])->prefix('settings/alert-sounds')->name('settings.alert-sounds.')->group(function () {
     Route::get('/', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'index'])->name('index');
     Route::post('/', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'store'])->name('store');
-    Route::put('/{alertSound}', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'update'])->name('update');
+    Route::put('/events', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'updateEvents'])->name('events.update');
+    Route::patch('/switch', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'toggleSounds'])->name('switch');
+    Route::put('/{alertSound}', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'update'])->name('update')->whereNumber('alertSound');
     Route::delete('/{alertSound}', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'destroy'])->name('destroy');
     Route::patch('/{alertSound}/restore', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'restore'])->name('restore')->withTrashed();
 });
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Email Mailboxes
 Route::middleware(['auth', 'verified'])->prefix('settings/email-mailboxes')->name('settings.email-mailboxes.')->group(function () {
     Route::get('/', [\App\Http\Controllers\Settings\EmailMailboxesController::class, 'index'])->name('index');
     Route::get('/create', [\App\Http\Controllers\Settings\EmailMailboxesController::class, 'create'])->name('create');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Permission;
 use App\Models\AlertSound;
+use App\Models\AlertSoundEvent;
 use App\Models\User;
 use App\Services\AlertSoundService;
 use Database\Seeders\RolePermissionSeeder;
@@ -100,4 +101,52 @@ it('serves no file for a deleted sound', function () {
     $sound->delete();
 
     $this->actingAs($this->manager)->get(route('alert-sounds.file', $sound))->assertNotFound();
+});
+
+it('saves how each event sounds', function () {
+    $sound = AlertSound::factory()->create();
+
+    $this->actingAs($this->manager)->put(route('settings.alert-sounds.events.update'), ['events' => [
+        ['event_key' => 'outage', 'is_enabled' => true, 'alert_sound_id' => $sound->id, 'volume' => 80],
+        ['event_key' => 'merge', 'is_enabled' => false, 'alert_sound_id' => null, 'volume' => 100],
+    ]])->assertSessionHasNoErrors()->assertSessionHas('success');
+
+    $events = AlertSoundEvent::query()->get()->keyBy('event_key');
+    expect($events['outage']->alert_sound_id)->toBe($sound->id)
+        ->and($events['outage']->volume)->toBe(80)
+        ->and($events['merge']->is_enabled)->toBeFalse()
+        ->and($events['deploy']->is_enabled)->toBeTrue();
+});
+
+it('refuses event settings with an unknown event, a deleted sound or a bad volume', function (array $event, string $field) {
+    $deleted = AlertSound::factory()->create();
+    $deleted->delete();
+    $event = array_map(fn ($value) => $value === 'DELETED' ? $deleted->id : $value, $event);
+
+    $this->actingAs($this->manager)->put(route('settings.alert-sounds.events.update'), ['events' => [$event]])
+        ->assertSessionHasErrors($field);
+})->with([
+    'unknown event' => [['event_key' => 'lunch', 'is_enabled' => true, 'alert_sound_id' => null, 'volume' => 50], 'events.0.event_key'],
+    'deleted sound' => [['event_key' => 'outage', 'is_enabled' => true, 'alert_sound_id' => 'DELETED', 'volume' => 50], 'events.0.alert_sound_id'],
+    'too loud' => [['event_key' => 'outage', 'is_enabled' => true, 'alert_sound_id' => null, 'volume' => 101], 'events.0.volume'],
+]);
+
+it('flips the master switch for sound managers only', function () {
+    $outsider = User::factory()->create();
+
+    $this->actingAs($outsider)->patch(route('settings.alert-sounds.switch'))->assertForbidden();
+    expect(is_feature_enabled('ops_board_sounds'))->toBeTrue();
+
+    $this->actingAs($this->manager)->patch(route('settings.alert-sounds.switch'))->assertSessionHas('success', 'Ops Board sounds off.');
+    expect(is_feature_enabled('ops_board_sounds'))->toBeFalse();
+});
+
+it('keeps event settings behind manage alert sounds', function () {
+    $outsider = User::factory()->create();
+
+    $this->actingAs($outsider)->put(route('settings.alert-sounds.events.update'), ['events' => [
+        ['event_key' => 'outage', 'is_enabled' => false, 'alert_sound_id' => null, 'volume' => 100],
+    ]])->assertForbidden();
+
+    expect(AlertSoundEvent::query()->where('event_key', 'outage')->value('is_enabled'))->toBeTrue();
 });

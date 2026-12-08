@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AlertSoundEventsRequest;
 use App\Http\Requests\AlertSoundRequest;
 use App\Models\AlertSound;
 use App\Services\AlertSoundService;
+use App\Services\SystemServices\ConfigService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -20,6 +22,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class AlertSoundsController extends Controller
 {
     private const FILE_CACHE_SECONDS = 86400;
+
+    private const SOUNDS_FLAG = 'ops_board_sounds';
 
     public function __construct(
         private readonly AlertSoundService $sounds,
@@ -87,6 +91,26 @@ class AlertSoundsController extends Controller
             'Content-Type' => $alertSound->mime_type,
             'Cache-Control' => 'private, max-age='.self::FILE_CACHE_SECONDS,
         ]);
+    }
+
+    public function updateEvents(AlertSoundEventsRequest $request): RedirectResponse
+    {
+        $this->sounds->updateEvents($request->events());
+
+        return redirect()->back()->with('success', 'Event sounds saved.');
+    }
+
+    /**
+     * The master switch, here for those who manage sounds but not the rest of
+     * Settings (General has the same switch).
+     */
+    public function toggleSounds(): RedirectResponse
+    {
+        $this->authorize('manage', AlertSound::class);
+
+        ConfigService::toggle(self::SOUNDS_FLAG);
+
+        return redirect()->back()->with('success', is_feature_enabled(self::SOUNDS_FLAG) ? 'Ops Board sounds on.' : 'Ops Board sounds off.');
     }
 
     public function restore(AlertSound $alertSound): RedirectResponse
