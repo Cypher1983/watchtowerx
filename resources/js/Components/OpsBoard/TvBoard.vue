@@ -18,6 +18,8 @@ const props = defineProps({
     // When the board's data last arrived, and how often it reloads.
     refreshedAt: { type: Date, required: true },
     refreshMs: { type: Number, required: true },
+    // How each event sounds, by key: { enabled, volume, url }, as Settings > Alert sounds has it.
+    sounds: { type: Object, default: null },
 });
 
 const TICK_MS = 1000;
@@ -54,7 +56,7 @@ onUnmounted(() => document.removeEventListener('fullscreenchange', syncFullscree
 // only allow sound after a click, so until one comes the button asks for it;
 // a kiosk browser that allows autoplay starts with sound on.
 const SOUND_KEY = 'ops-board:tv-sound';
-const { unlocked, unlock, play } = useAlertSounds();
+const { unlocked, unlock, play, preview } = useAlertSounds();
 const soundWanted = ref(localStorage.getItem(SOUND_KEY) !== 'off');
 // Settings' master switch silences every screen, whatever its own button says.
 const { isEnabled } = useAppConfig();
@@ -82,28 +84,33 @@ onMounted(() => {
 });
 onUnmounted(() => GESTURES.forEach((type) => document.removeEventListener(type, unlockOnGesture)));
 
-// The alarm again every 5 minutes while a system is down and unacknowledged.
-const { sounded: alarmSounded } = useOutageReminder(() => props.board.systems, () => {
-    if (soundOn.value) play('outage');
+// Each event's setting; one Settings has never saved sounds as before (on, full, its tone).
+const settingOf = (key) => props.sounds?.[key] ?? {};
+const isOn = (key) => settingOf(key).enabled !== false;
 
-    return soundOn.value;
+// The alarm again every 5 minutes while a system is down and unacknowledged
+// (unless Settings has the outage sound off).
+const { sounded: alarmSounded } = useOutageReminder(() => props.board.systems, () => {
+    const sounding = soundOn.value && isOn('outage');
+    if (sounding) play('outage', settingOf('outage'));
+
+    return sounding;
 });
 // Sounds that already tell of an outage, so its repeat counts from them.
 const ALARMS = ['outage', 'beacon_silent'];
 
 // What arrived since the last reload sounds once, as its most severe event.
 useNewTimelineEvents(() => props.timeline, (events) => {
-    const key = loudestOf(events);
+    const key = loudestOf(events, isOn);
     if (!key || !soundOn.value) return;
-    play(key);
+    play(key, settingOf(key));
     if (ALARMS.includes(key)) alarmSounded();
 });
 
-// Every alert sound on demand, to hear them and set the screen's volume.
+// Every alert sound on demand, as Settings has it, to hear them and set the
+// screen's volume; one that is off still plays here, marked so.
 const testingSounds = ref(false);
-const testSound = async (key) => {
-    if (await unlock()) play(key);
-};
+const testSound = (key) => preview(key, { url: settingOf(key).url ?? null, volume: settingOf(key).volume });
 
 // How an up system is doing, worded as on the wall.
 const stateOf = (system) => healthLine(system) ?? { text: 'Up', tone: 'muted' };
@@ -143,7 +150,7 @@ const ticketsOf = (system) => {
         </header>
 
         <div v-if="soundsAllowed && testingSounds" id="tv-sound-test" class="tv-sound-test" role="group" aria-label="Test alert sounds" @keydown.esc="testingSounds = false">
-            <button v-for="sound in ALERT_SOUNDS" :key="sound.key" type="button" class="tv-btn" @click="testSound(sound.key)">{{ sound.label }}</button>
+            <button v-for="sound in ALERT_SOUNDS" :key="sound.key" type="button" class="tv-btn" @click="testSound(sound.key)">{{ sound.label }}{{ isOn(sound.key) ? '' : ' (off)' }}</button>
             <button type="button" class="tv-btn tv-btn--muted" @click="testingSounds = false">Close</button>
         </div>
 
