@@ -42,6 +42,13 @@ const groups = computed(() => {
                     current: route().current('settings.email-mailboxes.*'),
                     allowed: can.viewSystemSettings,
                 },
+                {
+                    key: 'alert-sounds',
+                    label: 'Alert sounds',
+                    href: route('settings.alert-sounds.index'),
+                    current: route().current('settings.alert-sounds.*'),
+                    allowed: can.manageAlertSounds,
+                },
             ],
         },
         {
