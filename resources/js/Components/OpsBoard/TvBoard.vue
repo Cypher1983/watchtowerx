@@ -8,6 +8,7 @@ import { useSystemHealth } from '@/composables/useSystemHealth.js';
 import { ALERT_SOUNDS, loudestOf, useAlertSounds } from '@/composables/useAlertSounds.js';
 import { useNewTimelineEvents } from '@/composables/useNewTimelineEvents.js';
 import { useOutageReminder } from '@/composables/useOutageReminder.js';
+import { useAppConfig } from '@/composables/useAppConfig.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
@@ -55,7 +56,10 @@ onUnmounted(() => document.removeEventListener('fullscreenchange', syncFullscree
 const SOUND_KEY = 'ops-board:tv-sound';
 const { unlocked, unlock, play } = useAlertSounds();
 const soundWanted = ref(localStorage.getItem(SOUND_KEY) !== 'off');
-const soundOn = computed(() => soundWanted.value && unlocked.value);
+// Settings' master switch silences every screen, whatever its own button says.
+const { isEnabled } = useAppConfig();
+const soundsAllowed = computed(() => isEnabled('ops_board_sounds'));
+const soundOn = computed(() => soundsAllowed.value && soundWanted.value && unlocked.value);
 const soundLabel = computed(() => {
     if (!soundWanted.value) return '🔇 Sound off';
 
@@ -122,7 +126,9 @@ const ticketsOf = (system) => {
                 <i aria-hidden="true"></i>Live · refreshed {{ refreshedClock }} · next in {{ nextIn }}s
             </span>
             <span class="tv-top__actions">
+                <span v-if="!soundsAllowed" class="tv-top__muted">Sounds off in Settings</span>
                 <button
+                    v-else
                     type="button"
                     class="tv-btn"
                     :class="{ 'tv-btn--warn': soundWanted && !unlocked, 'tv-btn--muted': !soundWanted }"
@@ -130,13 +136,13 @@ const ticketsOf = (system) => {
                     data-sound-toggle
                     @click="toggleSound"
                 >{{ soundLabel }}</button>
-                <button type="button" class="tv-btn" :aria-expanded="testingSounds" aria-controls="tv-sound-test" @click="testingSounds = !testingSounds">Test sounds</button>
+                <button v-if="soundsAllowed" type="button" class="tv-btn" :aria-expanded="testingSounds" aria-controls="tv-sound-test" @click="testingSounds = !testingSounds">Test sounds</button>
                 <button v-if="canFullscreen" type="button" class="tv-btn" @click="toggleFullscreen">{{ fullscreen ? 'Exit full screen' : 'Full screen' }}</button>
                 <Link :href="route('ops-board.index')" class="tv-btn">Exit TV</Link>
             </span>
         </header>
 
-        <div v-if="testingSounds" id="tv-sound-test" class="tv-sound-test" role="group" aria-label="Test alert sounds" @keydown.esc="testingSounds = false">
+        <div v-if="soundsAllowed && testingSounds" id="tv-sound-test" class="tv-sound-test" role="group" aria-label="Test alert sounds" @keydown.esc="testingSounds = false">
             <button v-for="sound in ALERT_SOUNDS" :key="sound.key" type="button" class="tv-btn" @click="testSound(sound.key)">{{ sound.label }}</button>
             <button type="button" class="tv-btn tv-btn--muted" @click="testingSounds = false">Close</button>
         </div>
@@ -213,7 +219,8 @@ const ticketsOf = (system) => {
 }
 @keyframes tv-pulse { 50% { box-shadow: 0 0 0 0.15em color-mix(in srgb, var(--status-success) 10%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .tv-top__live i { animation: none; } }
-.tv-top__actions { display: inline-flex; gap: 0.5rem; }
+.tv-top__actions { display: inline-flex; align-items: center; gap: 0.5rem; }
+.tv-top__muted { color: var(--text-muted); font-size: 0.9em; }
 .tv-btn {
     padding: 0.375rem 0.75rem;
     border-radius: 8px;

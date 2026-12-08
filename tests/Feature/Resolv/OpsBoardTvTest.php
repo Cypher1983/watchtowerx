@@ -55,3 +55,13 @@ it('keeps TV mode behind the Ops Board permission', function () {
 
     $this->actingAs($viewer)->get(route('ops-board.index', ['tv' => 1]))->assertForbidden();
 });
+
+it('sends the sound switch with each reload, so a TV left open sees it change', function () {
+    ConfigService::set('ops_board_sounds', false);
+
+    $this->actingAs($this->admin)->get(route('ops-board.index', ['tv' => 1]))
+        ->assertInertia(fn (Assert $page) => $page->reloadOnly(
+            ['board', 'github', 'feedback', 'stats', 'timeline', 'appConfig'],
+            fn (Assert $reload) => $reload->where('appConfig.ops_board_sounds', false),
+        ));
+});
