@@ -7,6 +7,8 @@ const ATTACK_S = 0.01;
 const SILENT_GAIN = 0.0001;
 // A limiter on the way out: loud tones that overlap are held down, not clipped.
 const LIMITER = { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.2 };
+// Settings' volumes run 0-100.
+const FULL_VOLUME = 100;
 const FILE_DIR = '/sounds/ops-board';
 const FILE_EXT = 'mp3';
 
@@ -83,7 +85,8 @@ function fileFor(key) {
     return files.get(key);
 }
 
-function playNotes(notes) {
+// level scales the tones' loudness (0-1).
+function playNotes(notes, level = 1) {
     const start = context.currentTime;
     for (const note of notes) {
         const osc = context.createOscillator();
@@ -94,7 +97,7 @@ function playNotes(notes) {
         osc.frequency.setValueAtTime(note.hz, from);
         if (note.to) osc.frequency.exponentialRampToValueAtTime(note.to, until);
         gain.gain.setValueAtTime(SILENT_GAIN, from);
-        gain.gain.exponentialRampToValueAtTime(MASTER_GAIN * note.gain, from + ATTACK_S);
+        gain.gain.exponentialRampToValueAtTime(MASTER_GAIN * note.gain * level, from + ATTACK_S);
         gain.gain.exponentialRampToValueAtTime(SILENT_GAIN, until);
         osc.connect(gain).connect(output);
         osc.start(from);
@@ -136,5 +139,21 @@ export function useAlertSounds() {
         playNotes(sound.notes);
     }
 
-    return { unlocked, unlock, play };
+    /**
+     * Plays a sound as Settings has it: a library file (url) or else the
+     * built-in tone, at volume (0-100). Runs from a click, so it unlocks sound.
+     */
+    async function preview(key, { url = null, volume = FULL_VOLUME } = {}) {
+        if (!(await unlock())) return;
+        const level = volume / FULL_VOLUME;
+        if (level <= 0) return;
+        if (url) {
+            const audio = new Audio(url);
+            audio.volume = FILE_VOLUME * level;
+            if (await audio.play().then(() => true, () => false)) return;
+        }
+        if (SOUNDS[key]) playNotes(SOUNDS[key].notes, level);
+    }
+
+    return { unlocked, unlock, play, preview };
 }
