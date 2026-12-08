@@ -91,6 +91,8 @@ enum Permission: string
 
     case ViewOpsBoard = 'view ops board';
 
+    case ManageAlertSounds = 'manage alert sounds';
+
     case ViewRepos = 'view repos';
 
     case ViewSecurityAlerts = 'view security alerts';
