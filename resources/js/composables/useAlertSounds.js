@@ -1,12 +1,12 @@
 import { ref } from 'vue';
 
-const MASTER_GAIN = 0.35;
-// Sound files are mastered at full level; this brings them near the tones.
-const FILE_VOLUME = 0.7;
+const MASTER_GAIN = 1;
+// Sound files play at full level, as the tones do.
+const FILE_VOLUME = 1;
 const ATTACK_S = 0.01;
 const SILENT_GAIN = 0.0001;
 // A limiter on the way out: loud tones that overlap are held down, not clipped.
-const LIMITER = { threshold: -6, knee: 0, ratio: 20, attack: 0.002, release: 0.2 };
+const LIMITER = { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.2 };
 const FILE_DIR = '/sounds/ops-board';
 const FILE_EXT = 'mp3';
 
