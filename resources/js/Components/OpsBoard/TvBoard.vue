@@ -5,7 +5,8 @@ import OpsTimeline from '@/Components/OpsBoard/OpsTimeline.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDownDuration } from '@/composables/useDownDuration.js';
 import { useSystemHealth } from '@/composables/useSystemHealth.js';
-import { ALERT_SOUNDS, useAlertSounds } from '@/composables/useAlertSounds.js';
+import { ALERT_SOUNDS, loudestOf, useAlertSounds } from '@/composables/useAlertSounds.js';
+import { useNewTimelineEvents } from '@/composables/useNewTimelineEvents.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
@@ -75,6 +76,12 @@ onMounted(() => {
     GESTURES.forEach((type) => document.addEventListener(type, unlockOnGesture));
 });
 onUnmounted(() => GESTURES.forEach((type) => document.removeEventListener(type, unlockOnGesture)));
+
+// What arrived since the last reload sounds once, as its most severe event.
+useNewTimelineEvents(() => props.timeline, (events) => {
+    const key = loudestOf(events);
+    if (key && soundOn.value) play(key);
+});
 
 // Every alert sound on demand, to hear them and set the screen's volume.
 const testingSounds = ref(false);
