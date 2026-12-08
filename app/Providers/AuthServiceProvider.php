@@ -15,6 +15,7 @@ use App\Models\ScheduledTask;
 use App\Models\Server;
 use App\Models\User;
 use App\Models\Role;
+use App\Models\AlertSound;
 use App\Policies\MonitoredSystemPolicy;
 use App\Policies\AlertPolicy;
 use App\Policies\ErrorPolicy;
@@ -22,6 +23,7 @@ use App\Policies\IspPolicy;
 use App\Policies\ScheduledTaskPolicy;
 use App\Policies\ServerPolicy;
 use App\Policies\UserPolicy;
+use App\Policies\AlertSoundPolicy;
 use App\Policies\RolePolicy;
 
 class AuthServiceProvider extends ServiceProvider
@@ -40,6 +42,7 @@ class AuthServiceProvider extends ServiceProvider
         ScheduledTask::class => ScheduledTaskPolicy::class,
         User::class => UserPolicy::class,
         Role::class => RolePolicy::class,
+        AlertSound::class => AlertSoundPolicy::class,
     ];
 
     /**
