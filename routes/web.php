@@ -325,6 +325,15 @@ if (app()->environment('local')) {
 }
 // ─────────────────────────────────────────────────────────────────────────────
 // Email Mailboxes
+// Settings > Alert sounds: the Ops Board TV's sound library.
+Route::middleware(['auth', 'verified'])->prefix('settings/alert-sounds')->name('settings.alert-sounds.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'store'])->name('store');
+    Route::put('/{alertSound}', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'update'])->name('update');
+    Route::delete('/{alertSound}', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'destroy'])->name('destroy');
+    Route::patch('/{alertSound}/restore', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'restore'])->name('restore')->withTrashed();
+});
+
 Route::middleware(['auth', 'verified'])->prefix('settings/email-mailboxes')->name('settings.email-mailboxes.')->group(function () {
     Route::get('/', [\App\Http\Controllers\Settings\EmailMailboxesController::class, 'index'])->name('index');
     Route::get('/create', [\App\Http\Controllers\Settings\EmailMailboxesController::class, 'create'])->name('create');
