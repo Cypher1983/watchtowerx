@@ -28,6 +28,8 @@ const props = defineProps({
     timeline: { type: Object, default: null },
     // Full-screen wallboard (?tv=1) instead of the app page.
     tv: { type: Boolean, default: false },
+    // How each event sounds on the TV, as Settings > Alert sounds has it; null outside TV mode.
+    sounds: { type: Object, default: null },
 });
 
 // Matches the 30-second cache on the server: a quicker refresh would only re-read it.
@@ -97,8 +99,8 @@ onMounted(() => {
     timer = setInterval(() => {
         if (document.visibilityState === 'visible') {
             router.reload({
-                // appConfig too: the TV stays open for days, and Settings' sound switch must reach it.
-                only: ['board', 'github', 'feedback', 'stats', 'timeline', 'appConfig'],
+                // appConfig and sounds too: the TV stays open for days, and Settings' sound changes must reach it.
+                only: ['board', 'github', 'feedback', 'stats', 'timeline', 'appConfig', 'sounds'],
                 preserveScroll: true,
                 onSuccess: () => { refreshedAt.value = new Date(); },
             });
@@ -205,7 +207,7 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
 <template>
     <template v-if="tv">
         <Head title="Ops Board · TV" />
-        <TvBoard :board="board" :kpis="kpis" :timeline="timeline" :refreshed-at="refreshedAt" :refresh-ms="REFRESH_MS" />
+        <TvBoard :board="board" :kpis="kpis" :timeline="timeline" :refreshed-at="refreshedAt" :refresh-ms="REFRESH_MS" :sounds="sounds" />
     </template>
 
     <template v-else>

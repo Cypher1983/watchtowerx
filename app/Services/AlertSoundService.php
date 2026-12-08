@@ -127,6 +127,26 @@ class AlertSoundService
         });
     }
 
+    /**
+     * How each event sounds on the TV, by key: whether it does, how loud, and
+     * the file to play (null = its built-in tone, also while the chosen sound
+     * is deleted).
+     *
+     * @return array<string, array{enabled: bool, volume: int, url: ?string}>
+     */
+    public function forBoard(): array
+    {
+        return AlertSoundEvent::query()
+            ->with('sound')
+            ->get()
+            ->mapWithKeys(fn (AlertSoundEvent $event) => [$event->event_key => [
+                'enabled' => $event->is_enabled,
+                'volume' => $event->volume,
+                'url' => $event->sound === null ? null : route('alert-sounds.file', $event->sound),
+            ]])
+            ->all();
+    }
+
     private function putFile(UploadedFile $file): string
     {
         return $file->store(self::DIRECTORY, self::DISK)

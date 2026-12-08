@@ -9,8 +9,6 @@ const SILENT_GAIN = 0.0001;
 const LIMITER = { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.2 };
 // Settings' volumes run 0-100.
 const FULL_VOLUME = 100;
-const FILE_DIR = '/sounds/ops-board';
-const FILE_EXT = 'mp3';
 
 // Notes: hz, start (s), length (s), wave, gain (0-1), optional glide-to hz.
 const n = (hz, at, length, wave = 'sine', gain = 1, to = null) => ({ hz, at, length, wave, gain, to });
@@ -18,8 +16,7 @@ const n = (hz, at, length, wave = 'sine', gain = 1, to = null) => ({ hz, at, len
 /**
  * Every sound the board makes, most severe first: when several events arrive
  * together, only the first of them in this list plays. Each is a short tone
- * pattern; a file named after its key in public/sounds/ops-board (outage.mp3)
- * takes its place.
+ * pattern, played unless Settings > Alert sounds gives the event a file.
  */
 export const ALERT_SOUNDS = [
     { key: 'outage', label: 'System down', notes: [0, 1, 2].flatMap((i) => [n(880, i * 0.4, 0.18, 'square', 0.6), n(660, i * 0.4 + 0.2, 0.18, 'square', 0.6)]) },
@@ -58,9 +55,10 @@ export function soundFor(event) {
     return null;
 }
 
-// The most severe sound among some events, or null when none of them sounds.
-export function loudestOf(events) {
-    const keys = events.map(soundFor).filter(Boolean);
+// The most severe sound among some events that is on (isOn, by sound key),
+// or null when none of them sounds.
+export function loudestOf(events, isOn = () => true) {
+    const keys = events.map(soundFor).filter((key) => key && isOn(key));
 
     return SEVERITY.find((key) => keys.includes(key)) ?? null;
 }
@@ -71,18 +69,18 @@ let output = null;
 const unlocked = ref(false);
 const files = new Map();
 
-// The file standing in for a sound, or null when there is none (cached either way).
-function fileFor(key) {
-    if (!files.has(key)) {
-        files.set(key, new Promise((resolve) => {
-            const audio = new Audio(`${FILE_DIR}/${key}.${FILE_EXT}`);
+// The file at a URL, ready to play, or null when it will not load (cached either way).
+function fileAt(url) {
+    if (!files.has(url)) {
+        files.set(url, new Promise((resolve) => {
+            const audio = new Audio(url);
             audio.preload = 'auto';
             audio.addEventListener('canplaythrough', () => resolve(audio), { once: true });
             audio.addEventListener('error', () => resolve(null), { once: true });
         }));
     }
 
-    return files.get(key);
+    return files.get(url);
 }
 
 // level scales the tones' loudness (0-1).
@@ -105,6 +103,16 @@ function playNotes(notes, level = 1) {
     }
 }
 
+// Plays the file at url at level (0-1); false when it would not play.
+async function playFile(url, level) {
+    const audio = await fileAt(url);
+    if (!audio) return false;
+    audio.currentTime = 0;
+    audio.volume = FILE_VOLUME * level;
+
+    return audio.play().then(() => true, () => false);
+}
+
 /**
  * The board's alert sounds. Browsers only let a page make sound after a
  * click on it, so unlock() must run from one; until then play() is silent.
@@ -121,39 +129,33 @@ export function useAlertSounds() {
         }
         await context.resume().catch(() => {});
         unlocked.value = context.state === 'running';
-        // Look for sound files now, so the first alert does not wait on them.
-        if (unlocked.value) SEVERITY.forEach(fileFor);
 
         return unlocked.value;
     }
 
-    async function play(key) {
+    /**
+     * Plays a sound as Settings has it: nothing while it is off, else its file
+     * (url) or else its built-in tone, at volume (0-100).
+     */
+    async function play(key, { enabled = true, volume = FULL_VOLUME, url = null } = {}) {
         const sound = SOUNDS[key];
-        if (!sound || !unlocked.value) return;
-        const file = await fileFor(key);
-        if (file) {
-            file.currentTime = 0;
-            file.volume = FILE_VOLUME;
-            if (await file.play().then(() => true, () => false)) return;
-        }
-        playNotes(sound.notes);
+        const level = volume / FULL_VOLUME;
+        if (!unlocked.value || !enabled || level <= 0) return;
+        if (url && await playFile(url, level)) return;
+        if (sound) playNotes(sound.notes, level);
     }
 
     /**
-     * Plays a sound as Settings has it: a library file (url) or else the
-     * built-in tone, at volume (0-100). Runs from a click, so it unlocks sound.
+     * play() for Settings' preview buttons: it runs from a click, so it
+     * unlocks sound first, and plays even a sound that is switched off.
      */
     async function preview(key, { url = null, volume = FULL_VOLUME } = {}) {
         if (!(await unlock())) return;
-        const level = volume / FULL_VOLUME;
-        if (level <= 0) return;
-        if (url) {
-            const audio = new Audio(url);
-            audio.volume = FILE_VOLUME * level;
-            if (await audio.play().then(() => true, () => false)) return;
-        }
-        if (SOUNDS[key]) playNotes(SOUNDS[key].notes, level);
+        await play(key, { url, volume });
     }
 
-    return { unlocked, unlock, play, preview };
+    // Fetches files ahead, so the first alert that plays one does not wait on it.
+    const preload = (urls) => urls.filter(Boolean).forEach(fileAt);
+
+    return { unlocked, unlock, play, preview, preload };
 }

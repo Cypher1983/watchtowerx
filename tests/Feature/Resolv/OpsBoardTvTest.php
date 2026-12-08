@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Models\AlertSound;
+use App\Models\AlertSoundEvent;
 use App\Models\User;
 use App\Services\SystemServices\ConfigService;
 use Database\Seeders\RolePermissionSeeder;
@@ -64,4 +66,34 @@ it('sends the sound switch with each reload, so a TV left open sees it change', 
             ['board', 'github', 'feedback', 'stats', 'timeline', 'appConfig'],
             fn (Assert $reload) => $reload->where('appConfig.ops_board_sounds', false),
         ));
+});
+
+it('gives the TV each event sound as Settings has it, with each reload', function () {
+    $sound = AlertSound::factory()->create();
+    AlertSoundEvent::query()->where('event_key', 'outage')->update(['alert_sound_id' => $sound->id, 'volume' => 70]);
+    AlertSoundEvent::query()->where('event_key', 'merge')->update(['is_enabled' => false]);
+
+    $this->actingAs($this->admin)->get(route('ops-board.index', ['tv' => 1]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('sounds.outage', ['enabled' => true, 'volume' => 70, 'url' => route('alert-sounds.file', $sound)])
+            ->where('sounds.merge.enabled', false)
+            ->where('sounds.deploy', ['enabled' => true, 'volume' => 100, 'url' => null])
+            ->reloadOnly(
+                ['board', 'github', 'feedback', 'stats', 'timeline', 'appConfig', 'sounds'],
+                fn (Assert $reload) => $reload->has('sounds', 11),
+            ));
+});
+
+it('gives the TV the built-in tone while the chosen sound is deleted', function () {
+    $sound = AlertSound::factory()->create();
+    AlertSoundEvent::query()->where('event_key', 'outage')->update(['alert_sound_id' => $sound->id]);
+    $sound->delete();
+
+    $this->actingAs($this->admin)->get(route('ops-board.index', ['tv' => 1]))
+        ->assertInertia(fn (Assert $page) => $page->where('sounds.outage.url', null));
+});
+
+it('sends no sounds to the board outside TV mode', function () {
+    $this->actingAs($this->admin)->get(route('ops-board.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('sounds', null));
 });
