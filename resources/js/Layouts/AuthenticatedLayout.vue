@@ -30,12 +30,13 @@ const alertsHref = computed(() => {
 // Sites down right now; null when the user may not see sites.
 const openIncidents = computed(() => page.props.openIncidents ?? 0);
 
-// Settings also holds Users and Roles; open the first part the user may manage.
+// Settings also holds Users, Roles and Alert sounds; open the first part the user may manage.
 const settingsHref = computed(() => {
     const can = page.props.auth?.user?.can ?? {};
     if (can.viewSystemSettings) return route('settings.index');
     if (can.manageUsers) return route('users.index');
     if (can.manageRoles) return route('roles.index');
+    if (can.manageAlertSounds) return route('settings.alert-sounds.index');
 
     return null;
 });
