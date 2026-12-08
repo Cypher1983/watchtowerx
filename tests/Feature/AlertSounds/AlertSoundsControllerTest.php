@@ -33,6 +33,20 @@ it('keeps the sound library behind manage alert sounds', function () {
     expect(AlertSound::count())->toBe(1)->and($sound->fresh()->name)->not->toBe('Renamed');
 });
 
+it('lists sounds, deleted ones too, with every event setting', function () {
+    AlertSound::factory()->create(['name' => 'Siren']);
+    AlertSound::factory()->create(['name' => 'Bell'])->delete();
+
+    $this->actingAs($this->manager)->get(route('settings.alert-sounds.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Settings/AlertSounds/Index')
+            ->where('sounds.0.name', 'Bell')
+            ->whereNot('sounds.0.deleted_at', null)
+            ->where('sounds.1.name', 'Siren')
+            ->has('events', 11));
+});
+
 it('adds a sound', function () {
     $this->actingAs($this->manager)->post(route('settings.alert-sounds.store'), ['name' => 'Siren', 'file' => ($this->mp3)()])
         ->assertSessionHasNoErrors()
