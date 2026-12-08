@@ -9,8 +9,6 @@ const SILENT_GAIN = 0.0001;
 const LIMITER = { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.2 };
 // Settings' volumes run 0-100.
 const FULL_VOLUME = 100;
-const FILE_DIR = '/sounds/ops-board';
-const FILE_EXT = 'mp3';
 
 // Notes: hz, start (s), length (s), wave, gain (0-1), optional glide-to hz.
 const n = (hz, at, length, wave = 'sine', gain = 1, to = null) => ({ hz, at, length, wave, gain, to });
@@ -18,8 +16,7 @@ const n = (hz, at, length, wave = 'sine', gain = 1, to = null) => ({ hz, at, len
 /**
  * Every sound the board makes, most severe first: when several events arrive
  * together, only the first of them in this list plays. Each is a short tone
- * pattern; a file named after its key in public/sounds/ops-board (outage.mp3)
- * takes its place.
+ * pattern, played unless Settings > Alert sounds gives the event a file.
  */
 export const ALERT_SOUNDS = [
     { key: 'outage', label: 'System down', notes: [0, 1, 2].flatMap((i) => [n(880, i * 0.4, 0.18, 'square', 0.6), n(660, i * 0.4 + 0.2, 0.18, 'square', 0.6)]) },
@@ -86,9 +83,6 @@ function fileAt(url) {
     return files.get(url);
 }
 
-// The file a sound plays when Settings names none: one named after it in public/sounds/ops-board.
-const conventionalFile = (key) => `${FILE_DIR}/${key}.${FILE_EXT}`;
-
 // level scales the tones' loudness (0-1).
 function playNotes(notes, level = 1) {
     const start = context.currentTime;
@@ -135,8 +129,6 @@ export function useAlertSounds() {
         }
         await context.resume().catch(() => {});
         unlocked.value = context.state === 'running';
-        // Look for sound files now, so the first alert does not wait on them.
-        if (unlocked.value) SEVERITY.forEach((key) => fileAt(conventionalFile(key)));
 
         return unlocked.value;
     }
@@ -149,7 +141,7 @@ export function useAlertSounds() {
         const sound = SOUNDS[key];
         const level = volume / FULL_VOLUME;
         if (!unlocked.value || !enabled || level <= 0) return;
-        if (await playFile(url ?? conventionalFile(key), level)) return;
+        if (url && await playFile(url, level)) return;
         if (sound) playNotes(sound.notes, level);
     }
 
@@ -162,5 +154,8 @@ export function useAlertSounds() {
         await play(key, { url, volume });
     }
 
-    return { unlocked, unlock, play, preview };
+    // Fetches files ahead, so the first alert that plays one does not wait on it.
+    const preload = (urls) => urls.filter(Boolean).forEach(fileAt);
+
+    return { unlocked, unlock, play, preview, preload };
 }

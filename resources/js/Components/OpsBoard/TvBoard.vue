@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import OpsTimeline from '@/Components/OpsBoard/OpsTimeline.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
@@ -56,7 +56,7 @@ onUnmounted(() => document.removeEventListener('fullscreenchange', syncFullscree
 // only allow sound after a click, so until one comes the button asks for it;
 // a kiosk browser that allows autoplay starts with sound on.
 const SOUND_KEY = 'ops-board:tv-sound';
-const { unlocked, unlock, play, preview } = useAlertSounds();
+const { unlocked, unlock, play, preview, preload } = useAlertSounds();
 const soundWanted = ref(localStorage.getItem(SOUND_KEY) !== 'off');
 // Settings' master switch silences every screen, whatever its own button says.
 const { isEnabled } = useAppConfig();
@@ -87,6 +87,7 @@ onUnmounted(() => GESTURES.forEach((type) => document.removeEventListener(type, 
 // Each event's setting; one Settings has never saved sounds as before (on, full, its tone).
 const settingOf = (key) => props.sounds?.[key] ?? {};
 const isOn = (key) => settingOf(key).enabled !== false;
+watch(() => props.sounds, (sounds) => preload(Object.values(sounds ?? {}).map((sound) => sound.url)), { immediate: true });
 
 // The alarm again every 5 minutes while a system is down and unacknowledged
 // (unless Settings has the outage sound off).
