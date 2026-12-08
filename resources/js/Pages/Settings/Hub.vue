@@ -107,6 +107,19 @@
                         </div>
 
 
+                        <!-- Ops Board -->
+                        <div class="settings-card">
+                            <h4 class="settings-card-title">Ops Board</h4>
+                            <p class="settings-card-desc">The TV screens that show the Ops Board wall</p>
+                            <div class="flex items-center justify-between py-3">
+                                <div class="flex-1">
+                                    <h5 class="text-sm font-medium text-light">Ops Board sounds</h5>
+                                    <p class="text-xs text-muted mt-1">Alert sounds on the TV screens. While off, every screen stays silent, whatever its own sound button says.</p>
+                                </div>
+                                <ToggleSwitch label="Ops Board sounds" :is-active="Boolean(config?.ops_board_sounds)" :disabled="isSettingLoading('ops_board_sounds')" @toggle="toggleSetting('ops_board_sounds')" />
+                            </div>
+                        </div>
+
                         <!-- Resolv -->
                         <div class="settings-card">
                             <h4 class="settings-card-title">Resolv</h4>
@@ -1083,6 +1096,7 @@ const settingsRoutes = {
     'telegram_disabled':                 'settings.toggle-generic',
     'resolv_integration':                'settings.toggle-generic',
     'github_integration':                'settings.toggle-generic',
+    'ops_board_sounds':                  'settings.toggle-generic',
 };
 
 const loadingStates = reactive(

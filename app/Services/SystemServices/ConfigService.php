@@ -13,12 +13,11 @@ class ConfigService
      * Cache key for config data
      */
     private const CACHE_KEY = 'app_config';
+
     private const CACHE_TTL = 3600; // 1 hour
 
     /**
      * Get all configuration values
-     *
-     * @return array
      */
     public static function all(): array
     {
@@ -46,6 +45,7 @@ class ConfigService
                 'github_private_key_set' => filled($config->github_private_key),
                 'github_private_key_uploaded_at' => $config->github_private_key_uploaded_at?->toIso8601String(),
                 'github_permissions' => $config->github_permissions,
+                'ops_board_sounds' => $config->ops_board_sounds,
             ];
         });
     }
@@ -72,30 +72,25 @@ class ConfigService
 
     /**
      * Get a specific configuration value
-     *
-     * @param string $key
-     * @param mixed $default
-     * @return mixed
      */
     public static function get(string $key, mixed $default = null): mixed
     {
         $configs = self::all();
+
         return $configs[$key] ?? $default;
     }
 
     /**
      * Update a configuration value
      *
-     * @param string $key
-     * @param mixed $value
-     * @return bool
+     * @param  mixed  $value
      */
     public static function set(string $key, $value): bool
     {
         $config = Config::getInstance();
 
         // Validate that the field exists in the fillable array
-        if (!in_array($key, $config->getFillable())) {
+        if (! in_array($key, $config->getFillable())) {
             return false;
         }
 
@@ -110,9 +105,6 @@ class ConfigService
 
     /**
      * Toggle a boolean configuration value
-     *
-     * @param string $key
-     * @return bool
      */
     public static function toggle(string $key): bool
     {
@@ -125,7 +117,7 @@ class ConfigService
         }
 
         $currentValue = $config->$key;
-        $success = $config->update([$key => !$currentValue]);
+        $success = $config->update([$key => ! $currentValue]);
 
         if ($success) {
             self::clearCache();
@@ -144,8 +136,6 @@ class ConfigService
 
     /**
      * Clear the configuration cache
-     *
-     * @return void
      */
     public static function clearCache(): void
     {
@@ -154,19 +144,16 @@ class ConfigService
 
     /**
      * Refresh the configuration cache
-     *
-     * @return array
      */
     public static function refresh(): array
     {
         self::clearCache();
+
         return self::all();
     }
 
     /**
      * Get configuration metadata for frontend
-     *
-     * @return array
      */
     public static function getMetadata(): array
     {
@@ -175,49 +162,55 @@ class ConfigService
                 'title' => 'Monitored Site Email Notifications',
                 'description' => 'Receive email alerts for monitored site status changes',
                 'type' => 'boolean',
-                'category' => 'notifications'
+                'category' => 'notifications',
             ],
             'send_monitored_site_notifications' => [
                 'title' => 'Monitored Site Telegram Notifications',
                 'description' => 'Receive Telegram alerts for monitored site status changes',
                 'type' => 'boolean',
-                'category' => 'notifications'
+                'category' => 'notifications',
             ],
             'telegram_disabled' => [
                 'title' => 'Disable All Telegram Messaging',
                 'description' => 'Globally disable all Telegram bot messaging (overrides individual settings)',
                 'type' => 'boolean',
-                'category' => 'telegram'
+                'category' => 'telegram',
             ],
             'url_monitor_timeout_seconds' => [
                 'title' => 'URL Monitor Timeout (Seconds)',
                 'description' => 'Per-attempt timeout used by URL monitoring checks',
                 'type' => 'integer',
-                'category' => 'monitoring'
+                'category' => 'monitoring',
             ],
             'resource_alert_thresholds' => [
                 'title' => 'Resource Alert Thresholds (%)',
                 'description' => 'CPU/RAM/Disk percentage levels that trigger alerts when crossed (global default; can be overridden per server)',
                 'type' => 'array',
-                'category' => 'monitoring'
+                'category' => 'monitoring',
             ],
             'monitoring_telegram_config_id' => [
                 'title' => 'Monitoring Alerts Channel',
                 'description' => 'Telegram channel for site and server alerts (a site can name its own instead)',
                 'type' => 'select',
-                'category' => 'monitoring'
+                'category' => 'monitoring',
             ],
             'resolv_integration' => [
                 'title' => 'Resolv Integration',
                 'description' => 'Read Resolv tickets on the Ops Board and open a Resolv ticket for each confirmed outage',
                 'type' => 'boolean',
-                'category' => 'integrations'
+                'category' => 'integrations',
             ],
             'github_integration' => [
                 'title' => 'Sync GitHub data',
                 'description' => 'Read repositories, builds, deploys, pull requests and security alert counts from the GitHub organisation',
                 'type' => 'boolean',
-                'category' => 'integrations'
+                'category' => 'integrations',
+            ],
+            'ops_board_sounds' => [
+                'title' => 'Ops Board sounds',
+                'description' => 'Play alert sounds on the Ops Board TV screens; while off, every screen stays silent',
+                'type' => 'boolean',
+                'category' => 'notifications',
             ],
         ];
     }

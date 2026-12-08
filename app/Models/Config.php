@@ -30,9 +30,15 @@ class Config extends Model
         'github_private_key',
         'github_private_key_uploaded_at',
         'github_permissions',
+        'ops_board_sounds',
     ];
 
     protected $hidden = ['resolv_api_key', 'github_private_key'];
+
+    /** Defaults for a new row, matching the columns' own (which create() does not read back). */
+    protected $attributes = [
+        'ops_board_sounds' => true,
+    ];
 
     protected $casts = [
         'send_monitored_site_email' => 'boolean',
@@ -50,6 +56,7 @@ class Config extends Model
         'github_private_key' => 'encrypted',
         'github_private_key_uploaded_at' => 'datetime',
         'github_permissions' => 'array',
+        'ops_board_sounds' => 'boolean',
     ];
 
     /**
@@ -59,7 +66,7 @@ class Config extends Model
     {
         $config = self::first();
 
-        if (!$config) {
+        if (! $config) {
             $config = self::create([
                 'send_monitored_site_email' => true,
                 'send_monitored_site_notifications' => true,
@@ -93,6 +100,7 @@ class Config extends Model
     public static function getValue(string $key, mixed $default = null): mixed
     {
         $config = self::getInstance();
+
         return $config->$key ?? $default;
     }
 
@@ -103,7 +111,7 @@ class Config extends Model
     {
         $config = self::getInstance();
 
-        if (!in_array($key, $config->getFillable())) {
+        if (! in_array($key, $config->getFillable())) {
             return false;
         }
 

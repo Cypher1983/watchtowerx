@@ -35,3 +35,12 @@ it('refuses to toggle settings that are not on/off switches', function (string $
     'timeout' => ['url_monitor_timeout_seconds', 15],
     'thresholds' => ['resource_alert_thresholds', [50, 75, 90]],
 ]);
+
+it('has Ops Board sounds on by default and switches them off', function () {
+    expect(is_feature_enabled('ops_board_sounds'))->toBeTrue();
+
+    $this->actingAs($this->admin)->patch(route('settings.toggle-generic', 'ops_board_sounds'))
+        ->assertSessionHasNoErrors();
+
+    expect(is_feature_enabled('ops_board_sounds'))->toBeFalse();
+});

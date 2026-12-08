@@ -97,7 +97,8 @@ onMounted(() => {
     timer = setInterval(() => {
         if (document.visibilityState === 'visible') {
             router.reload({
-                only: ['board', 'github', 'feedback', 'stats', 'timeline'],
+                // appConfig too: the TV stays open for days, and Settings' sound switch must reach it.
+                only: ['board', 'github', 'feedback', 'stats', 'timeline', 'appConfig'],
                 preserveScroll: true,
                 onSuccess: () => { refreshedAt.value = new Date(); },
             });
