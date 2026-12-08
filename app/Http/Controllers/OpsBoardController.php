@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\AlertSoundService;
 use App\Services\GitHub\DeployContextService;
 use App\Services\Resolv\OpsBoardService;
 use App\Services\Resolv\OpsBoardStatsService;
@@ -23,6 +24,7 @@ class OpsBoardController extends Controller
         private readonly DeployContextService $deploys,
         private readonly OpsBoardStatsService $stats,
         private readonly OpsBoardTimelineService $timeline,
+        private readonly AlertSoundService $sounds,
     ) {}
 
     public function index(Request $request): Response
@@ -41,9 +43,13 @@ class OpsBoardController extends Controller
 
         $board = $this->board->board($filters);
 
+        $tv = (bool) ($validated['tv'] ?? false);
+
         return Inertia::render('OpsBoard/Index', [
             'board' => $board,
-            'tv' => (bool) ($validated['tv'] ?? false),
+            'tv' => $tv,
+            // How each event sounds, as Settings > Alert sounds has it; only the TV plays them.
+            'sounds' => fn (): ?array => $tv ? $this->sounds->forBoard() : null,
             // Deploys and builds are Repos-page data: only for those who may see it.
             'github' => Gate::allows('view-repos')
                 ? $this->deploys->forSystems(array_column($board['systems'], 'id'))
