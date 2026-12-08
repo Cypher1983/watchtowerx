@@ -7,6 +7,7 @@ import { useDownDuration } from '@/composables/useDownDuration.js';
 import { useSystemHealth } from '@/composables/useSystemHealth.js';
 import { ALERT_SOUNDS, loudestOf, useAlertSounds } from '@/composables/useAlertSounds.js';
 import { useNewTimelineEvents } from '@/composables/useNewTimelineEvents.js';
+import { useOutageReminder } from '@/composables/useOutageReminder.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
@@ -77,10 +78,21 @@ onMounted(() => {
 });
 onUnmounted(() => GESTURES.forEach((type) => document.removeEventListener(type, unlockOnGesture)));
 
+// The alarm again every 5 minutes while a system is down and unacknowledged.
+const { sounded: alarmSounded } = useOutageReminder(() => props.board.systems, () => {
+    if (soundOn.value) play('outage');
+
+    return soundOn.value;
+});
+// Sounds that already tell of an outage, so its repeat counts from them.
+const ALARMS = ['outage', 'beacon_silent'];
+
 // What arrived since the last reload sounds once, as its most severe event.
 useNewTimelineEvents(() => props.timeline, (events) => {
     const key = loudestOf(events);
-    if (key && soundOn.value) play(key);
+    if (!key || !soundOn.value) return;
+    play(key);
+    if (ALARMS.includes(key)) alarmSounded();
 });
 
 // Every alert sound on demand, to hear them and set the screen's volume.
