@@ -9,14 +9,18 @@ use App\Http\Requests\AlertSoundRequest;
 use App\Models\AlertSound;
 use App\Services\AlertSoundService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Settings > Alert sounds: the library of sounds the Ops Board TV can play.
  */
 class AlertSoundsController extends Controller
 {
+    private const FILE_CACHE_SECONDS = 86400;
+
     public function __construct(
         private readonly AlertSoundService $sounds,
     ) {}
@@ -38,6 +42,7 @@ class AlertSoundsController extends Controller
                     'uploaded_by' => $sound->uploader?->name,
                     'created_at' => $sound->created_at?->toIso8601String(),
                     'deleted_at' => $sound->deleted_at?->toIso8601String(),
+                    'url' => $sound->trashed() ? null : route('alert-sounds.file', $sound),
                 ]),
             'events' => $this->sounds->events(),
         ]);
@@ -64,6 +69,24 @@ class AlertSoundsController extends Controller
         $this->sounds->delete($alertSound);
 
         return redirect()->back()->with('success', 'Sound deleted. Events that used it play their built-in tone until you restore it.');
+    }
+
+    /**
+     * The sound's file, for the Settings preview and the Ops Board TV. Files
+     * never change in place (a new file gets a new path), so the browser
+     * may keep them a day.
+     */
+    public function file(AlertSound $alertSound): StreamedResponse
+    {
+        $this->authorize('play', $alertSound);
+
+        $disk = Storage::disk(AlertSoundService::DISK);
+        abort_unless($disk->exists($alertSound->path), 404);
+
+        return $disk->response($alertSound->path, null, [
+            'Content-Type' => $alertSound->mime_type,
+            'Cache-Control' => 'private, max-age='.self::FILE_CACHE_SECONDS,
+        ]);
     }
 
     public function restore(AlertSound $alertSound): RedirectResponse

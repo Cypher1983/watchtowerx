@@ -325,6 +325,10 @@ if (app()->environment('local')) {
 }
 // ─────────────────────────────────────────────────────────────────────────────
 // Email Mailboxes
+// An alert sound's file: for the Settings preview and the Ops Board TV, so outside /settings.
+Route::middleware(['auth', 'verified'])->get('/alert-sounds/{alertSound}/file', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'file'])
+    ->name('alert-sounds.file');
+
 // Settings > Alert sounds: the Ops Board TV's sound library.
 Route::middleware(['auth', 'verified'])->prefix('settings/alert-sounds')->name('settings.alert-sounds.')->group(function () {
     Route::get('/', [\App\Http\Controllers\Settings\AlertSoundsController::class, 'index'])->name('index');

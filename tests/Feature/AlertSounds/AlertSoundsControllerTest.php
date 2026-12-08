@@ -80,3 +80,24 @@ it('deletes a sound and restores it', function () {
     $this->actingAs($this->manager)->patch(route('settings.alert-sounds.restore', $sound))->assertSessionHas('success');
     expect($sound->fresh()->trashed())->toBeFalse();
 });
+
+it('serves a sound file to Ops Board watchers and sound managers only', function () {
+    $this->actingAs($this->manager)->post(route('settings.alert-sounds.store'), ['name' => 'Siren', 'file' => ($this->mp3)()]);
+    $sound = AlertSound::sole();
+    $watcher = tap(User::factory()->create())->givePermissionTo(Permission::ViewOpsBoard->value);
+    $outsider = User::factory()->create();
+
+    $this->actingAs($watcher)->get(route('alert-sounds.file', $sound))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'audio/mpeg');
+    $this->actingAs($this->manager)->get(route('alert-sounds.file', $sound))->assertOk();
+    $this->actingAs($outsider)->get(route('alert-sounds.file', $sound))->assertForbidden();
+});
+
+it('serves no file for a deleted sound', function () {
+    $this->actingAs($this->manager)->post(route('settings.alert-sounds.store'), ['name' => 'Siren', 'file' => ($this->mp3)()]);
+    $sound = AlertSound::sole();
+    $sound->delete();
+
+    $this->actingAs($this->manager)->get(route('alert-sounds.file', $sound))->assertNotFound();
+});
