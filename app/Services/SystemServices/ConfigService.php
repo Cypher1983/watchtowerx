@@ -46,6 +46,7 @@ class ConfigService
                 'github_private_key_set' => filled($config->github_private_key),
                 'github_private_key_uploaded_at' => $config->github_private_key_uploaded_at?->toIso8601String(),
                 'github_permissions' => $config->github_permissions,
+                'ops_board_sounds' => $config->ops_board_sounds,
             ];
         });
     }
@@ -218,6 +219,12 @@ class ConfigService
                 'description' => 'Read repositories, builds, deploys, pull requests and security alert counts from the GitHub organisation',
                 'type' => 'boolean',
                 'category' => 'integrations'
+            ],
+            'ops_board_sounds' => [
+                'title' => 'Ops Board sounds',
+                'description' => 'Play alert sounds on the Ops Board TV screens; while off, every screen stays silent',
+                'type' => 'boolean',
+                'category' => 'notifications'
             ],
         ];
     }
