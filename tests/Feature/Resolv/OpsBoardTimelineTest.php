@@ -102,7 +102,9 @@ it('adds Resolv ticket events for the linked applications', function () {
             'detail' => 'Resolv · Payments API · by Thandi M.',
             'source' => 'resolv',
             'url' => 'https://resolv.example/tickets/412',
+            'priority' => null,
         ])
+        ->and(array_column($timeline['events'], 'priority'))->toBe([null, 'urgent', null])
         ->and(array_column($timeline['events'], 'title'))->toBe([
             'TKT-00412 assigned to Thandi M.',
             'TKT-00412 opened: Payments API not responding',
@@ -112,6 +114,20 @@ it('adds Resolv ticket events for the linked applications', function () {
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/ticket-activity')
         && $request['application'] === 'payments-api'
         && $request['since'] === '2026-12-04T12:00:00+02:00');
+});
+
+it('gives the new priority on priority changes and none on other ticket events', function () {
+    $this->ticketEvents = [
+        ['type' => 'priority', 'at' => '2026-12-05T09:40:00+02:00', 'reference_id' => 'TKT-00412', 'subject' => 'Payments API not responding',
+            'application' => ['slug' => 'payments-api', 'name' => 'Payments API'], 'actor' => 'Thandi M.', 'from' => 'high', 'to' => 'urgent', 'url' => null],
+        ['type' => 'status', 'at' => '2026-12-05T09:35:00+02:00', 'reference_id' => 'TKT-00412', 'subject' => 'Payments API not responding',
+            'application' => ['slug' => 'payments-api', 'name' => 'Payments API'], 'actor' => null, 'from' => 'open', 'to' => 'pending', 'url' => null],
+    ];
+
+    expect(array_map(fn ($e) => [$e['title'], $e['priority']], ($this->timeline)()['events']))->toBe([
+        ['TKT-00412 priority high → urgent', 'urgent'],
+        ['TKT-00412 pending', null],
+    ]);
 });
 
 it('orders ticket events by time when Resolv answers in another timezone', function () {
