@@ -10,6 +10,7 @@ use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
 use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
+use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\MonitoredSystemServices\CronJobAlertService;
 use App\Services\SystemServices\TimezoneService;
 use App\Services\TelegramService;
@@ -71,8 +72,9 @@ class SendCronJobAlertJob implements ShouldQueue
             return;
         }
 
-        $telegramEnabled = is_feature_enabled('send_monitored_site_notifications');
-        $emailEnabled = is_feature_enabled('send_monitored_site_email');
+        $policy = app(AlertPolicy::class);
+        $telegramEnabled = $policy->telegram($this->server);
+        $emailEnabled = $policy->email($this->server);
 
         if (! $telegramEnabled && ! $emailEnabled) {
             return;
@@ -141,7 +143,7 @@ class SendCronJobAlertJob implements ShouldQueue
 
         $message .= '*Reported At*: '.$telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now()));
 
-        $result = $telegram->sendMessageByConfig($channels->nameFor($this->server), $message);
+        $result = $telegram->sendMessageByConfig($channels->nameFor($this->server), app(AlertPolicy::class)->tagged($this->server, $message, $telegram));
 
         if (! $result['success']) {
             Log::error('SendCronJobAlertJob: Telegram send failed', [

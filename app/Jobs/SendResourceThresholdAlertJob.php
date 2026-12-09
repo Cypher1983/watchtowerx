@@ -10,6 +10,7 @@ use App\Models\Config;
 use App\Models\MonitoredSystem;
 use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
+use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\SystemServices\TimezoneService;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
@@ -65,8 +66,9 @@ class SendResourceThresholdAlertJob implements ShouldQueue
             return;
         }
 
-        $telegramEnabled = is_feature_enabled('send_monitored_site_notifications');
-        $emailEnabled = is_feature_enabled('send_monitored_site_email');
+        $policy = app(AlertPolicy::class);
+        $telegramEnabled = $policy->telegram($this->server);
+        $emailEnabled = $policy->email($this->server);
 
         if (! $telegramEnabled && ! $emailEnabled) {
             return;
@@ -177,7 +179,7 @@ class SendResourceThresholdAlertJob implements ShouldQueue
             '*Reported At*: '.$telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now()));
 
         $configName = $channels->nameFor($this->server);
-        $result = $telegram->sendMessageByConfig($configName, $message);
+        $result = $telegram->sendMessageByConfig($configName, app(AlertPolicy::class)->tagged($this->server, $message, $telegram));
 
         if (! $result['success']) {
             Log::error('SendResourceThresholdAlertJob: Telegram send failed', [

@@ -11,6 +11,7 @@ use App\Models\MonitoredSystemCronJob;
 use App\Models\Server;
 use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
+use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\MonitoredSystemServices\CronJobAlertService;
 use App\Services\SystemServices\TimezoneService;
 use App\Services\TelegramService;
@@ -87,27 +88,25 @@ class SendServerCronJobAlertJob implements ShouldBeUniqueUntilProcessing, Should
             return;
         }
 
-        $telegramEnabled = is_feature_enabled('send_monitored_site_notifications');
-        $emailEnabled = is_feature_enabled('send_monitored_site_email');
+        // Each app's environment decides its channels; an app with none keeps no row either.
+        $policy = app(AlertPolicy::class);
+        $byTelegram = $alerting->filter(fn (MonitoredSystem $system) => $policy->telegram($system));
+        $inTelegram = fn (MonitoredSystemCronJob $job) => $byTelegram->has($job->monitored_system_id);
 
-        if (! $telegramEnabled && ! $emailEnabled) {
-            return;
-        }
-
-        if ($telegramEnabled) {
-            $this->sendTelegram($telegram, $channels, $alerts, $alerting, $problems, $recovered);
-        }
+        $this->sendTelegram($telegram, $channels, $alerts, $policy, $alerting, $problems->filter($inTelegram), $recovered->filter($inTelegram));
 
         foreach ($alerting as $system) {
             $own = fn (MonitoredSystemCronJob $job) => $job->monitored_system_id === $system->id;
             $ownProblems = $problems->filter($own)->values();
             $ownRecovered = $recovered->filter($own)->values();
 
-            if ($ownProblems->isEmpty() && $ownRecovered->isEmpty()) {
+            $byEmail = $policy->email($system);
+
+            if (($ownProblems->isEmpty() && $ownRecovered->isEmpty()) || (! $byEmail && ! $byTelegram->has($system->id))) {
                 continue;
             }
 
-            if ($emailEnabled) {
+            if ($byEmail) {
                 $this->sendEmail($contacts, $alerts, $system, $ownProblems, $ownRecovered);
             }
 
@@ -135,7 +134,7 @@ class SendServerCronJobAlertJob implements ShouldBeUniqueUntilProcessing, Should
     }
 
     /**
-     * One message per Telegram channel, for the apps that post to it.
+     * One message per Telegram channel and environment, for the apps that post to it.
      *
      * @param  Collection<int, MonitoredSystem>  $systems
      * @param  Collection<int, MonitoredSystemCronJob>  $problems
@@ -145,26 +144,25 @@ class SendServerCronJobAlertJob implements ShouldBeUniqueUntilProcessing, Should
         TelegramService $telegram,
         AlertChannelResolver $channels,
         CronJobAlertService $alerts,
+        AlertPolicy $policy,
         Collection $systems,
         Collection $problems,
         Collection $recovered,
     ): void {
-        $channelOf = $systems->map(fn (MonitoredSystem $system) => $channels->nameFor($system) ?? '');
+        $channelOf = $systems->map(fn (MonitoredSystem $system) => ($channels->nameFor($system) ?? '').'|'.$system->env_type);
 
         $byChannel = fn (Collection $jobs) => $jobs->groupBy(fn (MonitoredSystemCronJob $job) => $channelOf[$job->monitored_system_id]);
         $problemsByChannel = $byChannel($problems);
         $recoveredByChannel = $byChannel($recovered);
 
-        foreach ($problemsByChannel->keys()->merge($recoveredByChannel->keys())->unique() as $channel) {
-            $message = $this->message(
-                $telegram,
-                $alerts,
-                $systems,
-                $problemsByChannel->get($channel, collect()),
-                $recoveredByChannel->get($channel, collect()),
-            );
+        foreach ($problemsByChannel->keys()->merge($recoveredByChannel->keys())->unique() as $group) {
+            $groupProblems = $problemsByChannel->get($group, collect());
+            $groupRecovered = $recoveredByChannel->get($group, collect());
+            $message = $this->message($telegram, $alerts, $systems, $groupProblems, $groupRecovered);
+            $tagFor = $systems[$groupProblems->merge($groupRecovered)->first()->monitored_system_id];
+            $channel = explode('|', $group, 2)[0];
 
-            $result = $telegram->sendMessageByConfig($channel === '' ? null : $channel, $message);
+            $result = $telegram->sendMessageByConfig($channel === '' ? null : $channel, $policy->tagged($tagFor, $message, $telegram));
 
             if (! $result['success']) {
                 Log::error('SendServerCronJobAlertJob: Telegram send failed', [
