@@ -18,7 +18,7 @@ const emit = defineEmits(['show-tickets']);
 
 const { formatDateTime } = useDateTime();
 const { downFor } = useDownDuration();
-const { healthLine, outageTicketLabel, tileTone, worstFirst, slaState } = useSystemHealth();
+const { healthLine, cronLine, outageTicketLabel, tileTone, worstFirst, slaState } = useSystemHealth();
 
 const { canAcknowledge, acknowledging, acknowledge } = useOutageAcknowledge();
 const { canRunChecks, checking, runCheck } = useRunSiteCheck();
@@ -37,10 +37,12 @@ const groupSize = (system) => props.systems.filter((other) => other.grouped_with
 
 const isDown = (system) => system.is_online === false;
 
-// Why an up system is in the queue: its health first, else its tickets.
+// Why an up system is in the queue: its health first, then its cron jobs, else its tickets.
 const upState = (system) => {
     const health = healthLine(system);
     if (health && health.tone !== 'muted') return health;
+    const cron = cronLine(system);
+    if (cron) return { text: `Cron: ${cron.text}`, tone: cron.tone };
     const counts = system.counts ?? {};
     const parts = [
         counts.urgent ? `${counts.urgent} urgent` : null,
