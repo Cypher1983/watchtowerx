@@ -130,6 +130,8 @@ class UrlMonitorService
         collect($this->deferredDownAlerts ?? [])
             ->groupBy(fn (array $alert) => implode('|', [
                 $this->serverKey($alert['site']),
+                // One environment per message: its policy decides the channels.
+                $alert['site']->env_type ?? '',
                 $this->channels->nameFor($alert['site']) ?? '',
                 $alert['isReminder'] ? 'reminder' : 'first',
             ]))
@@ -162,6 +164,8 @@ class UrlMonitorService
         collect($this->deferredUpAlerts ?? [])
             ->groupBy(fn (array $alert) => implode('|', [
                 $this->serverKey($alert['site']),
+                // One environment per message: its policy decides the channels.
+                $alert['site']->env_type ?? '',
                 $this->channels->nameFor($alert['site']) ?? '',
             ]))
             ->each(function (Collection $alerts) {
@@ -774,7 +778,7 @@ class UrlMonitorService
     }
 
     /**
-     * One combined alert per assigned server and Telegram channel, or the usual
+     * One combined alert per assigned server, environment and Telegram channel, or the usual
      * single-app alert. Only an assigned server groups: unlike a URL, a beacon
      * says nothing about the address it runs on.
      */
@@ -783,6 +787,7 @@ class UrlMonitorService
         collect($this->deferredSilenceAlerts ?? [])
             ->groupBy(fn (array $alert) => implode('|', [
                 $alert['system']->server_id !== null ? "server:{$alert['system']->server_id}" : "system:{$alert['system']->id}",
+                $alert['system']->env_type ?? '',
                 $this->channels->nameFor($alert['system']) ?? '',
                 $alert['isReminder'] ? 'reminder' : 'first',
             ]))

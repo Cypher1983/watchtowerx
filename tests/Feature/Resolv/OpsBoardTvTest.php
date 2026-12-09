@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Models\AlertSound;
 use App\Models\AlertSoundEvent;
+use App\Models\EnvironmentAlertPolicy;
 use App\Models\User;
+use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\SystemServices\ConfigService;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -91,6 +93,19 @@ it('gives the TV the built-in tone while the chosen sound is deleted', function 
 
     $this->actingAs($this->admin)->get(route('ops-board.index', ['tv' => 1]))
         ->assertInertia(fn (Assert $page) => $page->where('sounds.outage.url', null));
+});
+
+it('tells the TV which environments stay quiet, as their policy has it', function () {
+    EnvironmentAlertPolicy::updateOrCreate(['environment' => 'Development'], ['telegram' => false, 'email' => true, 'sound' => true]);
+    AlertPolicy::clearCache();
+
+    $this->actingAs($this->admin)->get(route('ops-board.index', ['tv' => 1]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('quietEnvironments', ['Staging'])
+            ->reloadOnly(['quietEnvironments'], fn (Assert $reload) => $reload->where('quietEnvironments', ['Staging'])));
+
+    $this->actingAs($this->admin)->get(route('ops-board.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('quietEnvironments', []));
 });
 
 it('sends no sounds to the board outside TV mode', function () {

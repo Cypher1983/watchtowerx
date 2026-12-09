@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Enums\Environment;
 use App\Services\AlertSoundService;
 use App\Services\GitHub\DeployContextService;
+use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\Resolv\OpsBoardService;
 use App\Services\Resolv\OpsBoardStatsService;
 use App\Services\Resolv\OpsBoardTimelineService;
@@ -53,6 +54,8 @@ class OpsBoardController extends Controller
             'tv' => $tv,
             // How each event sounds, as Settings > Alert sounds has it; only the TV plays them.
             'sounds' => fn (): ?array => $tv ? $this->sounds->forBoard() : null,
+            // Environments whose events the TV shows but does not sound (Settings > Alerts by environment).
+            'quietEnvironments' => fn (): array => $tv ? app(AlertPolicy::class)->silentEnvironments() : [],
             // Deploys and builds are Repos-page data: only for those who may see it.
             'github' => Gate::allows('view-repos')
                 ? $this->deploys->forSystems(array_column($board['systems'], 'id'))

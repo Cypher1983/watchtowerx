@@ -9,9 +9,10 @@ use App\Mail\SiteDownAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
+use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\SystemServices\PublicAddressGuard;
-use App\Services\TelegramService;
 use App\Services\SystemServices\TimezoneService;
+use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -35,8 +36,10 @@ class SendBeaconSilentAlertJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SendsAlertEmail, SerializesModels;
 
-    public int $tries     = 3;
-    public int $timeout   = 120;
+    public int $tries = 3;
+
+    public int $timeout = 120;
+
     public array $backoff = [30, 60, 120];
 
     private const HTTP_PROBE_TIMEOUT = 10;
@@ -60,9 +63,9 @@ class SendBeaconSilentAlertJob implements ShouldQueue
             return;
         }
 
-        $this->sendAlertEmail($this->recipients, new SiteDownAlert($this->server), $this->server->id);
+        $this->sendAlertEmail($this->recipients, new SiteDownAlert($this->server), $this->server);
 
-        if (!is_feature_enabled('send_monitored_site_notifications')) {
+        if (! app(AlertPolicy::class)->telegram($this->server)) {
             $this->recordAlert(null);
 
             return;
@@ -78,36 +81,36 @@ class SendBeaconSilentAlertJob implements ShouldQueue
             ? $telegram->escapeMarkdownV2($this->server->last_beacon_at->diffForHumans())
             : $telegram->escapeMarkdownV2('never recorded');
 
-        $message = $header .
-            "*Server Details:*\n" .
-            "*Server Name*: " . $telegram->escapeMarkdownV2($this->server->name) . "\n" .
-            "*ISP*: " . $telegram->escapeMarkdownV2($this->server->isp?->name ?? 'N/A') . "\n" .
-            "*Last Beacon*: " . $telegram->escapeMarkdownV2(
+        $message = $header.
+            "*Server Details:*\n".
+            '*Server Name*: '.$telegram->escapeMarkdownV2($this->server->name)."\n".
+            '*ISP*: '.$telegram->escapeMarkdownV2($this->server->isp?->name ?? 'N/A')."\n".
+            '*Last Beacon*: '.$telegram->escapeMarkdownV2(
                 $this->server->last_beacon_at
                     ? TimezoneService::formatForTelegram($this->server->last_beacon_at)
                     : 'Never'
-            ) . "\n" .
-            "*Silent Since*: " . $silentSince . "\n" .
-            "*Missed Heartbeat Checks*: " . $telegram->escapeMarkdownV2((string) $this->missedChecks) . "
-" .
-            "*Overall Status*: " . $telegram->escapeMarkdownV2($this->server->overallStatusSummary());
+            )."\n".
+            '*Silent Since*: '.$silentSince."\n".
+            '*Missed Heartbeat Checks*: '.$telegram->escapeMarkdownV2((string) $this->missedChecks).'
+'.
+            '*Overall Status*: '.$telegram->escapeMarkdownV2($this->server->overallStatusSummary());
 
         if ($httpStatus !== null) {
-            $message .= "\n*Web Service*: " . $telegram->escapeMarkdownV2($httpStatus);
+            $message .= "\n*Web Service*: ".$telegram->escapeMarkdownV2($httpStatus);
         }
 
         $message .= "\n\n_The BeaconX agent on this server has stopped reporting\\._";
 
         $telegramConfigName = $channels->nameFor($this->server);
 
-        $result = $telegram->sendMessageByConfig($telegramConfigName, $message);
+        $result = $telegram->sendMessageByConfig($telegramConfigName, app(AlertPolicy::class)->tagged($this->server, $message, $telegram));
 
         $delivered = $result['success'];
 
-        if (!$delivered) {
+        if (! $delivered) {
             Log::error('SendBeaconSilentAlertJob: Telegram send failed', [
                 'server_id' => $this->server->id,
-                'error'     => $result['error'] ?? 'Unknown error',
+                'error' => $result['error'] ?? 'Unknown error',
             ]);
         }
 
@@ -121,7 +124,7 @@ class SendBeaconSilentAlertJob implements ShouldQueue
      */
     private function probeHttp(): ?string
     {
-        if (!$this->server->http_checks_enabled || empty($this->server->url)) {
+        if (! $this->server->http_checks_enabled || empty($this->server->url)) {
             return null;
         }
 
@@ -141,7 +144,7 @@ class SendBeaconSilentAlertJob implements ShouldQueue
                 ? "✅ Accessible (HTTP {$code})"
                 : "⚠️ Returned HTTP {$code}";
         } catch (\Throwable $e) {
-            return '❌ Not reachable (' . class_basename($e) . ')';
+            return '❌ Not reachable ('.class_basename($e).')';
         }
     }
 
@@ -152,11 +155,11 @@ class SendBeaconSilentAlertJob implements ShouldQueue
     private function recordAlert(?bool $telegramDelivered, ?string $httpStatus = null): void
     {
         Alert::create([
-            'system_id'  => $this->server->id,
+            'system_id' => $this->server->id,
             'alert_type' => 'Critical',
-            'message'    => ($this->isReminder ? '[Reminder] ' : '') .
-                "Beacon silent — {$this->missedChecks} missed heartbeat checks" .
-                ($httpStatus !== null ? " | HTTP: {$httpStatus}" : '') .
+            'message' => ($this->isReminder ? '[Reminder] ' : '').
+                "Beacon silent — {$this->missedChecks} missed heartbeat checks".
+                ($httpStatus !== null ? " | HTTP: {$httpStatus}" : '').
                 ($telegramDelivered === false ? ' [Telegram delivery failed]' : ''),
         ]);
     }
