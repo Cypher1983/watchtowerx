@@ -38,6 +38,8 @@
         <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8">
             <p class="text-center text-sm text-theme-secondary">
                 © {{ date('Y') }} Jaco Ferreira. All rights reserved.
+                <span aria-hidden="true">·</span>
+                <span class="whitespace-nowrap" title="{{ app_build()['commit'] ? 'Commit ' . app_build()['commit'] : '' }}">WatchTowerX {{ app_version() }}</span>
             </p>
         </div>
     </footer>

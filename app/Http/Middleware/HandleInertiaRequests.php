@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\MonitoredSystem;
+use App\Services\SystemServices\ConfigService;
+use App\Services\SystemServices\ThemeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Middleware;
-use App\Services\SystemServices\ConfigService;
-use App\Services\SystemServices\ThemeService;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -47,6 +47,8 @@ class HandleInertiaRequests extends Middleware
             'configMeta' => ConfigService::getMetadata(),
             // Every page shows dates in the app timezone, whatever the browser's is.
             'appTimezone' => config('app.timezone'),
+            // The release this build came from, for the sign-in card and the footer.
+            'appBuild' => app_build(),
             // Share theme configuration
             'theme' => [
                 'current' => $user ? ThemeService::getUserTheme($user) : ThemeService::getDefaultTheme(),
@@ -76,9 +78,9 @@ class HandleInertiaRequests extends Middleware
         $error = session('error') ?? (session('errors')?->first('error') ?: null);
 
         return [
-            'id'          => ($success !== null || $error !== null) ? (string) Str::uuid() : null,
-            'success'     => $success,
-            'error'       => $error,
+            'id' => ($success !== null || $error !== null) ? (string) Str::uuid() : null,
+            'success' => $success,
+            'error' => $error,
             'newApiToken' => session('newApiToken'),
         ];
     }
