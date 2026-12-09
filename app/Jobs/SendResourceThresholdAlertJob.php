@@ -42,6 +42,13 @@ class SendResourceThresholdAlertJob implements ShouldQueue
     private const COOLDOWN_MINUTES = 60;
 
     /**
+     * CPU and RAM belong to the host: every app on a server reports the same
+     * figures, so these latch per server and the first report alerts for all of
+     * them. Disk is the volume holding each app (BeaconX's disk_path), so per app.
+     */
+    private const HOST_METRICS = ['cpu', 'ram'];
+
+    /**
      * $previousMetrics is no longer used (crossings are tracked per threshold, see
      * shouldAlert()); it stays so jobs queued before a deploy still unserialize.
      */
@@ -120,7 +127,7 @@ class SendResourceThresholdAlertJob implements ShouldQueue
      */
     private function shouldAlert(string $metric, float $threshold, float $current): bool
     {
-        $key = "resource-alert:{$this->server->id}:{$metric}:{$threshold}";
+        $key = "resource-alert:{$this->latchScope($metric)}:{$metric}:{$threshold}";
 
         if ($current <= $threshold - self::REARM_MARGIN_POINTS) {
             Cache::forget("{$key}:latched");
@@ -135,6 +142,14 @@ class SendResourceThresholdAlertJob implements ShouldQueue
         Cache::forever("{$key}:latched", true);
 
         return Cache::add("{$key}:cooldown", true, now()->addMinutes(self::COOLDOWN_MINUTES));
+    }
+
+    /** The assigned server for host metrics, else the app itself (the key it always had). */
+    private function latchScope(string $metric): string
+    {
+        return $this->server->server_id !== null && in_array($metric, self::HOST_METRICS, true)
+            ? "server:{$this->server->server_id}"
+            : (string) $this->server->id;
     }
 
     private function resolveThresholds(): array
@@ -157,7 +172,7 @@ class SendResourceThresholdAlertJob implements ShouldQueue
         );
 
         $message = ">──────────────────────\n>⚠️ *Resource Usage Alert*\n>──────────────────────\n\n".
-            '*Server*: '.$telegram->escapeMarkdownV2($this->server->name)."\n".
+            $this->subjectLines($telegram).
             "*Threshold Crossings:*\n".implode("\n", $lines)."\n".
             '*Reported At*: '.$telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now()));
 
@@ -170,6 +185,19 @@ class SendResourceThresholdAlertJob implements ShouldQueue
                 'error' => $result['error'] ?? 'Unknown error',
             ]);
         }
+    }
+
+    /** The app, and the server it runs on when one is assigned: CPU and RAM are that server's. */
+    private function subjectLines(TelegramService $telegram): string
+    {
+        $host = $this->server->server;
+
+        if ($host === null) {
+            return '*Server*: '.$telegram->escapeMarkdownV2($this->server->name)."\n";
+        }
+
+        return '*Server*: '.$telegram->escapeMarkdownV2($host->name)."\n".
+            '*Reported by*: '.$telegram->escapeMarkdownV2($this->server->name)."\n";
     }
 
     private function sendEmail(AlertContactService $contacts, array $crossings): void
