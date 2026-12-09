@@ -20,6 +20,8 @@ const props = defineProps({
     refreshMs: { type: Number, required: true },
     // How each event sounds, by key: { enabled, volume, url }, as Settings > Alert sounds has it.
     sounds: { type: Object, default: null },
+    // Environments whose events show but never sound (Settings > Alerts by environment).
+    quietEnvironments: { type: Array, default: () => [] },
 });
 
 const TICK_MS = 1000;
@@ -89,9 +91,12 @@ const settingOf = (key) => props.sounds?.[key] ?? {};
 const isOn = (key) => settingOf(key).enabled !== false;
 watch(() => props.sounds, (sounds) => preload(Object.values(sounds ?? {}).map((sound) => sound.url)), { immediate: true });
 
+// A quiet environment's systems and events show but never sound; deploys have none and do.
+const soundsIn = (environment) => !environment || !props.quietEnvironments.includes(environment);
+
 // The alarm again every 5 minutes while a system is down and unacknowledged
 // (unless Settings has the outage sound off).
-const { sounded: alarmSounded } = useOutageReminder(() => props.board.systems, () => {
+const { sounded: alarmSounded } = useOutageReminder(() => props.board.systems.filter((system) => soundsIn(system.environment)), () => {
     const sounding = soundOn.value && isOn('outage');
     if (sounding) play('outage', settingOf('outage'));
 
@@ -102,7 +107,7 @@ const ALARMS = ['outage', 'beacon_silent'];
 
 // What arrived since the last reload sounds once, as its most severe event.
 useNewTimelineEvents(() => props.timeline, (events) => {
-    const key = loudestOf(events, isOn);
+    const key = loudestOf(events.filter((event) => soundsIn(event.environment)), isOn);
     if (!key || !soundOn.value) return;
     play(key, settingOf(key));
     if (ALARMS.includes(key)) alarmSounded();

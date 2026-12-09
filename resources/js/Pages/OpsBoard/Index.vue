@@ -32,6 +32,8 @@ const props = defineProps({
     tv: { type: Boolean, default: false },
     // How each event sounds on the TV, as Settings > Alert sounds has it; null outside TV mode.
     sounds: { type: Object, default: null },
+    // Environments whose events the TV does not sound, as env_type values; empty outside TV mode.
+    quietEnvironments: { type: Array, default: () => [] },
 });
 
 // Matches the 30-second cache on the server: a quicker refresh would only re-read it.
@@ -116,7 +118,7 @@ onMounted(() => {
         if (document.visibilityState === 'visible') {
             router.reload({
                 // appConfig and sounds too: the TV stays open for days, and Settings' sound changes must reach it.
-                only: ['board', 'github', 'feedback', 'stats', 'timeline', 'appConfig', 'sounds'],
+                only: ['board', 'github', 'feedback', 'stats', 'timeline', 'appConfig', 'sounds', 'quietEnvironments'],
                 preserveScroll: true,
                 onSuccess: () => { refreshedAt.value = new Date(); },
             });
@@ -223,7 +225,7 @@ const wallSystems = computed(() => worstFirst(systems.value));
 <template>
     <template v-if="tv">
         <Head title="Ops Board · TV" />
-        <TvBoard :board="envBoard" :kpis="kpis" :timeline="envTimeline" :refreshed-at="refreshedAt" :refresh-ms="REFRESH_MS" :sounds="sounds" />
+        <TvBoard :board="envBoard" :kpis="kpis" :timeline="envTimeline" :refreshed-at="refreshedAt" :refresh-ms="REFRESH_MS" :sounds="sounds" :quiet-environments="quietEnvironments" />
     </template>
 
     <template v-else>
