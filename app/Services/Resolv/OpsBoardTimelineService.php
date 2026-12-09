@@ -206,8 +206,8 @@ class OpsBoardTimelineService
             ->where('occurred_at', '>=', $since)
             ->get(['monitored_system_id', 'job_name', 'type', 'detail', 'occurred_at'])
             ->map(fn (MonitoredSystemCronJobEvent $event) => $event->type === 'recovered'
-                ? $this->event('cron_recovered', $event->occurred_at, "{$names[$event->monitored_system_id]}: {$event->job_name} recovered", 'Cron job', self::SOURCE_WATCHTOWERX)
-                : $this->event('cron_failed', $event->occurred_at, "{$names[$event->monitored_system_id]}: {$event->job_name} {$event->detail}", 'Cron job', self::SOURCE_WATCHTOWERX))
+                ? $this->event('cron_recovered', $event->occurred_at, "{$names[$event->monitored_system_id]}: {$event->job_name} recovered", 'beaconx-cron', self::SOURCE_WATCHTOWERX)
+                : $this->event('cron_failed', $event->occurred_at, "{$names[$event->monitored_system_id]}: {$event->job_name} {$event->detail}", 'beaconx-cron', self::SOURCE_WATCHTOWERX))
             ->values()
             ->all();
     }

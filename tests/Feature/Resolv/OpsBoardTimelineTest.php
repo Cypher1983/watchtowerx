@@ -94,9 +94,9 @@ it('shows cron job problems and recoveries from the last day', function () {
     }
 
     expect(array_map(fn ($e) => [$e['type'], $e['title'], $e['detail']], ($this->timeline)()['events']))->toBe([
-        ['cron_recovered', 'Payments API: backup recovered', 'Cron job'],
-        ['cron_failed', 'Payments API: backup missed its schedule (0 3 * * *)', 'Cron job'],
-        ['cron_failed', 'Payments API: backup failed (exit code 2)', 'Cron job'],
+        ['cron_recovered', 'Payments API: backup recovered', 'beaconx-cron'],
+        ['cron_failed', 'Payments API: backup missed its schedule (0 3 * * *)', 'beaconx-cron'],
+        ['cron_failed', 'Payments API: backup failed (exit code 2)', 'beaconx-cron'],
     ]);
 });
 
