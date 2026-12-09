@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\Environment;
 use App\Models\Error;
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\ErrorTrendService;
@@ -32,9 +33,14 @@ class ErrorsController extends Controller
         $view = in_array(request()->input('view'), self::VALID_VIEWS)
             ? request()->input('view')
             : 'grouped';
+        $environment = Environment::fromQuery(request()->query('env'));
 
         $baseQuery = Error::query()
             ->with('monitoredSystem.isp')
+            ->when($environment !== null, fn ($query) => $query->whereHas(
+                'monitoredSystem',
+                fn ($system) => $system->inEnvironment($environment),
+            ))
             ->when(! empty($search), function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('error_message', 'like', "%{$search}%")
@@ -90,6 +96,7 @@ class ErrorsController extends Controller
         }
 
         $sites = MonitoredSystem::select('id', 'name', 'url')
+            ->inEnvironment($environment)
             ->orderBy('name')
             ->get();
 

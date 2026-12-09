@@ -30,6 +30,7 @@
                                 />
                             </div>
                             <div class="flex flex-col sm:flex-row sm:flex-wrap gap-4 min-w-0">
+                                <EnvironmentFilter v-model="env" id="errors-environment" />
                                 <select
                                     v-model="filters.site_id"
                                     @change="updateFilters"
@@ -212,6 +213,8 @@ import { Head, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AlertsTabs from '@/Components/AlertsTabs.vue';
 import Pagination from '@/Components/Pagination.vue';
+import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
+import { useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 
 const { getEnvBadgeColor } = useMonitoringFormatters();
@@ -262,8 +265,11 @@ const filters = ref({
     view:       props.filters.view       || 'grouped',
 });
 
+// The server filters the errors, so a change of environment navigates again.
+const { env } = useEnvironmentFilter({ onChange: () => navigate() });
+
 const navigate = () => {
-    router.get(route('errors.index'), filters.value, {
+    router.get(route('errors.index'), { ...filters.value, env: env.value }, {
         preserveState: true,
         preserveScroll: true,
     });
