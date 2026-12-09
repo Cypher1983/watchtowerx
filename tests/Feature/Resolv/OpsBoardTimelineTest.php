@@ -12,6 +12,7 @@ use App\Models\MonitoredSystemCronJobEvent;
 use App\Models\MonitoredSystemStatusLog;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Resolv\OpsBoardService;
 use App\Services\Resolv\OpsBoardTimelineService;
 use App\Services\SystemServices\ConfigService;
 use Database\Seeders\RolePermissionSeeder;
@@ -121,6 +122,7 @@ it('adds Resolv ticket events for the linked applications', function () {
             'source' => 'resolv',
             'url' => 'https://resolv.example/tickets/412',
             'priority' => null,
+            'environment' => 'Production',
         ])
         ->and(array_column($timeline['events'], 'priority'))->toBe([null, 'urgent', null])
         ->and(array_column($timeline['events'], 'title'))->toBe([
@@ -272,4 +274,22 @@ it('sends the timeline after the page, with deploys only for people who may see 
             ->loadDeferredProps(fn ($reload) => $reload
                 ->has('timeline.events', 1)
                 ->where('timeline.events.0.title', 'Payments API went down')));
+});
+
+it('tags each event with its system environment, and the tiles too', function () {
+    $stage = MonitoredSystem::factory()->create(['name' => 'Stage API', 'is_active' => true, 'env_type' => 'Staging', 'resolv_application_slug' => 'stage-api']);
+    ($this->checks)($stage, '2026-12-05 09:00', ['Up', 'Down']);
+    ($this->checks)($this->payments, '2026-12-05 10:00', ['Up', 'Down']);
+    $this->ticketEvents = [
+        ['type' => 'opened', 'at' => '2026-12-05T11:00:00+02:00', 'reference_id' => 'TKT-1', 'subject' => 'Slow', 'application' => ['slug' => 'stage-api', 'name' => 'Stage API'], 'actor' => null, 'from' => null, 'to' => 'low', 'url' => null],
+    ];
+
+    expect(array_map(fn ($e) => [$e['title'], $e['environment']], ($this->timeline)()['events']))->toBe([
+        ['TKT-1 opened: Slow', 'Staging'],
+        ['Payments API went down', 'Production'],
+        ['Stage API went down', 'Staging'],
+    ]);
+
+    expect(collect(app(OpsBoardService::class)->board([])['systems'])->pluck('environment', 'name')->all())
+        ->toBe(['Payments API' => 'Production', 'Stage API' => 'Staging']);
 });
