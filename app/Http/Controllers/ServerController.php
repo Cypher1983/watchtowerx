@@ -33,6 +33,11 @@ class ServerController extends Controller
             ->withCount([
                 'monitoredSystems',
                 'monitoredSystems as down_count' => fn ($query) => $query->where('is_active', true)->where('is_online', false),
+                'monitoredSystems as up_count' => fn ($query) => $query->where('is_active', true)->where('is_online', true),
+                'monitoredSystems as beacon_silent_count' => fn ($query) => $query->where('is_active', true)
+                    ->where('enable_beaconx_monitoring', true)->where('beacon_online', false),
+                'cronJobs as cron_problem_count' => fn ($query) => $query->where('monitored_systems.is_active', true)->withProblem(),
+                'alerts as alerts_24h_count' => fn ($query) => $query->where('alerts.created_at', '>=', now()->subDay()),
             ])
             ->orderBy('name')
             ->get()

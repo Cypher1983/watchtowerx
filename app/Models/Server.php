@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -66,6 +67,26 @@ class Server extends Model
     public function monitoredSystems(): HasMany
     {
         return $this->hasMany(MonitoredSystem::class);
+    }
+
+    /**
+     * The alerts of the systems on this server.
+     *
+     * @return HasManyThrough<Alert, MonitoredSystem, $this>
+     */
+    public function alerts(): HasManyThrough
+    {
+        return $this->hasManyThrough(Alert::class, MonitoredSystem::class, 'server_id', 'system_id');
+    }
+
+    /**
+     * The cron jobs the systems on this server report.
+     *
+     * @return HasManyThrough<MonitoredSystemCronJob, MonitoredSystem, $this>
+     */
+    public function cronJobs(): HasManyThrough
+    {
+        return $this->hasManyThrough(MonitoredSystemCronJob::class, MonitoredSystem::class);
     }
 
     /**
