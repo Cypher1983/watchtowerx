@@ -170,6 +170,16 @@ php artisan queue:work
 * * * * * php /path/to/artisan schedule:run >> /dev/null 2>&1
 ```
 
+#### Release version
+
+The sign-in page and the footer show the release the build came from. `npm run build` reads it from git (`git describe --tags`) and writes it to `public/build/version.json`, which deploys with the build; `app_version()` reads it. Tag the release before building:
+
+| Built from | Shows |
+|---|---|
+| The tagged commit | `v3.0.0.0` |
+| 3 commits past the tag | `v3.0.0.0+3` |
+| No git, or no build yet | `dev` |
+
 ---
 
 ## Environment Variables
