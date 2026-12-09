@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Jobs\SendCronJobAlertJob;
 use App\Jobs\SendResourceThresholdAlertJob;
+use App\Jobs\SendServerCronJobAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
@@ -264,7 +265,13 @@ class BeaconController extends Controller
             ]);
 
             if ($cronJobs->isNotEmpty()) {
-                SendCronJobAlertJob::dispatch($server, $cronJobs->pluck('id')->all());
+                // On an assigned server, one alert for all its apps once their beacons are in.
+                if ($server->server_id !== null) {
+                    SendServerCronJobAlertJob::dispatch($server->server_id)
+                        ->delay(now()->addSeconds(SendServerCronJobAlertJob::GATHER_SECONDS));
+                } else {
+                    SendCronJobAlertJob::dispatch($server, $cronJobs->pluck('id')->all());
+                }
             }
 
             Log::info('Beacon signal received', [

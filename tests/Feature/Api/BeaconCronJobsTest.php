@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Jobs\SendCronJobAlertJob;
+use App\Jobs\SendServerCronJobAlertJob;
 use App\Models\HealthLog;
 use App\Models\MonitoredSystem;
+use App\Models\Server;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 
@@ -53,6 +55,15 @@ it('queues the cron job alert check for the reported jobs', function () {
     ($this->report)(['cron' => ['jobs' => [['name' => 'backup'], ['name' => 'reports']]]])->assertOk();
 
     Queue::assertPushed(SendCronJobAlertJob::class, 1);
+});
+
+it('queues one delayed alert per server for an app on an assigned server', function () {
+    $this->server->update(['server_id' => Server::factory()->create()->id]);
+
+    ($this->report)(['cron' => ['jobs' => [['name' => 'backup']]]])->assertOk();
+
+    Queue::assertNotPushed(SendCronJobAlertJob::class);
+    Queue::assertPushed(SendServerCronJobAlertJob::class, fn ($job) => $job->serverId === $this->server->server_id && $job->delay !== null);
 });
 
 it('keeps the report when the cron section is malformed', function () {
