@@ -121,6 +121,8 @@ scheduled_tasks          ← DB-driven cron; never hardcode Schedule::command() 
 
 After the transaction, `SendCronJobAlertJob` checks the reported jobs (gated like the resource alerts, plus maintenance windows). `CronJobAlertService::claimChanges()` alerts each `failed`/`interrupted` run once (keyed by `started_at` in `alerted_problem`/`alerted_run_at`), an `overdue` job once until it runs again, and a recovery once the alerted job is fine; a `running` job settles nothing. Claims are conditional updates, so concurrent workers alert a change once. One combined Telegram message and `CronJobAlert` email per beacon.
 
+The site dashboard shows them in `CronJobsPanel.vue` (prop `cronJobs` from `SiteDashboardService`, a live prop refreshed every 30 s; `still_reported` is false for jobs the latest beacon left out).
+
 ### Inertia + Vue Patterns
 
 - Controllers always return `Inertia::render('PageComponent', [...props])` — never `view()` on auth routes.
