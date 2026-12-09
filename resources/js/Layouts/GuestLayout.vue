@@ -1,5 +1,6 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
+import AppVersion from '@/Components/AppVersion.vue';
 import MonitoringLogo from '@/Components/MonitoringLogo.vue';
 import { useTheme } from '@/composables/useTheme.js';
 
@@ -44,6 +45,8 @@ const { resolvedTheme } = useTheme();
                 <slot />
             </div>
         </div>
+
+        <AppVersion class="auth-version" />
     </div>
 </template>
 
@@ -51,8 +54,10 @@ const { resolvedTheme } = useTheme();
 .auth-container {
     min-height: 100vh;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 1rem;
     background: var(--bg-primary);
     padding: 2rem;
 }
@@ -119,6 +124,10 @@ const { resolvedTheme } = useTheme();
 
 .auth-content {
     color: var(--text-primary);
+}
+
+.auth-version {
+    text-align: center;
 }
 
 /* Form styling to match theme */
