@@ -8,7 +8,10 @@
                     <h1 class="dashboard-title">Recent Alerts</h1>
                     <div class="dashboard-subtitle">Detailed view of recent system alerts</div>
                 </div>
-                <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
+                <div class="alerts-header-side">
+                    <EnvironmentFilter v-model="env" id="alerts-environment" />
+                    <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
+                </div>
             </div>
             <AlertsTabs />
         </template>
@@ -46,6 +49,7 @@
                                     </span>
                                     <span class="alert-row__body">
                                         <span v-if="alert.system" class="alert-row__site">{{ alert.system.name }}</span>
+                                        <span v-if="alert.system && env === 'all' && alert.system.env_type && alert.system.env_type !== 'Production'" class="alert-row__env">{{ alert.system.env_type }}</span>
                                         <span class="alert-row__message">{{ alert.message }}</span>
                                     </span>
                                 </li>
@@ -62,8 +66,10 @@
 import { computed, ref, onMounted } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AlertsTabs from '@/Components/AlertsTabs.vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { useDateTime } from '@/composables/useDateTime.js';
+import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
+import { useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
 
 const { formatDateTime, formatDate, formatTime } = useDateTime();
 
@@ -72,6 +78,17 @@ const props = defineProps({
 });
 
 const lastUpdated = ref('');
+
+// The server picks the alerts, so a change of environment reloads them.
+const { env } = useEnvironmentFilter({
+    onChange: (value) => router.reload({
+        data: { env: value },
+        only: ['alerts'],
+        preserveState: true,
+        preserveScroll: true,
+        onSuccess: () => { lastUpdated.value = formatDateTime(new Date(), { seconds: true }); },
+    }),
+});
 
 onMounted(() => {
     lastUpdated.value = formatDateTime(new Date(), { seconds: true });
@@ -116,6 +133,23 @@ const days = computed(() => {
 </script>
 
 <style scoped>
+.alerts-header-side {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+}
+
+.alert-row__env {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0 0.4rem;
+    border-radius: 0.25rem;
+    border: 1px solid currentColor;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
 .dashboard-header {
     display: flex;
     align-items: center;

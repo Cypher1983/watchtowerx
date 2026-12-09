@@ -39,11 +39,15 @@ class DashboardsController extends Controller
         private readonly DailyStatusService $dailyStatus,
     ) {}
 
-    public function recentalerts(): Response
+    public function recentalerts(Request $request): Response
     {
         $this->authorize('viewAny', Alert::class);
 
-        $alerts = Alert::with('system:id,name')->latest()->take(20)->get();
+        $environment = Environment::fromQuery($request->query('env'));
+
+        $alerts = Alert::with('system:id,name,env_type')
+            ->whereHas('system', fn ($query) => $query->inEnvironment($environment))
+            ->latest()->take(20)->get();
 
         return Inertia::render('RecentAlerts', [
             'alerts' => $alerts,
