@@ -66,9 +66,10 @@ it('lists and saves every event setting in severity order', function () {
     expect(array_column($events, 'event_key'))->toBe(AlertSoundEvent::KEYS);
 
     $events[0] = ['event_key' => 'outage', 'is_enabled' => true, 'alert_sound_id' => $sound->id, 'volume' => 80];
-    $events[9] = ['event_key' => 'merge', 'is_enabled' => false, 'alert_sound_id' => null, 'volume' => 100];
+    $merge = array_search('merge', AlertSoundEvent::KEYS, true);
+    $events[$merge] = ['event_key' => 'merge', 'is_enabled' => false, 'alert_sound_id' => null, 'volume' => 100];
     $this->service->updateEvents($events);
 
     expect($this->service->events()[0])->toBe(['event_key' => 'outage', 'is_enabled' => true, 'alert_sound_id' => $sound->id, 'volume' => 80])
-        ->and($this->service->events()[9]['is_enabled'])->toBeFalse();
+        ->and($this->service->events()[$merge]['is_enabled'])->toBeFalse();
 });

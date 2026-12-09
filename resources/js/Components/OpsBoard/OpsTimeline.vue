@@ -14,6 +14,8 @@ const TYPES = {
     recovered: { label: 'Recovered', tone: 'good' },
     beacon_silent: { label: 'Beacon silent', tone: 'bad' },
     beacon_back: { label: 'Beacon back', tone: 'good' },
+    cron_failed: { label: 'Cron job', tone: 'bad' },
+    cron_recovered: { label: 'Cron recovered', tone: 'good' },
     ticket_opened: { label: 'Ticket', tone: 'ticket' },
     ticket_assigned: { label: 'Assigned', tone: 'ticket' },
     ticket_unassigned: { label: 'Unassigned', tone: 'ticket' },

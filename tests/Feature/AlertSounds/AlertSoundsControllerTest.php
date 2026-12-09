@@ -44,7 +44,7 @@ it('lists sounds, deleted ones too, with every event setting', function () {
             ->where('sounds.0.name', 'Bell')
             ->whereNot('sounds.0.deleted_at', null)
             ->where('sounds.1.name', 'Siren')
-            ->has('events', 11));
+            ->has('events', count(AlertSoundEvent::KEYS)));
 });
 
 it('adds a sound', function () {

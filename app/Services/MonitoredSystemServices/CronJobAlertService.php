@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\MonitoredSystemServices;
 
 use App\Models\MonitoredSystemCronJob;
+use App\Models\MonitoredSystemCronJobEvent;
 use Illuminate\Support\Collection;
 
 /**
@@ -84,8 +85,25 @@ class CronJobAlertService
 
         if ($claimed) {
             $job->forceFill(['alerted_problem' => $problem, 'alerted_run_at' => $runAt])->syncOriginal();
+            $this->record($job, $problem);
         }
 
         return $claimed;
+    }
+
+    /**
+     * Adds the claimed change to the job's history, for the Ops Board timeline.
+     * A failed run is dated when it finished; a missed schedule, an interrupted
+     * run or a recovery when it was reported.
+     */
+    private function record(MonitoredSystemCronJob $job, ?string $problem): void
+    {
+        MonitoredSystemCronJobEvent::create([
+            'monitored_system_id' => $job->monitored_system_id,
+            'job_name' => $job->name,
+            'type' => $problem ?? 'recovered',
+            'detail' => $problem !== null ? $this->describe($job) : null,
+            'occurred_at' => $problem === 'failed' ? ($job->finished_at ?? now()) : now(),
+        ]);
     }
 }
