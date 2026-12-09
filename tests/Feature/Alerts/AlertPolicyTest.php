@@ -31,7 +31,7 @@ it('alerts production on every channel and the other environments by email only,
 ]);
 
 it('follows the stored policy', function () {
-    EnvironmentAlertPolicy::where('environment', 'Staging')->update(['telegram' => true, 'email' => false]);
+    EnvironmentAlertPolicy::updateOrCreate(['environment' => 'Staging'], ['telegram' => true, 'email' => false, 'sound' => false]);
     AlertPolicy::clearCache();
     $system = MonitoredSystem::factory()->create(['env_type' => 'Staging']);
 

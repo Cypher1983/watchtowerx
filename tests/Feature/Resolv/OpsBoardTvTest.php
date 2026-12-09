@@ -96,7 +96,7 @@ it('gives the TV the built-in tone while the chosen sound is deleted', function 
 });
 
 it('tells the TV which environments stay quiet, as their policy has it', function () {
-    EnvironmentAlertPolicy::where('environment', 'Development')->update(['sound' => true]);
+    EnvironmentAlertPolicy::updateOrCreate(['environment' => 'Development'], ['telegram' => false, 'email' => true, 'sound' => true]);
     AlertPolicy::clearCache();
 
     $this->actingAs($this->admin)->get(route('ops-board.index', ['tv' => 1]))

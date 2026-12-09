@@ -73,7 +73,7 @@ it('still emails a staging site down', function () {
 });
 
 it('sends a staging alert to Telegram, tagged, once the policy allows it', function () {
-    EnvironmentAlertPolicy::where('environment', 'Staging')->update(['telegram' => true]);
+    EnvironmentAlertPolicy::updateOrCreate(['environment' => 'Staging'], ['telegram' => true, 'email' => true, 'sound' => false]);
     AlertPolicy::clearCache();
 
     dispatch_sync(new SendSiteDownAlertJob(($this->system)('Staging'), false, []));

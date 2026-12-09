@@ -59,5 +59,6 @@ it('lets only those who may change system settings switch them', function () {
         ->patch(route('settings.update-environment-alert-policy', 'Production'), ['telegram' => false, 'email' => false, 'sound' => false])
         ->assertForbidden();
 
-    expect(EnvironmentAlertPolicy::where('environment', 'Production')->sole()->telegram)->toBeTrue();
+    AlertPolicy::clearCache();
+    expect(app(AlertPolicy::class)->all()[0])->toMatchArray(['environment' => 'Production', 'telegram' => true]);
 });
