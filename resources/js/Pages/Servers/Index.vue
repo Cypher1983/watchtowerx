@@ -49,6 +49,8 @@ const restoreServer = (server) => router.patch(route('servers.restore', server.i
 
 const { formatRelative } = useDateTime();
 
+const cronText = (count) => `${count} ${count === 1 ? 'needs' : 'need'} attention`;
+
 const { meters: metersOf, busiest } = useResourceLevels();
 const meters = (server) => metersOf(server.latest_metrics);
 
@@ -59,6 +61,7 @@ const flag = (server) => {
     if (server.down_count) return { text: `${server.down_count} ${server.down_count === 1 ? 'site' : 'sites'} down`, tone: 'critical' };
     if (!server.latest_metrics) return { text: 'No beacon', tone: 'muted' };
     if (server.latest_metrics.stale) return { text: 'Silent', tone: 'warn' };
+    if (server.beacon_silent_count) return { text: `${server.beacon_silent_count} ${server.beacon_silent_count === 1 ? 'beacon' : 'beacons'} silent`, tone: 'warn' };
     const worst = busiest(server.latest_metrics);
     if (worst && worst.level !== 'ok') return { text: `${worst.label} ${worst.value}%`, tone: worst.level };
     return { text: 'OK', tone: 'ok' };
@@ -138,7 +141,25 @@ const flag = (server) => {
                             <dt>Specs</dt>
                             <dd>{{ specs(server) }}</dd>
                             <dt>Sites</dt>
-                            <dd>{{ server.monitored_systems_count }}</dd>
+                            <dd>
+                                {{ server.monitored_systems_count }}
+                                <template v-if="server.up_count || server.down_count">
+                                    · <span class="server-card__level--ok">{{ server.up_count }} up</span><template v-if="server.down_count"> · <span class="server-card__level--critical">{{ server.down_count }} down</span></template>
+                                </template>
+                            </dd>
+                            <template v-if="server.beacon_silent_count">
+                                <dt>Beacons</dt>
+                                <dd class="server-card__level--warn">{{ server.beacon_silent_count }} silent</dd>
+                            </template>
+                            <template v-if="server.cron_problem_count">
+                                <dt>Cron jobs</dt>
+                                <dd class="server-card__level--warn">{{ cronText(server.cron_problem_count) }}</dd>
+                            </template>
+                            <dt>Alerts (24h)</dt>
+                            <dd>
+                                <Link v-if="server.alerts_24h_count && !server.deleted_at" :href="route('servers.show', server.id)" class="hover:underline">{{ server.alerts_24h_count }}</Link>
+                                <template v-else>{{ server.alerts_24h_count ?? 0 }}</template>
+                            </dd>
                             <template v-if="server.latest_metrics">
                                 <dt>Last report</dt>
                                 <dd :class="{ 'server-card__stale': server.latest_metrics.stale }">{{ formatRelative(server.latest_metrics.reported_at) }}</dd>

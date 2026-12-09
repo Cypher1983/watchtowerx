@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -48,6 +49,20 @@ class MonitoredSystemCronJob extends Model
     public function monitoredSystem(): BelongsTo
     {
         return $this->belongsTo(MonitoredSystem::class);
+    }
+
+    /**
+     * The jobs problem() names a problem for, as a query.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeWithProblem(Builder $query): Builder
+    {
+        // Qualified: the query may join monitored_systems, which has a status too.
+        return $query->where(fn (Builder $query) => $query
+            ->whereIn($this->qualifyColumn('status'), ['failed', 'interrupted'])
+            ->orWhere($this->qualifyColumn('overdue'), true));
     }
 
     /**
