@@ -68,9 +68,8 @@ class CheckHeartbeats extends Command
                 ])->values()->all(),
             ]);
 
-            foreach ($silentServers as $server) {
-                $urlMonitorService->handleHeartbeatSilent($server);
-            }
+            // Together, so apps on one server that fell silent send one message.
+            $urlMonitorService->handleHeartbeatsSilent($silentServers);
         }
 
         if ($recoveredServers->isNotEmpty()) {

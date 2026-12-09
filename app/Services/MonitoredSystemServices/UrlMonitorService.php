@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\MonitoredSystemServices;
 
 use App\Jobs\SendBeaconSilentAlertJob;
+use App\Jobs\SendServerBeaconSilentAlertJob;
 use App\Jobs\SendServerDownAlertJob;
 use App\Jobs\SendServerUpAlertJob;
 use App\Jobs\SendSiteDownAlertJob;
@@ -57,6 +58,13 @@ class UrlMonitorService
      * @var list<array{site: MonitoredSystem, responseTime: float, statusCode: int, recipients: array<int, string>}>|null
      */
     protected ?array $deferredUpAlerts = null;
+
+    /**
+     * Beacon silence alerts held back during handleHeartbeatsSilent(); null outside it.
+     *
+     * @var list<array{system: MonitoredSystem, isReminder: bool, recipients: array<int, string>, misses: int}>|null
+     */
+    protected ?array $deferredSilenceAlerts = null;
 
     protected int $maxAttempts = 3;
 
@@ -733,8 +741,71 @@ class UrlMonitorService
 
         if ($alert !== null) {
             $recipients = $this->contactService->getRecipientsForSystem($server)->all();
+
+            if ($this->deferredSilenceAlerts !== null) {
+                $this->deferredSilenceAlerts[] = ['system' => $server, 'isReminder' => $alert['isReminder'], 'recipients' => $recipients, 'misses' => $alert['misses']];
+
+                return;
+            }
+
             SendBeaconSilentAlertJob::dispatch($server, $alert['isReminder'], $recipients, $alert['misses']);
         }
+    }
+
+    /**
+     * handleHeartbeatSilent() for every silent system of one heartbeat check, with
+     * the alerts sent at the end: apps on one server that fall silent together
+     * produce one Telegram message, as HTTP down alerts do.
+     *
+     * @param  iterable<MonitoredSystem>  $systems
+     */
+    public function handleHeartbeatsSilent(iterable $systems): void
+    {
+        $this->deferredSilenceAlerts = [];
+
+        try {
+            foreach ($systems as $system) {
+                $this->handleHeartbeatSilent($system);
+            }
+        } finally {
+            $this->dispatchDeferredSilenceAlerts();
+            $this->deferredSilenceAlerts = null;
+        }
+    }
+
+    /**
+     * One combined alert per assigned server and Telegram channel, or the usual
+     * single-app alert. Only an assigned server groups: unlike a URL, a beacon
+     * says nothing about the address it runs on.
+     */
+    protected function dispatchDeferredSilenceAlerts(): void
+    {
+        collect($this->deferredSilenceAlerts ?? [])
+            ->groupBy(fn (array $alert) => implode('|', [
+                $alert['system']->server_id !== null ? "server:{$alert['system']->server_id}" : "system:{$alert['system']->id}",
+                $this->channels->nameFor($alert['system']) ?? '',
+                $alert['isReminder'] ? 'reminder' : 'first',
+            ]))
+            ->each(function (Collection $alerts) {
+                $first = $alerts->first();
+
+                if ($alerts->count() === 1) {
+                    SendBeaconSilentAlertJob::dispatch($first['system'], $first['isReminder'], $first['recipients'], $first['misses']);
+
+                    return;
+                }
+
+                /** @var EloquentCollection<int, MonitoredSystem> $systems */
+                $systems = new EloquentCollection($alerts->pluck('system')->values()->all());
+
+                SendServerBeaconSilentAlertJob::dispatch(
+                    $systems,
+                    $first['isReminder'],
+                    $alerts->mapWithKeys(fn (array $alert) => [$alert['system']->id => $alert['recipients']])->all(),
+                    $alerts->mapWithKeys(fn (array $alert) => [$alert['system']->id => $alert['misses']])->all(),
+                    $this->serverLabel($first['system']),
+                );
+            });
     }
 
     /**

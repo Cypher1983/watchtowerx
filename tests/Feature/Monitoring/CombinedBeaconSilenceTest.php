@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Jobs\SendBeaconSilentAlertJob;
 use App\Jobs\SendServerBeaconSilentAlertJob;
 use App\Mail\SiteDownAlert;
 use App\Models\Alert;
@@ -12,6 +13,7 @@ use App\Services\TelegramService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 
 uses(RefreshDatabase::class);
 
@@ -24,6 +26,45 @@ function reportingApp(string $name, array $attributes = []): MonitoredSystem
         'last_beacon_at' => now(),
     ]);
 }
+
+/** Two heartbeat checks past the threshold: the second confirms the silence. */
+function confirmSilence(): void
+{
+    test()->travel(6)->minutes();
+    test()->artisan('app:check-heartbeats')->assertSuccessful();
+    test()->travel(2)->minutes();
+    test()->artisan('app:check-heartbeats')->assertSuccessful();
+}
+
+function systemsOf(SendServerBeaconSilentAlertJob $job): array
+{
+    return (fn () => $this->systems)->call($job)->pluck('id')->sort()->values()->all();
+}
+
+it('sends one alert for apps on the same server that fall silent together', function () {
+    Queue::fake();
+    $server = Server::factory()->create(['name' => 'web-01']);
+    $a = reportingApp('Shop', ['server_id' => $server->id]);
+    $b = reportingApp('Blog', ['server_id' => $server->id]);
+
+    confirmSilence();
+
+    Queue::assertPushed(SendServerBeaconSilentAlertJob::class, 1);
+    Queue::assertPushed(SendServerBeaconSilentAlertJob::class, fn ($job) => systemsOf($job) === [$a->id, $b->id]);
+    Queue::assertNotPushed(SendBeaconSilentAlertJob::class);
+});
+
+it('keeps apps without an assigned server, or on different servers, separate', function () {
+    Queue::fake();
+    reportingApp('Shop', ['server_id' => Server::factory()->create()->id]);
+    reportingApp('Blog', ['server_id' => Server::factory()->create()->id]);
+    reportingApp('Wiki');
+
+    confirmSilence();
+
+    Queue::assertPushed(SendBeaconSilentAlertJob::class, 3);
+    Queue::assertNotPushed(SendServerBeaconSilentAlertJob::class);
+});
 
 it('sends one Telegram message, and an email and alert row per app', function () {
     Mail::fake();
