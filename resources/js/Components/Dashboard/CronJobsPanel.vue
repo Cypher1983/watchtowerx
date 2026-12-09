@@ -191,7 +191,8 @@ const duration = (ms) => {
 .tone--info    { color: var(--text-accent);    background: color-mix(in srgb, var(--text-accent) 12%, transparent);    border-color: color-mix(in srgb, var(--text-accent) 25%, transparent); }
 .tone--muted   { color: var(--text-secondary); background: color-mix(in srgb, var(--text-secondary) 12%, transparent); border-color: color-mix(in srgb, var(--text-secondary) 25%, transparent); }
 
-.tone-text--error {
+/* Qualified by the cell, or .cron-table td's colour wins */
+.cron-table td.tone-text--error {
     color: var(--status-error);
     font-weight: 600;
 }
