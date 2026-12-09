@@ -85,6 +85,8 @@ const summaryData = computed(() => {
         currentUptime: formatUptime(props.summary?.current_uptime),
         currentUptimeDelta: getUptimeStatus(props.summary?.current_uptime),
         errors24h: props.summary?.errors_last_24h || 0,
+        cronNeedingAttention: props.summary?.cron_jobs_needing_attention || 0,
+        cronTotal: props.summary?.cron_jobs_total || 0,
         criticalAlerts: 0
     };
 });
