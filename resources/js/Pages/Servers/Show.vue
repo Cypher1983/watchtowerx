@@ -5,13 +5,29 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
+import { useResourceLevels } from '@/composables/useResourceLevels.js';
 
-const { formatDate: formatDay, formatDateTime } = useDateTime();
+const { formatDate: formatDay, formatDateTime, formatRelative } = useDateTime();
+const { meters } = useResourceLevels();
 
 const props = defineProps({
     server: { type: Object, required: true },
     reportedStacks: { type: Array, default: () => [] },
+    // The newest BeaconX report from any of the server's apps: { cpu, ram, disk, reported_at, stale }.
+    latestMetrics: { type: Object, default: null },
+    // Every active app's cron jobs, those that need attention first.
+    cronJobs: { type: Array, default: () => [] },
+    // The latest alerts of the server's apps, newest first.
+    recentAlerts: { type: Array, default: () => [] },
 });
+
+const PROBLEM_TEXT = { failed: 'Failed', interrupted: 'Interrupted', overdue: 'Overdue' };
+const cronState = (job) => {
+    if (job.problem === 'failed' && job.exit_code !== null) return `Failed (exit ${job.exit_code})`;
+    return PROBLEM_TEXT[job.problem] ?? (job.status === 'running' ? 'Running' : 'OK');
+};
+const cronProblems = computed(() => props.cronJobs.filter((job) => job.problem).length);
+const ALERT_TONE = { Critical: 'text-red-400', Warning: 'text-amber-400', Info: 'text-muted' };
 
 const can = computed(() => usePage().props.auth.user.can ?? {});
 
@@ -106,6 +122,16 @@ const statusClass = (site) => {
                         <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-3">Notes</h3>
                         <p class="text-sm text-light whitespace-pre-wrap">{{ server.notes }}</p>
                     </div>
+                    <div class="md:col-span-2 bg-dark-card rounded-lg border border-white/10 p-5">
+                        <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-3">Recent alerts</h3>
+                        <ul v-if="recentAlerts.length" class="space-y-3">
+                            <li v-for="alert in recentAlerts" :key="alert.id" class="text-sm">
+                                <p class="text-light break-words"><span :class="ALERT_TONE[alert.alert_type] ?? 'text-muted'">{{ alert.alert_type }}</span> · {{ alert.message }}</p>
+                                <p class="text-xs text-muted">{{ alert.system?.name }} · {{ formatDateTime(alert.created_at) }}</p>
+                            </li>
+                        </ul>
+                        <p v-else class="text-sm text-muted">No alerts for this server's sites.</p>
+                    </div>
                 </div>
 
                 <div class="space-y-6">
@@ -114,10 +140,47 @@ const statusClass = (site) => {
                         <ul v-if="server.monitored_systems.length" class="space-y-2">
                             <li v-for="site in server.monitored_systems" :key="site.id" class="flex items-center justify-between text-sm">
                                 <Link :href="route('monitored-sites.show', site.id)" class="text-light hover:underline">{{ site.name }}</Link>
-                                <span :class="statusClass(site)">{{ site.is_active ? (site.is_online ? 'Up' : 'Down') : 'Inactive' }}</span>
+                                <span :class="statusClass(site)">
+                                    {{ site.is_active ? (site.is_online ? 'Up' : 'Down') : 'Inactive' }}<template v-if="site.is_active && site.enable_beaconx_monitoring && site.beacon_online === false"> · beacon silent</template>
+                                </span>
                             </li>
                         </ul>
                         <p v-else class="text-sm text-muted">No sites are assigned to this server yet. Assign one from its edit page.</p>
+                    </div>
+
+                    <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                        <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-1">Resources</h3>
+                        <template v-if="latestMetrics">
+                            <p class="text-xs mb-3" :class="latestMetrics.stale ? 'text-amber-400' : 'text-muted'">Last report {{ formatRelative(latestMetrics.reported_at) }}</p>
+                            <dl class="space-y-2 text-sm">
+                                <div v-for="m in meters(latestMetrics)" :key="m.key" class="flex justify-between gap-4">
+                                    <dt class="text-muted">{{ m.label }}</dt>
+                                    <dd :class="{ 'text-amber-400': m.level === 'warn', 'text-red-400': m.level === 'critical', 'text-light': m.level === 'ok' }">{{ m.value === null ? '—' : `${m.value}%` }}</dd>
+                                </div>
+                            </dl>
+                        </template>
+                        <p v-else class="text-sm text-muted mt-2">No BeaconX reports from this server's sites yet.</p>
+                    </div>
+
+                    <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                        <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-1">Cron jobs ({{ cronJobs.length }})</h3>
+                        <p class="text-xs mb-3" :class="cronProblems ? 'text-amber-400' : 'text-muted'">
+                            {{ cronProblems ? `${cronProblems} ${cronProblems === 1 ? 'needs' : 'need'} attention` : 'As each app’s agent last reported them.' }}
+                        </p>
+                        <ul v-if="cronJobs.length" class="space-y-2">
+                            <li v-for="job in cronJobs" :key="job.id" class="text-sm">
+                                <div class="flex items-center justify-between gap-3">
+                                    <span class="text-light font-mono truncate">{{ job.name }}</span>
+                                    <span :class="job.problem ? 'text-red-400' : 'text-green-400'">{{ cronState(job) }}</span>
+                                </div>
+                                <p class="text-xs text-muted">
+                                    <Link :href="route('monitored-sites.show', job.system.id)" class="hover:underline">{{ job.system.name }}</Link>
+                                    <template v-if="job.schedule"> · {{ job.schedule }}</template>
+                                    <template v-if="job.last_success_at"> · last success {{ formatRelative(job.last_success_at) }}</template>
+                                </p>
+                            </li>
+                        </ul>
+                        <p v-else class="text-sm text-muted">No cron jobs reported. Wrap them with beaconx-cron to see them here.</p>
                     </div>
 
                     <div class="bg-dark-card rounded-lg border border-white/10 p-5">
