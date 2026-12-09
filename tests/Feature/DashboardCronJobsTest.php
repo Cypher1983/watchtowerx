@@ -39,6 +39,24 @@ it('names the cron jobs that need attention on each system, and only those', fun
             ->missing('systems.0.cron_jobs'));
 });
 
+it('counts the cron jobs and those needing attention in the environment shown', function () {
+    $shop = ($this->site)('Shop');
+    ($this->job)($shop, 'backup', ['status' => 'interrupted']);
+    ($this->job)($shop, 'cleanup');
+    ($this->job)(($this->site)('Blog'), 'reports', ['overdue' => true]);
+    ($this->job)(($this->site)('Stage shop', 'Staging'), 'backup', ['status' => 'failed']);
+
+    $this->actingAs($this->admin)->get(route('dashboard'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.cron_jobs_total', 3)
+            ->where('summary.cron_jobs_needing_attention', 2));
+
+    $this->actingAs($this->admin)->get(route('dashboard', ['env' => 'staging']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.cron_jobs_total', 1)
+            ->where('summary.cron_jobs_needing_attention', 1));
+});
+
 it('gives a system without cron problems an empty list', function () {
     ($this->job)(($this->site)('Shop'), 'cleanup');
 

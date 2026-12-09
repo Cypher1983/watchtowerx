@@ -251,6 +251,10 @@ class DashboardsController extends Controller
             'online_systems' => MonitoredSystem::where('is_active', 1)->where('is_online', 1)->inEnvironment($environment)->count(),
             'total_active_systems' => MonitoredSystem::where('is_active', 1)->inEnvironment($environment)->count(),
             'errors_last_24h' => $systems->sum('status_logs_count_24h'),
+            // beaconx-cron jobs on the active systems, and those that failed, were interrupted or are overdue.
+            'cron_jobs_total' => MonitoredSystemCronJob::whereHas('monitoredSystem', fn ($query) => $query
+                ->where('is_active', 1)->inEnvironment($environment))->count(),
+            'cron_jobs_needing_attention' => $systems->sum(fn (MonitoredSystem $system): int => count($system->getAttribute('cron')['problems'])),
             'total_emails' => $todayEmailTotal,
             'yesterday_emails' => $yesterdayEmailTotal,
             'email_trend' => $emailTrend,
