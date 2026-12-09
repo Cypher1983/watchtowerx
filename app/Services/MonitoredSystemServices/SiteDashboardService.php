@@ -6,6 +6,7 @@ namespace App\Services\MonitoredSystemServices;
 
 use App\Models\HealthLog;
 use App\Models\MonitoredSystem;
+use App\Models\MonitoredSystemCronJob;
 use App\Services\SystemServices\TimezoneService;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -64,11 +65,41 @@ class SiteDashboardService
 
                 return $latestHealth ? $this->buildHealthMetrics($latestHealth, $system) : null;
             },
+            'cronJobs' => fn (): array => $this->cronJobs($system),
             'dateRange' => [
                 'start_date' => $startDate->format('Y-m-d'),
                 'end_date' => $endDate->format('Y-m-d'),
             ],
         ];
+    }
+
+    /**
+     * The cron jobs the system's BeaconX agent reports, by name. A job missing
+     * from the latest beacon (removed from the crontab, or its status file
+     * deleted) is marked, since its row only shows how it last looked.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function cronJobs(MonitoredSystem $system): array
+    {
+        return $system->cronJobs()->orderBy('name')->get()
+            ->map(fn (MonitoredSystemCronJob $job): array => [
+                'name' => $job->name,
+                'status' => $job->status,
+                'problem' => $job->problem(),
+                'started_at' => $job->started_at?->toIso8601String(),
+                'finished_at' => $job->finished_at?->toIso8601String(),
+                'duration_ms' => $job->duration_ms,
+                'exit_code' => $job->exit_code,
+                'last_success_at' => $job->last_success_at?->toIso8601String(),
+                'schedule' => $job->schedule,
+                'overdue' => $job->overdue,
+                'hostname' => $job->hostname,
+                'last_reported_at' => $job->last_reported_at->toIso8601String(),
+                'still_reported' => $system->last_beacon_at === null
+                    || $job->last_reported_at->greaterThanOrEqualTo($system->last_beacon_at),
+            ])
+            ->all();
     }
 
     /** The system with its ISP, latest alerts and incident counts. */

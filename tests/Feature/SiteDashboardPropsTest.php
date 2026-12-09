@@ -92,3 +92,29 @@ it('flags beacon data older than the site silence threshold as silent', function
     'past the threshold' => ['20 minutes', true],
     'never reported' => [null, false],
 ]);
+
+it('lists the reported cron jobs by name, marking those the latest beacon left out', function () {
+    $this->site->update(['last_beacon_at' => now()]);
+    $this->site->cronJobs()->create([
+        'name' => 'reports', 'status' => 'failed', 'exit_code' => 2, 'started_at' => now()->subHour(), 'last_reported_at' => now(),
+    ]);
+    $this->site->cronJobs()->create([
+        'name' => 'backup', 'status' => 'success', 'overdue' => true, 'last_reported_at' => now()->subDay(),
+    ]);
+
+    $jobs = siteProp($this->site, 'cronJobs');
+
+    expect(array_column($jobs, 'name'))->toBe(['backup', 'reports'])
+        ->and($jobs[0])->toMatchArray(['problem' => 'overdue', 'still_reported' => false])
+        ->and($jobs[1])->toMatchArray([
+            'status' => 'failed',
+            'problem' => 'failed',
+            'exit_code' => 2,
+            'started_at' => now()->subHour()->toIso8601String(),
+            'still_reported' => true,
+        ]);
+});
+
+it('lists no cron jobs for a system that reports none', function () {
+    expect(siteProp($this->site, 'cronJobs'))->toBe([]);
+});
