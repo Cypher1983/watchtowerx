@@ -9,6 +9,7 @@ use App\Http\Requests\DashboardRangeRequest;
 use App\Models\Alert;
 use App\Models\EmailProcessing;
 use App\Models\MonitoredSystem;
+use App\Models\MonitoredSystemCronJob;
 use App\Models\TelegramActivity;
 use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
@@ -150,13 +151,27 @@ class DashboardsController extends Controller
     {
         $systems = MonitoredSystem::where('is_active', 1)
             ->inEnvironment($environment)
-            ->with(['isp', 'outageAcknowledgedBy:id,name', 'server:id,name'])
+            ->with([
+                'isp', 'outageAcknowledgedBy:id,name', 'server:id,name',
+                // Only the cron jobs that need attention: the rows name those, as on the Ops Board.
+                'cronJobs' => fn ($query) => $query->withProblem()->orderBy('name')
+                    ->select(['id', 'monitored_system_id', 'name', 'status', 'overdue']),
+            ])
             ->orderBy('uptime_30d', 'asc')
             ->get()
             ->map(function ($t) {
                 $t->last_checked = $t->last_checked_at
                     ? Carbon::parse($t->last_checked_at)->format(TimezoneService::DISPLAY_DATETIME)
                     : 'Never';
+
+                // Same shape as the Ops Board's, so useSystemHealth's cronLine() reads both.
+                $t->setAttribute('cron', [
+                    'problems' => $t->cronJobs
+                        ->map(fn (MonitoredSystemCronJob $job): array => ['name' => $job->name, 'problem' => $job->problem()])
+                        ->values()
+                        ->all(),
+                ]);
+                $t->unsetRelation('cronJobs');
 
                 // For the down banner.
                 return $t->withOutageAcknowledgement();
