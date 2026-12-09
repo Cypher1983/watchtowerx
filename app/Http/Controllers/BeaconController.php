@@ -10,6 +10,7 @@ use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
 use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\AgentSnapshotService;
+use App\Services\MonitoredSystemServices\CronJobSyncService;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,10 @@ class BeaconController extends Controller
     /** Laravel re-runs the transaction on deadlock / lock-wait errors up to this many times. */
     private const TRANSACTION_ATTEMPTS = 3;
 
-    public function __construct(private readonly AgentSnapshotService $agentSnapshots) {}
+    public function __construct(
+        private readonly AgentSnapshotService $agentSnapshots,
+        private readonly CronJobSyncService $cronJobs,
+    ) {}
 
     /**
      * Store beacon health data from external monitoring systems.
@@ -163,7 +167,6 @@ class BeaconController extends Controller
         $ramUsage = (float) $data['system']['ram'];
         $diskUsage = (float) $data['system']['disk'];
 
-
         try {
             $checkedAt = now();
 
@@ -227,6 +230,10 @@ class BeaconController extends Controller
                     ->latest('occurred_at')
                     ->first();
                 $closedSilence?->update(['resolved_at' => $checkedAt]);
+
+                // Not validated with the report: a malformed cron section loses only its
+                // own entries, never the beacon.
+                $this->cronJobs->sync($server, $data['cron'] ?? null, $checkedAt);
             }, self::TRANSACTION_ATTEMPTS);
 
             // Outside the transaction: it can scan 30 days of status logs and must not
