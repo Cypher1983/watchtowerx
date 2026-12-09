@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Resolv;
 
+use App\Enums\Environment;
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
 use App\Services\MonitoredSystemServices\StatsRollupService;
@@ -12,7 +13,8 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * 30-day figures for the Ops Board's KPI row, over the systems linked to a
- * Resolv application. They move slowly, so they are cached for a few minutes.
+ * Resolv application, in one environment or (null) all of them. They move
+ * slowly, so they are cached for a few minutes.
  */
 class OpsBoardStatsService
 {
@@ -38,15 +40,17 @@ class OpsBoardStatsService
      *
      * @return array{uptime_percent: ?float, mean_recovery_seconds: ?int, outages: int, window_days: int}
      */
-    public function stats(): array
+    public function stats(?Environment $environment = null): array
     {
-        return Cache::remember(self::CACHE_KEY, self::CACHE_SECONDS, fn (): array => $this->measure());
+        $key = self::CACHE_KEY.($environment === null ? '' : ':'.$environment->queryValue());
+
+        return Cache::remember($key, self::CACHE_SECONDS, fn (): array => $this->measure($environment));
     }
 
     /**
      * @return array{uptime_percent: ?float, mean_recovery_seconds: ?int, outages: int, window_days: int}
      */
-    private function measure(): array
+    private function measure(?Environment $environment): array
     {
         $from = now()->subDays(self::WINDOW_DAYS);
         $to = now();
@@ -54,6 +58,7 @@ class OpsBoardStatsService
         $systems = MonitoredSystem::query()
             ->where('is_active', true)
             ->whereNotNull('resolv_application_slug')
+            ->inEnvironment($environment)
             ->get(['id']);
 
         $total = $systems->reduce(

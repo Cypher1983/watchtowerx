@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Environment;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemDailyStat;
 use App\Models\MonitoredSystemStatusLog;
@@ -76,6 +77,21 @@ it('quotes nothing without enough history', function () {
         'mean_recovery_seconds' => null,
         'outages' => 0,
     ]);
+});
+
+it('measures one environment, or all of them', function () {
+    $production = ($this->linked)('Payments API');
+    ($this->storeDay)($production, '2026-12-03', 86400, 0);
+
+    $staging = ($this->linked)('Payments Staging');
+    $staging->update(['env_type' => 'Staging']);
+    ($this->storeDay)($staging, '2026-12-03', 86400, 86400);
+
+    $service = app(OpsBoardStatsService::class);
+
+    expect($service->stats(Environment::Production)['uptime_percent'])->toBe(100.0)
+        ->and($service->stats(Environment::Staging)['uptime_percent'])->toBe(0.0)
+        ->and($service->stats()['uptime_percent'])->toBe(50.0);
 });
 
 it('caches the figures for five minutes', function () {

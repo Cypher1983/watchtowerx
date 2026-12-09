@@ -16,6 +16,8 @@ import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.j
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDownDuration } from '@/composables/useDownDuration.js';
 import { useOutageAcknowledge } from '@/composables/useOutageAcknowledge.js';
+import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
+import { useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
 
 const { formatDate: formatDay, formatDateTime, formatTime } = useDateTime();
 
@@ -153,6 +155,9 @@ const getDefaultEndDate = () => {
     return `${year}-${month}-${day}`;
 };
 
+// The environment every figure on the page is for; the server filters, so a change reloads.
+const { env } = useEnvironmentFilter({ onChange: () => refreshData() });
+
 // Date range for filtering - use strings in yyyy-MM-dd format
 const startDate = ref(props.dateRange?.start_date || getDefaultStartDate());
 const endDate = ref(props.dateRange?.end_date || getDefaultEndDate());
@@ -234,7 +239,8 @@ const refreshData = (includeCharts = true) => {
     router.reload({
         data: {
             start_date: startDateValue,
-            end_date: endDateValue
+            end_date: endDateValue,
+            env: env.value,
         },
         only: includeCharts ? [...LIVE_PROPS, ...CHART_PROPS] : LIVE_PROPS,
         preserveState: true,
@@ -475,10 +481,13 @@ const selectMonitoredSite = (systemId) => {
                     <h1 class="dashboard-title">Dashboard</h1>
                     <div class="dashboard-subtitle">Overview of websites, email processing and notifications</div>
                 </div>
-                <div v-if="refreshFailed" class="dashboard-meta dashboard-meta--stale" role="status">
-                    Refresh failed, showing data from {{ lastUpdated }}
+                <div class="dashboard-header__side">
+                    <EnvironmentFilter v-model="env" id="dashboard-environment" />
+                    <div v-if="refreshFailed" class="dashboard-meta dashboard-meta--stale" role="status">
+                        Refresh failed, showing data from {{ lastUpdated }}
+                    </div>
+                    <div v-else class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
                 </div>
-                <div v-else class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
             </div>
         </template>
 
@@ -488,8 +497,8 @@ const selectMonitoredSite = (systemId) => {
                 <section v-if="downSystems.length" class="down-banner" aria-label="Sites that are down">
                     <div class="down-banner__title">
                         <span class="down-banner__pill">Down</span>
-                        <!-- Every environment: the Overview counts them all. -->
-                        <Link :href="route('monitored-sites.index', { status: 'down', env: 'all' })" class="down-banner__count">
+                        <!-- The same environment as this page. -->
+                        <Link :href="route('monitored-sites.index', { status: 'down', env })" class="down-banner__count">
                             {{ downSystems.length }} {{ downSystems.length === 1 ? 'site is' : 'sites are' }} down
                         </Link>
                     </div>
@@ -858,6 +867,13 @@ const selectMonitoredSite = (systemId) => {
     font-size: 0.875rem;
     color: var(--text-primary);
     line-height: 1.4;
+}
+
+.dashboard-header__side {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
 }
 
 .dashboard-meta {

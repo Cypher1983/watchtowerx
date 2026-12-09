@@ -74,7 +74,7 @@ class OpsBoardTimelineService
         $systems = MonitoredSystem::query()
             ->where('is_active', true)
             ->whereNotNull('resolv_application_slug')
-            ->get(['id', 'name', 'resolv_application_slug']);
+            ->get(['id', 'name', 'resolv_application_slug', 'env_type']);
 
         [$tickets, $ticketsError] = $this->ticketEvents($systems, $since);
 
@@ -108,6 +108,7 @@ class OpsBoardTimelineService
         }
 
         $names = $systems->pluck('name', 'id');
+        $environments = $systems->pluck('env_type', 'id');
         $events = [];
         $previous = [];
         $downAt = [];
@@ -127,7 +128,7 @@ class OpsBoardTimelineService
 
             if ($was === 'Up' && $check->status === 'Down') {
                 $downAt[$id] = $check->checked_at;
-                $events[] = $this->event('outage', $check->checked_at, "{$names[$id]} went down", 'HTTP check failed', self::SOURCE_WATCHTOWERX);
+                $events[] = $this->event('outage', $check->checked_at, "{$names[$id]} went down", 'HTTP check failed', self::SOURCE_WATCHTOWERX, environment: $environments[$id]);
             } elseif ($was === 'Down' && $check->status === 'Up') {
                 $events[] = $this->event(
                     'recovered',
@@ -137,6 +138,7 @@ class OpsBoardTimelineService
                         : "{$names[$id]} recovered",
                     'HTTP check passed',
                     self::SOURCE_WATCHTOWERX,
+                    environment: $environments[$id],
                 );
                 unset($downAt[$id]);
             }
@@ -158,6 +160,7 @@ class OpsBoardTimelineService
         }
 
         $names = $systems->pluck('name', 'id');
+        $environments = $systems->pluck('env_type', 'id');
         $events = [];
 
         $silences = MonitoredSystemBeaconError::confirmedSilences()
@@ -169,7 +172,7 @@ class OpsBoardTimelineService
             $name = $names[$silence->monitored_system_id];
 
             if ($silence->occurred_at->greaterThanOrEqualTo($since)) {
-                $events[] = $this->event('beacon_silent', $silence->occurred_at, "{$name} beacon went silent", 'BeaconX', self::SOURCE_WATCHTOWERX);
+                $events[] = $this->event('beacon_silent', $silence->occurred_at, "{$name} beacon went silent", 'BeaconX', self::SOURCE_WATCHTOWERX, environment: $environments[$silence->monitored_system_id]);
             }
 
             if ($silence->resolved_at !== null && $silence->resolved_at->greaterThanOrEqualTo($since)) {
@@ -179,6 +182,7 @@ class OpsBoardTimelineService
                     "{$name} beacon back after {$this->duration($silence->occurred_at, $silence->resolved_at)}",
                     'BeaconX',
                     self::SOURCE_WATCHTOWERX,
+                    environment: $environments[$silence->monitored_system_id],
                 );
             }
         }
@@ -200,14 +204,15 @@ class OpsBoardTimelineService
         }
 
         $names = $systems->pluck('name', 'id');
+        $environments = $systems->pluck('env_type', 'id');
 
         return MonitoredSystemCronJobEvent::query()
             ->whereIn('monitored_system_id', $systems->modelKeys())
             ->where('occurred_at', '>=', $since)
             ->get(['monitored_system_id', 'job_name', 'type', 'detail', 'occurred_at'])
             ->map(fn (MonitoredSystemCronJobEvent $event) => $event->type === 'recovered'
-                ? $this->event('cron_recovered', $event->occurred_at, "{$names[$event->monitored_system_id]}: {$event->job_name} recovered", 'beaconx-cron', self::SOURCE_WATCHTOWERX)
-                : $this->event('cron_failed', $event->occurred_at, "{$names[$event->monitored_system_id]}: {$event->job_name} {$event->detail}", 'beaconx-cron', self::SOURCE_WATCHTOWERX))
+                ? $this->event('cron_recovered', $event->occurred_at, "{$names[$event->monitored_system_id]}: {$event->job_name} recovered", 'beaconx-cron', self::SOURCE_WATCHTOWERX, environment: $environments[$event->monitored_system_id])
+                : $this->event('cron_failed', $event->occurred_at, "{$names[$event->monitored_system_id]}: {$event->job_name} {$event->detail}", 'beaconx-cron', self::SOURCE_WATCHTOWERX, environment: $environments[$event->monitored_system_id]))
             ->values()
             ->all();
     }
@@ -236,6 +241,9 @@ class OpsBoardTimelineService
             return [[], $response->error ?? 'Resolv did not return ticket events.'];
         }
 
+        // The environment of the system an application belongs to.
+        $environments = $systems->pluck('env_type', 'resolv_application_slug');
+
         $events = collect($response->data())
             ->filter(fn ($row) => is_array($row) && isset($row['type'], $row['at'], $row['reference_id']))
             ->map(fn (array $row) => $this->event(
@@ -246,6 +254,7 @@ class OpsBoardTimelineService
                 self::SOURCE_RESOLV,
                 $row['url'] ?? null,
                 in_array($row['type'], self::TICKET_PRIORITY_TYPES, true) ? ($row['to'] ?? null) : null,
+                $environments[$row['application']['slug'] ?? ''] ?? null,
             ))
             ->values()
             ->all();
@@ -317,10 +326,12 @@ class OpsBoardTimelineService
     /**
      * priority is a ticket's priority on its opened and priority events (so
      * the TV board can tell an urgent ticket from a routine one), else null.
+     * environment is the system's (Production, Staging, Development), null
+     * when the event concerns no one system (deploys).
      *
-     * @return array{type: string, at: string, title: string, detail: string, source: string, url: ?string, priority: ?string}
+     * @return array{type: string, at: string, title: string, detail: string, source: string, url: ?string, priority: ?string, environment: ?string}
      */
-    private function event(string $type, CarbonInterface $at, string $title, string $detail, string $source, ?string $url = null, ?string $priority = null): array
+    private function event(string $type, CarbonInterface $at, string $title, string $detail, string $source, ?string $url = null, ?string $priority = null, ?string $environment = null): array
     {
         return [
             'type' => $type,
@@ -330,6 +341,7 @@ class OpsBoardTimelineService
             'source' => $source,
             'url' => $url,
             'priority' => $priority,
+            'environment' => $environment,
         ];
     }
 

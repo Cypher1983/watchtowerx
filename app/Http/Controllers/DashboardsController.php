@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\Environment;
 use App\Http\Requests\DashboardRangeRequest;
 use App\Models\Alert;
 use App\Models\EmailProcessing;
@@ -38,11 +39,15 @@ class DashboardsController extends Controller
         private readonly DailyStatusService $dailyStatus,
     ) {}
 
-    public function recentalerts(): Response
+    public function recentalerts(Request $request): Response
     {
         $this->authorize('viewAny', Alert::class);
 
-        $alerts = Alert::with('system:id,name')->latest()->take(20)->get();
+        $environment = Environment::fromQuery($request->query('env'));
+
+        $alerts = Alert::with('system:id,name,env_type')
+            ->whereHas('system', fn ($query) => $query->inEnvironment($environment))
+            ->latest()->take(20)->get();
 
         return Inertia::render('RecentAlerts', [
             'alerts' => $alerts,
@@ -103,11 +108,13 @@ class DashboardsController extends Controller
         // Validated and capped range; defaults to the last 30 days.
         $endDate = $request->endDate(Carbon::now());
         $startDate = $request->startDate($endDate);
+        // ?env=staging, ?env=all; production when absent, as on every page.
+        $environment = Environment::fromQuery($request->query('env'));
 
         // Shared by the systems list and the summary; loaded at most once per request.
         $systems = null;
-        $loadSystems = function () use (&$systems): Collection {
-            return $systems ??= $this->activeSystemsWithIncidents();
+        $loadSystems = function () use (&$systems, $environment): Collection {
+            return $systems ??= $this->activeSystemsWithIncidents($environment);
         };
 
         // Every prop is a closure, so a partial reload (e.g. the 30-second refresh)
@@ -115,15 +122,17 @@ class DashboardsController extends Controller
         // they load in a second request once the page is on screen.
         return Inertia::render('Dashboard', [
             'systems' => fn () => $loadSystems(),
-            'uptimeChartData' => Inertia::defer(fn () => $this->analytics->getUptimeChartData($startDate, $endDate), 'charts'),
-            'errorsPerIspChartData' => Inertia::defer(fn () => $this->analytics->getErrorsPerIspChartData($startDate, $endDate), 'charts'),
+            'uptimeChartData' => Inertia::defer(fn () => $this->analytics->getUptimeChartData($startDate, $endDate, $environment), 'charts'),
+            'errorsPerIspChartData' => Inertia::defer(fn () => $this->analytics->getErrorsPerIspChartData($startDate, $endDate, $environment), 'charts'),
             // Latest alerts for the "Recent events" card; refreshed with the live props.
             'recentAlerts' => fn () => $request->user()?->can('viewAny', Alert::class)
-                ? Alert::with('system:id,name')->latest()->take(self::RECENT_EVENTS)->get(['id', 'system_id', 'alert_type', 'message', 'created_at'])
+                ? Alert::with('system:id,name')
+                    ->whereHas('system', fn ($query) => $query->inEnvironment($environment))
+                    ->latest()->take(self::RECENT_EVENTS)->get(['id', 'system_id', 'alert_type', 'message', 'created_at'])
                 : null,
             // One status per site per day for the System Health strips.
             'dailyStatus' => Inertia::defer(fn () => $this->dailyStatus->forSystems($loadSystems(), $startDate, $endDate), 'charts'),
-            'summary' => fn () => $this->summary($loadSystems(), $startDate, $endDate),
+            'summary' => fn () => $this->summary($loadSystems(), $startDate, $endDate, $environment),
             'dateRange' => [
                 'start_date' => $startDate->format('Y-m-d'),
                 'end_date' => $endDate->format('Y-m-d'),
@@ -137,9 +146,10 @@ class DashboardsController extends Controller
      *
      * @return Collection<int, MonitoredSystem>
      */
-    private function activeSystemsWithIncidents(): Collection
+    private function activeSystemsWithIncidents(?Environment $environment): Collection
     {
         $systems = MonitoredSystem::where('is_active', 1)
+            ->inEnvironment($environment)
             ->with(['isp', 'outageAcknowledgedBy:id,name'])
             ->orderBy('uptime_30d', 'asc')
             ->get()
@@ -199,7 +209,7 @@ class DashboardsController extends Controller
      * @param  Collection<int, MonitoredSystem>  $systems
      * @return array<string, mixed>
      */
-    private function summary(Collection $systems, Carbon $startDate, Carbon $endDate): array
+    private function summary(Collection $systems, Carbon $startDate, Carbon $endDate, ?Environment $environment): array
     {
         $todayEmailTotal = EmailProcessing::whereDate('process_date', Carbon::today())
             ->sum('emails_processed');
@@ -222,16 +232,16 @@ class DashboardsController extends Controller
             'total_systems' => $systems->count(),
             // What an on-call operator needs first: how many active sites are down now.
             'down_now' => $systems->where('status', 'Down')->count(),
-            'paused_systems' => MonitoredSystem::where('is_active', 0)->count(),
-            'online_systems' => MonitoredSystem::where('is_active', 1)->where('is_online', 1)->count(),
-            'total_active_systems' => MonitoredSystem::where('is_active', 1)->count(),
+            'paused_systems' => MonitoredSystem::where('is_active', 0)->inEnvironment($environment)->count(),
+            'online_systems' => MonitoredSystem::where('is_active', 1)->where('is_online', 1)->inEnvironment($environment)->count(),
+            'total_active_systems' => MonitoredSystem::where('is_active', 1)->inEnvironment($environment)->count(),
             'errors_last_24h' => $systems->sum('status_logs_count_24h'),
             'total_emails' => $todayEmailTotal,
             'yesterday_emails' => $yesterdayEmailTotal,
             'email_trend' => $emailTrend,
             'email_difference' => $emailDifference,
-            'average_uptime' => $this->analytics->calculateAverageUptimeForDateRange($startDate, $endDate), // already rounded; null = nothing observed
-            'current_uptime' => $this->analytics->calculateCurrentUptime(),
+            'average_uptime' => $this->analytics->calculateAverageUptimeForDateRange($startDate, $endDate, $environment), // already rounded; null = nothing observed
+            'current_uptime' => $this->analytics->calculateCurrentUptime($environment),
         ];
     }
 }

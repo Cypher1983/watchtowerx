@@ -8,6 +8,8 @@ import Checkbox from '@/Components/Checkbox.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useResourceLevels } from '@/composables/useResourceLevels.js';
+import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
+import { useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
 
 const props = defineProps({
     servers: { type: Array, default: () => [] },
@@ -18,11 +20,15 @@ const search = ref('');
 const showDeleted = ref(false);
 const serverToDelete = ref(null);
 
+// By the server's own environment, as on every page.
+const { env, matches: inEnvironment } = useEnvironmentFilter();
+
 const filteredServers = computed(() => {
     const term = search.value.toLowerCase();
 
     return props.servers
         .filter((server) => showDeleted.value || !server.deleted_at)
+        .filter((server) => inEnvironment(server.env_type))
         .filter((server) => !term || [server.name, server.hostname, server.location, server.isp?.name, ...(server.ip_addresses ?? [])]
             .some((value) => value && String(value).toLowerCase().includes(term)));
 });
@@ -79,6 +85,7 @@ const flag = (server) => {
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8 space-y-4">
                 <div class="bg-dark-card rounded-lg p-4 border border-white/10 flex flex-col sm:flex-row gap-4 sm:items-center">
                     <TextInput v-model="search" type="text" placeholder="Search name, hostname, IP, provider..." class="w-full sm:max-w-md" />
+                    <EnvironmentFilter v-model="env" id="servers-environment" />
                     <label class="flex items-center gap-2 text-sm text-muted">
                         <Checkbox v-model:checked="showDeleted" />
                         Show deleted
@@ -148,7 +155,7 @@ const flag = (server) => {
                     </li>
                 </ul>
                 <p v-else class="bg-dark-card rounded-lg border border-white/10 px-6 py-12 text-center text-sm text-muted">
-                    {{ search ? 'No servers match your search.' : 'No servers recorded yet.' }}
+                    {{ search || (env !== 'all' && servers.length) ? 'No servers match your filters.' : 'No servers recorded yet.' }}
                 </p>
             </div>
         </div>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\Environment;
 use App\Services\AlertSoundService;
 use App\Services\GitHub\DeployContextService;
 use App\Services\Resolv\OpsBoardService;
@@ -40,6 +41,8 @@ class OpsBoardController extends Controller
             'tv' => ['nullable', 'boolean'],
         ]);
         $filters = Arr::except($validated, 'tv');
+        // The board itself is filtered in the browser; the 30-day figures are measured here.
+        $environment = Environment::fromQuery($request->query('env'));
 
         $board = $this->board->board($filters);
 
@@ -57,7 +60,7 @@ class OpsBoardController extends Controller
             // A second Resolv call: loaded after the page so it never holds the board up.
             'feedback' => Inertia::defer(fn (): array => $this->board->feedback($board['filters']['application'])),
             // 30-day uptime and recovery read the monitoring history: also after the page.
-            'stats' => Inertia::defer(fn (): array => $this->stats->stats()),
+            'stats' => Inertia::defer(fn (): array => $this->stats->stats($environment)),
             // Outages, ticket events and (for those who may see repositories) deploys.
             'timeline' => Inertia::defer(fn (): array => $this->timeline->timeline(Gate::allows('view-repos'))),
         ]);

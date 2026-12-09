@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\MonitoredSystemServices;
 
+use App\Enums\Environment;
 use App\Models\MonitoredSystem;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -31,12 +32,16 @@ class DashboardAnalyticsService
         private readonly StatsRollupService $rollups,
     ) {}
 
-    public function getErrorsPerIspChartData(Carbon $startDate, Carbon $endDate): array
+    /**
+     * Incidents per ISP over the range, for the systems in $environment (null: all).
+     */
+    public function getErrorsPerIspChartData(Carbon $startDate, Carbon $endDate, ?Environment $environment = null): array
     {
-        $cacheKey = 'dashboard_isp_errors_'.$startDate->format('Y-m-d').'_'.$endDate->format('Y-m-d');
+        $cacheKey = 'dashboard_isp_errors_'.$startDate->format('Y-m-d').'_'.$endDate->format('Y-m-d').$this->environmentKey($environment);
 
-        return cache()->remember($cacheKey, self::ISP_ERRORS_CACHE_SECONDS, function () use ($startDate, $endDate) {
+        return cache()->remember($cacheKey, self::ISP_ERRORS_CACHE_SECONDS, function () use ($startDate, $endDate, $environment) {
             $systems = MonitoredSystem::where('is_active', true)
+                ->inEnvironment($environment)
                 ->with('isp')
                 ->whereHas('isp', function ($query) {
                     $query->where('is_active', true);
@@ -82,33 +87,33 @@ class DashboardAnalyticsService
         });
     }
 
-    public function calculateCurrentUptime(): ?float
+    public function calculateCurrentUptime(?Environment $environment = null): ?float
     {
-        $cacheKey = 'dashboard_current_uptime_'.Carbon::today()->format('Y-m-d');
+        $cacheKey = 'dashboard_current_uptime_'.Carbon::today()->format('Y-m-d').$this->environmentKey($environment);
 
         return cache()->remember($cacheKey, self::CURRENT_UPTIME_CACHE_SECONDS, fn () => $this
-            ->totalOver($this->activeSystems(), Carbon::today(), Carbon::now())
+            ->totalOver($this->activeSystems($environment), Carbon::today(), Carbon::now())
             ->uptimePercent());
     }
 
-    public function calculateAverageUptimeForDateRange(Carbon $startDate, Carbon $endDate): ?float
+    public function calculateAverageUptimeForDateRange(Carbon $startDate, Carbon $endDate, ?Environment $environment = null): ?float
     {
-        $cacheKey = 'dashboard_avg_uptime_'.$startDate->format('Y-m-d').'_'.$endDate->format('Y-m-d');
+        $cacheKey = 'dashboard_avg_uptime_'.$startDate->format('Y-m-d').'_'.$endDate->format('Y-m-d').$this->environmentKey($environment);
 
         return cache()->remember($cacheKey, self::RANGE_CACHE_SECONDS, fn () => $this
-            ->totalOver($this->activeSystems(), $startDate, $endDate)
+            ->totalOver($this->activeSystems($environment), $startDate, $endDate)
             ->uptimePercent());
     }
 
-    public function getUptimeChartData(Carbon $startDate, Carbon $endDate): array
+    public function getUptimeChartData(Carbon $startDate, Carbon $endDate, ?Environment $environment = null): array
     {
-        $cacheKey = 'dashboard_uptime_chart_'.$startDate->format('Y-m-d').'_'.$endDate->format('Y-m-d');
+        $cacheKey = 'dashboard_uptime_chart_'.$startDate->format('Y-m-d').'_'.$endDate->format('Y-m-d').$this->environmentKey($environment);
 
-        return cache()->remember($cacheKey, self::RANGE_CACHE_SECONDS, function () use ($startDate, $endDate) {
+        return cache()->remember($cacheKey, self::RANGE_CACHE_SECONDS, function () use ($startDate, $endDate, $environment) {
             $end = $endDate->copy()->min(Carbon::now());
             $totals = [];
 
-            foreach ($this->activeSystems() as $system) {
+            foreach ($this->activeSystems($environment) as $system) {
                 foreach ($this->rollups->measureDays($system, $startDate->copy()->startOfDay(), $end) as $day => $measurement) {
                     $totals[$day] = isset($totals[$day]) ? $totals[$day]->plus($measurement) : $measurement;
                 }
@@ -138,9 +143,15 @@ class DashboardAnalyticsService
     /**
      * @return Collection<int, MonitoredSystem>
      */
-    private function activeSystems(): Collection
+    private function activeSystems(?Environment $environment = null): Collection
     {
-        return MonitoredSystem::where('is_active', true)->get();
+        return MonitoredSystem::where('is_active', true)->inEnvironment($environment)->get();
+    }
+
+    /** Keeps each environment's cached figures apart; empty for all, as before. */
+    private function environmentKey(?Environment $environment): string
+    {
+        return $environment === null ? '' : '_'.$environment->queryValue();
     }
 
     /**

@@ -243,7 +243,7 @@ class OpsBoardService
             ->get([
                 'id', 'name', 'resolv_application_slug', 'is_online', 'http_online', 'beacon_online',
                 'last_downtime_at', 'outage_acknowledged_at', 'outage_acknowledged_by', 'response_times',
-                'enable_beaconx_monitoring', 'type', 'http_checks_enabled',
+                'enable_beaconx_monitoring', 'type', 'http_checks_enabled', 'env_type',
             ])
             ->map(function (MonitoredSystem $system) use ($counts, $ticketsByReference): array {
                 $row = $counts->get($system->resolv_application_slug);
@@ -254,6 +254,8 @@ class OpsBoardService
                     'id' => $system->id,
                     'name' => $system->name,
                     'application' => $system->resolv_application_slug,
+                    // Production, Staging or Development: the page filters tiles by it.
+                    'environment' => $system->env_type,
                     'is_online' => $system->is_online,
                     // What "Run check now" needs: an HTTP-probed website (the board lists active systems only).
                     'http_checkable' => $system->type === 'Website' && $system->http_checks_enabled,
