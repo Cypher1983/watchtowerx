@@ -10,6 +10,7 @@
                 </div>
                 <div class="alerts-header-side">
                     <EnvironmentFilter v-model="env" id="alerts-environment" />
+                    <GroupByServerToggle />
                     <div class="dashboard-meta">Last Updated: {{ lastUpdated }}</div>
                 </div>
             </div>
@@ -37,13 +38,14 @@
                             </div>
                         </div>
                         <p v-if="!alerts.length" class="alerts-empty">No alerts yet.</p>
-                        <p v-else-if="!days.length" class="alerts-empty">No {{ level }} alerts in this list.</p>
-                        <!-- One list per day, newest first, so "what happened today" reads first. -->
-                        <section v-for="day in days" :key="day.key" class="alerts-day" :aria-labelledby="`alerts-day-${day.key}`">
+                        <p v-else-if="!sections.length" class="alerts-empty">No {{ level }} alerts in this list.</p>
+                        <!-- One list per day, newest first, so "what happened today" reads first;
+                             or one per server, with "Group by server". -->
+                        <section v-for="day in sections" :key="day.key" class="alerts-day" :aria-labelledby="`alerts-day-${day.key}`">
                             <h3 :id="`alerts-day-${day.key}`" class="alerts-day__title">{{ day.label }}</h3>
                             <ol class="alerts-day__list">
                                 <li v-for="alert in day.alerts" :key="alert.id" class="alert-row">
-                                    <time class="alert-row__time" :datetime="alert.created_at">{{ formatTime(alert.created_at) }}</time>
+                                    <time class="alert-row__time" :class="{ 'alert-row__time--full': groupedByServer }" :datetime="alert.created_at">{{ groupedByServer ? formatDateTime(alert.created_at) : formatTime(alert.created_at) }}</time>
                                     <span class="alert-row__level" :class="`alert-row__level--${levelOf(alert)}`">
                                         <span class="alert-row__dot" aria-hidden="true" />{{ alert.alert_type ?? 'Info' }}
                                     </span>
@@ -70,6 +72,8 @@ import { Head, router } from '@inertiajs/vue3';
 import { useDateTime } from '@/composables/useDateTime.js';
 import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
 import { useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
+import GroupByServerToggle from '@/Components/GroupByServerToggle.vue';
+import { useGroupByServer } from '@/composables/useGroupByServer.js';
 
 const { formatDateTime, formatDate, formatTime } = useDateTime();
 
@@ -130,6 +134,16 @@ const days = computed(() => {
     }
     return groups;
 });
+
+// "Group by server": one list per server instead of per day, each still newest first.
+const { grouped: groupedByServer, groupByServer } = useGroupByServer();
+const sections = computed(() => (groupedByServer.value
+    ? groupByServer(shownAlerts.value, (alert) => alert.system?.server).map((group) => ({
+        key: group.key,
+        label: group.server?.name ?? 'No server',
+        alerts: group.items,
+    }))
+    : days.value));
 </script>
 
 <style scoped>
@@ -289,6 +303,10 @@ const days = computed(() => {
     list-style: none;
     border: 1px solid var(--border-primary);
     border-radius: 10px;
+}
+
+.alert-row:has(.alert-row__time--full) {
+    grid-template-columns: 9.5rem 6.5rem minmax(0, 1fr);
 }
 
 .alert-row {

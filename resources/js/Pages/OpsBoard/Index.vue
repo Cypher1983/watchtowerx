@@ -16,6 +16,8 @@ import { useDownDuration } from '@/composables/useDownDuration.js';
 import { useSystemHealth } from '@/composables/useSystemHealth.js';
 import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
 import { DEFAULT_ENV, useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
+import GroupByServerToggle from '@/Components/GroupByServerToggle.vue';
+import { useGroupByServer } from '@/composables/useGroupByServer.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
@@ -220,6 +222,12 @@ const kpis = computed(() => {
 });
 
 const wallSystems = computed(() => worstFirst(systems.value));
+
+// "Group by server": one block per server, each still worst first.
+const { grouped: groupedByServer, groupByServer } = useGroupByServer();
+const wallGroups = computed(() => (groupedByServer.value
+    ? groupByServer(wallSystems.value, (system) => system.server)
+    : (wallSystems.value.length ? [{ key: 'all', server: null, items: wallSystems.value }] : [])));
 </script>
 
 <template>
@@ -286,8 +294,18 @@ const wallSystems = computed(() => worstFirst(systems.value));
                         No linked system in this environment.
                     </p>
 
-                    <ul v-if="systems.length" class="ops-systems" aria-label="Linked systems">
-                        <li v-for="system in wallSystems" :key="system.id" class="ops-system-item">
+                    <div v-if="systems.length" class="ops-wall-bar">
+                        <GroupByServerToggle />
+                    </div>
+
+                    <template v-for="group in wallGroups" :key="group.key">
+                    <h3 v-if="groupedByServer" class="ops-wall-group">
+                        <Link v-if="group.server" :href="route('servers.show', group.server.id)">{{ group.server.name }}</Link>
+                        <span v-else>No server</span>
+                        <span class="ops-wall-group__meta">{{ group.items.length }} {{ group.items.length === 1 ? 'system' : 'systems' }}</span>
+                    </h3>
+                    <ul class="ops-systems" :aria-label="groupedByServer ? `Linked systems on ${group.server?.name ?? 'no server'}` : 'Linked systems'">
+                        <li v-for="system in group.items" :key="system.id" class="ops-system-item">
                             <button
                                 type="button"
                                 class="ops-system"
@@ -357,6 +375,7 @@ const wallSystems = computed(() => worstFirst(systems.value));
                             </div>
                         </li>
                     </ul>
+                    </template>
 
                     <OpsTimeline :timeline="envTimeline" />
                     </div>
@@ -604,6 +623,31 @@ const wallSystems = computed(() => worstFirst(systems.value));
     color: var(--text-primary);
     font-size: 0.875rem;
     text-transform: capitalize;
+}
+
+.ops-wall-bar {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.ops-wall-group {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.ops-wall-group a:hover {
+    text-decoration: underline;
+}
+
+.ops-wall-group__meta {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
 }
 
 .ops-systems {

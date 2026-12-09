@@ -18,6 +18,8 @@ import { useDownDuration } from '@/composables/useDownDuration.js';
 import { useOutageAcknowledge } from '@/composables/useOutageAcknowledge.js';
 import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
 import { useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
+import GroupByServerToggle from '@/Components/GroupByServerToggle.vue';
+import { useGroupByServer } from '@/composables/useGroupByServer.js';
 
 const { formatDate: formatDay, formatDateTime, formatTime } = useDateTime();
 
@@ -157,6 +159,7 @@ const getDefaultEndDate = () => {
 
 // The environment every figure on the page is for; the server filters, so a change reloads.
 const { env } = useEnvironmentFilter({ onChange: () => refreshData() });
+const { grouped: groupedByServer } = useGroupByServer();
 
 // Date range for filtering - use strings in yyyy-MM-dd format
 const startDate = ref(props.dateRange?.start_date || getDefaultStartDate());
@@ -483,6 +486,7 @@ const selectMonitoredSite = (systemId) => {
                 </div>
                 <div class="dashboard-header__side">
                     <EnvironmentFilter v-model="env" id="dashboard-environment" />
+                    <GroupByServerToggle />
                     <div v-if="refreshFailed" class="dashboard-meta dashboard-meta--stale" role="status">
                         Refresh failed, showing data from {{ lastUpdated }}
                     </div>
@@ -638,7 +642,7 @@ const selectMonitoredSite = (systemId) => {
                 </div>
 
                 <!-- System Health Table: current status before history -->
-                <SystemHealth :systems="systemsHealth" :daily-status="props.dailyStatus ?? null" />
+                <SystemHealth :systems="systemsHealth" :daily-status="props.dailyStatus ?? null" :grouped="groupedByServer" />
 
                 <!-- Charts Section -->
                 <section class="charts-section">
