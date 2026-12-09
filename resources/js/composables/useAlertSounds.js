@@ -22,10 +22,12 @@ export const ALERT_SOUNDS = [
     { key: 'outage', label: 'System down', notes: [0, 1, 2].flatMap((i) => [n(880, i * 0.4, 0.18, 'square', 0.6), n(660, i * 0.4 + 0.2, 0.18, 'square', 0.6)]) },
     { key: 'beacon_silent', label: 'Beacon silent', notes: [n(660, 0, 0.45, 'triangle', 1, 330), n(660, 0.5, 0.45, 'triangle', 1, 330)] },
     { key: 'failed_build', label: 'Build failed', notes: [n(110, 0, 0.3, 'sawtooth', 0.7), n(98, 0.35, 0.45, 'sawtooth', 0.7)] },
+    { key: 'cron_failed', label: 'Cron job failed', notes: [n(587, 0, 0.18, 'triangle', 0.8), n(440, 0.22, 0.18, 'triangle', 0.8), n(349, 0.44, 0.35, 'triangle', 0.8)] },
     { key: 'ticket_urgent', label: 'Urgent / high ticket', notes: [0, 1, 2].map((i) => n(1320, i * 0.14, 0.1, 'sine', 0.9)) },
     { key: 'ticket_opened', label: 'New ticket', notes: [n(659, 0, 0.3), n(523, 0.3, 0.45)] },
     { key: 'recovered', label: 'System recovered', notes: [n(523, 0, 0.15), n(659, 0.13, 0.15), n(784, 0.26, 0.35)] },
     { key: 'beacon_back', label: 'Beacon back', notes: [n(392, 0, 0.15, 'triangle'), n(523, 0.15, 0.3, 'triangle')] },
+    { key: 'cron_recovered', label: 'Cron job recovered', notes: [n(440, 0, 0.12, 'triangle', 0.8), n(587, 0.12, 0.25, 'triangle', 0.8)] },
     { key: 'deploy', label: 'Deploy', notes: [n(300, 0, 0.45, 'sine', 0.8, 1200)] },
     { key: 'release', label: 'Release', notes: [n(523, 0, 0.12, 'triangle'), n(659, 0.12, 0.12, 'triangle'), n(784, 0.24, 0.12, 'triangle'), n(1047, 0.36, 0.5, 'triangle')] },
     { key: 'merge', label: 'Merged', notes: [n(1000, 0, 0.05, 'triangle', 0.7), n(1250, 0.09, 0.06, 'triangle', 0.7)] },
@@ -39,7 +41,7 @@ const SEVERITY = ALERT_SOUNDS.map((sound) => sound.key);
 const URGENT_PRIORITIES = ['urgent', 'high'];
 
 // Timeline event types that sound as themselves; the rest are decided below or stay silent.
-const DIRECT = ['outage', 'beacon_silent', 'failed_build', 'recovered', 'beacon_back', 'deploy', 'release', 'merge', 'push'];
+const DIRECT = ['outage', 'beacon_silent', 'failed_build', 'cron_failed', 'recovered', 'beacon_back', 'cron_recovered', 'deploy', 'release', 'merge', 'push'];
 
 /**
  * The sound a timeline event makes, or null for none: new tickets ding
