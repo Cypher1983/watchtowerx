@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ServerRequest;
 use App\Models\Isp;
+use App\Models\MonitoredSystemCronJob;
 use App\Models\Server;
 use App\Services\ServerStackService;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,6 +16,9 @@ use Inertia\Response;
 
 class ServerController extends Controller
 {
+    /** Alerts listed on a server's page. */
+    private const RECENT_ALERTS = 15;
+
     public function __construct(private readonly ServerStackService $stacks) {}
 
     public function index(): Response
@@ -67,12 +71,54 @@ class ServerController extends Controller
     {
         $this->authorize('view', $server);
 
-        $server->load(['isp:id,name', 'monitoredSystems' => fn ($query) => $query->orderBy('name')]);
+        $server->load([
+            'isp:id,name',
+            'monitoredSystems' => fn ($query) => $query->orderBy('name'),
+            'monitoredSystems.latestHealthLog' => fn ($query) => $query->select([
+                'health_logs.id', 'health_logs.monitored_system_id', 'cpu_usage', 'ram_usage', 'disk_usage', 'health_logs.created_at',
+            ]),
+        ]);
+        $latestMetrics = $server->latestReportedMetrics();
+        $server->monitoredSystems->each->unsetRelation('latestHealthLog');
 
         return Inertia::render('Servers/Show', [
             'server' => $server,
             'reportedStacks' => $this->stacks->reportedStacks($server),
+            'latestMetrics' => $latestMetrics,
+            'cronJobs' => $this->cronJobs($server),
+            'recentAlerts' => $server->alerts()
+                ->with('system:id,name')
+                ->latest('alerts.created_at')
+                ->take(self::RECENT_ALERTS)
+                ->get(['alerts.id', 'alerts.system_id', 'alerts.alert_type', 'alerts.message', 'alerts.created_at']),
         ]);
+    }
+
+    /**
+     * The cron jobs the server's active apps report, those that need attention first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function cronJobs(Server $server): array
+    {
+        return $server->cronJobs()
+            ->where('monitored_systems.is_active', true)
+            ->with('monitoredSystem:id,name')
+            ->get()
+            ->sortBy(fn (MonitoredSystemCronJob $job) => [$job->problem() === null ? 1 : 0, $job->name, $job->monitoredSystem->name])
+            ->map(fn (MonitoredSystemCronJob $job) => [
+                'id' => $job->id,
+                'name' => $job->name,
+                'system' => ['id' => $job->monitoredSystem->id, 'name' => $job->monitoredSystem->name],
+                'status' => $job->status,
+                'problem' => $job->problem(),
+                'exit_code' => $job->exit_code,
+                'schedule' => $job->schedule,
+                'finished_at' => $job->finished_at?->toIso8601String(),
+                'last_success_at' => $job->last_success_at?->toIso8601String(),
+            ])
+            ->values()
+            ->all();
     }
 
     public function edit(Server $server): Response
