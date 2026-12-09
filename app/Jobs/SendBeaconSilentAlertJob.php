@@ -9,6 +9,7 @@ use App\Mail\SiteDownAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
+use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\SystemServices\PublicAddressGuard;
 use App\Services\SystemServices\TimezoneService;
 use App\Services\TelegramService;
@@ -62,9 +63,9 @@ class SendBeaconSilentAlertJob implements ShouldQueue
             return;
         }
 
-        $this->sendAlertEmail($this->recipients, new SiteDownAlert($this->server), $this->server->id);
+        $this->sendAlertEmail($this->recipients, new SiteDownAlert($this->server), $this->server);
 
-        if (! is_feature_enabled('send_monitored_site_notifications')) {
+        if (! app(AlertPolicy::class)->telegram($this->server)) {
             $this->recordAlert(null);
 
             return;
@@ -102,7 +103,7 @@ class SendBeaconSilentAlertJob implements ShouldQueue
 
         $telegramConfigName = $channels->nameFor($this->server);
 
-        $result = $telegram->sendMessageByConfig($telegramConfigName, $message);
+        $result = $telegram->sendMessageByConfig($telegramConfigName, app(AlertPolicy::class)->tagged($this->server, $message, $telegram));
 
         $delivered = $result['success'];
 

@@ -9,6 +9,7 @@ use App\Mail\SiteDownAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
+use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\SystemServices\TimezoneService;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
@@ -65,7 +66,7 @@ class SendServerDownAlertJob implements ShouldQueue
         }
 
         foreach ($down as $site) {
-            $this->sendAlertEmail($this->recipientsBySite[$site->id] ?? [], new SiteDownAlert($site), $site->id);
+            $this->sendAlertEmail($this->recipientsBySite[$site->id] ?? [], new SiteDownAlert($site), $site);
         }
 
         // The server itself is only down when none of its sites is responding.
@@ -76,9 +77,10 @@ class SendServerDownAlertJob implements ShouldQueue
 
         $delivered = null; // null: Telegram notifications are off
 
-        if (is_feature_enabled('send_monitored_site_notifications')) {
+        // The sites share an environment: alerts are grouped by it.
+        if (app(AlertPolicy::class)->telegram($down->first())) {
             $configName = $channels->nameFor($down->first());
-            $result = $telegram->sendMessageByConfig($configName, $this->message($telegram, $down, $stillUp));
+            $result = $telegram->sendMessageByConfig($configName, app(AlertPolicy::class)->tagged($down->first(), $this->message($telegram, $down, $stillUp), $telegram));
             $delivered = $result['success'];
 
             if (! $delivered) {

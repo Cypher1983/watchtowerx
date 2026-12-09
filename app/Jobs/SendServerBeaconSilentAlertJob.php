@@ -9,6 +9,7 @@ use App\Mail\SiteDownAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
+use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\SystemServices\TimezoneService;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
@@ -67,7 +68,7 @@ class SendServerBeaconSilentAlertJob implements ShouldQueue
         }
 
         foreach ($silent as $system) {
-            $this->sendAlertEmail($this->recipientsBySystem[$system->id] ?? [], new SiteDownAlert($system), $system->id);
+            $this->sendAlertEmail($this->recipientsBySystem[$system->id] ?? [], new SiteDownAlert($system), $system);
         }
 
         // The server itself is silent only when none of its apps is still reporting.
@@ -81,8 +82,9 @@ class SendServerBeaconSilentAlertJob implements ShouldQueue
 
         $delivered = null; // null: Telegram notifications are off
 
-        if (is_feature_enabled('send_monitored_site_notifications')) {
-            $result = $telegram->sendMessageByConfig($channels->nameFor($silent->first()), $this->message($telegram, $silent, $stillReporting));
+        // The apps share an environment: alerts are grouped by it.
+        if (app(AlertPolicy::class)->telegram($silent->first())) {
+            $result = $telegram->sendMessageByConfig($channels->nameFor($silent->first()), app(AlertPolicy::class)->tagged($silent->first(), $this->message($telegram, $silent, $stillReporting), $telegram));
             $delivered = $result['success'];
 
             if (! $delivered) {

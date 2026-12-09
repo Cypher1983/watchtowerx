@@ -9,6 +9,7 @@ use App\Mail\SiteDownAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
+use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\MonitoredSystemServices\IspOutageEmailService;
 use App\Services\ScreenshotService;
 use App\Services\SystemServices\TimezoneService;
@@ -52,9 +53,9 @@ class SendSiteDownAlertJob implements ShouldQueue
             return;
         }
 
-        $this->sendAlertEmail($this->recipients, new SiteDownAlert($this->site), $this->site->id);
+        $this->sendAlertEmail($this->recipients, new SiteDownAlert($this->site), $this->site);
 
-        if (! is_feature_enabled('send_monitored_site_notifications')) {
+        if (! app(AlertPolicy::class)->telegram($this->site)) {
             $this->recordAlert(null);
 
             return;
@@ -96,7 +97,7 @@ class SendSiteDownAlertJob implements ShouldQueue
 
         $telegramConfigName = $channels->nameFor($this->site);
 
-        $result = $telegram->sendMessageByConfig($telegramConfigName, $message);
+        $result = $telegram->sendMessageByConfig($telegramConfigName, app(AlertPolicy::class)->tagged($this->site, $message, $telegram));
 
         $delivered = $result['success'];
 
