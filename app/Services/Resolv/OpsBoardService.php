@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Resolv;
 
 use App\Models\MonitoredSystem;
+use App\Models\MonitoredSystemCronJob;
 use App\Models\Server;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -235,6 +236,8 @@ class OpsBoardService
                     ->select(['id', 'monitored_system_id', 'grouped_into_id', 'status', 'reference_id', 'ticket_url']),
                 'resolvOutageTickets.groupedInto' => fn ($query) => $query->select(['id', 'monitored_system_id']),
                 'resolvOutageTickets.groupedInto.monitoredSystem' => fn ($query) => $query->select(['id', 'name']),
+                'cronJobs' => fn ($query) => $query->orderBy('name')
+                    ->select(['id', 'monitored_system_id', 'name', 'status', 'overdue']),
             ])
             ->orderBy('name')
             ->get([
@@ -261,6 +264,7 @@ class OpsBoardService
                     // Newest HTTP probe first (ms); null for beacon-only systems.
                     'response_ms' => isset($system->response_times[0]) ? (int) round((float) $system->response_times[0]) : null,
                     'metrics' => $this->metrics($system),
+                    'cron' => $this->cron($system),
                     'outage_ticket' => $down ? $this->outageTicket($system, $ticketsByReference->all()) : null,
                     // The system whose outage this one joined, on the same server.
                     'grouped_with' => $down ? $this->groupedWith($system) : null,
@@ -376,6 +380,28 @@ class OpsBoardService
             'disk' => $log->disk_usage,
             'reported_at' => $log->created_at->toIso8601String(),
             'stale' => $log->created_at->lessThan(now()->subMinutes(Server::METRICS_STALE_AFTER_MINUTES)),
+        ];
+    }
+
+    /**
+     * The system's cron jobs (BeaconX 9.1+ beaconx-cron), with those that failed,
+     * were interrupted or missed their schedule. Null when it reports none.
+     *
+     * @return array{total: int, problems: list<array{name: string, problem: string}>}|null
+     */
+    private function cron(MonitoredSystem $system): ?array
+    {
+        if ($system->cronJobs->isEmpty()) {
+            return null;
+        }
+
+        return [
+            'total' => $system->cronJobs->count(),
+            'problems' => $system->cronJobs
+                ->filter(fn (MonitoredSystemCronJob $job): bool => $job->problem() !== null)
+                ->map(fn (MonitoredSystemCronJob $job): array => ['name' => $job->name, 'problem' => $job->problem()])
+                ->values()
+                ->all(),
         ];
     }
 

@@ -38,7 +38,7 @@ const REFRESH_MS = 30_000;
 const can = computed(() => usePage().props.auth.user.can ?? {});
 const { formatRelative, formatDateTime } = useDateTime();
 const { downFor } = useDownDuration();
-const { healthLine, outageTicketLabel, tileTone, worstFirst, slaState } = useSystemHealth();
+const { healthLine, cronLine, outageTicketLabel, tileTone, worstFirst, slaState } = useSystemHealth();
 
 const filters = reactive({
     status: props.board.filters?.status ?? 'open,pending',
@@ -290,6 +290,9 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
                                     {{ healthLine(system).text }}
                                 </span>
                                 <span v-if="system.acknowledged_by" class="ops-system__acked">Acknowledged by {{ system.acknowledged_by }}</span>
+                                <span v-if="cronLine(system)" class="ops-system__cron text-warn" title="Cron jobs reported by beaconx-cron">
+                                    <span aria-hidden="true">⏰</span> {{ cronLine(system).text }}
+                                </span>
                                 <span v-if="system.counts" class="ops-system__counts">
                                     <span>{{ system.counts.open }} open</span>
                                     <span>{{ system.counts.pending }} pending</span>
@@ -687,6 +690,12 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
 .ops-system__acked {
     color: var(--text-secondary);
     font-size: 0.75rem;
+}
+
+.ops-system__cron {
+    font-size: 0.75rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
 .ops-system__counts {

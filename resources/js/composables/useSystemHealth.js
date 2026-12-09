@@ -33,11 +33,19 @@ export function useSystemHealth() {
         return ticket.status === 'failed' ? 'Ticket not opened' : 'Opening ticket…';
     };
 
+    // The cron jobs that need attention, e.g. "backup failed · reports overdue";
+    // null when every reported job is fine or none are reported.
+    const cronLine = (system) => {
+        const problems = system.cron?.problems ?? [];
+        if (!problems.length) return null;
+        return { text: problems.map((job) => `${job.name} ${job.problem}`).join(' · '), tone: 'warn' };
+    };
+
     const tileTone = (system) => {
         if (system.is_online === false) return 'critical';
         const health = healthLine(system)?.tone;
         if (system.counts?.sla_breached || system.counts?.urgent || health === 'critical') return 'critical';
-        if (system.counts?.sla_at_risk || health === 'warn') return 'warn';
+        if (system.counts?.sla_at_risk || health === 'warn' || cronLine(system)) return 'warn';
         return 'ok';
     };
 
@@ -57,5 +65,5 @@ export function useSystemHealth() {
         return { text: `Due ${formatRelative(ticket.sla_due_at)}`, tone: 'muted' };
     };
 
-    return { healthLine, outageTicketLabel, tileTone, worstFirst, slaState };
+    return { healthLine, cronLine, outageTicketLabel, tileTone, worstFirst, slaState };
 }
