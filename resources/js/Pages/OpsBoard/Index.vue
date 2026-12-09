@@ -44,7 +44,10 @@ const { healthLine, cronLine, outageTicketLabel, tileTone, worstFirst, slaState 
 
 // The board lists every linked system; the page shows those of the chosen
 // environment, here and on the TV. Timeline events without one (deploys) always show.
-const { env, matches: inEnvironment } = useEnvironmentFilter();
+// The 30-day figures are measured on the server, so they are fetched again.
+const { env, matches: inEnvironment } = useEnvironmentFilter({
+    onChange: (value) => router.reload({ data: { env: value }, only: ['stats'], preserveScroll: true }),
+});
 const systems = computed(() => props.board.systems.filter((system) => inEnvironment(system.environment)));
 const envBoard = computed(() => ({ ...props.board, systems: systems.value }));
 const envTimeline = computed(() => props.timeline && {
