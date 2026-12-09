@@ -13,6 +13,8 @@ import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import DailyStatusStrip from '@/Components/Dashboard/DailyStatusStrip.vue';
 import DailyStatusLegend from '@/Components/Dashboard/DailyStatusLegend.vue';
+import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
+import { useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 import { useDateTime } from '@/composables/useDateTime.js';
 
@@ -47,7 +49,7 @@ const props = defineProps({
 
 const search = ref('');
 const showDeleted = ref(false);
-const envType = ref('production');
+const { env: envType, matches: matchesEnv } = useEnvironmentFilter();
 // Status tab: all, down (being monitored and offline), up, or paused (not monitored).
 const status = ref('all');
 const STATUS_TABS = [
@@ -79,9 +81,7 @@ const sitesBeforeStatus = computed(() => {
         sites = sites.filter(site => !site.deleted_at);
     }
 
-    if (envType.value !== 'all') {
-        sites = sites.filter(site => (site.env_type || '').toLowerCase() === envType.value.toLowerCase());
-    }
+    sites = sites.filter(site => matchesEnv(site.env_type));
 
     if (checkType.value !== 'all') {
         if (checkType.value === 'http') {
@@ -111,18 +111,15 @@ const statusCounts = computed(() => Object.fromEntries(
 
 const filteredSites = computed(() => sitesBeforeStatus.value.filter((site) => matchesStatus(site, status.value)));
 
-// Status and environment live in the address (?status=down&env=all), so a link
-// can open the list already filtered and returning to the page keeps them.
-const DEFAULT_ENV = 'production';
-const ENV_VALUES = ['all', 'production', 'staging', 'development'];
+// The status lives in the address (?status=down), so a link can open the list
+// already filtered and returning to the page keeps it; the environment filter
+// keeps ?env= itself.
 const query = new URLSearchParams(window.location.search);
 if (STATUS_TABS.some((tab) => tab.value === query.get('status'))) status.value = query.get('status');
-if (ENV_VALUES.includes(query.get('env'))) envType.value = query.get('env');
 
-watch([status, envType], ([statusValue, envValue]) => {
+watch(status, (statusValue) => {
     const url = new URL(window.location.href);
     statusValue === 'all' ? url.searchParams.delete('status') : url.searchParams.set('status', statusValue);
-    envValue === DEFAULT_ENV ? url.searchParams.delete('env') : url.searchParams.set('env', envValue);
     window.history.replaceState(window.history.state, '', url);
 });
 
@@ -317,15 +314,7 @@ const getErrorTooltip = (site) => {
                                 />
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full sm:w-auto">
-                                <select
-                                    v-model="envType"
-                                    class="rounded-md border border-white/10 bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
-                                >
-                                    <option value="all">All Env Types</option>
-                                    <option value="production">Production</option>
-                                    <option value="staging">Staging</option>
-                                    <option value="development">Development</option>
-                                </select>
+                                <EnvironmentFilter v-model="envType" />
 
                                 <select
                                     v-model="checkType"

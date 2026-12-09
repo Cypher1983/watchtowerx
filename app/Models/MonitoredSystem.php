@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\Environment;
 use App\Services\MonitoredSystemServices\UptimeCalculatorService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -269,6 +270,25 @@ class MonitoredSystem extends Model
     public function scopeDownNow(Builder $query): Builder
     {
         return $query->where('is_active', true)->where('is_online', false);
+    }
+
+    /**
+     * Systems in one environment, or every system for null ("all").
+     *
+     * @param  Builder<MonitoredSystem>  $query
+     * @return Builder<MonitoredSystem>
+     */
+    public function scopeInEnvironment(Builder $query, ?Environment $environment): Builder
+    {
+        return $environment === null ? $query : $query->where('env_type', $environment->value);
+    }
+
+    /**
+     * The environment this system runs in, or null when it has none.
+     */
+    public function environment(): ?Environment
+    {
+        return Environment::fromValue($this->env_type);
     }
 
     /**

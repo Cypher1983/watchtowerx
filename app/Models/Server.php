@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\Environment;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -80,6 +81,17 @@ class Server extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * Servers in one environment, or every server for null ("all").
+     *
+     * @param  Builder<Server>  $query
+     * @return Builder<Server>
+     */
+    public function scopeInEnvironment(Builder $query, ?Environment $environment): Builder
+    {
+        return $environment === null ? $query : $query->where('env_type', $environment->value);
     }
 
     /**
