@@ -16,8 +16,8 @@ class AlertSoundEvent extends Model
 {
     /** Every kind of event that sounds, most severe first (as the TV ranks them). */
     public const KEYS = [
-        'outage', 'beacon_silent', 'failed_build', 'ticket_urgent', 'ticket_opened',
-        'recovered', 'beacon_back', 'deploy', 'release', 'merge', 'push',
+        'outage', 'beacon_silent', 'failed_build', 'cron_failed', 'ticket_urgent', 'ticket_opened',
+        'recovered', 'beacon_back', 'cron_recovered', 'deploy', 'release', 'merge', 'push',
     ];
 
     public const MAX_VOLUME = 100;

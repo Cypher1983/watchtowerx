@@ -9,9 +9,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 it('starts every event on, at full volume, with its built-in tone', function () {
-    $events = AlertSoundEvent::query()->orderBy('id')->get();
+    // Keys added later get their rows from later migrations, so not in KEYS order.
+    $events = AlertSoundEvent::query()->get();
 
-    expect($events->pluck('event_key')->all())->toBe(AlertSoundEvent::KEYS)
+    expect($events->pluck('event_key')->all())->toEqualCanonicalizing(AlertSoundEvent::KEYS)
         ->and($events->every(fn (AlertSoundEvent $event) => $event->is_enabled
             && $event->volume === AlertSoundEvent::MAX_VOLUME
             && $event->alert_sound_id === null))->toBeTrue();
