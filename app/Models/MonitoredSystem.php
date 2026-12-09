@@ -37,6 +37,7 @@ class MonitoredSystem extends Model
     protected $hidden = ['api_token'];
 
     protected $fillable = [
+        'reported_hostname',
         'name',
         'url',
         'resolved_ip',

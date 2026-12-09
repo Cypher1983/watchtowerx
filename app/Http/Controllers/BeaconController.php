@@ -217,6 +217,13 @@ class BeaconController extends Controller
                     'last_beacon_at' => $checkedAt,
                 ];
 
+                // Where the agent runs, for suggesting its server. Not validated with the
+                // report: an odd value is dropped rather than failing the beacon.
+                $hostname = $this->reportedHostname($data['meta']['hostname'] ?? null);
+                if ($hostname !== null) {
+                    $update['reported_hostname'] = $hostname;
+                }
+
                 // response_times holds HTTP probe latency only; the agent's in-app average
                 // is a different measure and is kept on the health log (avg_response_time).
                 $server->fill($update);
@@ -307,5 +314,17 @@ class BeaconController extends Controller
                 'error' => 'Internal server error',
             ], 500);
         }
+    }
+
+    /** A hostname as BeaconX reports it, or null for anything that is not one. */
+    private function reportedHostname(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $hostname = strtolower(trim($value));
+
+        return $hostname !== '' && strlen($hostname) <= 255 && preg_match('/^[a-z0-9._-]+$/', $hostname) === 1 ? $hostname : null;
     }
 }
