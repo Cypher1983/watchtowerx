@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ServerRequest;
 use App\Models\Isp;
+use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
 use App\Models\Server;
 use App\Services\ServerStackService;
@@ -86,12 +87,47 @@ class ServerController extends Controller
             'reportedStacks' => $this->stacks->reportedStacks($server),
             'latestMetrics' => $latestMetrics,
             'cronJobs' => $this->cronJobs($server),
+            'suggestedSystems' => $this->suggestedSystems($server),
             'recentAlerts' => $server->alerts()
                 ->with('system:id,name')
                 ->latest('alerts.created_at')
                 ->take(self::RECENT_ALERTS)
                 ->get(['alerts.id', 'alerts.system_id', 'alerts.alert_type', 'alerts.message', 'alerts.created_at']),
         ]);
+    }
+
+    /**
+     * Assign a system the page suggested (its agent reports this server's hostname).
+     */
+    public function assignSystem(Server $server, MonitoredSystem $monitoredSystem): RedirectResponse
+    {
+        $this->authorize('update', $server);
+
+        $monitoredSystem->update(['server_id' => $server->id]);
+
+        return redirect()->route('servers.show', $server)->with('message', "{$monitoredSystem->name} assigned to {$server->name}.");
+    }
+
+    /**
+     * Active systems on no server whose agent reports this server's hostname, in
+     * full or its first label (an agent often reports the short name).
+     *
+     * @return Collection<int, MonitoredSystem>
+     */
+    private function suggestedSystems(Server $server): Collection
+    {
+        $hostname = strtolower(trim((string) $server->hostname));
+
+        if ($hostname === '') {
+            return new Collection;
+        }
+
+        return MonitoredSystem::query()
+            ->whereNull('server_id')
+            ->where('is_active', true)
+            ->whereIn('reported_hostname', array_unique([$hostname, explode('.', $hostname)[0]]))
+            ->orderBy('name')
+            ->get(['id', 'name', 'reported_hostname']);
     }
 
     /**
