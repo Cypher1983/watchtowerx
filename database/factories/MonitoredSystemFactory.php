@@ -26,7 +26,7 @@ class MonitoredSystemFactory extends Factory
             'is_online' => true,
             'consecutive_failures' => 0,
             'isp_id' => \App\Models\Isp::factory(),
-            'env_type' => $this->faker->randomElement(['Production', 'Staging', 'Development']),
+            'env_type' => 'Production',
         ];
     }
 }
