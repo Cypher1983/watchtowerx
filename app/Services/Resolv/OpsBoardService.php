@@ -228,6 +228,7 @@ class OpsBoardService
             ->whereNotNull('resolv_application_slug')
             ->with([
                 'outageAcknowledgedBy:id,name',
+                'server:id,name',
                 // Newest BeaconX report per system, without its (large) payload.
                 'latestHealthLog' => fn ($query) => $query->select([
                     'health_logs.id', 'health_logs.monitored_system_id', 'cpu_usage', 'ram_usage', 'disk_usage', 'health_logs.created_at',
@@ -243,7 +244,7 @@ class OpsBoardService
             ->get([
                 'id', 'name', 'resolv_application_slug', 'is_online', 'http_online', 'beacon_online',
                 'last_downtime_at', 'outage_acknowledged_at', 'outage_acknowledged_by', 'response_times',
-                'enable_beaconx_monitoring', 'type', 'http_checks_enabled', 'env_type',
+                'enable_beaconx_monitoring', 'type', 'http_checks_enabled', 'env_type', 'server_id',
             ])
             ->map(function (MonitoredSystem $system) use ($counts, $ticketsByReference): array {
                 $row = $counts->get($system->resolv_application_slug);
@@ -256,6 +257,8 @@ class OpsBoardService
                     'application' => $system->resolv_application_slug,
                     // Production, Staging or Development: the page filters tiles by it.
                     'environment' => $system->env_type,
+                    // The server it runs on, for the wall's "Group by server".
+                    'server' => $system->server?->only(['id', 'name']),
                     'is_online' => $system->is_online,
                     // What "Run check now" needs: an HTTP-probed website (the board lists active systems only).
                     'http_checkable' => $system->type === 'Website' && $system->http_checks_enabled,

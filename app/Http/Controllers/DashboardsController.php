@@ -45,7 +45,7 @@ class DashboardsController extends Controller
 
         $environment = Environment::fromQuery($request->query('env'));
 
-        $alerts = Alert::with('system:id,name,env_type')
+        $alerts = Alert::with(['system:id,name,env_type,server_id', 'system.server:id,name'])
             ->whereHas('system', fn ($query) => $query->inEnvironment($environment))
             ->latest()->take(20)->get();
 
@@ -150,7 +150,7 @@ class DashboardsController extends Controller
     {
         $systems = MonitoredSystem::where('is_active', 1)
             ->inEnvironment($environment)
-            ->with(['isp', 'outageAcknowledgedBy:id,name'])
+            ->with(['isp', 'outageAcknowledgedBy:id,name', 'server:id,name'])
             ->orderBy('uptime_30d', 'asc')
             ->get()
             ->map(function ($t) {
