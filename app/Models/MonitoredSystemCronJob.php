@@ -29,6 +29,8 @@ class MonitoredSystemCronJob extends Model
         'schedule',
         'overdue',
         'last_reported_at',
+        'alerted_problem',
+        'alerted_run_at',
     ];
 
     protected $casts = [
@@ -39,6 +41,7 @@ class MonitoredSystemCronJob extends Model
         'last_success_at' => 'datetime',
         'overdue' => 'boolean',
         'last_reported_at' => 'datetime',
+        'alerted_run_at' => 'datetime',
     ];
 
     /** @return BelongsTo<MonitoredSystem, $this> */
@@ -47,9 +50,17 @@ class MonitoredSystemCronJob extends Model
         return $this->belongsTo(MonitoredSystem::class);
     }
 
-    /** A run that went wrong, or a schedule the job missed. */
-    public function hasProblem(): bool
+    /**
+     * failed or interrupted for a run that went wrong, overdue for a missed
+     * schedule, null when the job is fine. A failed run outranks a missed
+     * schedule: the job did run, and its failure is the news.
+     */
+    public function problem(): ?string
     {
-        return in_array($this->status, ['failed', 'interrupted'], true) || $this->overdue === true;
+        if (in_array($this->status, ['failed', 'interrupted'], true)) {
+            return $this->status;
+        }
+
+        return $this->overdue === true ? 'overdue' : null;
     }
 }
