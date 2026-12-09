@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\Environment;
 use App\Models\AlertContact;
+use App\Models\EnvironmentAlertPolicy;
 use App\Models\MonitoredSystem;
 use App\Models\ScheduledTask;
 use App\Services\GitHub\GitHubClient;
+use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\SystemServices\ConfigService;
 use App\Services\SystemServices\TelegramConfigService;
 use App\Services\SystemServices\ThemeService;
@@ -46,6 +49,8 @@ class SettingsController extends Controller
             'mailer' => $mailer,
             'mailerHost' => config("mail.mailers.{$mailer}.host", 'n/a'),
             'telegramConfigs' => TelegramConfigService::getForFrontend(),
+            // Telegram, email and TV sound per environment (Alerts by environment).
+            'environmentAlertPolicies' => app(AlertPolicy::class)->all(),
             'tasks' => ScheduledTask::withTrashed()->orderBy('task_name')->get(),
             // The task form picks from these; store/update enforce the same list.
             'allowedCommands' => ScheduledTask::ALLOWED_COMMANDS,
@@ -151,6 +156,25 @@ class SettingsController extends Controller
         }
 
         return redirect()->back()->with('success', 'Beacon silence threshold updated.');
+    }
+
+    /**
+     * Switch one environment's alert channels: Telegram, email and the TV's sounds.
+     */
+    public function updateEnvironmentAlertPolicy(Request $request, Environment $environment): RedirectResponse
+    {
+        Gate::authorize('update-system-settings');
+
+        $validated = $request->validate([
+            'telegram' => ['required', 'boolean'],
+            'email' => ['required', 'boolean'],
+            'sound' => ['required', 'boolean'],
+        ]);
+
+        EnvironmentAlertPolicy::updateOrCreate(['environment' => $environment], $validated);
+        AlertPolicy::clearCache();
+
+        return redirect()->back()->with('success', "{$environment->value} alerts updated.");
     }
 
     /**

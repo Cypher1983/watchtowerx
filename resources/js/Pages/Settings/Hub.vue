@@ -107,6 +107,8 @@
                         </div>
 
 
+                        <EnvironmentAlertPolicies :policies="environmentAlertPolicies" />
+
                         <!-- Ops Board -->
                         <div class="settings-card">
                             <h4 class="settings-card-title">Ops Board</h4>
@@ -1035,6 +1037,7 @@ import InputError from '@/Components/InputError.vue';
 import IconButton from '@/Components/IconButton.vue';
 import MultiSelectCombobox from '@/Components/MultiSelectCombobox.vue';
 import SettingsNav from '@/Components/SettingsNav.vue';
+import EnvironmentAlertPolicies from '@/Components/Settings/EnvironmentAlertPolicies.vue';
 import { useAppConfig } from '@/composables/useAppConfig.js';
 import { useTheme } from '@/composables/useTheme.js';
 import { useConfirm } from '@/composables/useConfirm.js';
@@ -1048,6 +1051,7 @@ const props = defineProps({
     mailer:          { type: String,  default: '' },
     mailerHost:      { type: String,  default: '' },
     telegramConfigs: { type: Array,   default: () => [] },
+    environmentAlertPolicies: { type: Array, default: () => [] },
     tasks:           { type: Array,   default: () => [] },
     allowedCommands: { type: Array,   default: () => [] },
     taskOutput:      { type: String,  default: null },
