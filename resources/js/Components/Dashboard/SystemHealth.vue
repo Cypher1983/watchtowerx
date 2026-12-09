@@ -16,7 +16,17 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="system in systems" :key="system.id" :class="system.status === 'Down' ? 'bg-red-400/10 border border-red-400/20 text-red-400 hover:bg-red-400/20' : ''">
+                    <template v-for="group in groups" :key="group.key">
+                    <tr v-if="grouped" class="group-row">
+                        <th colspan="7" scope="colgroup">
+                            <Link v-if="group.server" :href="route('servers.show', group.server.id)" class="group-row__name">{{ group.server.name }}</Link>
+                            <span v-else class="group-row__name">No server</span>
+                            <span class="group-row__meta">
+                                {{ group.items.length }} {{ group.items.length === 1 ? 'site' : 'sites' }}<template v-if="downIn(group)"> · <span class="text-red-400">{{ downIn(group) }} down</span></template>
+                            </span>
+                        </th>
+                    </tr>
+                    <tr v-for="system in group.items" :key="system.id" :class="system.status === 'Down' ? 'bg-red-400/10 border border-red-400/20 text-red-400 hover:bg-red-400/20' : ''">
                         <td class="site-name">
                             <div class="flex items-center gap-2">
                                 <div class="text-sm font-medium text-theme-primary">{{ system.name }}</div>
@@ -62,6 +72,7 @@
                         </td>
                         <!-- <td style="width:25% !important;">{{ system.notes }}</td> -->
                     </tr>
+                    </template>
                 </tbody>
             </table>
         </div>
@@ -70,18 +81,25 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import DailyStatusStrip from '@/Components/Dashboard/DailyStatusStrip.vue';
 import DailyStatusLegend from '@/Components/Dashboard/DailyStatusLegend.vue';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
+import { groupByServer } from '@/composables/useGroupByServer.js';
 
 const { formatUptime, formatMissedBeacons, getEnvBadgeColor } = useMonitoringFormatters();
 
-defineProps({
+const props = defineProps({
     systems: {
         type: Array,
         default: () => []
+    },
+    // One block per server, each with its own heading row.
+    grouped: {
+        type: Boolean,
+        default: false
     },
     // Daily status per system id for the chosen range; null while loading.
     dailyStatus: {
@@ -89,6 +107,12 @@ defineProps({
         default: null
     }
 });
+
+// Ungrouped, one block without a heading; each block keeps the page's order.
+const groups = computed(() => (props.grouped
+    ? groupByServer(props.systems, (system) => system.server)
+    : [{ key: 'all', server: null, items: props.systems }]));
+const downIn = (group) => group.items.filter((system) => system.status === 'Down').length;
 
 const getStatusColor = (status) => {
     switch (status) {
@@ -119,6 +143,30 @@ const getErrorMessage = (errorCount) => {
 </script>
 
 <style scoped>
+.group-row th {
+    padding: 14px 12px 8px;
+    text-align: left;
+    background: var(--surface-subtle, transparent);
+    border-top: 1px solid var(--border-primary);
+}
+
+.group-row__name {
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+a.group-row__name:hover {
+    text-decoration: underline;
+}
+
+.group-row__meta {
+    margin-left: 0.75rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
 .system-health {
     background: var(--bg-card);
     border-radius: 12px;
