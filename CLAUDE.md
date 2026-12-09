@@ -117,6 +117,8 @@ scheduled_tasks          ← DB-driven cron; never hardcode Schedule::command() 
 
 `POST /v1/report` — token-authenticated via `X-Beacon-Token` header (`ms_{id}_{64chars}`). Accepts JSON payload with `system` (cpu/ram/disk), `workload` (failed/pending jobs), `logs`, `database`, `cache`, `performance`. Returns `{"status":"signal_received"}` on success.
 
+`cron.jobs` (BeaconX 9.1+, system cron jobs wrapped with `beaconx-cron`) is not validated with the report: `CronJobSyncService` upserts one `monitored_system_cron_jobs` row per system and job name with the latest run, nulling fields of the wrong type and skipping entries without a valid name, so a malformed section never rejects the beacon. Jobs missing from a report keep their last row (`last_reported_at` tells how old it is).
+
 ### Inertia + Vue Patterns
 
 - Controllers always return `Inertia::render('PageComponent', [...props])` — never `view()` on auth routes.
