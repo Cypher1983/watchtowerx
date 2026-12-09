@@ -1,4 +1,5 @@
-import { nextTick, ref, watch } from 'vue';
+import { onMounted, ref, watch } from 'vue';
+import { router } from '@inertiajs/vue3';
 
 // The environments a page can show; values are the ?env= values the server reads
 // (App\Enums\Environment::fromQuery).
@@ -36,10 +37,12 @@ const remember = (value) => {
     }
 };
 
+// Through Inertia, which keeps its own copy of the address and would put back
+// one changed behind its back.
 const writeAddress = (value) => {
     const url = new URL(window.location.href);
     value === DEFAULT_ENV ? url.searchParams.delete('env') : url.searchParams.set('env', value);
-    window.history.replaceState(window.history.state, '', url);
+    router.replace({ url: `${url.pathname}${url.search}${url.hash}`, preserveState: true, preserveScroll: true });
 };
 
 // The environment the page should show: the address, else the last choice, else production.
@@ -65,9 +68,12 @@ export function useEnvironmentFilter({ onChange } = {}) {
         onChange?.(value);
     });
 
+    // After mounting: Inertia sets the address itself while the page starts.
     if (env.value !== asked) {
-        writeAddress(env.value);
-        if (onChange) nextTick(() => onChange(env.value));
+        onMounted(() => {
+            writeAddress(env.value);
+            onChange?.(env.value);
+        });
     }
 
     return {
