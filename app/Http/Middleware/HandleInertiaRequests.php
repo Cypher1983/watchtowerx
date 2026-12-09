@@ -47,6 +47,8 @@ class HandleInertiaRequests extends Middleware
             'configMeta' => ConfigService::getMetadata(),
             // Every page shows dates in the app timezone, whatever the browser's is.
             'appTimezone' => config('app.timezone'),
+            // The release this build came from, for the sign-in card and the footer.
+            'appBuild' => app_build(),
             // Share theme configuration
             'theme' => [
                 'current' => $user ? ThemeService::getUserTheme($user) : ThemeService::getDefaultTheme(),
