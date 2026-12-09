@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Jobs\SendResourceThresholdAlertJob;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
+use App\Models\Server;
 use App\Services\SystemServices\ConfigService;
 use App\Services\TelegramService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -50,4 +51,43 @@ it('re-arms only after the metric falls well below the threshold, and then respe
 it('reports only the highest threshold and does not alert the lower one on the way down', function () {
     expect(cpuReadings($this->server, 100, 80))
         ->toBe(['Resource threshold crossed: CPU 100% > 90%']);
+});
+
+it('alerts once per server for CPU and RAM, which every app on it reports', function () {
+    $host = Server::factory()->create(['name' => 'web-01']);
+    $this->server->update(['server_id' => $host->id]);
+    $neighbour = MonitoredSystem::factory()->create([
+        'is_active' => true, 'beacon_alerts_enabled' => true, 'resource_alert_thresholds' => [75, 90], 'server_id' => $host->id,
+    ]);
+
+    $messages = [];
+    $this->partialMock(TelegramService::class, function ($mock) use (&$messages) {
+        $mock->shouldReceive('sendMessageByConfig')->andReturnUsing(function ($config, string $message) use (&$messages) {
+            $messages[] = $message;
+
+            return ['success' => true];
+        });
+    });
+
+    dispatch_sync(new SendResourceThresholdAlertJob($this->server->fresh(), ['cpu' => 95, 'ram' => 95, 'disk' => 10]));
+    dispatch_sync(new SendResourceThresholdAlertJob($neighbour, ['cpu' => 96, 'ram' => 95, 'disk' => 10]));
+
+    expect($messages)->toHaveCount(1)
+        ->and($messages[0])->toContain('*Server*: web\-01')
+        ->and($messages[0])->toContain('*Reported by*: '.app(TelegramService::class)->escapeMarkdownV2($this->server->name))
+        ->and(Alert::where('system_id', $neighbour->id)->exists())->toBeFalse();
+});
+
+it('alerts per app for disk, the volume each app reports', function () {
+    $host = Server::factory()->create();
+    $this->server->update(['server_id' => $host->id]);
+    $neighbour = MonitoredSystem::factory()->create([
+        'is_active' => true, 'beacon_alerts_enabled' => true, 'resource_alert_thresholds' => [75, 90], 'server_id' => $host->id,
+    ]);
+
+    dispatch_sync(new SendResourceThresholdAlertJob($this->server->fresh(), ['cpu' => 10, 'ram' => 10, 'disk' => 95]));
+    dispatch_sync(new SendResourceThresholdAlertJob($neighbour, ['cpu' => 10, 'ram' => 10, 'disk' => 95]));
+
+    expect(Alert::whereIn('system_id', [$this->server->id, $neighbour->id])->pluck('message')->all())
+        ->toBe(['Resource threshold crossed: Disk 95% > 90%', 'Resource threshold crossed: Disk 95% > 90%']);
 });

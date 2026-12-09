@@ -25,18 +25,28 @@ class SendResourceThresholdAlertJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public int $tries   = 3;
+    public int $tries = 3;
+
     public int $timeout = 120;
+
     public int $backoff = 30;
 
-    private const DEFAULT_THRESHOLDS    = [50, 75, 90];
-    private const METRIC_LABELS         = ['cpu' => 'CPU', 'ram' => 'RAM', 'disk' => 'Disk'];
+    private const DEFAULT_THRESHOLDS = [50, 75, 90];
+
+    private const METRIC_LABELS = ['cpu' => 'CPU', 'ram' => 'RAM', 'disk' => 'Disk'];
 
     /** After alerting, a threshold re-arms only once the metric drops this many points below it. */
     private const REARM_MARGIN_POINTS = 10;
 
     /** At most one alert per metric and threshold in this window, even if it re-armed. */
     private const COOLDOWN_MINUTES = 60;
+
+    /**
+     * CPU and RAM belong to the host: every app on a server reports the same
+     * figures, so these latch per server and the first report alerts for all of
+     * them. Disk is the volume holding each app (BeaconX's disk_path), so per app.
+     */
+    private const HOST_METRICS = ['cpu', 'ram'];
 
     /**
      * $previousMetrics is no longer used (crossings are tracked per threshold, see
@@ -51,14 +61,14 @@ class SendResourceThresholdAlertJob implements ShouldQueue
     public function handle(TelegramService $telegram, AlertContactService $contacts, AlertChannelResolver $channels): void
     {
         // Issue 5: honour per-server beacon alert toggle.
-        if (!$this->server->is_active || !$this->server->beacon_alerts_enabled) {
+        if (! $this->server->is_active || ! $this->server->beacon_alerts_enabled) {
             return;
         }
 
         $telegramEnabled = is_feature_enabled('send_monitored_site_notifications');
-        $emailEnabled    = is_feature_enabled('send_monitored_site_email');
+        $emailEnabled = is_feature_enabled('send_monitored_site_email');
 
-        if (!$telegramEnabled && !$emailEnabled) {
+        if (! $telegramEnabled && ! $emailEnabled) {
             return;
         }
 
@@ -77,9 +87,9 @@ class SendResourceThresholdAlertJob implements ShouldQueue
         }
 
         Alert::create([
-            'system_id'  => $this->server->id,
+            'system_id' => $this->server->id,
             'alert_type' => 'Warning',
-            'message'    => 'Resource threshold crossed: ' . implode(', ', array_map(
+            'message' => 'Resource threshold crossed: '.implode(', ', array_map(
                 fn ($c) => "{$c['label']} {$c['value']}% > {$c['threshold']}%",
                 $allCrossings
             )),
@@ -117,7 +127,7 @@ class SendResourceThresholdAlertJob implements ShouldQueue
      */
     private function shouldAlert(string $metric, float $threshold, float $current): bool
     {
-        $key = "resource-alert:{$this->server->id}:{$metric}:{$threshold}";
+        $key = "resource-alert:{$this->latchScope($metric)}:{$metric}:{$threshold}";
 
         if ($current <= $threshold - self::REARM_MARGIN_POINTS) {
             Cache::forget("{$key}:latched");
@@ -134,40 +144,60 @@ class SendResourceThresholdAlertJob implements ShouldQueue
         return Cache::add("{$key}:cooldown", true, now()->addMinutes(self::COOLDOWN_MINUTES));
     }
 
+    /** The assigned server for host metrics, else the app itself (the key it always had). */
+    private function latchScope(string $metric): string
+    {
+        return $this->server->server_id !== null && in_array($metric, self::HOST_METRICS, true)
+            ? "server:{$this->server->server_id}"
+            : (string) $this->server->id;
+    }
+
     private function resolveThresholds(): array
     {
-        if (!empty($this->server->resource_alert_thresholds)) {
+        if (! empty($this->server->resource_alert_thresholds)) {
             return $this->server->resource_alert_thresholds;
         }
 
         $global = Config::getValue('resource_alert_thresholds');
 
-        return !empty($global) ? $global : self::DEFAULT_THRESHOLDS;
+        return ! empty($global) ? $global : self::DEFAULT_THRESHOLDS;
     }
 
     private function sendTelegram(TelegramService $telegram, AlertChannelResolver $channels, array $crossings): void
     {
-        $lines = array_map(fn ($c) =>
-            "• " . $telegram->escapeMarkdownV2($c['label']) . ": " .
-            $telegram->escapeMarkdownV2((string) round($c['value'], 2)) . "% " .
-            "\\(threshold: " . $telegram->escapeMarkdownV2((string) $c['threshold']) . "%\\)",
+        $lines = array_map(fn ($c) => '• '.$telegram->escapeMarkdownV2($c['label']).': '.
+            $telegram->escapeMarkdownV2((string) round($c['value'], 2)).'% '.
+            '\\(threshold: '.$telegram->escapeMarkdownV2((string) $c['threshold']).'%\\)',
             $crossings
         );
 
-        $message = ">──────────────────────\n>⚠️ *Resource Usage Alert*\n>──────────────────────\n\n" .
-            "*Server*: " . $telegram->escapeMarkdownV2($this->server->name) . "\n" .
-            "*Threshold Crossings:*\n" . implode("\n", $lines) . "\n" .
-            "*Reported At*: " . $telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now()));
+        $message = ">──────────────────────\n>⚠️ *Resource Usage Alert*\n>──────────────────────\n\n".
+            $this->subjectLines($telegram).
+            "*Threshold Crossings:*\n".implode("\n", $lines)."\n".
+            '*Reported At*: '.$telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now()));
 
         $configName = $channels->nameFor($this->server);
-        $result     = $telegram->sendMessageByConfig($configName, $message);
+        $result = $telegram->sendMessageByConfig($configName, $message);
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             Log::error('SendResourceThresholdAlertJob: Telegram send failed', [
                 'server_id' => $this->server->id,
-                'error'     => $result['error'] ?? 'Unknown error',
+                'error' => $result['error'] ?? 'Unknown error',
             ]);
         }
+    }
+
+    /** The app, and the server it runs on when one is assigned: CPU and RAM are that server's. */
+    private function subjectLines(TelegramService $telegram): string
+    {
+        $host = $this->server->server;
+
+        if ($host === null) {
+            return '*Server*: '.$telegram->escapeMarkdownV2($this->server->name)."\n";
+        }
+
+        return '*Server*: '.$telegram->escapeMarkdownV2($host->name)."\n".
+            '*Reported by*: '.$telegram->escapeMarkdownV2($this->server->name)."\n";
     }
 
     private function sendEmail(AlertContactService $contacts, array $crossings): void
@@ -185,7 +215,7 @@ class SendResourceThresholdAlertJob implements ShouldQueue
         } catch (\Exception $e) {
             Log::error('SendResourceThresholdAlertJob: email send failed', [
                 'server_id' => $this->server->id,
-                'error'     => $e->getMessage(),
+                'error' => $e->getMessage(),
             ]);
         }
     }
