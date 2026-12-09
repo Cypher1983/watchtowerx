@@ -80,7 +80,7 @@ it('gives the TV each event sound as Settings has it, with each reload', functio
             ->where('sounds.deploy', ['enabled' => true, 'volume' => 100, 'url' => null])
             ->reloadOnly(
                 ['board', 'github', 'feedback', 'stats', 'timeline', 'appConfig', 'sounds'],
-                fn (Assert $reload) => $reload->has('sounds', 11),
+                fn (Assert $reload) => $reload->has('sounds', count(AlertSoundEvent::KEYS)),
             ));
 });
 
