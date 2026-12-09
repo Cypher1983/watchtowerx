@@ -35,6 +35,14 @@
                 {{ data.errors24h > 0 ? 'Incidents detected' : 'All clear' }}
             </div>
         </div>
+        <div class="summary-card" :class="{ 'summary-card--warn': data.cronNeedingAttention > 0 }">
+            <div class="sum-title">
+                <span>Cron Jobs</span>
+                <InfoTip :text="HELP.cron" label="About cron jobs" />
+            </div>
+            <div class="sum-value" :class="{ 'sum-value--warn': data.cronNeedingAttention > 0 }">{{ data.cronNeedingAttention }}</div>
+            <div class="sum-delta" :class="cronDeltaClass(data)">{{ cronDelta(data) }}</div>
+        </div>
         <div class="summary-card">
             <div class="sum-title">Emails Processed Today</div>
             <div class="sum-value">{{ data.emailsToday }}</div>
@@ -50,7 +58,20 @@ const HELP = {
     uptime: 'Uptime over the selected date range, using a coverage-aware method. For each site, uptime is calculated from known status windows in the selected range. If no prior status exists before the range, unknown time before the first check is excluded. Site contributions are coverage-weighted so low-history or newly added sites do not disproportionately affect the overall average.',
     currentUptime: "Current uptime is calculated from the start of today until now. It tracks the time each monitored site has been in 'Up' status today, divided by the total time elapsed since midnight. This gives you real-time insight into today's system performance across all active sites.",
     incidents: "Incidents count the number of times a monitored site transitioned from 'Up' to 'Down' status in the last 24 hours. Each transition from healthy to unhealthy state is counted as one incident. This helps track service disruptions and stability across all monitored sites.",
+    cron: "The cron jobs that need attention: their last run failed or was interrupted, or they missed their schedule. Only jobs wrapped with beaconx-cron on an app's server are reported; the System Health table names them.",
 };
+
+// "2 of 14 need attention", "All 14 fine", or "None reported" before any job is wrapped.
+function cronDelta({ cronNeedingAttention = 0, cronTotal = 0 }) {
+    if (cronTotal === 0) return 'None reported';
+    if (cronNeedingAttention > 0) return `${cronNeedingAttention} of ${cronTotal} need attention`;
+    return `All ${cronTotal} fine`;
+}
+
+function cronDeltaClass({ cronNeedingAttention = 0, cronTotal = 0 }) {
+    if (cronTotal === 0) return 'neutral';
+    return cronNeedingAttention > 0 ? 'critical' : 'positive';
+}
 
 defineProps({
     data: {
@@ -133,6 +154,15 @@ function getEmailDeltaClass(deltaText) {
 
 .sum-value--down {
     color: var(--status-error);
+}
+
+.summary-card--warn {
+    border-color: color-mix(in srgb, var(--status-warning) 45%, transparent);
+    background: color-mix(in srgb, var(--status-warning) 8%, var(--bg-solid));
+}
+
+.sum-value--warn {
+    color: var(--status-warning);
 }
 
 .sum-meta {

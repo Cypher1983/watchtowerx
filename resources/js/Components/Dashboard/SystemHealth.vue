@@ -68,6 +68,10 @@
                                 <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full border" :class="getStatusColor(system.status)">{{ system.status.toUpperCase() }}</span>
                                 <!-- Which signal holds it down, or that the agent hasn't reported yet. -->
                                 <SignalBadges :down-sources="system.down_sources || []" :beacon-pending="system.beacon_pending" />
+                                <!-- Cron jobs (beaconx-cron) that failed, were interrupted or are overdue. -->
+                                <span v-if="cronLine(system)" class="text-xs font-medium text-amber-400" title="Cron jobs reported by beaconx-cron">
+                                    <span aria-hidden="true">⏰</span> {{ cronLine(system).text }}
+                                </span>
                             </div>
                         </td>
                         <!-- <td style="width:25% !important;">{{ system.notes }}</td> -->
@@ -88,8 +92,10 @@ import DailyStatusStrip from '@/Components/Dashboard/DailyStatusStrip.vue';
 import DailyStatusLegend from '@/Components/Dashboard/DailyStatusLegend.vue';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 import { groupByServer } from '@/composables/useGroupByServer.js';
+import { useSystemHealth } from '@/composables/useSystemHealth.js';
 
 const { formatUptime, formatMissedBeacons, getEnvBadgeColor } = useMonitoringFormatters();
+const { cronLine } = useSystemHealth();
 
 const props = defineProps({
     systems: {

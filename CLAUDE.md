@@ -123,6 +123,8 @@ After the transaction, `SendCronJobAlertJob` checks the reported jobs (gated lik
 
 The site dashboard shows them in `CronJobsPanel.vue` (prop `cronJobs` from `SiteDashboardService`, a live prop refreshed every 30 s; `still_reported` is false for jobs the latest beacon left out).
 
+The jobs that need attention (`MonitoredSystemCronJob::withProblem()`: failed, interrupted or overdue) also show on the main dashboard, the Ops Board and its TV mode. Each system there carries `cron: {problems: [{name, problem}]}`, which `useSystemHealth`'s `cronLine()` turns into the ⏰ line; the main dashboard's summary adds `cron_jobs_total` and `cron_jobs_needing_attention` for its Cron Jobs card.
+
 ### Inertia + Vue Patterns
 
 - Controllers always return `Inertia::render('PageComponent', [...props])` — never `view()` on auth routes.
