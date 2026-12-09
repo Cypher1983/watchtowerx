@@ -50,14 +50,7 @@ class SendCronJobAlertJob implements ShouldQueue
         AlertContactService $contacts,
         AlertChannelResolver $channels,
     ): void {
-        if (! $this->server->is_active || ! $this->server->shouldSendBeaconAlerts()) {
-            return;
-        }
-
-        $telegramEnabled = is_feature_enabled('send_monitored_site_notifications');
-        $emailEnabled = is_feature_enabled('send_monitored_site_email');
-
-        if (! $telegramEnabled && ! $emailEnabled) {
+        if (! $this->server->is_active) {
             return;
         }
 
@@ -66,9 +59,22 @@ class SendCronJobAlertJob implements ShouldQueue
             ->orderBy('name')
             ->get();
 
+        // Claimed whether or not alerts go out, so the Ops Board timeline has every
+        // change, and switching alerts back on does not replay old ones.
         ['problems' => $problems, 'recovered' => $recovered] = $alerts->claimChanges($jobs);
 
         if ($problems->isEmpty() && $recovered->isEmpty()) {
+            return;
+        }
+
+        if (! $this->server->shouldSendBeaconAlerts()) {
+            return;
+        }
+
+        $telegramEnabled = is_feature_enabled('send_monitored_site_notifications');
+        $emailEnabled = is_feature_enabled('send_monitored_site_email');
+
+        if (! $telegramEnabled && ! $emailEnabled) {
             return;
         }
 

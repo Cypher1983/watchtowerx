@@ -6,6 +6,7 @@ use App\Jobs\SendCronJobAlertJob;
 use App\Mail\CronJobAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
+use App\Models\MonitoredSystemCronJobEvent;
 use App\Services\AlertContactService;
 use App\Services\SystemServices\ConfigService;
 use App\Services\TelegramService;
@@ -118,6 +119,37 @@ it('respects the system and global alert switches', function (array|Closure $sys
     ], []],
     'telegram and email off' => [[], ['send_monitored_site_notifications' => false, 'send_monitored_site_email' => false]],
 ]);
+
+it('records each change in the history, once', function () {
+    ($this->report)(['name' => 'backup', 'status' => 'failed', 'exit_code' => 2, 'finished_at' => '2026-12-09 02:05:00']);
+    ($this->report)(['name' => 'backup', 'status' => 'failed', 'exit_code' => 2, 'finished_at' => '2026-12-09 02:05:00']);
+    ($this->report)(['name' => 'backup', 'started_at' => '2026-12-10 02:00:00']);
+
+    $events = MonitoredSystemCronJobEvent::orderBy('id')->get();
+
+    expect($events->map->only(['monitored_system_id', 'job_name', 'type', 'detail'])->all())->toBe([
+        ['monitored_system_id' => $this->server->id, 'job_name' => 'backup', 'type' => 'failed', 'detail' => 'failed (exit code 2)'],
+        ['monitored_system_id' => $this->server->id, 'job_name' => 'backup', 'type' => 'recovered', 'detail' => null],
+    ])->and($events[0]->occurred_at->format('Y-m-d H:i:s'))->toBe('2026-12-09 02:05:00');
+});
+
+it('records changes while alerts are off, and does not replay them when switched back on', function () {
+    $this->server->update(['beacon_alerts_enabled' => false]);
+    ($this->report)(['name' => 'backup', 'status' => 'failed']);
+
+    $this->server->update(['beacon_alerts_enabled' => true]);
+    ($this->report)(['name' => 'backup', 'status' => 'failed']);
+
+    expect($this->messages)->toBe([])
+        ->and(MonitoredSystemCronJobEvent::pluck('type')->all())->toBe(['failed']);
+});
+
+it('records nothing for an inactive system', function () {
+    $this->server->update(['is_active' => false]);
+    ($this->report)(['name' => 'backup', 'status' => 'failed']);
+
+    expect(MonitoredSystemCronJobEvent::count())->toBe(0);
+});
 
 it('sends only the channels that are on', function () {
     ConfigService::set('send_monitored_site_email', false);
