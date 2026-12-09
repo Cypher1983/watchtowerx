@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\MonitoredSystemServices;
+
+use App\Models\MonitoredSystemCronJob;
+use Illuminate\Support\Collection;
+
+/**
+ * Decides which cron jobs need an alert: each failed or interrupted run alerts
+ * once, a missed schedule alerts once until the job runs again, and a job that
+ * was alerted and is fine again is announced as recovered.
+ */
+class CronJobAlertService
+{
+    /**
+     * Claims the jobs whose state changed since their last alert and records the
+     * new state. The claim is a conditional update, so of two workers handling
+     * the same beacon only one alerts.
+     *
+     * @param  iterable<MonitoredSystemCronJob>  $jobs
+     * @return array{problems: Collection<int, MonitoredSystemCronJob>, recovered: Collection<int, MonitoredSystemCronJob>}
+     */
+    public function claimChanges(iterable $jobs): array
+    {
+        $problems = collect();
+        $recovered = collect();
+
+        foreach ($jobs as $job) {
+            // A run in progress settles nothing: it can still fail, and it does not
+            // yet show that an earlier failure is fixed.
+            if ($job->status === 'running') {
+                continue;
+            }
+
+            $problem = $job->problem();
+
+            if ($problem !== null && ! $this->alreadyAlerted($job, $problem)) {
+                if ($this->claim($job, $problem, $job->started_at)) {
+                    $problems->push($job);
+                }
+            } elseif ($problem === null && $job->alerted_problem !== null) {
+                if ($this->claim($job, null, null)) {
+                    $recovered->push($job);
+                }
+            }
+        }
+
+        return ['problems' => $problems, 'recovered' => $recovered];
+    }
+
+    /**
+     * What went wrong, in words, e.g. "failed (exit code 2)".
+     */
+    public function describe(MonitoredSystemCronJob $job): string
+    {
+        return match ($job->problem()) {
+            'failed' => $job->exit_code !== null ? "failed (exit code {$job->exit_code})" : 'failed',
+            'interrupted' => 'interrupted before it finished',
+            'overdue' => $job->schedule ? "missed its schedule ({$job->schedule})" : 'missed its schedule',
+            default => 'ok',
+        };
+    }
+
+    private function alreadyAlerted(MonitoredSystemCronJob $job, string $problem): bool
+    {
+        $alertedRun = $job->alerted_run_at;
+        $run = $job->started_at;
+
+        $sameRun = $alertedRun === null || $run === null
+            ? $alertedRun === $run
+            : $alertedRun->equalTo($run);
+
+        return $job->alerted_problem === $problem && $sameRun;
+    }
+
+    private function claim(MonitoredSystemCronJob $job, ?string $problem, mixed $runAt): bool
+    {
+        $claimed = MonitoredSystemCronJob::whereKey($job->id)
+            ->where('alerted_problem', $job->alerted_problem)
+            ->where('alerted_run_at', $job->alerted_run_at)
+            ->update(['alerted_problem' => $problem, 'alerted_run_at' => $runAt]) === 1;
+
+        if ($claimed) {
+            $job->forceFill(['alerted_problem' => $problem, 'alerted_run_at' => $runAt])->syncOriginal();
+        }
+
+        return $claimed;
+    }
+}
