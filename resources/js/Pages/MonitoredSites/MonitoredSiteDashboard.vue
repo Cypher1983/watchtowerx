@@ -6,6 +6,7 @@ import SiteTabs from '@/Components/Site/SiteTabs.vue';
 import SiteSummaryCards from '@/Components/Dashboard/SiteSummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
 import BeaconHealthMatrix from '@/Components/Dashboard/BeaconHealthMatrix.vue';
+import CronJobsPanel from '@/Components/Dashboard/CronJobsPanel.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
@@ -23,6 +24,7 @@ const props = defineProps({
     errorData: Array,
     healthLogs: Array,
     systemMetrics: Object,
+    cronJobs: { type: Array, default: () => [] },
     dateRange: Object
 });
 const site = computed(() => props.systems?.[0] ?? null);
@@ -164,7 +166,7 @@ const getUptimeStatus = (uptime) => {
 // Live data (status, summary, health) refreshes every 30 s; the charts are
 // the slowest to build and change slowly, so the auto-refresh includes them only
 // every CHART_REFRESH_EVERY ticks (5 minutes).
-const LIVE_PROPS = ['systems', 'summary', 'healthLogs', 'systemMetrics', 'dateRange'];
+const LIVE_PROPS = ['systems', 'summary', 'healthLogs', 'systemMetrics', 'cronJobs', 'dateRange'];
 const CHART_PROPS = ['uptimeChartData', 'errorData'];
 const CHART_REFRESH_EVERY = 10;
 let refreshTicks = 0;
@@ -506,6 +508,8 @@ const formatDate = (dateString) => {
                             :beacon-silent="Boolean(summary.beacon_silent)"
                         />
                     </section>
+
+                    <CronJobsPanel :jobs="cronJobs" />
                 </div>
                 <!-- Main Content (Left) -->
                                 <!-- Main Content (Charts) -->
