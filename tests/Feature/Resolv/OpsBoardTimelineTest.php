@@ -8,6 +8,7 @@ use App\Models\GitHubRepository;
 use App\Models\GitHubWorkflowRun;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
+use App\Models\MonitoredSystemCronJobEvent;
 use App\Models\MonitoredSystemStatusLog;
 use App\Models\Role;
 use App\Models\User;
@@ -79,6 +80,23 @@ it('shows confirmed beacon silences and their end', function () {
     expect(array_column(($this->timeline)()['events'], 'title'))->toBe([
         'Payments API beacon back after 2h 5m',
         'Payments API beacon went silent',
+    ]);
+});
+
+it('shows cron job problems and recoveries from the last day', function () {
+    foreach ([
+        ['type' => 'failed', 'detail' => 'failed (exit code 2)', 'occurred_at' => '2026-12-05 02:05:00'],
+        ['type' => 'overdue', 'detail' => 'missed its schedule (0 3 * * *)', 'occurred_at' => '2026-12-05 03:10:00'],
+        ['type' => 'recovered', 'detail' => null, 'occurred_at' => '2026-12-05 04:00:00'],
+        ['type' => 'failed', 'detail' => 'failed', 'occurred_at' => '2026-12-04 02:05:00'],
+    ] as $event) {
+        MonitoredSystemCronJobEvent::create(['monitored_system_id' => $this->payments->id, 'job_name' => 'backup', ...$event]);
+    }
+
+    expect(array_map(fn ($e) => [$e['type'], $e['title'], $e['detail']], ($this->timeline)()['events']))->toBe([
+        ['cron_recovered', 'Payments API: backup recovered', 'Cron job'],
+        ['cron_failed', 'Payments API: backup missed its schedule (0 3 * * *)', 'Cron job'],
+        ['cron_failed', 'Payments API: backup failed (exit code 2)', 'Cron job'],
     ]);
 });
 

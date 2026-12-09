@@ -6,6 +6,7 @@ namespace App\Services\Resolv;
 
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
+use App\Models\MonitoredSystemCronJobEvent;
 use App\Models\MonitoredSystemStatusLog;
 use App\Services\GitHub\DeployContextService;
 use Carbon\CarbonInterface;
@@ -15,8 +16,8 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * The Ops Board's timeline: what happened to the systems linked to Resolv
- * over the last day, from both sides. WatchTowerX gives outages, recoveries
- * and beacon silences; Resolv gives ticket events; GitHub gives deploys and
+ * over the last day, from both sides. WatchTowerX gives outages, recoveries,
+ * beacon silences and cron job problems; Resolv gives ticket events; GitHub gives deploys and
  * failed builds (only for people who may see repositories). Newest first,
  * cached briefly like the rest of the board.
  */
@@ -80,6 +81,7 @@ class OpsBoardTimelineService
         $events = collect([
             ...$this->httpEvents($systems, $since),
             ...$this->beaconEvents($systems, $since),
+            ...$this->cronEvents($systems, $since),
             ...$tickets,
             ...($withRepositories ? $this->githubEvents($systems, $since) : []),
         ])
@@ -182,6 +184,32 @@ class OpsBoardTimelineService
         }
 
         return $events;
+    }
+
+    /**
+     * Cron jobs that failed, were interrupted or missed their schedule, and
+     * those that recovered, as the cron job alerts claimed them.
+     *
+     * @param  Collection<int, MonitoredSystem>  $systems
+     * @return list<array<string, mixed>>
+     */
+    private function cronEvents(Collection $systems, Carbon $since): array
+    {
+        if ($systems->isEmpty()) {
+            return [];
+        }
+
+        $names = $systems->pluck('name', 'id');
+
+        return MonitoredSystemCronJobEvent::query()
+            ->whereIn('monitored_system_id', $systems->modelKeys())
+            ->where('occurred_at', '>=', $since)
+            ->get(['monitored_system_id', 'job_name', 'type', 'detail', 'occurred_at'])
+            ->map(fn (MonitoredSystemCronJobEvent $event) => $event->type === 'recovered'
+                ? $this->event('cron_recovered', $event->occurred_at, "{$names[$event->monitored_system_id]}: {$event->job_name} recovered", 'Cron job', self::SOURCE_WATCHTOWERX)
+                : $this->event('cron_failed', $event->occurred_at, "{$names[$event->monitored_system_id]}: {$event->job_name} {$event->detail}", 'Cron job', self::SOURCE_WATCHTOWERX))
+            ->values()
+            ->all();
     }
 
     /**
