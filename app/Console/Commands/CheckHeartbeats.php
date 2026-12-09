@@ -26,7 +26,7 @@ class CheckHeartbeats extends Command
             ->get();
 
         Log::info('Heartbeat check started', [
-            'candidates'       => $candidates->count(),
+            'candidates' => $candidates->count(),
             'global_threshold' => $globalThreshold,
         ]);
 
@@ -45,38 +45,39 @@ class CheckHeartbeats extends Command
             if ($silentServers->contains($server)) {
                 return false; // still silent
             }
-            return !is_null($server->last_beacon_at);
+
+            return ! is_null($server->last_beacon_at);
         });
 
         if ($silentServers->isEmpty() && $recoveredServers->isEmpty()) {
             Log::info('Heartbeat check completed — all beacons current', [
                 'candidates' => $candidates->count(),
             ]);
+
             return 0;
         }
 
         if ($silentServers->isNotEmpty()) {
             Log::warning('Silent beacons detected', [
-                'count'   => $silentServers->count(),
+                'count' => $silentServers->count(),
                 'servers' => $silentServers->map(fn (MonitoredSystem $s) => [
-                    'id'             => $s->id,
-                    'name'           => $s->name,
+                    'id' => $s->id,
+                    'name' => $s->name,
                     'last_beacon_at' => $s->last_beacon_at?->toISOString(),
-                    'threshold_min'  => $s->beacon_silence_threshold_minutes ?? $globalThreshold,
+                    'threshold_min' => $s->beacon_silence_threshold_minutes ?? $globalThreshold,
                 ])->values()->all(),
             ]);
 
-            foreach ($silentServers as $server) {
-                $urlMonitorService->handleHeartbeatSilent($server);
-            }
+            // Together, so apps on one server that fell silent send one message.
+            $urlMonitorService->handleHeartbeatsSilent($silentServers);
         }
 
         if ($recoveredServers->isNotEmpty()) {
             Log::info('Beacon recoveries detected', [
-                'count'   => $recoveredServers->count(),
+                'count' => $recoveredServers->count(),
                 'servers' => $recoveredServers->map(fn (MonitoredSystem $s) => [
-                    'id'             => $s->id,
-                    'name'           => $s->name,
+                    'id' => $s->id,
+                    'name' => $s->name,
                     'last_beacon_at' => $s->last_beacon_at?->toISOString(),
                 ])->values()->all(),
             ]);
@@ -87,7 +88,7 @@ class CheckHeartbeats extends Command
         }
 
         Log::info('Heartbeat check completed', [
-            'silent_processed'    => $silentServers->count(),
+            'silent_processed' => $silentServers->count(),
             'recovered_processed' => $recoveredServers->count(),
         ]);
 
