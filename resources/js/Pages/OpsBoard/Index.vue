@@ -14,6 +14,8 @@ import { useDateTime } from '@/composables/useDateTime.js';
 import { useDialogFocus } from '@/composables/useDialogFocus.js';
 import { useDownDuration } from '@/composables/useDownDuration.js';
 import { useSystemHealth } from '@/composables/useSystemHealth.js';
+import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
+import { DEFAULT_ENV, useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
@@ -40,6 +42,16 @@ const { formatRelative, formatDateTime } = useDateTime();
 const { downFor } = useDownDuration();
 const { healthLine, cronLine, outageTicketLabel, tileTone, worstFirst, slaState } = useSystemHealth();
 
+// The board lists every linked system; the page shows those of the chosen
+// environment, here and on the TV. Timeline events without one (deploys) always show.
+const { env, matches: inEnvironment } = useEnvironmentFilter();
+const systems = computed(() => props.board.systems.filter((system) => inEnvironment(system.environment)));
+const envBoard = computed(() => ({ ...props.board, systems: systems.value }));
+const envTimeline = computed(() => props.timeline && {
+    ...props.timeline,
+    events: props.timeline.events.filter((event) => !event.environment || inEnvironment(event.environment)),
+});
+
 const filters = reactive({
     status: props.board.filters?.status ?? 'open,pending',
     priority: props.board.filters?.priority ?? '',
@@ -59,7 +71,7 @@ const PRIORITY_OPTIONS = ['urgent', 'high', 'medium', 'low'];
 // Incidents: what needs someone now. Wall: every system at a glance.
 // Tickets: the Resolv queue behind them, counted across every page of
 // results that match the filters.
-const incidentCount = computed(() => props.board.systems.filter((system) => tileTone(system) !== 'ok').length);
+const incidentCount = computed(() => systems.value.filter((system) => tileTone(system) !== 'ok').length);
 const tabs = computed(() => [
     { key: 'incidents', label: `Incidents · ${incidentCount.value}` },
     { key: 'wall', label: 'Wall' },
@@ -67,12 +79,13 @@ const tabs = computed(() => [
 ]);
 const activeTab = ref('incidents');
 
-const applications = computed(() => [...new Set(props.board.systems.map((system) => system.application))].sort());
+const applications = computed(() => [...new Set(systems.value.map((system) => system.application))].sort());
 
 const githubFor = (system) => props.github?.systems?.[system.id] ?? null;
 
 const applyFilters = () => {
     const query = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
+    if (env.value !== DEFAULT_ENV) query.env = env.value;
     router.get(route('ops-board.index'), query, { preserveState: true, preserveScroll: true, replace: true });
 };
 
@@ -164,7 +177,7 @@ const formatDuration = (seconds) => {
 
 // "…" while a figure is still loading, "—" when there is nothing to quote.
 const kpis = computed(() => {
-    const down = props.board.systems.filter((system) => system.is_online === false).length;
+    const down = systems.value.filter((system) => system.is_online === false).length;
     const totals = props.board.totals;
     const stats = props.stats;
     const days = stats?.window_days ?? 30;
@@ -201,13 +214,13 @@ const kpis = computed(() => {
     ];
 });
 
-const wallSystems = computed(() => worstFirst(props.board.systems));
+const wallSystems = computed(() => worstFirst(systems.value));
 </script>
 
 <template>
     <template v-if="tv">
         <Head title="Ops Board · TV" />
-        <TvBoard :board="board" :kpis="kpis" :timeline="timeline" :refreshed-at="refreshedAt" :refresh-ms="REFRESH_MS" :sounds="sounds" />
+        <TvBoard :board="envBoard" :kpis="kpis" :timeline="envTimeline" :refreshed-at="refreshedAt" :refresh-ms="REFRESH_MS" :sounds="sounds" />
     </template>
 
     <template v-else>
@@ -220,7 +233,10 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
                     <h1 class="text-xl font-semibold text-light">Ops Board</h1>
                     <p class="text-sm text-muted mt-1">Resolv tickets beside the systems they concern</p>
                 </div>
-                <Link :href="route('ops-board.index', { tv: 1 })" class="ops-tv-link">TV mode</Link>
+                <div class="flex flex-wrap items-center gap-3">
+                    <EnvironmentFilter v-model="env" id="ops-board-environment" />
+                    <Link :href="route('ops-board.index', env === DEFAULT_ENV ? { tv: 1 } : { tv: 1, env })" class="ops-tv-link">TV mode</Link>
+                </div>
             </div>
         </template>
 
@@ -253,7 +269,7 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
 
                     <FormTabs v-model="activeTab" :tabs="tabs" label="Ops Board views" sync-hash>
                     <template #incidents>
-                    <IncidentQueue :systems="board.systems" @show-tickets="showTicketsFor" />
+                    <IncidentQueue :systems="systems" @show-tickets="showTicketsFor" />
                     </template>
 
                     <template #wall>
@@ -261,8 +277,11 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
                     <p v-if="!board.systems.length" class="ops-notice text-sm text-muted">
                         No active monitored system is linked to a Resolv application yet.
                     </p>
+                    <p v-else-if="!systems.length" class="ops-notice text-sm text-muted">
+                        No linked system in this environment.
+                    </p>
 
-                    <ul v-if="board.systems.length" class="ops-systems" aria-label="Linked systems">
+                    <ul v-if="systems.length" class="ops-systems" aria-label="Linked systems">
                         <li v-for="system in wallSystems" :key="system.id" class="ops-system-item">
                             <button
                                 type="button"
@@ -334,7 +353,7 @@ const wallSystems = computed(() => worstFirst(props.board.systems));
                         </li>
                     </ul>
 
-                    <OpsTimeline :timeline="timeline" />
+                    <OpsTimeline :timeline="envTimeline" />
                     </div>
                     </template>
 
