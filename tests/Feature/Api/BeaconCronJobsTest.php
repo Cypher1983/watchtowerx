@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Jobs\SendCronJobAlertJob;
 use App\Models\HealthLog;
 use App\Models\MonitoredSystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -45,6 +46,13 @@ it('accepts a report from an agent without cron jobs', function () {
     ($this->report)()->assertOk();
 
     expect($this->server->cronJobs()->count())->toBe(0);
+    Queue::assertNotPushed(SendCronJobAlertJob::class);
+});
+
+it('queues the cron job alert check for the reported jobs', function () {
+    ($this->report)(['cron' => ['jobs' => [['name' => 'backup'], ['name' => 'reports']]]])->assertOk();
+
+    Queue::assertPushed(SendCronJobAlertJob::class, 1);
 });
 
 it('keeps the report when the cron section is malformed', function () {

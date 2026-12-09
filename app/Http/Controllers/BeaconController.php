@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendCronJobAlertJob;
 use App\Jobs\SendResourceThresholdAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
 use App\Models\MonitoredSystem;
@@ -171,8 +172,9 @@ class BeaconController extends Controller
             $checkedAt = now();
 
             $closedSilence = null;
+            $cronJobs = collect();
 
-            DB::transaction(function () use (&$server, &$closedSilence, $cpuUsage, $ramUsage, $diskUsage, $data, $checkedAt) {
+            DB::transaction(function () use (&$server, &$closedSilence, &$cronJobs, $cpuUsage, $ramUsage, $diskUsage, $data, $checkedAt) {
                 // Take the row's exclusive lock before inserting the health log. The insert's
                 // FK check takes a shared lock on this row, so two concurrent beacons that both
                 // insert first and then try to update would deadlock; locking first serialises them.
@@ -233,7 +235,7 @@ class BeaconController extends Controller
 
                 // Not validated with the report: a malformed cron section loses only its
                 // own entries, never the beacon.
-                $this->cronJobs->sync($server, $data['cron'] ?? null, $checkedAt);
+                $cronJobs = $this->cronJobs->sync($server, $data['cron'] ?? null, $checkedAt);
             }, self::TRANSACTION_ATTEMPTS);
 
             // Outside the transaction: it can scan 30 days of status logs and must not
@@ -260,6 +262,10 @@ class BeaconController extends Controller
                 'ram' => $ramUsage,
                 'disk' => $diskUsage,
             ]);
+
+            if ($cronJobs->isNotEmpty()) {
+                SendCronJobAlertJob::dispatch($server, $cronJobs->pluck('id')->all());
+            }
 
             Log::info('Beacon signal received', [
                 'server_id' => $server->id,
