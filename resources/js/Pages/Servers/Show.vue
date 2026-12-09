@@ -1,6 +1,6 @@
 <script setup>
-import { computed } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -19,7 +19,18 @@ const props = defineProps({
     cronJobs: { type: Array, default: () => [] },
     // The latest alerts of the server's apps, newest first.
     recentAlerts: { type: Array, default: () => [] },
+    // Active apps on no server whose agent reports this server's hostname.
+    suggestedSystems: { type: Array, default: () => [] },
 });
+
+const assigning = ref(null);
+const assign = (system) => {
+    assigning.value = system.id;
+    router.patch(route('servers.assign-system', [props.server.id, system.id]), {}, {
+        preserveScroll: true,
+        onFinish: () => { assigning.value = null; },
+    });
+};
 
 const PROBLEM_TEXT = { failed: 'Failed', interrupted: 'Interrupted', overdue: 'Overdue' };
 const cronState = (job) => {
@@ -146,6 +157,23 @@ const statusClass = (site) => {
                             </li>
                         </ul>
                         <p v-else class="text-sm text-muted">No sites are assigned to this server yet. Assign one from its edit page.</p>
+
+                        <div v-if="suggestedSystems.length" class="mt-4 pt-4 border-t border-white/10">
+                            <h4 class="text-xs font-medium text-muted uppercase tracking-wider mb-1">Reporting this hostname</h4>
+                            <p class="text-xs text-muted mb-3">Their BeaconX agents run on {{ server.hostname }}, but they are on no server.</p>
+                            <ul class="space-y-2">
+                                <li v-for="system in suggestedSystems" :key="system.id" class="flex items-center justify-between gap-3 text-sm">
+                                    <Link :href="route('monitored-sites.show', system.id)" class="text-light hover:underline">{{ system.name }}</Link>
+                                    <button
+                                        v-if="can.manageServers"
+                                        type="button"
+                                        class="text-primary hover:underline disabled:opacity-50"
+                                        :disabled="assigning === system.id"
+                                        @click="assign(system)"
+                                    >Assign<span class="sr-only">{{ ` ${system.name} to ${server.name}` }}</span></button>
+                                </li>
+                            </ul>
+                        </div>
                     </div>
 
                     <div class="bg-dark-card rounded-lg border border-white/10 p-5">

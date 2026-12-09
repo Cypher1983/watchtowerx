@@ -107,6 +107,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Servers the monitored systems are hosted on
     Route::patch('/servers/{serverId}/restore', [App\Http\Controllers\ServerController::class, 'restore'])->name('servers.restore');
+    Route::patch('/servers/{server}/systems/{monitoredSystem}', [App\Http\Controllers\ServerController::class, 'assignSystem'])->name('servers.assign-system');
     Route::resource('servers', App\Http\Controllers\ServerController::class);
 
     // Scheduled Tasks routes
