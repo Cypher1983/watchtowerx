@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Error;
+use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\ErrorTrendService;
 use App\Services\SystemServices\TimezoneService;
-use Illuminate\Http\Request;
+use Carbon\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
-use Carbon\Carbon;
-
 
 class ErrorsController extends Controller
 {
@@ -26,27 +25,27 @@ class ErrorsController extends Controller
     {
         $this->authorize('viewAny', Error::class);
 
-        $perPage   = request()->input('per_page', 15);
-        $search    = request()->input('search', '');
-        $siteId    = request()->input('site_id', '');
+        $perPage = request()->input('per_page', 15);
+        $search = request()->input('search', '');
+        $siteId = request()->input('site_id', '');
         $errorType = request()->input('error_type', '');
-        $view      = in_array(request()->input('view'), self::VALID_VIEWS)
+        $view = in_array(request()->input('view'), self::VALID_VIEWS)
             ? request()->input('view')
             : 'grouped';
 
         $baseQuery = Error::query()
             ->with('monitoredSystem.isp')
-            ->when(!empty($search), function ($query) use ($search) {
+            ->when(! empty($search), function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('error_message', 'like', "%{$search}%")
                         ->orWhere('error_code', 'like', "%{$search}%")
                         ->orWhere('error_type', 'like', "%{$search}%");
                 });
             })
-            ->when(!empty($siteId), function ($query) use ($siteId) {
+            ->when(! empty($siteId), function ($query) use ($siteId) {
                 $query->where('system_id', $siteId);
             })
-            ->when(!empty($errorType), function ($query) use ($errorType) {
+            ->when(! empty($errorType), function ($query) use ($errorType) {
                 $query->where('error_type', $errorType);
             });
 
@@ -57,11 +56,12 @@ class ErrorsController extends Controller
                 ->paginate($perPage);
 
             $errors->getCollection()->transform(function ($t) {
-                $t->system_name    = $t->monitoredSystem ? $t->monitoredSystem->name : 'N/A';
-                $t->system_url     = $t->monitoredSystem ? $t->monitoredSystem->url : 'N/A';
-                $t->system_isp     = $t->monitoredSystem ? ($t->monitoredSystem->isp?->name ?? 'N/A') : 'N/A';
+                $t->system_name = $t->monitoredSystem ? $t->monitoredSystem->name : 'N/A';
+                $t->system_url = $t->monitoredSystem ? $t->monitoredSystem->url : 'N/A';
+                $t->system_isp = $t->monitoredSystem ? ($t->monitoredSystem->isp?->name ?? 'N/A') : 'N/A';
                 $t->system_env_type = $t->monitoredSystem ? $t->monitoredSystem->env_type : 'N/A';
-                $t->date_occurred  = Carbon::parse($t->occurred_at)->format(TimezoneService::DISPLAY_DATETIME);
+                $t->date_occurred = Carbon::parse($t->occurred_at)->format(TimezoneService::DISPLAY_DATETIME);
+
                 return $t;
             });
         } else {
@@ -72,11 +72,12 @@ class ErrorsController extends Controller
                 ->paginate($perPage);
 
             $errors->getCollection()->transform(function ($t) {
-                $t->system_name    = $t->monitoredSystem ? $t->monitoredSystem->name : 'N/A';
-                $t->system_url     = $t->monitoredSystem ? $t->monitoredSystem->url : 'N/A';
-                $t->system_isp     = $t->monitoredSystem ? ($t->monitoredSystem->isp?->name ?? 'N/A') : 'N/A';
+                $t->system_name = $t->monitoredSystem ? $t->monitoredSystem->name : 'N/A';
+                $t->system_url = $t->monitoredSystem ? $t->monitoredSystem->url : 'N/A';
+                $t->system_isp = $t->monitoredSystem ? ($t->monitoredSystem->isp?->name ?? 'N/A') : 'N/A';
                 $t->system_env_type = $t->monitoredSystem ? $t->monitoredSystem->env_type : 'N/A';
-                $t->date_occurred  = Carbon::parse($t->last_occurred)->format(TimezoneService::DISPLAY_DATETIME);
+                $t->date_occurred = Carbon::parse($t->last_occurred)->format(TimezoneService::DISPLAY_DATETIME);
+
                 return $t;
             });
 
@@ -88,11 +89,11 @@ class ErrorsController extends Controller
             ));
         }
 
-        $sites = \App\Models\MonitoredSystem::select('id', 'name', 'url')
+        $sites = MonitoredSystem::select('id', 'name', 'url')
             ->orderBy('name')
             ->get();
 
-        $errorTypes = \App\Models\Error::select('error_type')
+        $errorTypes = Error::select('error_type')
             ->whereNotNull('error_type')
             ->distinct()
             ->pluck('error_type')
@@ -100,15 +101,15 @@ class ErrorsController extends Controller
             ->values();
 
         return Inertia::render('Errors/Index', [
-            'errors'     => $errors,
-            'sites'      => $sites,
+            'errors' => $errors,
+            'sites' => $sites,
             'errorTypes' => $errorTypes,
-            'filters'    => [
-                'search'     => $search,
-                'per_page'   => $perPage,
-                'site_id'    => $siteId,
+            'filters' => [
+                'search' => $search,
+                'per_page' => $perPage,
+                'site_id' => $siteId,
                 'error_type' => $errorType,
-                'view'       => $view,
+                'view' => $view,
             ],
         ]);
     }
