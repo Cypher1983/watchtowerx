@@ -27,7 +27,7 @@ const MS_PER_SECOND = 1000;
 
 const { formatDateTime } = useDateTime();
 const { downFor } = useDownDuration();
-const { healthLine, outageTicketLabel, tileTone, worstFirst } = useSystemHealth();
+const { healthLine, cronLine, outageTicketLabel, tileTone, worstFirst } = useSystemHealth();
 
 // Ticks every second for the countdown.
 const now = ref(Date.now());
@@ -186,6 +186,9 @@ const ticketsOf = (system) => {
                             <span v-if="ticketsOf(system)" class="tv-system__tickets">{{ ticketsOf(system) }}</span>
                         </span>
                         <span v-if="system.is_online === false && system.acknowledged_by" class="tv-system__acked">Acknowledged by {{ system.acknowledged_by }}</span>
+                        <span v-if="cronLine(system)" class="tv-system__cron tv-tone--warn">
+                            <span aria-hidden="true">⏰</span> {{ cronLine(system).text }}
+                        </span>
                     </li>
                 </ul>
                 <p v-else class="tv-empty">No active monitored system is linked to a Resolv application yet.</p>
@@ -311,6 +314,7 @@ const ticketsOf = (system) => {
 .tv-system__state { font-weight: 600; color: var(--text-secondary); }
 .tv-system__tickets { color: var(--text-accent); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; white-space: nowrap; }
 .tv-system__acked { color: var(--text-secondary); font-size: 0.8em; }
+.tv-system__cron { font-size: 0.8em; font-weight: 600; overflow-wrap: anywhere; }
 .tv-tone--critical { color: var(--status-error); }
 .tv-tone--warn { color: var(--status-warning); }
 .tv-tone--muted { color: var(--text-secondary); font-weight: 500; }
