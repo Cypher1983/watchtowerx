@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\AlertContact;
+use App\Models\MonitoredSystem;
+use App\Models\ScheduledTask;
+use App\Services\GitHub\GitHubClient;
+use App\Services\SystemServices\ConfigService;
+use App\Services\SystemServices\TelegramConfigService;
+use App\Services\SystemServices\ThemeService;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -11,13 +18,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
-use App\Models\AlertContact;
-use App\Models\MonitoredSystem;
-use App\Services\GitHub\GitHubClient;
-use App\Services\SystemServices\ConfigService;
-use App\Services\SystemServices\TelegramConfigService;
-use App\Services\SystemServices\ThemeService;
-use App\Models\ScheduledTask;
 use Inertia\Response;
 
 class SettingsController extends Controller
@@ -36,22 +36,22 @@ class SettingsController extends Controller
         // Check if user can view system settings
         Gate::authorize('view-system-settings');
 
-        $tab    = request()->query('tab', 'general');
+        $tab = request()->query('tab', 'general');
         $mailer = config('mail.default');
 
         return Inertia::render('Settings/Hub', [
-            'initialTab'     => $tab,
-            'contacts'        => AlertContact::with('monitoredSystems:id,name')->orderBy('name')->get(),
-            'systems'         => MonitoredSystem::select('id', 'name', 'url')->orderBy('name')->get(),
-            'mailer'          => $mailer,
-            'mailerHost'      => config("mail.mailers.{$mailer}.host", 'n/a'),
+            'initialTab' => $tab,
+            'contacts' => AlertContact::with('monitoredSystems:id,name')->orderBy('name')->get(),
+            'systems' => MonitoredSystem::select('id', 'name', 'url')->orderBy('name')->get(),
+            'mailer' => $mailer,
+            'mailerHost' => config("mail.mailers.{$mailer}.host", 'n/a'),
             'telegramConfigs' => TelegramConfigService::getForFrontend(),
-            'tasks'           => ScheduledTask::withTrashed()->orderBy('task_name')->get(),
+            'tasks' => ScheduledTask::withTrashed()->orderBy('task_name')->get(),
             // The task form picks from these; store/update enforce the same list.
             'allowedCommands' => ScheduledTask::ALLOWED_COMMANDS,
-            'taskOutput'      => session('task_output'),
-            'taskSuccess'     => session('task_success'),
-            'taskName'        => session('task_name'),
+            'taskOutput' => session('task_output'),
+            'taskSuccess' => session('task_success'),
+            'taskName' => session('task_name'),
         ]);
     }
 
@@ -62,11 +62,11 @@ class SettingsController extends Controller
     {
         $success = ConfigService::toggle($field);
 
-        if (!$success) {
+        if (! $success) {
             return redirect()->back()->withErrors(['error' => 'Invalid setting field.']);
         }
 
-        return redirect()->back()->with('success', $settingName . ' setting updated.');
+        return redirect()->back()->with('success', $settingName.' setting updated.');
     }
 
     /**
@@ -102,7 +102,7 @@ class SettingsController extends Controller
 
         $success = ConfigService::set('url_monitor_timeout_seconds', (int) $validated['url_monitor_timeout_seconds']);
 
-        if (!$success) {
+        if (! $success) {
             return redirect()->back()->withErrors(['url_monitor_timeout_seconds' => 'Failed to update URL monitor timeout.']);
         }
 
@@ -117,7 +117,7 @@ class SettingsController extends Controller
         Gate::authorize('update-system-settings');
 
         $validated = $request->validate([
-            'resource_alert_thresholds'   => 'required|array|min:1|max:10',
+            'resource_alert_thresholds' => 'required|array|min:1|max:10',
             'resource_alert_thresholds.*' => 'integer|min:1|max:99',
         ]);
 
@@ -126,7 +126,7 @@ class SettingsController extends Controller
 
         $success = ConfigService::set('resource_alert_thresholds', $thresholds);
 
-        if (!$success) {
+        if (! $success) {
             return redirect()->back()->withErrors(['resource_alert_thresholds' => 'Failed to update thresholds.']);
         }
 
@@ -146,7 +146,7 @@ class SettingsController extends Controller
 
         $success = ConfigService::set('beacon_silence_threshold_minutes', (int) $validated['beacon_silence_threshold_minutes']);
 
-        if (!$success) {
+        if (! $success) {
             return redirect()->back()->withErrors(['beacon_silence_threshold_minutes' => 'Failed to update beacon silence threshold.']);
         }
 
@@ -290,7 +290,7 @@ class SettingsController extends Controller
         // Get metadata to find the setting title
         $metadata = ConfigService::getMetadata();
 
-        if (!array_key_exists($field, $metadata)) {
+        if (! array_key_exists($field, $metadata)) {
             return redirect()->back()->withErrors(['error' => 'Invalid setting field.']);
         }
 
@@ -304,13 +304,13 @@ class SettingsController extends Controller
     {
         // Theme updates are allowed for all authenticated users (self-service)
         $validated = $request->validate([
-            'theme' => 'required|string|in:' . implode(',', ThemeService::getAllowedThemes()),
+            'theme' => 'required|string|in:'.implode(',', ThemeService::getAllowedThemes()),
         ]);
 
         $user = $request->user();
         $success = ThemeService::setUserTheme($user, $validated['theme']);
 
-        if (!$success) {
+        if (! $success) {
             return redirect()->back()->withErrors(['theme' => 'Invalid theme selected.']);
         }
 
