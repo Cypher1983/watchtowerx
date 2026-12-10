@@ -125,6 +125,10 @@ The site dashboard shows them in `CronJobsPanel.vue` (prop `cronJobs` from `Site
 
 The jobs that need attention (`MonitoredSystemCronJob::withProblem()`: failed, interrupted or overdue) also show on the main dashboard, the Ops Board and its TV mode. Each system there carries `cron: {problems: [{name, problem}]}`, which `useSystemHealth`'s `cronLine()` turns into the ⏰ line; the main dashboard's summary adds `cron_jobs_total` and `cron_jobs_needing_attention` for its Cron Jobs card.
 
+### Ops Board TV
+
+`/ops-board?tv=1` renders `TvBoard.vue`. Once the board has been calm (every tile `ok` by `tileTone()`, no new timeline event, no click or key) for `ops_board_idle_minutes` (Settings › Ops Board; null = off), `useBoardIdle` covers it with `ops_board_idle_url` in an iframe (default `ConfigService::DEFAULT_OPS_BOARD_IDLE_URL`, https://clockie.app/). It wakes the moment a tile leaves `ok` or a new event arrives; systems and events in quiet environments neither keep it up nor wake it. The board keeps polling underneath, and `appConfig` reloads with it, so Settings changes reach open screens.
+
 ### Inertia + Vue Patterns
 
 - Controllers always return `Inertia::render('PageComponent', [...props])` — never `view()` on auth routes.
