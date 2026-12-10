@@ -16,6 +16,9 @@ class ConfigService
 
     private const CACHE_TTL = 3600; // 1 hour
 
+    /** The clock the Ops Board TV shows when quiet, unless Settings names another page. */
+    public const DEFAULT_OPS_BOARD_IDLE_URL = 'https://clockie.app/';
+
     /**
      * Get all configuration values
      */
@@ -46,6 +49,8 @@ class ConfigService
                 'github_private_key_uploaded_at' => $config->github_private_key_uploaded_at?->toIso8601String(),
                 'github_permissions' => $config->github_permissions,
                 'ops_board_sounds' => $config->ops_board_sounds,
+                'ops_board_idle_minutes' => $config->ops_board_idle_minutes,
+                'ops_board_idle_url' => $config->ops_board_idle_url ?? self::DEFAULT_OPS_BOARD_IDLE_URL,
             ];
         });
     }
