@@ -60,6 +60,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/settings/beacon-silence-threshold', [App\Http\Controllers\SettingsController::class, 'updateBeaconSilenceThreshold'])->name('settings.update-beacon-silence-threshold');
     Route::patch('/settings/monitoring-telegram-channel', [App\Http\Controllers\SettingsController::class, 'updateMonitoringTelegramChannel'])->name('settings.update-monitoring-telegram-channel');
     Route::patch('/settings/environment-alerts/{environment}', [App\Http\Controllers\SettingsController::class, 'updateEnvironmentAlertPolicy'])->name('settings.update-environment-alert-policy');
+    Route::patch('/settings/ops-board-idle-clock', [App\Http\Controllers\SettingsController::class, 'updateOpsBoardIdleClock'])->name('settings.update-ops-board-idle-clock');
     Route::patch('/settings/resolv', [App\Http\Controllers\SettingsController::class, 'updateResolvConnection'])->name('settings.update-resolv');
     Route::patch('/settings/github', [App\Http\Controllers\SettingsController::class, 'updateGitHubConnection'])->name('settings.update-github');
     Route::post('/settings/github/test', [App\Http\Controllers\SettingsController::class, 'testGitHubConnection'])->name('settings.test-github');

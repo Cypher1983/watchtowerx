@@ -31,6 +31,9 @@ class SettingsController extends Controller
     /** A GitHub App's .pem key is under 4 KB; anything far bigger isn't one. */
     private const GITHUB_PRIVATE_KEY_MAX_KB = 16;
 
+    /** The longest quiet spell the Ops Board TV waits before showing its clock: a day. */
+    private const OPS_BOARD_IDLE_MAX_MINUTES = 1440;
+
     /**
      * Display the main settings page.
      */
@@ -195,6 +198,31 @@ class SettingsController extends Controller
         }
 
         return redirect()->back()->with('success', 'Monitoring alerts channel updated.');
+    }
+
+    /**
+     * Save when the Ops Board TV shows its clock (after so many quiet minutes;
+     * blank: never) and which page that is (blank: the default clock).
+     */
+    public function updateOpsBoardIdleClock(Request $request): RedirectResponse
+    {
+        Gate::authorize('update-system-settings');
+
+        $validated = $request->validate([
+            'ops_board_idle_minutes' => ['nullable', 'integer', 'min:1', 'max:'.self::OPS_BOARD_IDLE_MAX_MINUTES],
+            'ops_board_idle_url' => ['nullable', 'url:https', 'max:255'],
+        ]);
+
+        $url = filled($validated['ops_board_idle_url'] ?? null) ? $validated['ops_board_idle_url'] : null;
+
+        $success = ConfigService::set('ops_board_idle_minutes', $validated['ops_board_idle_minutes'] ?? null)
+            && ConfigService::set('ops_board_idle_url', $url);
+
+        if (! $success) {
+            return redirect()->back()->withErrors(['ops_board_idle_minutes' => 'Failed to update the Ops Board clock.']);
+        }
+
+        return redirect()->back()->with('success', 'Ops Board clock updated.');
     }
 
     /**
