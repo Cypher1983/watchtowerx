@@ -9,6 +9,7 @@ import { ALERT_SOUNDS, loudestOf, useAlertSounds } from '@/composables/useAlertS
 import { useNewTimelineEvents } from '@/composables/useNewTimelineEvents.js';
 import { useOutageReminder } from '@/composables/useOutageReminder.js';
 import { useAppConfig } from '@/composables/useAppConfig.js';
+import { useBoardIdle } from '@/composables/useBoardIdle.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
@@ -61,7 +62,7 @@ const SOUND_KEY = 'ops-board:tv-sound';
 const { unlocked, unlock, play, preview, preload } = useAlertSounds();
 const soundWanted = ref(localStorage.getItem(SOUND_KEY) !== 'off');
 // Settings' master switch silences every screen, whatever its own button says.
-const { isEnabled } = useAppConfig();
+const { isEnabled, getConfig } = useAppConfig();
 const soundsAllowed = computed(() => isEnabled('ops_board_sounds'));
 const soundOn = computed(() => soundsAllowed.value && soundWanted.value && unlocked.value);
 const soundLabel = computed(() => {
@@ -105,9 +106,20 @@ const { sounded: alarmSounded } = useOutageReminder(() => props.board.systems.fi
 // Sounds that already tell of an outage, so its repeat counts from them.
 const ALARMS = ['outage', 'beacon_silent'];
 
-// What arrived since the last reload sounds once, as its most severe event.
+// Once the board has been calm for Settings' quiet minutes, a clock covers it:
+// every tile fine, nothing new on the timeline, no click or key. Quiet
+// environments neither keep it up nor wake it, as they never sound.
+const idleUrl = computed(() => getConfig('ops_board_idle_url'));
+const isCalm = () => props.board.systems.every((system) => !soundsIn(system.environment) || tileTone(system) === 'ok');
+const { idle, wake } = useBoardIdle(() => (idleUrl.value ? getConfig('ops_board_idle_minutes') : null), isCalm);
+onMounted(() => GESTURES.forEach((type) => document.addEventListener(type, wake)));
+onUnmounted(() => GESTURES.forEach((type) => document.removeEventListener(type, wake)));
+
+// What arrived since the last reload wakes the board and sounds once, as its most severe event.
 useNewTimelineEvents(() => props.timeline, (events) => {
-    const key = loudestOf(events.filter((event) => soundsIn(event.environment)), isOn);
+    const audible = events.filter((event) => soundsIn(event.environment));
+    if (audible.length) wake();
+    const key = loudestOf(audible, isOn);
     if (!key || !soundOn.value) return;
     play(key, settingOf(key));
     if (ALARMS.includes(key)) alarmSounded();
@@ -132,6 +144,14 @@ const ticketsOf = (system) => {
 
 <template>
     <div class="tv">
+        <Transition name="tv-idle">
+            <div v-if="idle" class="tv-idle" role="status" aria-label="All clear: the Ops Board is quiet. Click to show it." @click="wake">
+                <iframe :src="idleUrl" title="Clock" class="tv-idle__frame" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin" allow="screen-wake-lock" tabindex="-1" />
+                <span class="tv-idle__cover" aria-hidden="true"></span>
+                <span class="tv-idle__badge"><i aria-hidden="true"></i>All clear · Ops Board live</span>
+            </div>
+        </Transition>
+
         <header class="tv-top">
             <h1 class="tv-top__title">Ops Board</h1>
             <span v-if="board.unreachable_since" class="tv-top__warn" role="status">Resolv unreachable since {{ formatDateTime(board.unreachable_since) }}</span>
@@ -336,4 +356,29 @@ const ticketsOf = (system) => {
 .tv-feed :deep(.ops-timeline__title a) { pointer-events: none; }
 
 .tv-empty { color: var(--text-muted); }
+
+/* The clock over the whole board. The cover takes every click, which wakes the
+   board: Chrome can hand a click to a cross-origin frame despite pointer-events. */
+.tv-idle { position: absolute; inset: 0; z-index: 2; background: #000; cursor: pointer; }
+.tv-idle__frame { width: 100%; height: 100%; border: 0; pointer-events: none; }
+.tv-idle__cover { position: absolute; inset: 0; }
+/* Top left: the clock's own caption and buttons take the other corners. */
+.tv-idle__badge {
+    position: absolute;
+    left: clamp(0.75rem, 1.5vw, 1.75rem);
+    top: clamp(0.75rem, 1.5vw, 1.75rem);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: 9999px;
+    background: rgb(0 0 0 / 0.55);
+    color: rgb(255 255 255 / 0.85);
+    font-size: 0.8em;
+    font-weight: 600;
+}
+.tv-idle__badge i { width: 0.6em; height: 0.6em; border-radius: 9999px; background: var(--status-success); }
+.tv-idle-enter-active, .tv-idle-leave-active { transition: opacity 0.6s ease; }
+.tv-idle-enter-from, .tv-idle-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .tv-idle-enter-active, .tv-idle-leave-active { transition: none; } }
 </style>
