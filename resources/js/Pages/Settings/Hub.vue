@@ -120,6 +120,23 @@
                                 </div>
                                 <ToggleSwitch label="Ops Board sounds" :is-active="Boolean(config?.ops_board_sounds)" :disabled="isSettingLoading('ops_board_sounds')" @toggle="toggleSetting('ops_board_sounds')" />
                             </div>
+                            <form class="flex flex-col gap-3 py-3 border-t border-(--border-secondary)" @submit.prevent="saveIdleClock">
+                                <div>
+                                    <label for="ops-board-idle-minutes" class="text-sm font-medium text-light">Clock when quiet</label>
+                                    <p class="text-xs text-muted mt-1">After this many quiet minutes (nothing down, nothing new on the timeline), the TV shows a clock until something needs attention. Leave blank to keep the board up.</p>
+                                    <input id="ops-board-idle-minutes" v-model="idleClockForm.ops_board_idle_minutes" type="number" min="1" max="1440" step="1" placeholder="Off" class="timeout-input mt-2" :disabled="idleClockForm.processing">
+                                    <InputError :message="idleClockForm.errors.ops_board_idle_minutes" class="mt-1" />
+                                </div>
+                                <div>
+                                    <label for="ops-board-idle-url" class="text-sm font-medium text-light">Clock page</label>
+                                    <p class="text-xs text-muted mt-1">The https page the TV shows. Leave blank for https://clockie.app/</p>
+                                    <input id="ops-board-idle-url" v-model="idleClockForm.ops_board_idle_url" type="url" maxlength="255" placeholder="https://clockie.app/" class="timeout-input resolv-input mt-2" :disabled="idleClockForm.processing">
+                                    <InputError :message="idleClockForm.errors.ops_board_idle_url" class="mt-1" />
+                                </div>
+                                <div>
+                                    <button type="submit" class="save-btn" :disabled="idleClockForm.processing">{{ idleClockForm.processing ? 'Saving...' : 'Save' }}</button>
+                                </div>
+                            </form>
                         </div>
 
                         <!-- Resolv -->
@@ -1188,6 +1205,17 @@ const saveMonitoringChannel = () => {
         onError:   () => { isSavingMonitoringChannel.value = false; },
         preserveState: true, preserveScroll: true,
     });
+};
+
+// ── General — Ops Board clock ────────────────────────────────────────────────
+
+const idleClockForm = useForm({
+    ops_board_idle_minutes: getConfig('ops_board_idle_minutes', '') ?? '',
+    ops_board_idle_url: getConfig('ops_board_idle_url', '') ?? '',
+});
+
+const saveIdleClock = () => {
+    idleClockForm.patch(route('settings.update-ops-board-idle-clock'), { preserveScroll: true });
 };
 
 // ── General — Resolv connection ──────────────────────────────────────────────

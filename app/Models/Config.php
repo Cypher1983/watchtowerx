@@ -31,6 +31,8 @@ class Config extends Model
         'github_private_key_uploaded_at',
         'github_permissions',
         'ops_board_sounds',
+        'ops_board_idle_minutes',
+        'ops_board_idle_url',
     ];
 
     protected $hidden = ['resolv_api_key', 'github_private_key'];
@@ -57,6 +59,7 @@ class Config extends Model
         'github_private_key_uploaded_at' => 'datetime',
         'github_permissions' => 'array',
         'ops_board_sounds' => 'boolean',
+        'ops_board_idle_minutes' => 'integer',
     ];
 
     /**
