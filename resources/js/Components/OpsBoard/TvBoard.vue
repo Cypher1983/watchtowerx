@@ -106,14 +106,27 @@ const { sounded: alarmSounded } = useOutageReminder(() => props.board.systems.fi
 // Sounds that already tell of an outage, so its repeat counts from them.
 const ALARMS = ['outage', 'beacon_silent'];
 
-// Once the board has been calm for Settings' quiet minutes, a clock covers it:
-// every tile fine, nothing new on the timeline, no click or key. Quiet
-// environments neither keep it up nor wake it, as they never sound.
+// Once nothing has changed for Settings' quiet minutes, a clock covers the
+// board: no system down, no tile worse, nothing new on the timeline, no click
+// or key. Problems that were already showing (a breached SLA, a silent agent)
+// let it sleep; an outage keeps it up. Quiet environments neither keep it up
+// nor wake it, as they never sound.
 const idleUrl = computed(() => getConfig('ops_board_idle_url'));
-const isCalm = () => props.board.systems.every((system) => !soundsIn(system.environment) || tileTone(system) === 'ok');
+const audibleSystems = () => props.board.systems.filter((system) => soundsIn(system.environment));
+const isCalm = () => audibleSystems().every((system) => system.is_online !== false);
 const { idle, wake } = useBoardIdle(() => (idleUrl.value ? getConfig('ops_board_idle_minutes') : null), isCalm);
 onMounted(() => GESTURES.forEach((type) => document.addEventListener(type, wake)));
 onUnmounted(() => GESTURES.forEach((type) => document.removeEventListener(type, wake)));
+
+// A tile that got worse since the last reload wakes the board (ok → warn →
+// critical); one new to the board counts from ok. The first load only notes them.
+const TONE_RANK = { ok: 0, warn: 1, critical: 2 };
+let lastRanks = null;
+watch(() => props.board.systems, () => {
+    const ranks = new Map(audibleSystems().map((system) => [system.id, TONE_RANK[tileTone(system)] ?? 0]));
+    if (lastRanks && [...ranks].some(([id, rank]) => rank > (lastRanks.get(id) ?? 0))) wake();
+    lastRanks = ranks;
+}, { immediate: true });
 
 // What arrived since the last reload wakes the board and sounds once, as its most severe event.
 useNewTimelineEvents(() => props.timeline, (events) => {

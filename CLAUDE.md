@@ -127,7 +127,7 @@ The jobs that need attention (`MonitoredSystemCronJob::withProblem()`: failed, i
 
 ### Ops Board TV
 
-`/ops-board?tv=1` renders `TvBoard.vue`. Once the board has been calm (every tile `ok` by `tileTone()`, no new timeline event, no click or key) for `ops_board_idle_minutes` (Settings › Ops Board; null = off), `useBoardIdle` covers it with `ops_board_idle_url` in an iframe (default `ConfigService::DEFAULT_OPS_BOARD_IDLE_URL`, https://clockie.app/). It wakes the moment a tile leaves `ok` or a new event arrives; systems and events in quiet environments neither keep it up nor wake it. The board keeps polling underneath, and `appConfig` reloads with it, so Settings changes reach open screens.
+`/ops-board?tv=1` renders `TvBoard.vue`. Once nothing has changed (no system down, no tile worse by `tileTone()` than at the last reload, no new timeline event, no click or key) for `ops_board_idle_minutes` (Settings › Ops Board; null = off), `useBoardIdle` covers it with `ops_board_idle_url` in an iframe (default `ConfigService::DEFAULT_OPS_BOARD_IDLE_URL`, https://clockie.app/). Standing problems (a breached SLA, a stale agent) don't keep it up; it wakes the moment a system goes down, a tile gets worse or a new event arrives; systems and events in quiet environments neither keep it up nor wake it. The board keeps polling underneath, and `appConfig` reloads with it, so Settings changes reach open screens.
 
 ### Inertia + Vue Patterns
 
