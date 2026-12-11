@@ -647,7 +647,11 @@ class UrlMonitorService
         $shouldSendAlert = false;
         $isReminder = false;
 
-        if ($site->consecutive_failures === $this->failureThreshold) {
+        // Past the threshold with no alert sent yet: a maintenance window muted the
+        // first one and the outage outlasted it, so it goes out now.
+        $neverAlerted = $site->consecutive_failures > $this->failureThreshold && $site->last_alert_sent_at === null;
+
+        if ($site->consecutive_failures === $this->failureThreshold || $neverAlerted) {
             $shouldSendAlert = true;
         } elseif ($site->consecutive_failures >= $this->failureThreshold && $site->last_alert_sent_at && $site->last_alert_sent_at->addMinutes(30)->isPast()) {
             $shouldSendAlert = true;
