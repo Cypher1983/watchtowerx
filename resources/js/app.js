@@ -6,7 +6,11 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+// From the server (config('app.name')), so a build never depends on how the
+// build machine's .env is written.
+const appName = document.querySelector('meta[name="application-name"]')?.content
+    || import.meta.env.VITE_APP_NAME
+    || 'WatchTowerX';
 
 // Apply initial theme from localStorage or page props before app mounts
 function applyInitialTheme(props) {
@@ -48,7 +52,7 @@ function applyInitialTheme(props) {
 }
 
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    title: (title) => (title ? `${title} - ${appName}` : appName),
     resolve: (name) =>
         resolvePageComponent(
             `./Pages/${name}.vue`,

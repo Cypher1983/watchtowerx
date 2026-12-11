@@ -95,7 +95,7 @@ const usedBy = (sound) => eventsForm.events.filter((event) => event.alert_sound_
 </script>
 
 <template>
-    <Head title="Alert sounds" />
+    <Head title="Alert Sounds" />
 
     <AuthenticatedLayout>
         <template #header>
