@@ -21,8 +21,8 @@ class TelegramService
      */
     public function sendMessage(string $botToken, string $chatId, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false): array
     {
+        // Nothing is sent, so nothing goes in the activity log either.
         if (\App\Services\SystemServices\ConfigService::get('telegram_disabled', false)) {
-            $this->logActivity($message);
             Log::info("Telegram messages are disabled in configuration.");
             return [
                 'success' => false,
