@@ -78,6 +78,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
     // Deploy pipelines mute a system's alerts while they deploy.
     Route::post('/v1/systems/{system}/maintenance', [MaintenanceWindowController::class, 'store'])->name('api.v1.systems.maintenance.store');
+    Route::delete('/v1/systems/{system}/maintenance', [MaintenanceWindowController::class, 'destroy'])->name('api.v1.systems.maintenance.destroy');
 
     // User search API
     Route::get('/users/search', [App\Http\Controllers\UserManagementController::class, 'search'])->name('api.users.search');

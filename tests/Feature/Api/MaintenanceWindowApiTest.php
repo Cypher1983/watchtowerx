@@ -96,3 +96,37 @@ it('creates a token limited to maintenance:write', function () {
 
     expect($this->manager->tokens()->sole()->abilities)->toBe(['maintenance:write']);
 });
+
+it('ends the window when the deploy is done', function () {
+    Sanctum::actingAs($this->manager, ['maintenance:write']);
+    $this->postJson($this->url, ['minutes' => 15])->assertOk();
+    Carbon::setTestNow('2026-12-11 10:06:00');
+
+    $this->deleteJson($this->url)
+        ->assertOk()
+        ->assertJsonPath('data.ends_at', Carbon::parse('2026-12-11 10:06:00')->toIso8601String());
+
+    Carbon::setTestNow('2026-12-11 10:06:01');
+    expect($this->site->fresh()->isInMaintenance())->toBeFalse();
+});
+
+it('ends nothing when no window is running', function () {
+    Sanctum::actingAs($this->manager, ['maintenance:write']);
+
+    $this->deleteJson($this->url)
+        ->assertOk()
+        ->assertJsonPath('data.in_maintenance', false)
+        ->assertJsonPath('data.ends_at', null);
+});
+
+it('refuses to end a window without the maintenance:write ability or edit rights', function () {
+    $this->site->update(['maintenance_starts_at' => now(), 'maintenance_ends_at' => now()->addHour()]);
+
+    Sanctum::actingAs($this->manager, ['systems:status']);
+    $this->deleteJson($this->url)->assertForbidden();
+
+    Sanctum::actingAs(tap(User::factory()->create())->assignRole('viewer'), ['maintenance:write']);
+    $this->deleteJson($this->url)->assertForbidden();
+
+    expect($this->site->fresh()->maintenance_ends_at->toDateTimeString())->toBe('2026-12-11 11:00:00');
+});

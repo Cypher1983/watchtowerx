@@ -42,6 +42,18 @@ class MaintenanceWindowController extends Controller
         return $this->window($system);
     }
 
+    /**
+     * DELETE /api/v1/systems/{system}/maintenance: end a running window now.
+     */
+    public function destroy(Request $request, MonitoredSystem $system): JsonResponse
+    {
+        if ($denied = $this->denied($request, $system)) {
+            return $denied;
+        }
+
+        return $this->window($this->windows->end($system));
+    }
+
     private function denied(Request $request, MonitoredSystem $system): ?JsonResponse
     {
         if (! $request->user()->tokenCan(self::ABILITY)) {
