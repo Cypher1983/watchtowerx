@@ -6,7 +6,9 @@ namespace App\Services;
 
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemAgentSnapshot;
+use App\Models\ProductRelease;
 use App\Models\Server;
+use App\Services\Releases\VersionStatusService;
 
 /**
  * The tech stack the BeaconX agents on a server's systems report (read-only,
@@ -17,8 +19,10 @@ class ServerStackService
     /** Recent snapshots searched for one that actually reports versions. */
     private const SNAPSHOTS_SEARCHED = 5;
 
+    public function __construct(private readonly VersionStatusService $versions) {}
+
     /**
-     * @return list<array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, beaconx: ?string, seen_at: ?string}>
+     * @return list<array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, beaconx: ?string, ratings: array<string, array<string, mixed>|null>, seen_at: ?string}>
      */
     public function reportedStacks(Server $server): array
     {
@@ -33,7 +37,7 @@ class ServerStackService
     }
 
     /**
-     * @return array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, beaconx: ?string, seen_at: ?string}|null
+     * @return array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, beaconx: ?string, ratings: array<string, array<string, mixed>|null>, seen_at: ?string}|null
      */
     private function stackOf(MonitoredSystem $system): ?array
     {
@@ -50,15 +54,24 @@ class ServerStackService
         }
 
         $facts = $snapshot->facts;
+        $php = $facts['runtime']['php'] ?? null;
+        $laravel = $facts['runtime']['laravel'] ?? null;
+        $beaconx = $facts['beaconx_version'] ?? null;
 
         return [
             'system_id' => $system->id,
             'system' => $system->name,
-            'php' => $facts['runtime']['php'] ?? null,
-            'laravel' => $facts['runtime']['laravel'] ?? null,
+            'php' => $php,
+            'laravel' => $laravel,
             'database' => $facts['database']['driver'] ?? null,
             'cache' => $facts['cache']['driver'] ?? null,
-            'beaconx' => $facts['beaconx_version'] ?? null,
+            'beaconx' => $beaconx,
+            // How each version compares with its release line (current, outdated, end of life…).
+            'ratings' => [
+                'php' => $this->versions->rate(ProductRelease::PRODUCT_PHP, $php),
+                'laravel' => $this->versions->rate(ProductRelease::PRODUCT_LARAVEL, $laravel),
+                'beaconx' => $this->versions->rate(ProductRelease::PRODUCT_BEACONX, $beaconx),
+            ],
             'seen_at' => $snapshot->last_seen_at->toIso8601String(),
         ];
     }
