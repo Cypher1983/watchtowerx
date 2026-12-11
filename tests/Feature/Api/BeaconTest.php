@@ -1,7 +1,7 @@
 <?php
 
-use App\Models\MonitoredSystem;
 use App\Models\HealthLog;
+use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -128,6 +128,36 @@ it('links repeated beacons with unchanged agent facts to one snapshot', function
         ->toHaveCount(1)
         ->and($this->testServer->agentSnapshots()->count())->toBe(1);
 });
+
+it('keeps the reported BeaconX version as an agent fact', function () {
+    $beacon = ['system' => ['ram' => 20, 'disk' => 30], 'meta' => ['beaconx_version' => 'v9.1.0']];
+
+    $this->postJson('/v1/report', $beacon, ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
+    $this->postJson('/v1/report', $beacon, ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
+
+    $healthLog = HealthLog::where('monitored_system_id', $this->testServer->id)->latest('id')->first();
+
+    expect($healthLog->agentSnapshot->facts['beaconx_version'])->toBe('v9.1.0')
+        ->and($healthLog->meta_data)->not->toHaveKey('beaconx_version')
+        ->and($this->testServer->agentSnapshots()->count())->toBe(1);
+});
+
+it('drops a malformed BeaconX version without rejecting the beacon', function (mixed $version) {
+    $this->postJson('/v1/report', [
+        'system' => ['ram' => 20, 'disk' => 30],
+        'meta' => ['beaconx_version' => $version],
+    ], ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
+
+    $healthLog = HealthLog::where('monitored_system_id', $this->testServer->id)->sole();
+
+    expect($healthLog->agentSnapshot->facts)->not->toHaveKey('beaconx_version');
+})->with([
+    'array' => [['v9.1.0']],
+    'number' => [9.1],
+    'blank' => ['   '],
+    'markup' => ['<b>v9</b>'],
+    'too long' => [str_repeat('9', 51)],
+]);
 
 it('validates required ram field', function () {
     $beaconData = [

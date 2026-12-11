@@ -25,6 +25,9 @@ class BeaconController extends Controller
     /** Laravel re-runs the transaction on deadlock / lock-wait errors up to this many times. */
     private const TRANSACTION_ATTEMPTS = 3;
 
+    /** Longer than any Composer version string BeaconX reports. */
+    private const AGENT_VERSION_MAX_LENGTH = 50;
+
     public function __construct(
         private readonly AgentSnapshotService $agentSnapshots,
         private readonly CronJobSyncService $cronJobs,
@@ -197,6 +200,8 @@ class BeaconController extends Controller
                     'avg_response_time' => $data['performance']['avg_response_time'] ?? null,
                     'security' => $data['security'] ?? [],
                     'runtime' => $data['runtime'] ?? [],
+                    // Under meta in the report, but a fact of the agent like runtime.
+                    'beaconx_version' => $this->reportedAgentVersion($data['meta']['beaconx_version'] ?? null),
                     'timestamp' => now()->toISOString(),
                 ], $checkedAt);
 
@@ -326,5 +331,23 @@ class BeaconController extends Controller
         $hostname = strtolower(trim($value));
 
         return $hostname !== '' && strlen($hostname) <= 255 && preg_match('/^[a-z0-9._-]+$/', $hostname) === 1 ? $hostname : null;
+    }
+
+    /**
+     * The agent's package version as Composer reports it ("v9.1.0", "dev-main"),
+     * or null for anything else. Not validated with the report: an odd value is
+     * dropped rather than failing the beacon.
+     */
+    private function reportedAgentVersion(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $version = trim($value);
+
+        return $version !== ''
+            && strlen($version) <= self::AGENT_VERSION_MAX_LENGTH
+            && preg_match('/^[A-Za-z0-9._+-]+$/', $version) === 1 ? $version : null;
     }
 }
