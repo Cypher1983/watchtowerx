@@ -99,7 +99,7 @@ class RoleController extends Controller
         $validated = $request->validated();
 
         if (! empty($validated['permissions'])) {
-            $this->authorize('managePermissions', new Role);
+            $this->authorize('grantPermissions', [new Role, $validated['permissions']]);
         }
 
         $role = Role::create([
@@ -217,7 +217,7 @@ class RoleController extends Controller
             $requested = collect($validated['permissions'])->unique()->sort()->values()->all();
 
             if ($requested !== $current) {
-                $this->authorize('managePermissions', $role);
+                $this->authorize('grantPermissions', [$role, $validated['permissions']]);
                 $role->syncPermissions($validated['permissions']);
             }
         }
@@ -339,6 +339,8 @@ class RoleController extends Controller
             'permissions' => 'array',
             'permissions.*' => 'string|exists:permissions,name',
         ]);
+
+        $this->authorize('grantPermissions', [$role, $validated['permissions'] ?? []]);
 
         $role->syncPermissions($validated['permissions'] ?? []);
 
