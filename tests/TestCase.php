@@ -17,6 +17,19 @@ abstract class TestCase extends BaseTestCase
     private const TESTING_DATABASE = 'watchtowerx_testing';
 
     /**
+     * Tables DatabaseTruncation leaves alone: the default rows their migrations
+     * insert. RefreshDatabase does not migrate again within a run, so emptying
+     * them would leave every later test without those rows.
+     *
+     * @var list<string>
+     */
+    protected array $exceptTables = [
+        'alert_sound_events',
+        'environment_alert_policies',
+        'scheduled_tasks',
+    ];
+
+    /**
      * RefreshDatabase wipes whatever database it is pointed at, so abort before any
      * migration runs if a cached config or env override targets a real database.
      */
