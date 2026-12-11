@@ -95,9 +95,10 @@ class UserManagementController extends Controller
     {
         $validated = $request->validated();
 
-        // 'create users' alone must not allow minting an admin.
+        // 'create users' alone must not allow minting an admin, and a role
+        // manager can only hand out roles whose permissions they hold.
         if (! empty($validated['roles'])) {
-            $this->authorize('manageRoles', new User);
+            $this->authorize('assignRoles', [new User, $validated['roles']]);
         }
 
         // Generate a random password
@@ -184,6 +185,12 @@ class UserManagementController extends Controller
         }
         $validated = $request->validated();
 
+        $syncRoles = $request->user()->can('manageRoles', $user) && isset($validated['roles']);
+
+        if ($syncRoles) {
+            $this->authorize('assignRoles', [$user, $validated['roles']]);
+        }
+
         $updateData = [
             'name' => $validated['name'],
             'email' => $validated['email'],
@@ -197,7 +204,7 @@ class UserManagementController extends Controller
         $user->update($updateData);
 
         // Update roles if user has permission to manage roles
-        if ($request->user()->can('manageRoles', $user) && isset($validated['roles'])) {
+        if ($syncRoles) {
             $user->syncRoles($validated['roles']);
         }
 
@@ -241,6 +248,8 @@ class UserManagementController extends Controller
             'roles' => 'array',
             'roles.*' => 'string|exists:roles,name',
         ]);
+
+        $this->authorize('assignRoles', [$user, $validated['roles'] ?? []]);
 
         // Sync user roles
         $user->syncRoles($validated['roles'] ?? []);

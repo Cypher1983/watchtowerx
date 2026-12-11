@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Enums\Permission;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
@@ -106,6 +107,36 @@ class UserPolicy extends BasePolicy
     {
         // Users cannot manage their own roles, but admins (handled by BasePolicy) can manage any roles
         return $user->id !== $model->id && $this->allows($user, Permission::ManageUserRoles);
+    }
+
+    /**
+     * Setting $model's roles to $roles: besides managing user roles, a
+     * non-admin may only add or remove roles whose permissions they all hold,
+     * and never the admin role. Admins pass through before().
+     *
+     * @param  list<string>  $roles
+     */
+    public function assignRoles(User $user, User $model, array $roles): bool
+    {
+        if (! $this->manageRoles($user, $model)) {
+            return false;
+        }
+
+        $current = $model->exists ? $model->getRoleNames() : collect();
+        $requested = collect($roles)->unique();
+        $changed = $requested->diff($current)->merge($current->diff($requested));
+
+        if ($changed->isEmpty()) {
+            return true;
+        }
+
+        $changedRoles = Role::with('permissions')->whereIn('name', $changed)->get();
+
+        if ($changedRoles->contains(fn (Role $role): bool => $role->isAdmin())) {
+            return false;
+        }
+
+        return $this->holdsAll($user, $changedRoles->flatMap(fn (Role $role) => $role->permissions->pluck('name')));
     }
 
     public function export(User $user): bool
