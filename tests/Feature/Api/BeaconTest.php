@@ -159,6 +159,38 @@ it('drops a malformed BeaconX version without rejecting the beacon', function (m
     'too long' => [str_repeat('9', 51)],
 ]);
 
+it('keeps the reported host size and server versions as agent facts', function () {
+    $beacon = [
+        'system' => ['ram' => 20, 'disk' => 30, 'cpu_cores' => 8, 'ram_total_mb' => 16384, 'disk_total_gb' => 157.43],
+        'database' => ['driver' => 'mysql', 'server_version' => '10.6.28-MariaDB-log', 'latency_ms' => 1.2],
+        'cache' => ['driver' => 'redis', 'server_version' => '7.2.5', 'hits' => 4],
+        'runtime' => ['php' => '8.4.27', 'os_name' => 'AlmaLinux', 'os_version' => '8.10'],
+    ];
+
+    $this->postJson('/v1/report', $beacon, ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
+    $this->postJson('/v1/report', $beacon, ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
+
+    $healthLog = HealthLog::where('monitored_system_id', $this->testServer->id)->latest('id')->first();
+    $facts = $healthLog->agentSnapshot->facts;
+
+    expect($facts['host'])->toEqual(['cpu_cores' => 8, 'ram_total_mb' => 16384, 'disk_total_gb' => 157.4])
+        ->and($facts['database']['server_version'])->toBe('10.6.28-MariaDB-log')
+        ->and($facts['cache']['server_version'])->toBe('7.2.5')
+        ->and($facts['runtime']['os_name'])->toBe('AlmaLinux')
+        ->and($healthLog->meta_data['database'])->toBe(['latency_ms' => 1.2])
+        ->and($this->testServer->agentSnapshots()->count())->toBe(1);
+});
+
+it('drops an unusable host size without rejecting the beacon', function () {
+    $this->postJson('/v1/report', [
+        'system' => ['ram' => 20, 'disk' => 30, 'cpu_cores' => '8', 'ram_total_mb' => -1, 'disk_total_gb' => 'big'],
+    ], ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
+
+    $healthLog = HealthLog::where('monitored_system_id', $this->testServer->id)->sole();
+
+    expect($healthLog->agentSnapshot->facts)->not->toHaveKey('host');
+});
+
 it('validates required ram field', function () {
     $beaconData = [
         'system' => [

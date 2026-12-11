@@ -13,6 +13,8 @@ const { meters } = useResourceLevels();
 const props = defineProps({
     server: { type: Object, required: true },
     reportedStacks: { type: Array, default: () => [] },
+    // What the BeaconX agents report per server field: { reported, values, differs }.
+    reportedSpecs: { type: Object, default: () => ({}) },
     // The newest BeaconX report from any of the server's apps: { cpu, ram, disk, reported_at, stale }.
     latestMetrics: { type: Object, default: null },
     // Every active app's cron jobs, those that need attention first.
@@ -49,7 +51,7 @@ const stackParts = (stack) => [
     { label: 'PHP', value: stack.php, rating: stack.ratings?.php },
     { label: 'Laravel', value: stack.laravel, rating: stack.ratings?.laravel },
     { label: 'DB', value: stack.database },
-    { label: 'cache', value: stack.cache },
+    { label: 'cache', value: [stack.cache, stack.cache_version].filter(Boolean).join(' ') },
     { label: 'BeaconX', value: stack.beaconx, rating: stack.ratings?.beaconx },
 ].filter((part) => part.value);
 
@@ -92,18 +94,18 @@ const sections = computed(() => [
     {
         title: 'Specs',
         rows: [
-            ['CPU', show(props.server.cpu_cores, ' cores')],
-            ['RAM', show(props.server.ram_gb, ' GB')],
-            ['Disk', show(props.server.disk_gb, ' GB')],
-            ['OS', [props.server.os, props.server.os_version].filter(Boolean).join(' ') || '—'],
+            ['CPU', show(props.server.cpu_cores, ' cores'), ['cpu_cores']],
+            ['RAM', show(props.server.ram_gb, ' GB'), ['ram_gb']],
+            ['Disk', show(props.server.disk_gb, ' GB'), ['disk_gb']],
+            ['OS', [props.server.os, props.server.os_version].filter(Boolean).join(' ') || '—', ['os', 'os_version']],
         ],
     },
     {
         title: 'Tech Stack',
         rows: [
             ['Web server', show(props.server.web_server)],
-            ['PHP', show(props.server.php_version)],
-            ['Database', show(props.server.database)],
+            ['PHP', show(props.server.php_version), ['php_version']],
+            ['Database', show(props.server.database), ['database']],
             ['Other', show(props.server.tech_notes)],
         ],
     },
@@ -118,6 +120,30 @@ const sections = computed(() => [
         ],
     },
 ]);
+
+const UNITS = { cpu_cores: ' cores', ram_gb: ' GB', disk_gb: ' GB' };
+// What BeaconX reports for a row's fields, or null when no agent reports them.
+const reportedFor = (fields = []) => {
+    const specs = fields.map((field) => [field, props.reportedSpecs[field]]).filter(([, spec]) => spec);
+    if (!specs.length) return null;
+
+    const disputed = specs.filter(([, spec]) => spec.reported === null);
+    const text = disputed.length
+        ? `sites differ: ${disputed.flatMap(([, spec]) => spec.values).join(', ')}`
+        : specs.map(([field, spec]) => `${spec.reported}${UNITS[field] ?? ''}`).join(' ');
+
+    return { text, differing: specs.filter(([, spec]) => spec.differs).map(([field]) => field) };
+};
+const differingFields = computed(() => Object.keys(props.reportedSpecs).filter((field) => props.reportedSpecs[field].differs));
+
+const applying = ref(false);
+const applyReported = (fields) => {
+    applying.value = true;
+    router.patch(route('servers.apply-reported-specs', props.server.id), { fields }, {
+        preserveScroll: true,
+        onFinish: () => { applying.value = false; },
+    });
+};
 
 const statusClass = (site) => {
     if (!site.is_active) return 'text-muted';
@@ -146,11 +172,32 @@ const statusClass = (site) => {
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 content-start">
                     <div v-for="section in sections" :key="section.title" class="bg-dark-card rounded-lg border border-white/10 p-5">
-                        <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-3">{{ section.title }}</h3>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <h3 class="text-xs font-medium text-muted uppercase tracking-wider">{{ section.title }}</h3>
+                            <button
+                                v-if="section.title === 'Specs' && can.manageServers && differingFields.length"
+                                type="button"
+                                class="text-xs text-amber-300 hover:text-amber-200 disabled:opacity-50"
+                                :disabled="applying"
+                                @click="applyReported(differingFields)"
+                            >Apply all from BeaconX</button>
+                        </div>
                         <dl class="space-y-2 text-sm">
-                            <div v-for="[label, value] in section.rows" :key="label" class="flex justify-between gap-4">
+                            <div v-for="[label, value, fields] in section.rows" :key="label" class="flex justify-between gap-4">
                                 <dt class="text-muted">{{ label }}</dt>
-                                <dd class="text-light text-right whitespace-pre-wrap break-words">{{ value }}</dd>
+                                <dd class="text-light text-right whitespace-pre-wrap break-words">
+                                    {{ value }}
+                                    <span v-if="reportedFor(fields)" class="block text-xs" :class="reportedFor(fields).differing.length ? 'text-amber-300' : 'text-muted'">
+                                        BeaconX: {{ reportedFor(fields).text }}
+                                        <button
+                                            v-if="can.manageServers && reportedFor(fields).differing.length"
+                                            type="button"
+                                            class="ml-1 underline hover:text-amber-200 disabled:opacity-50"
+                                            :disabled="applying"
+                                            @click="applyReported(reportedFor(fields).differing)"
+                                        >Apply</button>
+                                    </span>
+                                </dd>
                             </div>
                         </dl>
                     </div>

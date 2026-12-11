@@ -137,6 +137,28 @@ it('rates the reported versions against the synced release lines', function () {
             ->where('reportedStacks.0.ratings.beaconx.status', 'current'));
 });
 
+it('shows what the agents report for the server fields', function () {
+    $server = Server::factory()->create(['cpu_cores' => 4, 'php_version' => '8.4.27']);
+    $site = MonitoredSystem::factory()->create(['server_id' => $server->id, 'is_active' => true, 'enable_beaconx_monitoring' => true]);
+    $site->agentSnapshots()->create([
+        'hash' => str_repeat('c', 64),
+        'facts' => [
+            'host' => ['cpu_cores' => 8],
+            'runtime' => ['php' => '8.4.27'],
+            'cache' => ['driver' => 'redis', 'server_version' => '7.2.5'],
+        ],
+        'first_seen_at' => now(), 'last_seen_at' => now(),
+    ]);
+
+    $this->actingAs($this->viewer)->get(route('servers.show', $server))
+        ->assertInertia(fn ($page) => $page
+            ->where('reportedSpecs.cpu_cores.reported', 8)
+            ->where('reportedSpecs.cpu_cores.differs', true)
+            ->where('reportedSpecs.php_version.differs', false)
+            ->missing('reportedSpecs.database')
+            ->where('reportedStacks.0.cache_version', '7.2.5'));
+});
+
 it('assigns a monitored site to a server', function () {
     $server = Server::factory()->create();
     $site = MonitoredSystem::factory()->create();

@@ -22,7 +22,7 @@ class ServerStackService
     public function __construct(private readonly VersionStatusService $versions) {}
 
     /**
-     * @return list<array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, beaconx: ?string, ratings: array<string, array<string, mixed>|null>, seen_at: ?string}>
+     * @return list<array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, cache_version: ?string, beaconx: ?string, ratings: array<string, array<string, mixed>|null>, seen_at: ?string}>
      */
     public function reportedStacks(Server $server): array
     {
@@ -37,7 +37,7 @@ class ServerStackService
     }
 
     /**
-     * @return array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, beaconx: ?string, ratings: array<string, array<string, mixed>|null>, seen_at: ?string}|null
+     * @return array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, cache_version: ?string, beaconx: ?string, ratings: array<string, array<string, mixed>|null>, seen_at: ?string}|null
      */
     private function stackOf(MonitoredSystem $system): ?array
     {
@@ -65,6 +65,8 @@ class ServerStackService
             'laravel' => $laravel,
             'database' => $facts['database']['driver'] ?? null,
             'cache' => $facts['cache']['driver'] ?? null,
+            // The Redis server version (BeaconX 9.2+); null for other cache drivers.
+            'cache_version' => $facts['cache']['server_version'] ?? null,
             'beaconx' => $beaconx,
             // How each version compares with its release line (current, outdated, end of life…).
             'ratings' => [

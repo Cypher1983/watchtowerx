@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Models\MonitoredSystem;
+use App\Models\MonitoredSystemAgentSnapshot;
+use App\Models\Server;
+use Illuminate\Support\Collection;
+
+/**
+ * The specs and tech stack a server's BeaconX agents report (9.2+), as values
+ * for the server's own fields. A field is suggested only when every reporting
+ * site agrees on it; otherwise its values are listed for the user to decide.
+ */
+class ServerSpecService
+{
+    /** The server fields BeaconX can fill in. web_server stays manual: the agent cannot see it. */
+    public const FIELDS = ['cpu_cores', 'ram_gb', 'disk_gb', 'os', 'os_version', 'php_version', 'database'];
+
+    /** A report older than this no longer speaks for the server. */
+    private const REPORT_MAX_AGE_DAYS = 7;
+
+    /** Recent snapshots searched for one that reports the host. */
+    private const SNAPSHOTS_SEARCHED = 5;
+
+    /** As the server's text columns allow (ServerRequest). */
+    private const MAX_TEXT_LENGTH = 100;
+
+    private const MB_PER_GB = 1024;
+
+    /** How each database driver is named in the server's database field. */
+    private const DATABASE_NAMES = ['mysql' => 'MySQL', 'pgsql' => 'PostgreSQL', 'sqlsrv' => 'SQL Server', 'sqlite' => 'SQLite'];
+
+    /**
+     * Per field with at least one report: the agreed value (null when the sites
+     * disagree), every distinct value, and whether it differs from the stored one.
+     *
+     * @return array<string, array{reported: int|string|null, values: list<int|string>, differs: bool}>
+     */
+    public function reportedSpecs(Server $server): array
+    {
+        $reports = $this->reportingSystems($server)
+            ->map(fn (MonitoredSystem $system) => $this->latestFacts($system))
+            ->filter()
+            ->map(fn (array $facts) => $this->fieldsFrom($facts));
+
+        $specs = [];
+
+        foreach (self::FIELDS as $field) {
+            $values = $reports->pluck($field)->filter(fn ($value) => $value !== null)->unique()->values()->all();
+
+            if ($values === []) {
+                continue;
+            }
+
+            $reported = count($values) === 1 ? $values[0] : null;
+
+            $specs[$field] = [
+                'reported' => $reported,
+                'values' => $values,
+                'differs' => $reported !== null && (string) $server->getAttribute($field) !== (string) $reported,
+            ];
+        }
+
+        return $specs;
+    }
+
+    /**
+     * Copies the chosen fields' reported values to the server. Values are worked
+     * out again here, never taken from the request; a field the sites disagree
+     * on, or that no agent reports, is skipped.
+     *
+     * @param  list<string>  $fields
+     * @return list<string> the fields that were applied
+     */
+    public function applyReported(Server $server, array $fields): array
+    {
+        $values = collect($this->reportedSpecs($server))
+            ->only(array_intersect($fields, self::FIELDS))
+            ->filter(fn (array $spec) => $spec['reported'] !== null)
+            ->map(fn (array $spec) => $spec['reported']);
+
+        if ($values->isNotEmpty()) {
+            $server->update($values->all());
+        }
+
+        return $values->keys()->all();
+    }
+
+    /**
+     * @return Collection<int, MonitoredSystem>
+     */
+    private function reportingSystems(Server $server): Collection
+    {
+        return $server->monitoredSystems()
+            ->where('is_active', true)
+            ->where('enable_beaconx_monitoring', true)
+            ->get();
+    }
+
+    /**
+     * The newest recent snapshot that reports the host or runtime, or null.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function latestFacts(MonitoredSystem $system): ?array
+    {
+        $snapshot = $system->agentSnapshots()
+            ->where('last_seen_at', '>=', now()->subDays(self::REPORT_MAX_AGE_DAYS))
+            ->latest('last_seen_at')
+            ->limit(self::SNAPSHOTS_SEARCHED)
+            ->get()
+            ->first(fn (MonitoredSystemAgentSnapshot $snapshot) => ! empty($snapshot->facts['host']) || ! empty($snapshot->facts['runtime']));
+
+        return $snapshot?->facts;
+    }
+
+    /**
+     * One site's facts as server field values.
+     *
+     * @param  array<string, mixed>  $facts
+     * @return array<string, int|string|null>
+     */
+    private function fieldsFrom(array $facts): array
+    {
+        $host = is_array($facts['host'] ?? null) ? $facts['host'] : [];
+        $runtime = is_array($facts['runtime'] ?? null) ? $facts['runtime'] : [];
+
+        return [
+            'cpu_cores' => $this->positiveInt($host['cpu_cores'] ?? null),
+            // MemTotal is under the installed RAM (the kernel keeps some back): a 16 GB
+            // machine reports 15.3–15.9 GB, so round up to the plan's figure.
+            'ram_gb' => $this->positiveInt(is_numeric($host['ram_total_mb'] ?? null) ? ceil($host['ram_total_mb'] / self::MB_PER_GB) : null),
+            'disk_gb' => $this->positiveInt(is_numeric($host['disk_total_gb'] ?? null) ? round((float) $host['disk_total_gb']) : null),
+            'os' => $this->text($runtime['os_name'] ?? null),
+            'os_version' => $this->text($runtime['os_version'] ?? null),
+            'php_version' => $this->text($runtime['php'] ?? null),
+            'database' => $this->database($facts['database']['driver'] ?? null, $facts['database']['server_version'] ?? null),
+        ];
+    }
+
+    /**
+     * "MariaDB 10.6.28" from "10.6.28-MariaDB-log" (or the old "5.5.5-10.6.28-MariaDB"),
+     * "MySQL 8.0.40", "PostgreSQL 16.4": the product and its version number.
+     */
+    private function database(mixed $driver, mixed $version): ?string
+    {
+        if (! is_string($version) || ! is_string($driver)) {
+            return null;
+        }
+
+        $isMariaDb = stripos($version, 'mariadb') !== false;
+        $version = preg_replace('/^5\.5\.5-/', '', trim($version));
+
+        if (preg_match('/^\d+(?:\.\d+)*/', $version, $number) !== 1) {
+            return null;
+        }
+
+        $name = $isMariaDb ? 'MariaDB' : (self::DATABASE_NAMES[$driver] ?? null);
+
+        return $name === null ? null : $this->text("{$name} {$number[0]}");
+    }
+
+    private function positiveInt(mixed $value): ?int
+    {
+        return is_numeric($value) && (int) $value > 0 ? (int) $value : null;
+    }
+
+    private function text(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $text = trim($value);
+
+        return $text !== '' && strlen($text) <= self::MAX_TEXT_LENGTH ? $text : null;
+    }
+}
