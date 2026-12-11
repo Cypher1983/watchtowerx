@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\MaintenanceWindowController;
 use App\Http\Controllers\Api\SystemStatusController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -38,7 +39,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
             'name' => 'required|string|max:255',
             // Omitted: a full-access token, as before. Listed: only these abilities.
             'abilities' => 'sometimes|array|min:1',
-            'abilities.*' => ['string', Rule::in([SystemStatusController::ABILITY])],
+            'abilities.*' => ['string', Rule::in([SystemStatusController::ABILITY, MaintenanceWindowController::ABILITY])],
         ]);
 
         $token = $request->user()->createToken($request->name, $request->input('abilities', ['*']));
@@ -74,6 +75,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
     // Resolv reads the up/down state of the systems linked to its applications.
     Route::get('/v1/systems/status', [SystemStatusController::class, 'index'])->name('api.v1.systems.status');
+
+    // Deploy pipelines mute a system's alerts while they deploy.
+    Route::post('/v1/systems/{system}/maintenance', [MaintenanceWindowController::class, 'store'])->name('api.v1.systems.maintenance.store');
 
     // User search API
     Route::get('/users/search', [App\Http\Controllers\UserManagementController::class, 'search'])->name('api.users.search');
