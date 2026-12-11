@@ -191,6 +191,42 @@ it('drops an unusable host size without rejecting the beacon', function () {
     expect($healthLog->agentSnapshot->facts)->not->toHaveKey('host');
 });
 
+it('keeps the reported OS updates and reboot as agent facts', function () {
+    $this->postJson('/v1/report', [
+        'system' => ['ram' => 20, 'disk' => 30, 'updates' => [
+            'reboot_required' => true, 'pending' => 12, 'security' => 5, 'checked_at' => '2026-12-11T06:00:00Z',
+        ]],
+    ], ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
+
+    $healthLog = HealthLog::where('monitored_system_id', $this->testServer->id)->sole();
+
+    expect($healthLog->agentSnapshot->facts['os_updates'])->toEqual([
+        'reboot_required' => true, 'pending' => 12, 'security' => 5, 'checked_at' => '2026-12-11T06:00:00Z',
+    ])->and($healthLog->meta_data)->not->toHaveKey('os_updates');
+});
+
+it('drops unusable OS update values without rejecting the beacon', function (mixed $updates, ?array $expected) {
+    $this->postJson('/v1/report', [
+        'system' => ['ram' => 20, 'disk' => 30, 'updates' => $updates],
+    ], ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
+
+    $facts = HealthLog::where('monitored_system_id', $this->testServer->id)->sole()->agentSnapshot->facts;
+
+    expect($facts['os_updates'] ?? null)->toEqual($expected);
+})->with([
+    'nothing known' => [['reboot_required' => null, 'pending' => null, 'security' => null, 'checked_at' => null], null],
+    'odd values' => [
+        ['reboot_required' => 'yes', 'pending' => -1, 'security' => '5', 'checked_at' => 'yesterday'],
+        null,
+    ],
+    'some usable' => [
+        ['reboot_required' => false, 'pending' => 1000000, 'security' => 2],
+        // Null facts are not stored (HealthLogPayloadSplitter)
+        ['reboot_required' => false, 'security' => 2],
+    ],
+    'not a section' => ['none', null],
+]);
+
 it('validates required ram field', function () {
     $beaconData = [
         'system' => [

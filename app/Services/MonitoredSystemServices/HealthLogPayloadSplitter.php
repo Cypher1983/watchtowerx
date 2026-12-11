@@ -20,6 +20,7 @@ class HealthLogPayloadSplitter
         ['runtime'],
         ['beaconx_version'],
         ['host'],
+        ['os_updates'],
         ['security', 'file_permissions'],
         ['cache', 'driver'],
         ['database', 'driver'],
