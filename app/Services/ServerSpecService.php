@@ -68,6 +68,28 @@ class ServerSpecService
     }
 
     /**
+     * Copies the chosen fields' reported values to the server. Values are worked
+     * out again here, never taken from the request; a field the sites disagree
+     * on, or that no agent reports, is skipped.
+     *
+     * @param  list<string>  $fields
+     * @return list<string> the fields that were applied
+     */
+    public function applyReported(Server $server, array $fields): array
+    {
+        $values = collect($this->reportedSpecs($server))
+            ->only(array_intersect($fields, self::FIELDS))
+            ->filter(fn (array $spec) => $spec['reported'] !== null)
+            ->map(fn (array $spec) => $spec['reported']);
+
+        if ($values->isNotEmpty()) {
+            $server->update($values->all());
+        }
+
+        return $values->keys()->all();
+    }
+
+    /**
      * @return Collection<int, MonitoredSystem>
      */
     private function reportingSystems(Server $server): Collection

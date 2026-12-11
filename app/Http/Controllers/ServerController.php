@@ -9,9 +9,13 @@ use App\Models\Isp;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
 use App\Models\Server;
+use App\Services\ServerSpecService;
 use App\Services\ServerStackService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -106,6 +110,24 @@ class ServerController extends Controller
         $monitoredSystem->update(['server_id' => $server->id]);
 
         return redirect()->route('servers.show', $server)->with('message', "{$monitoredSystem->name} assigned to {$server->name}.");
+    }
+
+    /**
+     * Copy the specs the server's BeaconX agents agree on into its own fields.
+     */
+    public function applyReportedSpecs(Request $request, Server $server, ServerSpecService $specs): RedirectResponse
+    {
+        $this->authorize('update', $server);
+
+        $validated = $request->validate([
+            'fields' => 'required|array|min:1',
+            'fields.*' => ['string', Rule::in(ServerSpecService::FIELDS)],
+        ]);
+
+        $applied = count($specs->applyReported($server, $validated['fields']));
+        $message = $applied === 0 ? 'Nothing to apply: the reports changed or the sites disagree.' : 'Applied '.$applied.' reported '.Str::plural('value', $applied).'.';
+
+        return redirect()->route('servers.show', $server)->with('message', $message);
     }
 
     /**
