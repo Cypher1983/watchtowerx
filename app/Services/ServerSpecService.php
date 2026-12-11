@@ -77,6 +77,46 @@ class ServerSpecService
     }
 
     /**
+     * The host's pending OS updates and reboot (BeaconX 9.3+), from the site
+     * that reported them last: every site on the server sees the same host.
+     * Null when no recent report has them.
+     *
+     * @return array{reboot_required: ?bool, pending: ?int, security: ?int, checked_at: ?string, reported_at: string, system: string}|null
+     */
+    public function reportedOsUpdates(Server $server): ?array
+    {
+        $latest = null;
+
+        foreach ($this->reportingSystems($server) as $system) {
+            $snapshot = $system->agentSnapshots()
+                ->where('last_seen_at', '>=', now()->subDays(self::REPORT_MAX_AGE_DAYS))
+                ->latest('last_seen_at')
+                ->first();
+            $updates = $snapshot?->facts['os_updates'] ?? null;
+
+            if (is_array($updates) && ($latest === null || $snapshot->last_seen_at->greaterThan($latest['snapshot']->last_seen_at))) {
+                $latest = ['snapshot' => $snapshot, 'updates' => $updates, 'system' => $system->name];
+            }
+        }
+
+        if ($latest === null) {
+            return null;
+        }
+
+        $updates = $latest['updates'];
+
+        // Stored without nulls (HealthLogPayloadSplitter), so each is optional.
+        return [
+            'reboot_required' => is_bool($updates['reboot_required'] ?? null) ? $updates['reboot_required'] : null,
+            'pending' => is_int($updates['pending'] ?? null) ? $updates['pending'] : null,
+            'security' => is_int($updates['security'] ?? null) ? $updates['security'] : null,
+            'checked_at' => is_string($updates['checked_at'] ?? null) ? $updates['checked_at'] : null,
+            'reported_at' => $latest['snapshot']->last_seen_at->toIso8601String(),
+            'system' => $latest['system'],
+        ];
+    }
+
+    /**
      * How the agreed OS version and database server rate against their release
      * lines, by field; a field the sites disagree on is left out.
      *

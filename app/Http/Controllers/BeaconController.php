@@ -36,6 +36,9 @@ class BeaconController extends Controller
 
     private const MAX_DISK_TOTAL_GB = 1048576; // 1 PiB
 
+    /** More pending OS updates than any host has; a larger count is dropped. */
+    private const MAX_PENDING_UPDATES = 100000;
+
     public function __construct(
         private readonly AgentSnapshotService $agentSnapshots,
         private readonly CronJobSyncService $cronJobs,
@@ -213,6 +216,8 @@ class BeaconController extends Controller
                     'beaconx_version' => $this->reportedAgentVersion($data['meta']['beaconx_version'] ?? null),
                     // The host's size, under system in the report but a fact like runtime.
                     'host' => $this->reportedHost($data['system'] ?? []),
+                    // Pending OS updates and reboot (BeaconX 9.3+), a fact of the host like its size.
+                    'os_updates' => $this->reportedOsUpdates($data['system']['updates'] ?? null),
                     'timestamp' => now()->toISOString(),
                 ], $checkedAt);
 
@@ -368,6 +373,33 @@ class BeaconController extends Controller
         ];
 
         return array_filter($host, fn ($value) => $value !== null) === [] ? null : $host;
+    }
+
+    /**
+     * Pending OS updates and reboot as BeaconX 9.3+ reports them, or null when
+     * none is usable. Not validated with the report: an odd value is dropped
+     * rather than failing the beacon.
+     *
+     * @return array{reboot_required: ?bool, pending: ?int, security: ?int, checked_at: ?string}|null
+     */
+    private function reportedOsUpdates(mixed $updates): ?array
+    {
+        if (! is_array($updates)) {
+            return null;
+        }
+
+        $count = fn (mixed $value) => is_int($value) && $value >= 0 && $value <= self::MAX_PENDING_UPDATES ? $value : null;
+        $checkedAt = $updates['checked_at'] ?? null;
+
+        $osUpdates = [
+            'reboot_required' => is_bool($updates['reboot_required'] ?? null) ? $updates['reboot_required'] : null,
+            'pending' => $count($updates['pending'] ?? null),
+            'security' => $count($updates['security'] ?? null),
+            // BeaconX sends UTC as 2026-12-11T06:00:00Z
+            'checked_at' => is_string($checkedAt) && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $checkedAt) === 1 ? $checkedAt : null,
+        ];
+
+        return array_filter($osUpdates, fn ($value) => $value !== null) === [] ? null : $osUpdates;
     }
 
     /**

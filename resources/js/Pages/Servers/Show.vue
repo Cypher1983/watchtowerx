@@ -18,6 +18,8 @@ const props = defineProps({
     reportedSpecs: { type: Object, default: () => ({}) },
     // The newest BeaconX report from any of the server's apps: { cpu, ram, disk, reported_at, stale }.
     latestMetrics: { type: Object, default: null },
+    // The host's pending OS updates and reboot, from its newest BeaconX 9.3+ report: { reboot_required, pending, security, checked_at, reported_at, system }.
+    osUpdates: { type: Object, default: null },
     // Every active app's cron jobs, those that need attention first.
     cronJobs: { type: Array, default: () => [] },
     // The active apps' packages that security advisories affect, worst first, and how many apps report packages.
@@ -43,6 +45,10 @@ const cronState = (job) => {
     return PROBLEM_TEXT[job.problem] ?? (job.status === 'running' ? 'Running' : 'OK');
 };
 const cronProblems = computed(() => props.cronJobs.filter((job) => job.problem).length);
+// Counts not refreshed by apt or dnf for this long are likely out of date.
+const OS_UPDATES_STALE_DAYS = 7;
+const osUpdatesStale = computed(() => Boolean(props.osUpdates?.checked_at)
+    && Date.now() - new Date(props.osUpdates.checked_at).getTime() > OS_UPDATES_STALE_DAYS * 86400000);
 const ALERT_TONE = { Critical: 'text-red-400', Warning: 'text-amber-400', Info: 'text-muted' };
 
 const can = computed(() => usePage().props.auth.user.can ?? {});
@@ -274,6 +280,37 @@ const statusClass = (site) => {
                             </dl>
                         </template>
                         <p v-else class="text-sm text-muted mt-2">No BeaconX reports from this server's sites yet.</p>
+                    </div>
+
+                    <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                        <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-1">OS updates</h3>
+                        <template v-if="osUpdates">
+                            <p class="text-xs mb-3" :class="osUpdatesStale ? 'text-amber-400' : 'text-muted'">
+                                <template v-if="osUpdates.checked_at">Counted {{ formatRelative(osUpdates.checked_at) }}</template>
+                                <template v-else>Reported {{ formatRelative(osUpdates.reported_at) }}</template>
+                                by {{ osUpdates.system }}'s agent<template v-if="osUpdatesStale"> · may be out of date</template>
+                            </p>
+                            <dl class="space-y-2 text-sm">
+                                <div class="flex justify-between gap-4">
+                                    <dt class="text-muted">Pending</dt>
+                                    <dd :class="osUpdates.pending ? 'text-amber-400' : 'text-light'">{{ osUpdates.pending ?? '—' }}</dd>
+                                </div>
+                                <div class="flex justify-between gap-4">
+                                    <dt class="text-muted">Security</dt>
+                                    <dd :class="osUpdates.security ? 'text-red-400' : 'text-light'">{{ osUpdates.security ?? '—' }}</dd>
+                                </div>
+                                <div class="flex justify-between gap-4">
+                                    <dt class="text-muted">Reboot</dt>
+                                    <dd :class="osUpdates.reboot_required ? 'text-amber-400' : 'text-light'">
+                                        {{ osUpdates.reboot_required === null ? '—' : (osUpdates.reboot_required ? 'Required' : 'Not needed') }}
+                                    </dd>
+                                </div>
+                            </dl>
+                            <p v-if="osUpdates.pending === null" class="text-xs text-muted mt-3">
+                                Counts come from Ubuntu's update-notifier; on dnf systems set WATCHTOWER_CHECK_OS_UPDATES=true in the app's .env.
+                            </p>
+                        </template>
+                        <p v-else class="text-sm text-muted mt-2">Not reported yet. BeaconX 9.3+ reports pending updates and reboots.</p>
                     </div>
 
                     <div class="bg-dark-card rounded-lg border border-white/10 p-5">

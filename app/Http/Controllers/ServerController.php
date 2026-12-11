@@ -95,6 +95,7 @@ class ServerController extends Controller
             'server' => $server,
             'reportedStacks' => $this->stacks->reportedStacks($server),
             'reportedSpecs' => $this->specs->reportedSpecs($server),
+            'osUpdates' => $this->specs->reportedOsUpdates($server),
             'latestMetrics' => $latestMetrics,
             'cronJobs' => $this->cronJobs($server),
             'packageAdvisories' => $this->packageAdvisories($server),
