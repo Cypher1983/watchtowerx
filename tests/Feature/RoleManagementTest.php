@@ -295,7 +295,8 @@ class RoleManagementTest extends TestCase
             ->assertForbidden();
         $this->assertFalse($role->fresh()->hasPermissionTo('execute scheduled tasks'));
 
-        $editor->givePermissionTo('manage role permissions');
+        // A role permission manager may change only permissions they hold.
+        $editor->givePermissionTo(['manage role permissions', 'view-users', 'execute scheduled tasks']);
 
         $this->actingAs($editor)
             ->patch("/roles/{$role->id}/permissions", ['permissions' => ['execute scheduled tasks']])
