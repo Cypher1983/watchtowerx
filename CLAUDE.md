@@ -133,6 +133,10 @@ The jobs that need attention (`MonitoredSystemCronJob::withProblem()`: failed, i
 
 `/ops-board?tv=1` renders `TvBoard.vue`. Once nothing has changed (no system down, no tile worse by `tileTone()` than at the last reload, no new timeline event, no click or key) for `ops_board_idle_minutes` (Settings › Ops Board; null = off), `useBoardIdle` covers it with `ops_board_idle_url` in an iframe (default `ConfigService::DEFAULT_OPS_BOARD_IDLE_URL`, https://clockie.app/). Standing problems (a breached SLA, a stale agent) don't keep it up; it wakes the moment a system goes down, a tile gets worse or a new event arrives; systems and events in quiet environments neither keep it up nor wake it. The board keeps polling underneath, and `appConfig` reloads with it, so Settings changes reach open screens.
 
+### Deploy maintenance API
+
+A deploy pipeline mutes a system's alerts with `POST /api/v1/systems/{system}/maintenance` (`minutes` 1–120, optional `suppress_status_flips`) before it deploys and `DELETE` on the same URL after. The token needs the `maintenance:write` ability (`POST /api/tokens` with `abilities: ["maintenance:write"]`) and its user the `update` policy on the system. `MaintenanceWindowService` opens a window from now with alerts suppressed, or extends a running one without shortening or weakening it; ending only touches a running window, so a window scheduled for later stays. The cap means a pipeline that dies halfway mutes the system for at most two hours.
+
 ### Inertia + Vue Patterns
 
 - Controllers always return `Inertia::render('PageComponent', [...props])` — never `view()` on auth routes.
