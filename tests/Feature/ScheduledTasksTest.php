@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ScheduledTask;
 use App\Models\User;
+use App\Services\Releases\EndOfLifeSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
@@ -204,7 +205,8 @@ class ScheduledTasksTest extends TestCase
 
         $this->actingAs($admin)->post("/scheduled-tasks/{$task->id}/execute")
             ->assertSessionHas('task_success', true);
-        Http::assertSentCount(3);
+        // One request per endoflife.date product, plus BeaconX's GitHub tags
+        Http::assertSentCount(count(EndOfLifeSyncService::PRODUCTS) + 1);
     }
 
     public function test_scheduled_task_validation_rules()

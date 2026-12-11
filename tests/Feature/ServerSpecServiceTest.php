@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\MonitoredSystem;
+use App\Models\ProductRelease;
 use App\Models\Server;
 use App\Services\ServerSpecService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -88,4 +89,27 @@ it('leaves out fields no agent reports', function () {
     siteReporting($server, ['runtime' => ['php' => '8.4.1', 'laravel' => '13.0.0']]);
 
     expect(array_keys(app(ServerSpecService::class)->reportedSpecs($server)))->toBe(['php_version']);
+});
+
+it('rates the agreed OS version and database server', function () {
+    $this->travelTo('2026-12-11 10:00:00');
+    ProductRelease::factory()->create(['product' => 'almalinux', 'cycle' => '8', 'latest' => '8.10', 'support_ends_on' => '2024-05-31', 'eol_on' => '2029-05-31']);
+    ProductRelease::factory()->create(['product' => 'mariadb', 'cycle' => '10.6', 'latest' => '10.6.28', 'support_ends_on' => null, 'eol_on' => '2026-07-06']);
+    $server = Server::factory()->create();
+    siteReporting($server, almaFacts());
+
+    $specs = app(ServerSpecService::class)->reportedSpecs($server);
+
+    expect($specs['os_version']['rating']['status'])->toBe('security_only')
+        ->and($specs['database']['rating']['status'])->toBe('eol')
+        ->and($specs['cpu_cores']['rating'])->toBeNull();
+});
+
+it('rates nothing the sites disagree on', function () {
+    ProductRelease::factory()->create(['product' => 'mariadb', 'cycle' => '10.6', 'latest' => '10.6.28']);
+    $server = Server::factory()->create();
+    siteReporting($server, almaFacts());
+    siteReporting($server, almaFacts(['database' => ['server_version' => '10.6.20-MariaDB']]));
+
+    expect(app(ServerSpecService::class)->reportedSpecs($server)['database']['rating'])->toBeNull();
 });

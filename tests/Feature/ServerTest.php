@@ -156,7 +156,8 @@ it('shows what the agents report for the server fields', function () {
             ->where('reportedSpecs.cpu_cores.differs', true)
             ->where('reportedSpecs.php_version.differs', false)
             ->missing('reportedSpecs.database')
-            ->where('reportedStacks.0.cache_version', '7.2.5'));
+            ->where('reportedStacks.0.cache_version', '7.2.5')
+            ->where('reportedStacks.0.ratings.cache.status', 'unknown'));
 });
 
 it('assigns a monitored site to a server', function () {

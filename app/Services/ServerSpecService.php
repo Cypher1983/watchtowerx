@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemAgentSnapshot;
 use App\Models\Server;
+use App\Services\Releases\VersionStatusService;
 use Illuminate\Support\Collection;
 
 /**
@@ -33,11 +34,14 @@ class ServerSpecService
     /** How each database driver is named in the server's database field. */
     private const DATABASE_NAMES = ['mysql' => 'MySQL', 'pgsql' => 'PostgreSQL', 'sqlsrv' => 'SQL Server', 'sqlite' => 'SQLite'];
 
+    public function __construct(private readonly VersionStatusService $versions) {}
+
     /**
      * Per field with at least one report: the agreed value (null when the sites
-     * disagree), every distinct value, and whether it differs from the stored one.
+     * disagree), every distinct value, whether it differs from the stored one,
+     * and for the OS version and database how the agreed version rates.
      *
-     * @return array<string, array{reported: int|string|null, values: list<int|string>, differs: bool}>
+     * @return array<string, array{reported: int|string|null, values: list<int|string>, differs: bool, rating: array<string, mixed>|null}>
      */
     public function reportedSpecs(Server $server): array
     {
@@ -61,10 +65,42 @@ class ServerSpecService
                 'reported' => $reported,
                 'values' => $values,
                 'differs' => $reported !== null && (string) $server->getAttribute($field) !== (string) $reported,
+                'rating' => null,
             ];
         }
 
+        foreach ($this->ratingsOf($specs) as $field => $rating) {
+            $specs[$field]['rating'] = $rating;
+        }
+
         return $specs;
+    }
+
+    /**
+     * How the agreed OS version and database server rate against their release
+     * lines, by field; a field the sites disagree on is left out.
+     *
+     * @param  array<string, array{reported: int|string|null, values: list<int|string>, differs: bool, rating: array<string, mixed>|null}>  $specs
+     * @return array<string, array<string, mixed>|null>
+     */
+    private function ratingsOf(array $specs): array
+    {
+        $ratings = [];
+
+        $os = $specs['os']['reported'] ?? null;
+        $osVersion = $specs['os_version']['reported'] ?? null;
+        if (is_string($os) && is_string($osVersion)) {
+            $ratings['os_version'] = $this->versions->rateOs($os, $osVersion);
+        }
+
+        // "MariaDB 10.6.28", "SQL Server 16.0.4135.4": the product name, then its version.
+        $database = $specs['database']['reported'] ?? null;
+        if (is_string($database) && preg_match('/^(.+) (\S+)$/', $database, $parts) === 1) {
+            $driver = $parts[1] === 'MariaDB' ? 'mariadb' : array_search($parts[1], self::DATABASE_NAMES, true);
+            $ratings['database'] = is_string($driver) ? $this->versions->rateDatabase($driver, $parts[2]) : null;
+        }
+
+        return $ratings;
     }
 
     /**

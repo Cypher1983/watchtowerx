@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ProductRelease;
+use App\Services\Releases\EndOfLifeSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 
@@ -19,6 +20,14 @@ function releaseSources(): array
             ['cycle' => '', 'latest' => '0.0.1'],
             'not a cycle',
         ]),
+        'endoflife.date/api/mariadb.json' => Http::response([
+            ['cycle' => '10.6', 'support' => false, 'eol' => '2026-07-06', 'latest' => '10.6.28'],
+        ]),
+        'endoflife.date/api/almalinux.json' => Http::response([
+            ['cycle' => '8', 'support' => '2024-05-31', 'eol' => '2029-05-31', 'latest' => '8.10'],
+        ]),
+        // Every other product: no lines
+        'endoflife.date/api/*' => Http::response([]),
         'api.github.com/repos/Cypher1983/beaconx/tags*' => Http::response([
             ['name' => 'v9.0.0'], ['name' => 'v9.1.0'], ['name' => 'v8.5.0'], ['name' => 'v8.10.1'],
             ['name' => 'v10.0.0-beta.1'], ['name' => 'nightly'], ['no' => 'name'],
@@ -58,6 +67,7 @@ it('keeps the stored lines of a product it cannot fetch', function () {
     Http::fake([
         'endoflife.date/api/php.json' => Http::response('Bad gateway', 502),
         'endoflife.date/api/laravel.json' => releaseSources()['endoflife.date/api/laravel.json'],
+        'endoflife.date/api/*' => Http::response([]),
         'api.github.com/*' => releaseSources()['api.github.com/repos/Cypher1983/beaconx/tags*'],
     ]);
 
@@ -74,11 +84,25 @@ it('sends nothing but plain GETs for the products', function () {
 
     $requests = Http::recorded()->map(fn ($pair) => $pair[0]->method().' '.$pair[0]->url())->sort()->values()->all();
 
-    expect($requests)->toBe([
-        'GET https://api.github.com/repos/Cypher1983/beaconx/tags?per_page=100',
-        'GET https://endoflife.date/api/laravel.json',
-        'GET https://endoflife.date/api/php.json',
-    ]);
+    $expected = collect(EndOfLifeSyncService::PRODUCTS)
+        ->map(fn (string $slug) => "GET https://endoflife.date/api/{$slug}.json")
+        ->push('GET https://api.github.com/repos/Cypher1983/beaconx/tags?per_page=100')
+        ->sort()->values()->all();
+
+    expect($requests)->toBe($expected);
+});
+
+it('stores the database and OS release lines too', function () {
+    Http::fake(releaseSources());
+
+    $this->artisan('releases:sync')->assertSuccessful();
+
+    $mariadb = ProductRelease::where('product', 'mariadb')->sole();
+
+    expect($mariadb->cycle)->toBe('10.6')
+        ->and($mariadb->eol_on->toDateString())->toBe('2026-07-06')
+        ->and($mariadb->support_ends_on)->toBeNull()
+        ->and(ProductRelease::where('product', 'almalinux')->sole()->latest)->toBe('8.10');
 });
 
 it('keeps the newest BeaconX release of each major version', function () {

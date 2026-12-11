@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Refreshes the PHP and Laravel release lines from the public endoflife.date
+ * Refreshes the PHP, Laravel, database, cache and OS release lines from the public endoflife.date
  * API. Requests carry only the product name. A product that cannot be fetched
  * keeps the rows it had.
  */
@@ -21,10 +21,28 @@ class EndOfLifeSyncService
 
     private const TIMEOUT_SECONDS = 15;
 
-    /** Products as endoflife.date names them. */
-    private const PRODUCTS = [
+    /** Products as endoflife.date names them, which are also their product_releases names. */
+    public const PRODUCTS = [
         ProductRelease::PRODUCT_PHP => 'php',
         ProductRelease::PRODUCT_LARAVEL => 'laravel',
+        // Database servers, as BeaconX reports database.server_version
+        'mysql' => 'mysql',
+        'mariadb' => 'mariadb',
+        'postgresql' => 'postgresql',
+        'mssqlserver' => 'mssqlserver',
+        // Cache servers (cache.server_version)
+        'redis' => 'redis',
+        'valkey' => 'valkey',
+        // Operating systems (runtime.os_name / os_version); CloudLinux is not listed there
+        'ubuntu' => 'ubuntu',
+        'debian' => 'debian',
+        'almalinux' => 'almalinux',
+        'rocky-linux' => 'rocky-linux',
+        'centos' => 'centos',
+        'centos-stream' => 'centos-stream',
+        'rhel' => 'rhel',
+        'alpine-linux' => 'alpine-linux',
+        'amazon-linux' => 'amazon-linux',
     ];
 
     /** As the product_releases columns allow. */

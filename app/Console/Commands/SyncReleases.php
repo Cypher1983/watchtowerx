@@ -10,13 +10,13 @@ use App\Services\Releases\EndOfLifeSyncService;
 use Illuminate\Console\Command;
 
 /**
- * Refreshes the release lines that reported PHP, Laravel and BeaconX versions are rated against.
+ * Refreshes the release lines that reported PHP, Laravel, BeaconX, database, cache and OS versions are rated against.
  */
 class SyncReleases extends Command
 {
     protected $signature = 'releases:sync';
 
-    protected $description = 'Refresh the latest versions and end-of-life dates of PHP, Laravel and BeaconX';
+    protected $description = 'Refresh the latest versions and end-of-life dates of PHP, Laravel, BeaconX, databases, Redis and operating systems';
 
     public function handle(EndOfLifeSyncService $endOfLife, BeaconXReleaseSyncService $beaconX): int
     {

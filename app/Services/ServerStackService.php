@@ -22,7 +22,7 @@ class ServerStackService
     public function __construct(private readonly VersionStatusService $versions) {}
 
     /**
-     * @return list<array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, cache_version: ?string, beaconx: ?string, ratings: array<string, array<string, mixed>|null>, seen_at: ?string}>
+     * @return list<array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, cache_version: ?string, database_version: ?string, beaconx: ?string, ratings: array<string, array<string, mixed>|null>, seen_at: ?string}>
      */
     public function reportedStacks(Server $server): array
     {
@@ -37,7 +37,7 @@ class ServerStackService
     }
 
     /**
-     * @return array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, cache_version: ?string, beaconx: ?string, ratings: array<string, array<string, mixed>|null>, seen_at: ?string}|null
+     * @return array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, cache_version: ?string, database_version: ?string, beaconx: ?string, ratings: array<string, array<string, mixed>|null>, seen_at: ?string}|null
      */
     private function stackOf(MonitoredSystem $system): ?array
     {
@@ -67,12 +67,16 @@ class ServerStackService
             'cache' => $facts['cache']['driver'] ?? null,
             // The Redis server version (BeaconX 9.2+); null for other cache drivers.
             'cache_version' => $facts['cache']['server_version'] ?? null,
+            // The database server's version as it reports it (BeaconX 9.2+).
+            'database_version' => $facts['database']['server_version'] ?? null,
             'beaconx' => $beaconx,
             // How each version compares with its release line (current, outdated, end of life…).
             'ratings' => [
                 'php' => $this->versions->rate(ProductRelease::PRODUCT_PHP, $php),
                 'laravel' => $this->versions->rate(ProductRelease::PRODUCT_LARAVEL, $laravel),
                 'beaconx' => $this->versions->rate(ProductRelease::PRODUCT_BEACONX, $beaconx),
+                'database' => $this->versions->rateDatabase($facts['database']['driver'] ?? null, $facts['database']['server_version'] ?? null),
+                'cache' => $this->versions->rateCache($facts['cache']['driver'] ?? null, $facts['cache']['server_version'] ?? null),
             ],
             'seen_at' => $snapshot->last_seen_at->toIso8601String(),
         ];
