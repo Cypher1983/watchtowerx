@@ -19,10 +19,13 @@ class HealthLogPayloadSplitter
     public const STATIC_PATHS = [
         ['runtime'],
         ['beaconx_version'],
+        ['host'],
         ['security', 'file_permissions'],
         ['cache', 'driver'],
         ['database', 'driver'],
         ['database', 'connections_max'],
+        ['database', 'server_version'],
+        ['cache', 'server_version'],
     ];
 
     /**

@@ -28,6 +28,13 @@ class BeaconController extends Controller
     /** Longer than any Composer version string BeaconX reports. */
     private const AGENT_VERSION_MAX_LENGTH = 50;
 
+    /** Bounds for the host size BeaconX 9.2+ reports; anything outside is dropped. */
+    private const MAX_CPU_CORES = 4096;
+
+    private const MAX_RAM_TOTAL_MB = 1073741824; // 1 PiB
+
+    private const MAX_DISK_TOTAL_GB = 1048576; // 1 PiB
+
     public function __construct(
         private readonly AgentSnapshotService $agentSnapshots,
         private readonly CronJobSyncService $cronJobs,
@@ -202,6 +209,8 @@ class BeaconController extends Controller
                     'runtime' => $data['runtime'] ?? [],
                     // Under meta in the report, but a fact of the agent like runtime.
                     'beaconx_version' => $this->reportedAgentVersion($data['meta']['beaconx_version'] ?? null),
+                    // The host's size, under system in the report but a fact like runtime.
+                    'host' => $this->reportedHost($data['system'] ?? []),
                     'timestamp' => now()->toISOString(),
                 ], $checkedAt);
 
@@ -331,6 +340,28 @@ class BeaconController extends Controller
         $hostname = strtolower(trim($value));
 
         return $hostname !== '' && strlen($hostname) <= 255 && preg_match('/^[a-z0-9._-]+$/', $hostname) === 1 ? $hostname : null;
+    }
+
+    /**
+     * CPU cores, total RAM and disk size as BeaconX 9.2+ reports them, or null
+     * when none is usable. Not validated with the report: an odd value is
+     * dropped rather than failing the beacon.
+     *
+     * @param  array<string, mixed>  $system
+     * @return array{cpu_cores: ?int, ram_total_mb: ?int, disk_total_gb: ?float}|null
+     */
+    private function reportedHost(array $system): ?array
+    {
+        $whole = fn (mixed $value, int $max) => is_int($value) && $value > 0 && $value <= $max ? $value : null;
+        $disk = $system['disk_total_gb'] ?? null;
+
+        $host = [
+            'cpu_cores' => $whole($system['cpu_cores'] ?? null, self::MAX_CPU_CORES),
+            'ram_total_mb' => $whole($system['ram_total_mb'] ?? null, self::MAX_RAM_TOTAL_MB),
+            'disk_total_gb' => (is_int($disk) || is_float($disk)) && $disk > 0 && $disk <= self::MAX_DISK_TOTAL_GB ? round((float) $disk, 1) : null,
+        ];
+
+        return array_filter($host, fn ($value) => $value !== null) === [] ? null : $host;
     }
 
     /**
