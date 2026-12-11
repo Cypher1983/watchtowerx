@@ -222,6 +222,7 @@ const statusClass = (site) => {
                                     <span v-if="stack.laravel"> · Laravel {{ stack.laravel }}</span>
                                     <span v-if="stack.database"> · DB {{ stack.database }}</span>
                                     <span v-if="stack.cache"> · cache {{ stack.cache }}</span>
+                                    <span v-if="stack.beaconx"> · BeaconX {{ stack.beaconx }}</span>
                                 </p>
                                 <p v-if="stack.seen_at" class="text-xs text-muted">as of {{ formatDateTime(stack.seen_at) }}</p>
                             </div>

@@ -18,7 +18,7 @@ class ServerStackService
     private const SNAPSHOTS_SEARCHED = 5;
 
     /**
-     * @return list<array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, seen_at: ?string}>
+     * @return list<array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, beaconx: ?string, seen_at: ?string}>
      */
     public function reportedStacks(Server $server): array
     {
@@ -33,7 +33,7 @@ class ServerStackService
     }
 
     /**
-     * @return array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, seen_at: ?string}|null
+     * @return array{system_id: int, system: string, php: ?string, laravel: ?string, database: ?string, cache: ?string, beaconx: ?string, seen_at: ?string}|null
      */
     private function stackOf(MonitoredSystem $system): ?array
     {
@@ -58,6 +58,7 @@ class ServerStackService
             'laravel' => $facts['runtime']['laravel'] ?? null,
             'database' => $facts['database']['driver'] ?? null,
             'cache' => $facts['cache']['driver'] ?? null,
+            'beaconx' => $facts['beaconx_version'] ?? null,
             'seen_at' => $snapshot->last_seen_at->toIso8601String(),
         ];
     }
