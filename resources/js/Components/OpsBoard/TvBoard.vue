@@ -161,7 +161,11 @@ const ticketsOf = (system) => {
             <div v-if="idle" class="tv-idle" role="status" aria-label="All clear: the Ops Board is quiet. Click to show it." @click="wake">
                 <iframe :src="idleUrl" title="Clock" class="tv-idle__frame" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin" allow="screen-wake-lock" tabindex="-1" />
                 <span class="tv-idle__cover" aria-hidden="true"></span>
-                <span class="tv-idle__badge"><i aria-hidden="true"></i>All clear · Ops Board live</span>
+                <span class="tv-idle__badge">
+                    <img src="/images/logo-alt.png" alt="" class="tv-idle__logo">
+                    <span>WatchTowerX</span>
+                    <i aria-hidden="true"></i>All clear · Ops Board live
+                </span>
             </div>
         </Transition>
 
@@ -389,13 +393,15 @@ const ticketsOf = (system) => {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.375rem 0.75rem;
+    padding: 0.3rem 0.9rem 0.3rem 0.3rem;
     border-radius: 9999px;
     background: rgb(0 0 0 / 0.55);
     color: rgb(255 255 255 / 0.85);
-    font-size: 0.8em;
+    font-size: 0.95em;
     font-weight: 600;
 }
+/* The navy logo on a light chip, to read against the dark badge. */
+.tv-idle__logo { width: 2em; height: 2em; padding: 0.15em; border-radius: 9999px; background: rgb(255 255 255 / 0.9); object-fit: contain; }
 .tv-idle__badge i { width: 0.6em; height: 0.6em; border-radius: 9999px; background: var(--status-success); }
 .tv-idle-enter-active, .tv-idle-leave-active { transition: opacity 0.6s ease; }
 .tv-idle-enter-from, .tv-idle-leave-to { opacity: 0; }
