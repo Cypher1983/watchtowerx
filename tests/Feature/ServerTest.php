@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Isp;
 use App\Models\MonitoredSystem;
+use App\Models\ProductRelease;
 use App\Models\Server;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -112,6 +113,28 @@ it('shows the hosted systems and the stack their agents report', function () {
             ->where('reportedStacks.0.php', '8.4.1')
             ->where('reportedStacks.0.database', 'mysql')
             ->where('reportedStacks.0.beaconx', 'v9.1.0'));
+});
+
+it('rates the reported versions against the synced release lines', function () {
+    $this->travelTo('2026-12-11 10:00:00');
+    ProductRelease::factory()->create(['product' => 'php', 'cycle' => '8.4', 'latest' => '8.4.28', 'support_ends_on' => '2026-12-31', 'eol_on' => '2028-12-31']);
+    ProductRelease::factory()->create(['product' => 'laravel', 'cycle' => '10', 'latest' => '10.50.5', 'support_ends_on' => '2024-08-06', 'eol_on' => '2025-02-04']);
+    ProductRelease::factory()->create(['product' => 'beaconx', 'cycle' => '9', 'latest' => '9.1.0', 'support_ends_on' => null, 'eol_on' => null]);
+
+    $server = Server::factory()->create();
+    $site = MonitoredSystem::factory()->create(['server_id' => $server->id, 'enable_beaconx_monitoring' => true]);
+    $site->agentSnapshots()->create([
+        'hash' => str_repeat('a', 64),
+        'facts' => ['runtime' => ['php' => '8.4.27', 'laravel' => '10.50.5'], 'beaconx_version' => 'v9.1.0'],
+        'first_seen_at' => now(), 'last_seen_at' => now(),
+    ]);
+
+    $this->actingAs($this->viewer)->get(route('servers.show', $server))
+        ->assertInertia(fn ($page) => $page
+            ->where('reportedStacks.0.ratings.php.status', 'outdated')
+            ->where('reportedStacks.0.ratings.php.latest', '8.4.28')
+            ->where('reportedStacks.0.ratings.laravel.status', 'eol')
+            ->where('reportedStacks.0.ratings.beaconx.status', 'current'));
 });
 
 it('assigns a monitored site to a server', function () {

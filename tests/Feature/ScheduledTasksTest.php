@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\ScheduledTask;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -26,7 +28,7 @@ class ScheduledTasksTest extends TestCase
             'view-scheduled-tasks',
             'create-scheduled-tasks',
             'edit-scheduled-tasks',
-            'delete-scheduled-tasks'
+            'delete-scheduled-tasks',
         ];
 
         foreach ($permissions as $permission) {
@@ -186,6 +188,25 @@ class ScheduledTasksTest extends TestCase
         $this->assertFileDoesNotExist(base_path('pwned'));
     }
 
+    public function test_release_sync_can_be_scheduled_and_run()
+    {
+        Http::fake(['*' => Http::response([])]);
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $this->actingAs($admin)->post('/scheduled-tasks', [
+            'task_name' => 'Release sync',
+            'command' => 'releases:sync',
+            'cron_expression' => '15 6 * * *',
+        ])->assertSessionHasNoErrors();
+
+        $task = ScheduledTask::where('command', 'releases:sync')->sole();
+
+        $this->actingAs($admin)->post("/scheduled-tasks/{$task->id}/execute")
+            ->assertSessionHas('task_success', true);
+        Http::assertSentCount(3);
+    }
+
     public function test_scheduled_task_validation_rules()
     {
         $admin = User::factory()->create();
@@ -313,7 +334,7 @@ class ScheduledTasksTest extends TestCase
         $admin->assignRole('admin');
         $task = ScheduledTask::create(['task_name' => 'Monitor', 'command' => 'monitor:urls', 'cron_expression' => '*/5 * * * *', 'is_enabled' => true]);
 
-        \Illuminate\Support\Facades\Artisan::shouldReceive('call')
+        Artisan::shouldReceive('call')
             ->once()
             ->andThrow(new \RuntimeException('SQLSTATE[HY000] Access denied for user secret@db.internal'));
 

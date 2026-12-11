@@ -43,6 +43,31 @@ const ALERT_TONE = { Critical: 'text-red-400', Warning: 'text-amber-400', Info: 
 const can = computed(() => usePage().props.auth.user.can ?? {});
 
 const formatDate = (value) => formatDay(value);
+
+// The reported stack, each version with its rating from the synced release lines.
+const stackParts = (stack) => [
+    { label: 'PHP', value: stack.php, rating: stack.ratings?.php },
+    { label: 'Laravel', value: stack.laravel, rating: stack.ratings?.laravel },
+    { label: 'DB', value: stack.database },
+    { label: 'cache', value: stack.cache },
+    { label: 'BeaconX', value: stack.beaconx, rating: stack.ratings?.beaconx },
+].filter((part) => part.value);
+
+const AMBER = 'bg-amber-500/15 text-amber-300';
+// Current and unknown versions stay quiet; only something to act on gets a badge.
+const versionBadge = (rating) => {
+    if (!rating) return null;
+    if (rating.status === 'eol') return { text: 'end of life', tone: 'bg-red-500/15 text-red-300' };
+    if (rating.eol_soon) return { text: `EOL ${formatDate(rating.eol_on)}`, tone: AMBER };
+    if (rating.status === 'security_only') return { text: 'security fixes only', tone: AMBER };
+    if (rating.status === 'outdated') return { text: `${rating.latest} available`, tone: AMBER };
+    return null;
+};
+const versionTitle = (rating) => [
+    rating.latest && `Newest: ${rating.latest}`,
+    rating.support_ends_on && `Bug fixes until ${formatDate(rating.support_ends_on)}`,
+    rating.eol_on && `Security fixes until ${formatDate(rating.eol_on)}`,
+].filter(Boolean).join(' · ');
 const show = (value, suffix = '') => (value === null || value === undefined || value === '' ? '—' : `${value}${suffix}`);
 
 const sections = computed(() => [
@@ -218,11 +243,16 @@ const statusClass = (site) => {
                             <div v-for="stack in reportedStacks" :key="stack.system_id" class="text-sm">
                                 <p class="text-light font-medium">{{ stack.system }}</p>
                                 <p class="text-muted">
-                                    <span v-if="stack.php">PHP {{ stack.php }}</span>
-                                    <span v-if="stack.laravel"> · Laravel {{ stack.laravel }}</span>
-                                    <span v-if="stack.database"> · DB {{ stack.database }}</span>
-                                    <span v-if="stack.cache"> · cache {{ stack.cache }}</span>
-                                    <span v-if="stack.beaconx"> · BeaconX {{ stack.beaconx }}</span>
+                                    <template v-for="(part, index) in stackParts(stack)" :key="part.label">
+                                        <span v-if="index"> · </span>
+                                        <span>{{ part.label }} {{ part.value }}</span>
+                                        <span
+                                            v-if="versionBadge(part.rating)"
+                                            class="ml-1 inline-block rounded px-1.5 py-px text-[10px] font-medium align-middle"
+                                            :class="versionBadge(part.rating).tone"
+                                            :title="versionTitle(part.rating)"
+                                        >{{ versionBadge(part.rating).text }}</span>
+                                    </template>
                                 </p>
                                 <p v-if="stack.seen_at" class="text-xs text-muted">as of {{ formatDateTime(stack.seen_at) }}</p>
                             </div>
