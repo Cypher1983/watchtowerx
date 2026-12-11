@@ -4,27 +4,28 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Models\ProductRelease;
+use App\Services\Releases\BeaconXReleaseSyncService;
 use App\Services\Releases\EndOfLifeSyncService;
 use Illuminate\Console\Command;
 
 /**
- * Refreshes the release lines that reported PHP and Laravel versions are rated against.
+ * Refreshes the release lines that reported PHP, Laravel and BeaconX versions are rated against.
  */
 class SyncReleases extends Command
 {
     protected $signature = 'releases:sync';
 
-    protected $description = 'Refresh the latest versions and end-of-life dates of PHP and Laravel';
+    protected $description = 'Refresh the latest versions and end-of-life dates of PHP, Laravel and BeaconX';
 
-    public function handle(EndOfLifeSyncService $endOfLife): int
+    public function handle(EndOfLifeSyncService $endOfLife, BeaconXReleaseSyncService $beaconX): int
     {
-        $failed = false;
+        $counts = [...$endOfLife->sync(), ProductRelease::PRODUCT_BEACONX => $beaconX->sync()];
 
-        foreach ($endOfLife->sync() as $product => $count) {
+        foreach ($counts as $product => $count) {
             $count === null ? $this->error("{$product}: could not be fetched; kept the stored lines.") : $this->info("{$product}: {$count} release lines.");
-            $failed = $failed || $count === null;
         }
 
-        return $failed ? self::FAILURE : self::SUCCESS;
+        return in_array(null, $counts, true) ? self::FAILURE : self::SUCCESS;
     }
 }

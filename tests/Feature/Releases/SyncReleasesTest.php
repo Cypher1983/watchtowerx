@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
-function endOfLifeCycles(): array
+function releaseSources(): array
 {
     return [
         'endoflife.date/api/php.json' => Http::response([
@@ -19,11 +19,15 @@ function endOfLifeCycles(): array
             ['cycle' => '', 'latest' => '0.0.1'],
             'not a cycle',
         ]),
+        'api.github.com/repos/Cypher1983/beaconx/tags*' => Http::response([
+            ['name' => 'v9.0.0'], ['name' => 'v9.1.0'], ['name' => 'v8.5.0'], ['name' => 'v8.10.1'],
+            ['name' => 'v10.0.0-beta.1'], ['name' => 'nightly'], ['no' => 'name'],
+        ]),
     ];
 }
 
 it('stores the PHP and Laravel release lines from endoflife.date', function () {
-    Http::fake(endOfLifeCycles());
+    Http::fake(releaseSources());
 
     $this->artisan('releases:sync')->assertSuccessful();
 
@@ -42,7 +46,7 @@ it('stores the PHP and Laravel release lines from endoflife.date', function () {
 
 it('updates release lines in place', function () {
     ProductRelease::factory()->create(['product' => 'php', 'cycle' => '8.4', 'latest' => '8.4.20']);
-    Http::fake(endOfLifeCycles());
+    Http::fake(releaseSources());
 
     $this->artisan('releases:sync')->assertSuccessful();
 
@@ -53,7 +57,8 @@ it('keeps the stored lines of a product it cannot fetch', function () {
     ProductRelease::factory()->create(['product' => 'php', 'cycle' => '8.4', 'latest' => '8.4.20']);
     Http::fake([
         'endoflife.date/api/php.json' => Http::response('Bad gateway', 502),
-        'endoflife.date/api/laravel.json' => endOfLifeCycles()['endoflife.date/api/laravel.json'],
+        'endoflife.date/api/laravel.json' => releaseSources()['endoflife.date/api/laravel.json'],
+        'api.github.com/*' => releaseSources()['api.github.com/repos/Cypher1983/beaconx/tags*'],
     ]);
 
     $this->artisan('releases:sync')->assertFailed();
@@ -62,11 +67,37 @@ it('keeps the stored lines of a product it cannot fetch', function () {
         ->and(ProductRelease::where('product', 'laravel')->count())->toBe(2);
 });
 
-it('sends nothing but the product name', function () {
-    Http::fake(endOfLifeCycles());
+it('sends nothing but plain GETs for the products', function () {
+    Http::fake(releaseSources());
 
     $this->artisan('releases:sync');
 
-    Http::assertSent(fn ($request) => $request->method() === 'GET'
-        && in_array($request->url(), ['https://endoflife.date/api/php.json', 'https://endoflife.date/api/laravel.json'], true));
+    $requests = Http::recorded()->map(fn ($pair) => $pair[0]->method().' '.$pair[0]->url())->sort()->values()->all();
+
+    expect($requests)->toBe([
+        'GET https://api.github.com/repos/Cypher1983/beaconx/tags?per_page=100',
+        'GET https://endoflife.date/api/laravel.json',
+        'GET https://endoflife.date/api/php.json',
+    ]);
+});
+
+it('keeps the newest BeaconX release of each major version', function () {
+    Http::fake(releaseSources());
+
+    $this->artisan('releases:sync')->assertSuccessful();
+
+    expect(ProductRelease::where('product', 'beaconx')->orderBy('cycle')->pluck('latest', 'cycle')->all())
+        ->toBe(['8' => '8.10.1', '9' => '9.1.0']);
+});
+
+it('keeps the stored BeaconX lines when GitHub fails', function () {
+    ProductRelease::factory()->create(['product' => 'beaconx', 'cycle' => '9', 'latest' => '9.0.0']);
+    Http::fake([
+        'endoflife.date/*' => Http::response([]),
+        'api.github.com/*' => Http::response(['message' => 'API rate limit exceeded'], 403),
+    ]);
+
+    $this->artisan('releases:sync')->assertFailed();
+
+    expect(ProductRelease::where('product', 'beaconx')->sole()->latest)->toBe('9.0.0');
 });
