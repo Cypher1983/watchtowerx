@@ -161,12 +161,20 @@ const ticketsOf = (system) => {
             <div v-if="idle" class="tv-idle" role="status" aria-label="All clear: the Ops Board is quiet. Click to show it." @click="wake">
                 <iframe :src="idleUrl" title="Clock" class="tv-idle__frame" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin" allow="screen-wake-lock" tabindex="-1" />
                 <span class="tv-idle__cover" aria-hidden="true"></span>
-                <span class="tv-idle__badge"><i aria-hidden="true"></i>All clear · Ops Board live</span>
+                <span class="tv-idle__badge">
+                    <img src="/images/logo-alt.png" alt="" class="tv-idle__logo">
+                    <span>WatchTowerX</span>
+                    <i aria-hidden="true"></i>All clear · Ops Board live
+                </span>
             </div>
         </Transition>
 
         <header class="tv-top">
-            <h1 class="tv-top__title">Ops Board</h1>
+            <h1 class="tv-top__title">
+                <img src="/images/logo-alt.png" alt="" class="tv-top__logo">
+                <span>WatchTowerX</span>
+                <span class="tv-top__page">· Ops Board</span>
+            </h1>
             <span v-if="board.unreachable_since" class="tv-top__warn" role="status">Resolv unreachable since {{ formatDateTime(board.unreachable_since) }}</span>
             <span class="tv-top__live">
                 <i aria-hidden="true"></i>Live · refreshed {{ refreshedClock }} · next in {{ nextIn }}s
@@ -255,7 +263,9 @@ const ticketsOf = (system) => {
 }
 
 .tv-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; color: var(--text-muted); font-size: 0.9em; }
-.tv-top__title { margin: 0; color: var(--text-primary); font-size: 1.5em; font-weight: 600; }
+.tv-top__title { display: inline-flex; align-items: center; gap: 0.4em; margin: 0; color: var(--text-primary); font-size: 1.5em; font-weight: 600; }
+.tv-top__logo { width: 1.75em; height: 1.75em; flex: none; object-fit: contain; }
+.tv-top__page { color: var(--text-muted); font-weight: 500; }
 .tv-top__warn { color: var(--status-warning); font-weight: 600; }
 .tv-top__live { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; font-variant-numeric: tabular-nums; }
 .tv-top__live i {
@@ -383,13 +393,15 @@ const ticketsOf = (system) => {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.375rem 0.75rem;
+    padding: 0.3rem 0.9rem 0.3rem 0.3rem;
     border-radius: 9999px;
     background: rgb(0 0 0 / 0.55);
     color: rgb(255 255 255 / 0.85);
-    font-size: 0.8em;
+    font-size: 0.95em;
     font-weight: 600;
 }
+/* The navy logo on a light chip, to read against the dark badge. */
+.tv-idle__logo { width: 2em; height: 2em; padding: 0.15em; border-radius: 9999px; background: rgb(255 255 255 / 0.9); object-fit: contain; }
 .tv-idle__badge i { width: 0.6em; height: 0.6em; border-radius: 9999px; background: var(--status-success); }
 .tv-idle-enter-active, .tv-idle-leave-active { transition: opacity 0.6s ease; }
 .tv-idle-enter-from, .tv-idle-leave-to { opacity: 0; }
