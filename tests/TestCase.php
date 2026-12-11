@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
@@ -61,6 +62,10 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         Http::preventStrayRequests();
+
+        // HTTP client retries back off with Sleep; faking it keeps a faked
+        // failure from costing seconds. Tests can still assert on the sleeps.
+        Sleep::fake();
 
         // Disable specific middleware that can interfere with testing
         $this->withoutMiddleware([
