@@ -150,6 +150,7 @@ it('posts a recovery event when the system is back up, without closing the ticke
         'reference_id' => 'TKT-00412',
         'down_at' => now()->subMinutes(23),
     ]);
+    $this->site->update(['last_alert_sent_at' => now()->subMinutes(21)]); // the down alert that opened the ticket
 
     ($this->backOnline)($this->site);
 
@@ -169,6 +170,7 @@ it('posts a recovery event when the system is back up, without closing the ticke
 
 it('posts the recovery once the ticket opens when the system came back first', function () {
     $ticket = $this->site->resolvOutageTickets()->create(['application_slug' => 'payments-api', 'down_at' => now()->subMinutes(5)]);
+    $this->site->update(['last_alert_sent_at' => now()->subMinutes(3)]); // the down alert that queued the ticket
     Queue::fake();
     ($this->backOnline)($this->site);
     Queue::assertNotPushed(PostResolvRecoveryEventJob::class);

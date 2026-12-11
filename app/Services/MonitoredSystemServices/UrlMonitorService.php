@@ -584,7 +584,9 @@ class UrlMonitorService
     {
         $wasOffline = $site->http_online === false;
 
-        if ($wasOffline && $site->consecutive_failures >= 2) {
+        // Only an outage that was alerted earns a recovery: one that came and
+        // went inside a maintenance window was never announced.
+        if ($wasOffline && $site->last_alert_sent_at !== null) {
             Log::info("Site back online: {$site->name} ({$site->url})");
             $this->sendUpAlert($site, $responseTime, $statusCode);
             $site->last_alert_sent_at = null; // picked up by markHttpOnline's save below
@@ -647,7 +649,11 @@ class UrlMonitorService
         $shouldSendAlert = false;
         $isReminder = false;
 
-        if ($site->consecutive_failures === $this->failureThreshold) {
+        // Past the threshold with no alert sent yet: a maintenance window muted the
+        // first one and the outage outlasted it, so it goes out now.
+        $neverAlerted = $site->consecutive_failures > $this->failureThreshold && $site->last_alert_sent_at === null;
+
+        if ($site->consecutive_failures === $this->failureThreshold || $neverAlerted) {
             $shouldSendAlert = true;
         } elseif ($site->consecutive_failures >= $this->failureThreshold && $site->last_alert_sent_at && $site->last_alert_sent_at->addMinutes(30)->isPast()) {
             $shouldSendAlert = true;
