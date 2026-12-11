@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use App\Models\TelegramActivity;
@@ -15,6 +18,19 @@ class TelegramService
 
     /** Screenshots are uploads, so they get longer. */
     private const PHOTO_TIMEOUT_SECONDS = 30;
+
+    /** Retries after the first try, for connection errors, 5xx and rate limits. */
+    private const RETRIES = 2;
+
+    /** Wait before retry n is n times this. */
+    private const BACKOFF_MILLISECONDS = 1000;
+
+    /** A rate limit asking for a longer wait is not worth holding the worker for. */
+    private const MAX_RETRY_AFTER_SECONDS = 30;
+
+    private const HTTP_TOO_MANY_REQUESTS = 429;
+
+    private const HTTP_SERVER_ERROR = 500;
 
     /**
      * Send a message to Telegram
@@ -45,7 +61,7 @@ class TelegramService
                 if ($disableLinkPreview) {
                     $payload['link_preview_options'] = ['is_disabled' => true];
                 }
-                $response = Http::timeout(self::TIMEOUT_SECONDS)
+                $response = $this->telegram(self::TIMEOUT_SECONDS)
                     ->post("https://api.telegram.org/bot{$botToken}/sendMessage", $payload);
 
                 if ($response->successful()) {
@@ -127,7 +143,7 @@ class TelegramService
         }
 
         try {
-            $response = Http::timeout(self::PHOTO_TIMEOUT_SECONDS)
+            $response = $this->telegram(self::PHOTO_TIMEOUT_SECONDS)
                 ->attach('photo', file_get_contents($filePath), 'screenshot.png')
                 ->post("https://api.telegram.org/bot{$botToken}/sendPhoto", [
                     'chat_id' => $chatId,
@@ -141,6 +157,55 @@ class TelegramService
         } catch (\Exception $e) {
             return ['success' => false, 'error' => $this->redactToken($e->getMessage(), $botToken)];
         }
+    }
+
+    /**
+     * An HTTP client for the Telegram API that times out and retries what a
+     * retry can fix. Other 4xx (bad MarkdownV2, a wrong chat) fail at once;
+     * the last failed response is returned rather than thrown.
+     */
+    private function telegram(int $timeoutSeconds): PendingRequest
+    {
+        return Http::timeout($timeoutSeconds)->retry(
+            self::RETRIES + 1,
+            fn (int $attempt, \Throwable $e): int => $this->retryDelayMilliseconds($attempt, $e),
+            fn (\Throwable $e): bool => $this->shouldRetry($e),
+            throw: false,
+        );
+    }
+
+    private function shouldRetry(\Throwable $e): bool
+    {
+        if ($e instanceof ConnectionException) {
+            return true;
+        }
+
+        if (! $e instanceof RequestException) {
+            return false;
+        }
+
+        if ($e->response->status() === self::HTTP_TOO_MANY_REQUESTS) {
+            return $this->retryAfterSeconds($e) <= self::MAX_RETRY_AFTER_SECONDS;
+        }
+
+        return $e->response->status() >= self::HTTP_SERVER_ERROR;
+    }
+
+    private function retryDelayMilliseconds(int $attempt, \Throwable $e): int
+    {
+        if ($e instanceof RequestException && $e->response->status() === self::HTTP_TOO_MANY_REQUESTS) {
+            return $this->retryAfterSeconds($e) * 1000;
+        }
+
+        return self::BACKOFF_MILLISECONDS * $attempt;
+    }
+
+    /** The wait Telegram asks for with a 429 (parameters.retry_after); 1 s if it gives none. */
+    private function retryAfterSeconds(RequestException $e): int
+    {
+        $retryAfter = $e->response->json('parameters.retry_after');
+
+        return is_int($retryAfter) && $retryAfter > 0 ? $retryAfter : 1;
     }
 
     /**
