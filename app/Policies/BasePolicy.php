@@ -28,6 +28,19 @@ abstract class BasePolicy
     }
 
     /**
+     * Whether the user holds every one of these permissions (by name), through
+     * any of their roles or directly. Used so nobody hands out access they lack.
+     *
+     * @param  iterable<string>  $names
+     */
+    protected function holdsAll(User $user, iterable $names): bool
+    {
+        $held = $user->getAllPermissions()->pluck('name');
+
+        return collect($names)->every(fn (string $name): bool => $held->contains($name));
+    }
+
+    /**
      * Perform pre-authorization checks.
      * Admins are automatically authorized for all actions.
      */

@@ -86,6 +86,26 @@ class RolePolicy extends BasePolicy
         return $this->allows($user, Permission::ManageRolePermissions);
     }
 
+    /**
+     * Setting a role's permissions to $permissions: besides managing role
+     * permissions, a non-admin may only add or remove permissions they hold,
+     * and may not touch the admin role. Admins pass through before().
+     *
+     * @param  list<string>  $permissions
+     */
+    public function grantPermissions(User $user, Role $role, array $permissions): bool
+    {
+        if (! $this->managePermissions($user, $role) || $role->isAdmin()) {
+            return false;
+        }
+
+        $current = $role->exists ? $role->permissions->pluck('name') : collect();
+        $requested = collect($permissions)->unique();
+        $changed = $requested->diff($current)->merge($current->diff($requested));
+
+        return $this->holdsAll($user, $changed);
+    }
+
     public function export(User $user): bool
     {
         return $this->allows($user, Permission::ExportRoles);
