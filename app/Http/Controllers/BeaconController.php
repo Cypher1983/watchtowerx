@@ -13,6 +13,7 @@ use App\Models\MonitoredSystemBeaconError;
 use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\AgentSnapshotService;
 use App\Services\MonitoredSystemServices\CronJobSyncService;
+use App\Services\MonitoredSystemServices\PackageSyncService;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,6 +39,7 @@ class BeaconController extends Controller
     public function __construct(
         private readonly AgentSnapshotService $agentSnapshots,
         private readonly CronJobSyncService $cronJobs,
+        private readonly PackageSyncService $packages,
     ) {}
 
     /**
@@ -258,6 +260,10 @@ class BeaconController extends Controller
                 // Not validated with the report: a malformed cron section loses only its
                 // own entries, never the beacon.
                 $cronJobs = $this->cronJobs->sync($server, $data['cron'] ?? null, $checkedAt);
+
+                // Likewise not validated: the package list comes only when composer.lock changed
+                // or once a day, and a malformed one loses only its own entries.
+                $this->packages->sync($server, $data['composer'] ?? null, $checkedAt);
             }, self::TRANSACTION_ATTEMPTS);
 
             // Outside the transaction: it can scan 30 days of status logs and must not
