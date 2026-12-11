@@ -10,6 +10,12 @@ use App\Models\TelegramActivity;
 
 class TelegramService
 {
+    /** A slow Telegram API must not hold a queue worker until the job times out. */
+    private const TIMEOUT_SECONDS = 10;
+
+    /** Screenshots are uploads, so they get longer. */
+    private const PHOTO_TIMEOUT_SECONDS = 30;
+
     /**
      * Send a message to Telegram
      *
@@ -39,7 +45,8 @@ class TelegramService
                 if ($disableLinkPreview) {
                     $payload['link_preview_options'] = ['is_disabled' => true];
                 }
-                $response = Http::post("https://api.telegram.org/bot{$botToken}/sendMessage", $payload);
+                $response = Http::timeout(self::TIMEOUT_SECONDS)
+                    ->post("https://api.telegram.org/bot{$botToken}/sendMessage", $payload);
 
                 if ($response->successful()) {
                     Log::info("Message sent to Telegram successfully");
@@ -120,7 +127,8 @@ class TelegramService
         }
 
         try {
-            $response = Http::attach('photo', file_get_contents($filePath), 'screenshot.png')
+            $response = Http::timeout(self::PHOTO_TIMEOUT_SECONDS)
+                ->attach('photo', file_get_contents($filePath), 'screenshot.png')
                 ->post("https://api.telegram.org/bot{$botToken}/sendPhoto", [
                     'chat_id' => $chatId,
                 ]);
