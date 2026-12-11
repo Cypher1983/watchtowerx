@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Jobs\SendSiteDownAlertJob;
+use App\Jobs\SendSiteUpAlertJob;
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\UrlMonitorService;
 use App\Services\Resolv\ResolvOutageService;
@@ -61,4 +62,35 @@ it('sends that alert once, then only the usual reminders', function () {
     ($this->run)();
 
     Queue::assertPushed(SendSiteDownAlertJob::class, 1);
+});
+
+it('sends no recovery for an outage the window kept quiet', function () {
+    $site = ($this->site)(downInWindow([now()->subMinutes(10), now()->addMinutes(10)]));
+    $this->mock(ResolvOutageService::class)->shouldNotReceive('outageRecovered');
+    Http::fake(['93.184.216.*' => Http::response('', 200)]);
+
+    ($this->run)();
+
+    Queue::assertNotPushed(SendSiteUpAlertJob::class);
+    expect($site->fresh()->http_online)->toBeTrue();
+});
+
+it('still announces the recovery of an outage alerted before the window', function () {
+    ($this->site)([...downInWindow([now()->subMinutes(10), now()->addMinutes(10)]), 'last_alert_sent_at' => now()->subMinutes(20)]);
+    $this->mock(ResolvOutageService::class)->shouldReceive('outageRecovered')->once();
+    Http::fake(['93.184.216.*' => Http::response('', 200)]);
+
+    ($this->run)();
+
+    Queue::assertPushed(SendSiteUpAlertJob::class, 1);
+});
+
+it('announces the recovery of an alerted outage with no window', function () {
+    $site = ($this->site)([...downInWindow([null, null]), 'last_alert_sent_at' => now()->subMinutes(5)]);
+    Http::fake(['93.184.216.*' => Http::response('', 200)]);
+
+    ($this->run)();
+
+    Queue::assertPushed(SendSiteUpAlertJob::class, 1);
+    expect($site->fresh()->last_alert_sent_at)->toBeNull();
 });
