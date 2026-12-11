@@ -38,6 +38,8 @@ class MonitoredSystem extends Model
 
     protected $fillable = [
         'reported_hostname',
+        'composer_content_hash',
+        'packages_reported_at',
         'name',
         'url',
         'resolved_ip',
@@ -105,6 +107,7 @@ class MonitoredSystem extends Model
         'beacon_silence_threshold_minutes' => 'integer',
         'http_online' => 'boolean',
         'beacon_online' => 'boolean',
+        'packages_reported_at' => 'datetime',
     ];
 
     /** @return HasMany<Alert, $this> */
@@ -157,6 +160,12 @@ class MonitoredSystem extends Model
     public function agentSnapshots(): HasMany
     {
         return $this->hasMany(MonitoredSystemAgentSnapshot::class);
+    }
+
+    /** @return HasMany<MonitoredSystemPackage, $this> */
+    public function packages(): HasMany
+    {
+        return $this->hasMany(MonitoredSystemPackage::class);
     }
 
     /** @return HasMany<MonitoredSystemCronJob, $this> */
@@ -442,6 +451,7 @@ class MonitoredSystem extends Model
             'alerts' => $this->alerts()->count(),
             'active-state changes' => $this->activeLogs()->count(),
             'Resolv outage tickets' => $this->resolvOutageTickets()->count(),
+            'package records' => $this->packages()->count(),
         ]);
     }
 

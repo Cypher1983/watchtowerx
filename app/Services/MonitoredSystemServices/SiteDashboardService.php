@@ -7,6 +7,7 @@ namespace App\Services\MonitoredSystemServices;
 use App\Models\HealthLog;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
+use App\Services\Packages\VulnerablePackageService;
 use App\Services\SystemServices\TimezoneService;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -25,6 +26,7 @@ class SiteDashboardService
     public function __construct(
         private readonly IncidentCountingService $incidentCounting,
         private readonly DashboardAnalyticsService $analytics,
+        private readonly VulnerablePackageService $vulnerablePackages,
     ) {}
 
     /**
@@ -66,6 +68,7 @@ class SiteDashboardService
                 return $latestHealth ? $this->buildHealthMetrics($latestHealth, $system) : null;
             },
             'cronJobs' => fn (): array => $this->cronJobs($system),
+            'packageAdvisories' => fn (): ?array => $this->packageAdvisories($system),
             'dateRange' => [
                 'start_date' => $startDate->format('Y-m-d'),
                 'end_date' => $endDate->format('Y-m-d'),
@@ -100,6 +103,25 @@ class SiteDashboardService
                     || $job->last_reported_at->greaterThanOrEqualTo($system->last_beacon_at),
             ])
             ->all();
+    }
+
+    /**
+     * The system's vulnerable packages, worst first, or null when its agent has never
+     * reported packages (before BeaconX 9.3).
+     *
+     * @return array{reported_at: string, installed: int, vulnerable: list<array<string, mixed>>}|null
+     */
+    private function packageAdvisories(MonitoredSystem $system): ?array
+    {
+        if ($system->packages_reported_at === null) {
+            return null;
+        }
+
+        return [
+            'reported_at' => $system->packages_reported_at->toIso8601String(),
+            'installed' => $system->packages()->installed()->count(),
+            'vulnerable' => $this->vulnerablePackages->forSystems([$system->id])[$system->id] ?? [],
+        ];
     }
 
     /** The system with its ISP, latest alerts and incident counts. */

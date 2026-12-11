@@ -7,6 +7,7 @@ import SiteSummaryCards from '@/Components/Dashboard/SiteSummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
 import BeaconHealthMatrix from '@/Components/Dashboard/BeaconHealthMatrix.vue';
 import CronJobsPanel from '@/Components/Dashboard/CronJobsPanel.vue';
+import PackageAdvisoriesPanel from '@/Components/Dashboard/PackageAdvisoriesPanel.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
@@ -25,6 +26,8 @@ const props = defineProps({
     healthLogs: Array,
     systemMetrics: Object,
     cronJobs: { type: Array, default: () => [] },
+    // The Composer packages security advisories affect; null until the agent reports packages (BeaconX 9.3+).
+    packageAdvisories: { type: Object, default: null },
     dateRange: Object
 });
 const site = computed(() => props.systems?.[0] ?? null);
@@ -510,6 +513,8 @@ const formatDate = (dateString) => {
                     </section>
 
                     <CronJobsPanel :jobs="cronJobs" />
+
+                    <PackageAdvisoriesPanel :advisories="packageAdvisories" />
                 </div>
                 <!-- Main Content (Left) -->
                                 <!-- Main Content (Charts) -->
