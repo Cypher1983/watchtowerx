@@ -8,7 +8,7 @@ use App\Models\ProductRelease;
 use Illuminate\Support\Collection;
 
 /**
- * Rates a reported version (PHP, Laravel, BeaconX) against the release lines
+ * Rates a reported version (PHP, Laravel, BeaconX, OS, database, Redis) against the release lines
  * releases:sync keeps: end of life, security fixes only, behind the newest
  * version, or current.
  */
@@ -29,6 +29,12 @@ class VersionStatusService
 
     /** The numeric part of a reported version: "v9.1.0" → 9.1.0, "8.4.27-1ubuntu" → 8.4.27. */
     private const VERSION_PATTERN = '/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?/';
+
+    /** Every number of a version, for comparing: "16.0.4335.5 CU28+GDR" → 16.0.4335.5. */
+    private const NUMERIC_PATTERN = '/^v?(\d+(?:\.\d+)*)/';
+
+    /** MySQL protocol prefix older MariaDB servers put before their version. */
+    private const MARIADB_LEGACY_PREFIX = '/^5\.5\.5-/';
 
     /** @var Collection<int, ProductRelease>|null Loaded once; the table is small. */
     private ?Collection $releases = null;
@@ -54,8 +60,8 @@ class VersionStatusService
             return $this->unknown();
         }
 
-        $latest = $product === ProductRelease::PRODUCT_BEACONX ? $this->newestOf($product) : $line->latest;
-        $reported = implode('.', array_filter(array_slice($parts, 1), fn (string $part) => $part !== ''));
+        $latest = $this->numeric($product === ProductRelease::PRODUCT_BEACONX ? $this->newestOf($product) : $line->latest);
+        $reported = $this->numeric(trim($version)) ?? '';
         $today = today();
 
         $status = match (true) {
@@ -74,6 +80,48 @@ class VersionStatusService
                 && $line->eol_on !== null
                 && $line->eol_on->lte($today->copy()->addDays(self::EOL_WARNING_DAYS)),
         ];
+    }
+
+    /**
+     * The OS as BeaconX reports it (runtime.os_name, os_version), or null for
+     * one whose releases are not synced (CloudLinux, Windows).
+     *
+     * @return array{status: string, latest: ?string, support_ends_on: ?string, eol_on: ?string, eol_soon: bool}|null
+     */
+    public function rateOs(?string $name, ?string $version): ?array
+    {
+        $product = ProductNames::forOs($name);
+
+        return $product === null ? null : $this->rate($product, $version);
+    }
+
+    /**
+     * The database server (database.driver, server_version), or null for a driver whose releases are not synced.
+     *
+     * @return array{status: string, latest: ?string, support_ends_on: ?string, eol_on: ?string, eol_soon: bool}|null
+     */
+    public function rateDatabase(?string $driver, ?string $version): ?array
+    {
+        $product = ProductNames::forDatabase($driver, $version);
+
+        return $product === null || $version === null ? null : $this->rate($product, preg_replace(self::MARIADB_LEGACY_PREFIX, '', trim($version)));
+    }
+
+    /**
+     * The cache server (cache.driver, server_version), or null for a non-Redis cache.
+     *
+     * @return array{status: string, latest: ?string, support_ends_on: ?string, eol_on: ?string, eol_soon: bool}|null
+     */
+    public function rateCache(?string $driver, ?string $version): ?array
+    {
+        $product = ProductNames::forCache($driver);
+
+        return $product === null ? null : $this->rate($product, $version);
+    }
+
+    private function numeric(?string $version): ?string
+    {
+        return $version !== null && preg_match(self::NUMERIC_PATTERN, trim($version), $match) === 1 ? $match[1] : null;
     }
 
     /**
