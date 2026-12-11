@@ -12,19 +12,19 @@
         "@inertiajs/vue3": "^3.11.0",
         "@tailwindcss/forms": "^0.5.10",
         "@tailwindcss/postcss": "^4.3.5",
-        "@vitejs/plugin-vue": "^6.0.0",
-        "axios": "^1.11.0",
-        "concurrently": "^10.0.7",
+        "@vitejs/plugin-vue": "^6.1.1",
+        "axios": "^1.22.0",
+        "concurrently": "^10.1.0",
         "laravel-vite-plugin": "^3.1.0",
-        "postcss": "^8.5.6",
+        "postcss": "^8.5.34",
         "tailwindcss": "^4.3.5",
-        "vite": "^8.0.16",
-        "vue": "^3.5.22",
+        "vite": "^8.4.2",
+        "vue": "^3.5.47",
         "vue-loader": "^17.4.2"
     },
     "dependencies": {
-        "@vuepic/vue-datepicker": "^14.0.0",
-        "chart.js": "^4.5.1",
+        "@vuepic/vue-datepicker": "^14.1.0",
+        "chart.js": "^4.6.3",
         "puppeteer": "^25.1.0"
     }
 }
