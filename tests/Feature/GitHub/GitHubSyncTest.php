@@ -383,6 +383,8 @@ it('reads releases for a repository that ships by release', function () {
 });
 
 it('recounts security alerts at most hourly and keeps one row a day', function () {
+    // Midday, so the hour's jump below never crosses midnight into a new day's row.
+    $this->travelTo(now()->setTime(12, 0));
     ($this->fakeGitHub)();
     ($this->sync)();
     ($this->sync)();
