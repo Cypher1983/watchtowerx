@@ -166,7 +166,11 @@ const ticketsOf = (system) => {
         </Transition>
 
         <header class="tv-top">
-            <h1 class="tv-top__title">Ops Board</h1>
+            <h1 class="tv-top__title">
+                <img src="/images/logo-alt.png" alt="" class="tv-top__logo">
+                <span>WatchTowerX</span>
+                <span class="tv-top__page">· Ops Board</span>
+            </h1>
             <span v-if="board.unreachable_since" class="tv-top__warn" role="status">Resolv unreachable since {{ formatDateTime(board.unreachable_since) }}</span>
             <span class="tv-top__live">
                 <i aria-hidden="true"></i>Live · refreshed {{ refreshedClock }} · next in {{ nextIn }}s
@@ -255,7 +259,9 @@ const ticketsOf = (system) => {
 }
 
 .tv-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; color: var(--text-muted); font-size: 0.9em; }
-.tv-top__title { margin: 0; color: var(--text-primary); font-size: 1.5em; font-weight: 600; }
+.tv-top__title { display: inline-flex; align-items: center; gap: 0.4em; margin: 0; color: var(--text-primary); font-size: 1.5em; font-weight: 600; }
+.tv-top__logo { width: 1.75em; height: 1.75em; flex: none; object-fit: contain; }
+.tv-top__page { color: var(--text-muted); font-weight: 500; }
 .tv-top__warn { color: var(--status-warning); font-weight: 600; }
 .tv-top__live { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; font-variant-numeric: tabular-nums; }
 .tv-top__live i {
