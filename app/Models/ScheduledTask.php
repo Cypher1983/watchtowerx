@@ -35,6 +35,7 @@ class ScheduledTask extends Model
         'stats:rollup',
         'github:sync',
         'releases:sync',
+        'advisories:sync',
     ];
 
     protected $casts = [

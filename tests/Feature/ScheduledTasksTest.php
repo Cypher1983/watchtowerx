@@ -207,6 +207,23 @@ class ScheduledTasksTest extends TestCase
         Http::assertSentCount(3);
     }
 
+    public function test_advisory_sync_can_be_scheduled_and_run()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $this->actingAs($admin)->post('/scheduled-tasks', [
+            'task_name' => 'Advisory sync',
+            'command' => 'advisories:sync',
+            'cron_expression' => '30 6 * * *',
+        ])->assertSessionHasNoErrors();
+
+        $task = ScheduledTask::where('command', 'advisories:sync')->sole();
+
+        $this->actingAs($admin)->post("/scheduled-tasks/{$task->id}/execute")
+            ->assertSessionHas('task_success', true);
+    }
+
     public function test_scheduled_task_validation_rules()
     {
         $admin = User::factory()->create();
