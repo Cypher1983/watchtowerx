@@ -64,7 +64,7 @@ class VulnerablePackageService
         }
 
         foreach ($result as &$vulnerable) {
-            usort($vulnerable, fn (array $a, array $b) => $this->rank($a['severity']) <=> $this->rank($b['severity']));
+            usort($vulnerable, fn (array $a, array $b) => self::rank($a['severity']) <=> self::rank($b['severity']));
         }
 
         return $result;
@@ -78,7 +78,7 @@ class VulnerablePackageService
     {
         return $advisories
             ->filter(fn (PackageAdvisory $advisory) => $this->satisfies($version, $advisory->affected_versions))
-            ->sortBy(fn (PackageAdvisory $advisory) => $this->rank($advisory->severity))
+            ->sortBy(fn (PackageAdvisory $advisory) => self::rank($advisory->severity))
             ->map(fn (PackageAdvisory $advisory) => [
                 'advisory_id' => $advisory->advisory_id,
                 'title' => $advisory->title,
@@ -102,7 +102,8 @@ class VulnerablePackageService
         })();
     }
 
-    private function rank(?string $severity): int
+    /** Sort key for a severity, worst first; one without a severity sorts last. */
+    public static function rank(?string $severity): int
     {
         return $severity !== null ? (self::SEVERITY_RANK[$severity] ?? self::UNKNOWN_SEVERITY_RANK) : self::UNKNOWN_SEVERITY_RANK;
     }

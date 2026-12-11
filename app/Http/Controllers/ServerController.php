@@ -9,6 +9,7 @@ use App\Models\Isp;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
 use App\Models\Server;
+use App\Services\Packages\VulnerablePackageService;
 use App\Services\ServerSpecService;
 use App\Services\ServerStackService;
 use Illuminate\Database\Eloquent\Collection;
@@ -27,6 +28,7 @@ class ServerController extends Controller
     public function __construct(
         private readonly ServerStackService $stacks,
         private readonly ServerSpecService $specs,
+        private readonly VulnerablePackageService $vulnerablePackages,
     ) {}
 
     public function index(): Response
@@ -95,6 +97,7 @@ class ServerController extends Controller
             'reportedSpecs' => $this->specs->reportedSpecs($server),
             'latestMetrics' => $latestMetrics,
             'cronJobs' => $this->cronJobs($server),
+            'packageAdvisories' => $this->packageAdvisories($server),
             'suggestedSystems' => $this->suggestedSystems($server),
             'recentAlerts' => $server->alerts()
                 ->with('system:id,name')
@@ -181,6 +184,33 @@ class ServerController extends Controller
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * The vulnerable packages of the server's active sites, worst first, and how many
+     * of those sites report their packages at all (BeaconX 9.3+).
+     *
+     * @return array{reporting_sites: int, vulnerable: list<array<string, mixed>>}
+     */
+    private function packageAdvisories(Server $server): array
+    {
+        $systems = $server->monitoredSystems()
+            ->where('is_active', true)
+            ->whereNotNull('packages_reported_at')
+            ->get(['monitored_systems.id', 'monitored_systems.name'])
+            ->keyBy('id');
+
+        $vulnerable = [];
+
+        foreach ($this->vulnerablePackages->forSystems($systems->keys()->all()) as $systemId => $packages) {
+            foreach ($packages as $package) {
+                $vulnerable[] = ['system' => ['id' => $systemId, 'name' => $systems[$systemId]->name], ...$package];
+            }
+        }
+
+        usort($vulnerable, fn (array $a, array $b) => VulnerablePackageService::rank($a['severity']) <=> VulnerablePackageService::rank($b['severity']));
+
+        return ['reporting_sites' => $systems->count(), 'vulnerable' => $vulnerable];
     }
 
     public function edit(Server $server): Response

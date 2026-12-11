@@ -6,6 +6,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useResourceLevels } from '@/composables/useResourceLevels.js';
+import { severityBadge } from '@/composables/usePackageAdvisories.js';
 
 const { formatDate: formatDay, formatDateTime, formatRelative } = useDateTime();
 const { meters } = useResourceLevels();
@@ -19,6 +20,8 @@ const props = defineProps({
     latestMetrics: { type: Object, default: null },
     // Every active app's cron jobs, those that need attention first.
     cronJobs: { type: Array, default: () => [] },
+    // The active apps' packages that security advisories affect, worst first, and how many apps report packages.
+    packageAdvisories: { type: Object, default: () => ({ reporting_sites: 0, vulnerable: [] }) },
     // The latest alerts of the server's apps, newest first.
     recentAlerts: { type: Array, default: () => [] },
     // Active apps on no server whose agent reports this server's hostname.
@@ -281,6 +284,35 @@ const statusClass = (site) => {
                             </li>
                         </ul>
                         <p v-else class="text-sm text-muted">No cron jobs reported. Wrap them with beaconx-cron to see them here.</p>
+                    </div>
+
+                    <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                        <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-1">Package advisories</h3>
+                        <p class="text-xs mb-3" :class="packageAdvisories.vulnerable.length ? 'text-amber-400' : 'text-muted'">
+                            <template v-if="packageAdvisories.vulnerable.length">
+                                {{ packageAdvisories.vulnerable.length }} vulnerable {{ packageAdvisories.vulnerable.length === 1 ? 'package' : 'packages' }}
+                            </template>
+                            <template v-else-if="packageAdvisories.reporting_sites">No known advisories affect the installed Composer packages.</template>
+                            <template v-else>No packages reported. BeaconX 9.3+ reports each app's Composer packages.</template>
+                        </p>
+                        <ul v-if="packageAdvisories.vulnerable.length" class="space-y-3">
+                            <li v-for="pkg in packageAdvisories.vulnerable" :key="`${pkg.system.id}-${pkg.name}`" class="text-sm">
+                                <div class="flex items-center justify-between gap-3">
+                                    <span class="text-light font-mono truncate">{{ pkg.name }} <span class="text-muted">{{ pkg.version }}</span></span>
+                                    <span class="inline-block rounded px-1.5 py-px text-[10px] font-medium" :class="severityBadge(pkg.severity).classes">{{ severityBadge(pkg.severity).label }}</span>
+                                </div>
+                                <p class="text-xs text-muted">
+                                    <Link :href="route('monitored-sites.show', pkg.system.id)" class="hover:underline">{{ pkg.system.name }}</Link>
+                                </p>
+                                <ul class="mt-1 space-y-0.5 text-xs">
+                                    <li v-for="advisory in pkg.advisories" :key="advisory.advisory_id">
+                                        <a v-if="advisory.link" :href="advisory.link" target="_blank" rel="noopener noreferrer" class="text-light hover:underline">{{ advisory.title }}</a>
+                                        <span v-else class="text-light">{{ advisory.title }}</span>
+                                        <span v-if="advisory.cve" class="text-muted"> · {{ advisory.cve }}</span>
+                                    </li>
+                                </ul>
+                            </li>
+                        </ul>
                     </div>
 
                     <div class="bg-dark-card rounded-lg border border-white/10 p-5">
