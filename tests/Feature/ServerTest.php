@@ -97,7 +97,7 @@ it('shows the hosted systems and the stack their agents report', function () {
     $site = MonitoredSystem::factory()->create(['server_id' => $server->id, 'enable_beaconx_monitoring' => true, 'name' => 'Billing']);
     $site->agentSnapshots()->create([
         'hash' => str_repeat('a', 64),
-        'facts' => ['runtime' => ['php' => '8.4.1', 'laravel' => '13.0.0'], 'database' => ['driver' => 'mysql']],
+        'facts' => ['runtime' => ['php' => '8.4.1', 'laravel' => '13.0.0'], 'database' => ['driver' => 'mysql'], 'beaconx_version' => 'v9.1.0'],
         'first_seen_at' => now()->subDay(), 'last_seen_at' => now()->subHour(),
     ]);
     $site->agentSnapshots()->create([
@@ -110,7 +110,8 @@ it('shows the hosted systems and the stack their agents report', function () {
             ->has('server.monitored_systems', 1)
             ->where('reportedStacks.0.system', 'Billing')
             ->where('reportedStacks.0.php', '8.4.1')
-            ->where('reportedStacks.0.database', 'mysql'));
+            ->where('reportedStacks.0.database', 'mysql')
+            ->where('reportedStacks.0.beaconx', 'v9.1.0'));
 });
 
 it('assigns a monitored site to a server', function () {
