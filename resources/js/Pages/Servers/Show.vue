@@ -50,8 +50,8 @@ const formatDate = (value) => formatDay(value);
 const stackParts = (stack) => [
     { label: 'PHP', value: stack.php, rating: stack.ratings?.php },
     { label: 'Laravel', value: stack.laravel, rating: stack.ratings?.laravel },
-    { label: 'DB', value: stack.database },
-    { label: 'cache', value: [stack.cache, stack.cache_version].filter(Boolean).join(' ') },
+    { label: 'DB', value: [stack.database, stack.database_version].filter(Boolean).join(' '), rating: stack.ratings?.database },
+    { label: 'cache', value: [stack.cache, stack.cache_version].filter(Boolean).join(' '), rating: stack.ratings?.cache },
     { label: 'BeaconX', value: stack.beaconx, rating: stack.ratings?.beaconx },
 ].filter((part) => part.value);
 
@@ -132,7 +132,12 @@ const reportedFor = (fields = []) => {
         ? `sites differ: ${disputed.flatMap(([, spec]) => spec.values).join(', ')}`
         : specs.map(([field, spec]) => `${spec.reported}${UNITS[field] ?? ''}`).join(' ');
 
-    return { text, differing: specs.filter(([, spec]) => spec.differs).map(([field]) => field) };
+    return {
+        text,
+        differing: specs.filter(([, spec]) => spec.differs).map(([field]) => field),
+        // The OS version and database carry a rating against their release line.
+        rating: specs.map(([, spec]) => spec.rating).find(Boolean) ?? null,
+    };
 };
 const differingFields = computed(() => Object.keys(props.reportedSpecs).filter((field) => props.reportedSpecs[field].differs));
 
@@ -189,6 +194,12 @@ const statusClass = (site) => {
                                     {{ value }}
                                     <span v-if="reportedFor(fields)" class="block text-xs" :class="reportedFor(fields).differing.length ? 'text-amber-300' : 'text-muted'">
                                         BeaconX: {{ reportedFor(fields).text }}
+                                        <span
+                                            v-if="versionBadge(reportedFor(fields).rating)"
+                                            class="ml-1 inline-block rounded px-1.5 py-px text-[10px] font-medium align-middle"
+                                            :class="versionBadge(reportedFor(fields).rating).tone"
+                                            :title="versionTitle(reportedFor(fields).rating)"
+                                        >{{ versionBadge(reportedFor(fields).rating).text }}</span>
                                         <button
                                             v-if="can.manageServers && reportedFor(fields).differing.length"
                                             type="button"
