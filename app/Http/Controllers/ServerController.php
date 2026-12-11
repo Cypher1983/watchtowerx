@@ -24,7 +24,10 @@ class ServerController extends Controller
     /** Alerts listed on a server's page. */
     private const RECENT_ALERTS = 15;
 
-    public function __construct(private readonly ServerStackService $stacks) {}
+    public function __construct(
+        private readonly ServerStackService $stacks,
+        private readonly ServerSpecService $specs,
+    ) {}
 
     public function index(): Response
     {
@@ -89,6 +92,7 @@ class ServerController extends Controller
         return Inertia::render('Servers/Show', [
             'server' => $server,
             'reportedStacks' => $this->stacks->reportedStacks($server),
+            'reportedSpecs' => $this->specs->reportedSpecs($server),
             'latestMetrics' => $latestMetrics,
             'cronJobs' => $this->cronJobs($server),
             'suggestedSystems' => $this->suggestedSystems($server),
@@ -115,7 +119,7 @@ class ServerController extends Controller
     /**
      * Copy the specs the server's BeaconX agents agree on into its own fields.
      */
-    public function applyReportedSpecs(Request $request, Server $server, ServerSpecService $specs): RedirectResponse
+    public function applyReportedSpecs(Request $request, Server $server): RedirectResponse
     {
         $this->authorize('update', $server);
 
@@ -124,7 +128,7 @@ class ServerController extends Controller
             'fields.*' => ['string', Rule::in(ServerSpecService::FIELDS)],
         ]);
 
-        $applied = count($specs->applyReported($server, $validated['fields']));
+        $applied = count($this->specs->applyReported($server, $validated['fields']));
         $message = $applied === 0 ? 'Nothing to apply: the reports changed or the sites disagree.' : 'Applied '.$applied.' reported '.Str::plural('value', $applied).'.';
 
         return redirect()->route('servers.show', $server)->with('message', $message);
