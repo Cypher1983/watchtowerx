@@ -18,7 +18,7 @@ class MonitoredSystemFactory extends Factory
     {
         return [
             'name' => $this->faker->company() . ' Website',
-            'url' => $this->faker->url(),
+            'url' => $this->faker->unique()->url(),
             'type' => 'Website',
             'notes' => $this->faker->optional()->sentence(),
             'is_active' => $this->faker->boolean(90), // 90% chance of being active
