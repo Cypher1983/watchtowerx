@@ -25,7 +25,7 @@ it('shares flags that mirror the abilities guarding each page', function () {
             ->where('auth.user.can.updateSystemSettings', false)
             ->where('auth.user.can.manageRoles', false)
             ->where('auth.user.can.manageUsers', false)
-            ->where('auth.user.can.isViewer', true));
+            ->missing('auth.user.can.isViewer'));
 });
 
 it('shows admin links to admins', function () {

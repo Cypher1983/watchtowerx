@@ -179,7 +179,7 @@ const getStatusText = (isActive) => {
                                         {{ permission }}
                                     </div>
                                 </div>
-                                <p v-else class="text-sm text-muted">No direct permissions</p>
+                                <p v-else class="text-sm text-muted">No permissions</p>
                             </div>
                         </div>
 
