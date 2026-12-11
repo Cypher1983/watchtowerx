@@ -34,6 +34,7 @@ class ScheduledTask extends Model
         'logs:clear --keep-files',
         'stats:rollup',
         'github:sync',
+        'releases:sync',
     ];
 
     protected $casts = [
