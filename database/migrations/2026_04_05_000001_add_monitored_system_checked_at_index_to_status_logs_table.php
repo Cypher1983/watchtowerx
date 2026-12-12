@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasIndex('monitored_system_status_logs', 'mssl_system_checked_at_idx')) {
+            return;
+        }
+
         Schema::table('monitored_system_status_logs', function (Blueprint $table) {
             $table->index(['monitored_system_id', 'checked_at'], 'mssl_system_checked_at_idx');
         });
