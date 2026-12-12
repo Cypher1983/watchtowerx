@@ -10,6 +10,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import ThemeSelector from '@/Components/ThemeSelector.vue';
 import FlashToast from '@/Components/FlashToast.vue';
 import ConfirmDialog from '@/Components/ConfirmDialog.vue';
+import SearchPalette from '@/Components/SearchPalette.vue';
 import { Link, usePage } from '@inertiajs/vue3';
 
 const showingNavigationDropdown = ref(false);
@@ -137,7 +138,12 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                             </div>
                         </div>
 
-                        <div class="hidden lg:ms-6 lg:flex lg:items-center">
+                        <!-- Ctrl K search, on every screen size. -->
+                        <div class="ms-auto flex items-center me-2 lg:me-0 lg:ms-6">
+                            <SearchPalette />
+                        </div>
+
+                        <div class="hidden lg:ms-3 lg:flex lg:items-center">
                             <!-- Theme Selector -->
                             <div class="relative me-3">
                                 <ThemeSelector />

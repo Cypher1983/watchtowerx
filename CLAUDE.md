@@ -133,6 +133,10 @@ The jobs that need attention (`MonitoredSystemCronJob::withProblem()`: failed, i
 
 `monitored-sites.show` is the one page per site (`MonitoredSites/Show.vue`): `SiteDashboardService::props()` (figures live every 30 s, charts and health deferred) plus `site`, the record from `MonitoredSitesController::siteRecord()` (latest checks and alerts, server, ISP, repository, open Resolv ticket), and `siteContacts` (addresses only for those who may update the site). `AppTabs` with `sync-hash` splits it into Overview, Checks and history, Cron jobs, Packages, Contacts and Details. The old `monitored-sites.dashboard` URL, still in sent mail, redirects to it keeping `start_date`/`end_date`.
 
+### Global search
+
+Ctrl K (⌘K) or the header's Search button opens `SearchPalette.vue`, mounted once in `AuthenticatedLayout`. It asks `GET /search?q=` (`SearchController`, throttled) for `GlobalSearchService` results: sites (name or URL), servers (name, hostname or address), ISPs (name or code) and repos (full name), at most `MAX_PER_TYPE` each, each type only for users with its `viewAny` (repos: `view-repos`); sites and servers with something down come first. An empty term returns the sites down now. The palette adds the nav pages the user may open, matched in the browser, and ignores a response for anything but the term typed now.
+
 ### Ops Board TV
 
 `/ops-board?tv=1` renders `TvBoard.vue`. Once nothing has changed (no system down, no tile worse by `tileTone()` than at the last reload, no new timeline event, no click or key) for `ops_board_idle_minutes` (Settings › Ops Board; null = off), `useBoardIdle` covers it with `ops_board_idle_url` in an iframe (default `ConfigService::DEFAULT_OPS_BOARD_IDLE_URL`, https://clockie.app/). Standing problems (a breached SLA, a stale agent) don't keep it up; it wakes the moment a system goes down, a tile gets worse or a new event arrives; systems and events in quiet environments neither keep it up nor wake it. The board keeps polling underneath, and `appConfig` reloads with it, so Settings changes reach open screens.

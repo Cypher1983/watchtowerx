@@ -12,6 +12,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReposController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ScheduledTasksController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\Settings\AlertSoundsController;
 use App\Http\Controllers\Settings\EmailMailboxesController;
@@ -71,6 +72,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Repos: the GitHub organisation's repositories, builds, deploys and pull requests.
     Route::get('/repos', [ReposController::class, 'index'])->name('repos.index');
     Route::get('/repos/{repository}', [ReposController::class, 'show'])->whereNumber('repository')->name('repos.show');
+
+    // Ctrl K search: JSON for the palette in the layout.
+    Route::get('/search', SearchController::class)->middleware('throttle:120,1')->name('search');
 
     // Settings routes
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
