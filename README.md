@@ -106,7 +106,7 @@ A comprehensive site and server monitoring platform built with Laravel 12, Vue 3
 | Permissions | Spatie Laravel Permission |
 | Messaging | Telegram Bot SDK |
 | Email Ingestion | Webklex Laravel IMAP |
-| Screenshots | Spatie Browsershot + Puppeteer |
+| Screenshots | Browserless API |
 | Build | Vite |
 | Charts | Chart.js |
 | Queue | Laravel Queue (database driver) |
@@ -119,7 +119,7 @@ A comprehensive site and server monitoring platform built with Laravel 12, Vue 3
 - Composer
 - Node.js 18+
 - SQLite or MySQL
-- Puppeteer / Chromium (only if screenshots are enabled)
+- A Browserless account (only if screenshots are enabled)
 
 ---
 
@@ -299,7 +299,7 @@ VITE_APP_NAME=WatchTowerX
 
 **`BeaconController`** — Receives health payloads from BeaconX agents, updates system health logs, and fires threshold alerts when CPU/RAM/Disk exceed 50%, 75%, or 90%.
 
-**`ScreenshotService`** — Captures site screenshots via Browsershot/Puppeteer and attaches them to Telegram alerts (when enabled).
+**`ScreenshotService`** — Captures site screenshots through the Browserless API and attaches them to Telegram alerts (when enabled).
 
 **`TelegramService`** — Sends formatted messages to configured Telegram bots.
 
@@ -451,7 +451,12 @@ Screenshot attachments are opt-in via the environment variable:
 TELEGRAM_ALERT_SCREENSHOTS_ENABLED=true
 ```
 
-Requires Puppeteer/Chromium to be installed (see [Requirements](#requirements)).
+Screenshots are taken by [Browserless](https://www.browserless.io/), so nothing runs a browser on the server. Set its token and endpoint:
+
+```env
+BROWSERLESS_TOKEN=your-token
+BROWSERLESS_ENDPOINT=https://production-sfo.browserless.io
+```
 
 ### Troubleshooting
 

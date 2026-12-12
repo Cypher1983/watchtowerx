@@ -50,7 +50,7 @@
 | Scheduler | `routes/console.php` + DB-driven `scheduled_tasks` table | Tasks loaded dynamically from DB at boot |
 | Telegram Alerts | Direct Telegram Bot API via `Http::post()` | Abstracted in `TelegramService`; bot tokens encrypted at rest |
 | Email Alerts | Laravel `Mail` facade + Mailables | Sent synchronously from Jobs; gated by feature flag |
-| Screenshots | `spatie/browsershot` (Puppeteer/Chromium) | Captured and sent to Telegram on down alerts |
+| Screenshots | Browserless HTTP API (`ScreenshotService`) | Captured and sent to Telegram on down alerts; `BROWSERLESS_TOKEN` / `BROWSERLESS_ENDPOINT` |
 | IMAP / Email Monitoring | `webklex/laravel-imap` `^6.2` | Inbound email processing for ticket systems |
 | Feature Flags | DB singleton `configs` table + `ConfigService` | Accessed via `is_feature_enabled()` global helper |
 
