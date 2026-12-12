@@ -105,9 +105,7 @@
                                     <input id="ops-board-idle-url" v-model="idleClockForm.ops_board_idle_url" type="url" maxlength="255" placeholder="https://clockie.app/" class="timeout-input resolv-input mt-2" :disabled="idleClockForm.processing">
                                     <InputError :message="idleClockForm.errors.ops_board_idle_url" class="mt-1" />
                                 </div>
-                                <div>
-                                    <button type="submit" class="save-btn" :disabled="idleClockForm.processing">{{ idleClockForm.processing ? 'Saving...' : 'Save' }}</button>
-                                </div>
+                                <CardSaveBar :dirty="idleClockForm.isDirty" :processing="idleClockForm.processing" @discard="idleClockForm.reset()" />
                             </form>
                         </div>
                     </div>
@@ -1186,7 +1184,10 @@ const idleClockForm = useForm({
 });
 
 const saveIdleClock = () => {
-    idleClockForm.patch(route('settings.update-ops-board-idle-clock'), { preserveScroll: true });
+    idleClockForm.patch(route('settings.update-ops-board-idle-clock'), {
+        preserveScroll: true,
+        onSuccess: () => idleClockForm.defaults(),
+    });
 };
 
 // ── General — Resolv connection ──────────────────────────────────────────────
