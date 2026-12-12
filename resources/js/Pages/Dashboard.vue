@@ -6,6 +6,7 @@ import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
 import HorizontalChart from '@/Components/Dashboard/HorizontalChart.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
+import AlsoWaiting from '@/Components/Dashboard/AlsoWaiting.vue';
 import RecentEvents from '@/Components/Dashboard/RecentEvents.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
@@ -33,6 +34,8 @@ const props = defineProps({
     dailyStatus: Object,
     // Latest alerts; null for people who may not see alerts.
     recentAlerts: Array,
+    // { [systemId]: count } of vulnerable packages; arrives with the charts.
+    vulnerablePackages: Object,
     summary: Object,
     dateRange: Object
 });
@@ -538,6 +541,9 @@ const selectMonitoredSite = (systemId) => {
                         </li>
                     </ul>
                 </section>
+
+                <!-- Cron problems and vulnerable packages, whether or not anything is down -->
+                <AlsoWaiting :systems="systemsHealth" :vulnerable-packages="props.vulnerablePackages ?? null" />
 
                 <!-- Summary Cards -->
                 <div class="summary-section">
