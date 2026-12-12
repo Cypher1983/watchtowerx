@@ -11,10 +11,18 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->timestamp('maintenance_starts_at')->nullable()->after('last_beacon_at');
-            $table->timestamp('maintenance_ends_at')->nullable()->after('maintenance_starts_at');
-            $table->boolean('maintenance_suppress_alerts')->default(true)->after('maintenance_ends_at');
-            $table->boolean('maintenance_suppress_status_flips')->default(false)->after('maintenance_suppress_alerts');
+            if (! Schema::hasColumn('monitored_systems', 'maintenance_starts_at')) {
+                $table->timestamp('maintenance_starts_at')->nullable()->after('last_beacon_at');
+            }
+            if (! Schema::hasColumn('monitored_systems', 'maintenance_ends_at')) {
+                $table->timestamp('maintenance_ends_at')->nullable()->after('maintenance_starts_at');
+            }
+            if (! Schema::hasColumn('monitored_systems', 'maintenance_suppress_alerts')) {
+                $table->boolean('maintenance_suppress_alerts')->default(true)->after('maintenance_ends_at');
+            }
+            if (! Schema::hasColumn('monitored_systems', 'maintenance_suppress_status_flips')) {
+                $table->boolean('maintenance_suppress_status_flips')->default(false)->after('maintenance_suppress_alerts');
+            }
         });
     }
 

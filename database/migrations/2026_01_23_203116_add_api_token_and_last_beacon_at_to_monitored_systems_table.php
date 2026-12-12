@@ -12,8 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->string('api_token', 255)->nullable()->after('enable_beaconx_monitoring');
-            $table->timestamp('last_beacon_at')->nullable()->after('api_token');
+            if (! Schema::hasColumn('monitored_systems', 'api_token')) {
+                $table->string('api_token', 255)->nullable()->after('enable_beaconx_monitoring');
+            }
+            if (! Schema::hasColumn('monitored_systems', 'last_beacon_at')) {
+                $table->timestamp('last_beacon_at')->nullable()->after('api_token');
+            }
         });
     }
 

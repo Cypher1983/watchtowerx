@@ -13,10 +13,14 @@ return new class extends Migration
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
             // Drop the host column
-            $table->dropColumn('host');
+            if (Schema::hasColumn('monitored_systems', 'host')) {
+                $table->dropColumn('host');
+            }
 
             // Add ISP relationship
-            $table->foreignId('isp_id')->nullable()->constrained('isps')->onDelete('set null')->after('response_times');
+            if (! Schema::hasColumn('monitored_systems', 'isp_id')) {
+                $table->foreignId('isp_id')->nullable()->constrained('isps')->onDelete('set null')->after('response_times');
+            }
         });
     }
 
