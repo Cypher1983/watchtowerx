@@ -25,35 +25,45 @@ return new class extends Migration
 
     public function up(): void
     {
-        Schema::create('alert_sounds', function (Blueprint $table) {
-            $table->id();
-            $table->string('name', 100);
-            $table->string('path', 255);
-            $table->string('mime_type', 100);
-            $table->unsignedInteger('size_bytes');
-            $table->foreignId('uploaded_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamps();
-            $table->softDeletes();
-        });
+        if (! Schema::hasTable('alert_sounds')) {
+            Schema::create('alert_sounds', function (Blueprint $table) {
+                $table->id();
+                $table->string('name', 100);
+                $table->string('path', 255);
+                $table->string('mime_type', 100);
+                $table->unsignedInteger('size_bytes');
+                $table->foreignId('uploaded_by')->nullable()->constrained('users')->nullOnDelete();
+                $table->timestamps();
+                $table->softDeletes();
+            });
+        }
 
-        Schema::create('alert_sound_events', function (Blueprint $table) {
-            $table->id();
-            $table->string('event_key', 30)->unique();
-            $table->boolean('is_enabled')->default(true);
-            $table->foreignId('alert_sound_id')->nullable()->constrained('alert_sounds')->nullOnDelete();
-            $table->unsignedTinyInteger('volume')->default(self::FULL_VOLUME);
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('alert_sound_events')) {
+            Schema::create('alert_sound_events', function (Blueprint $table) {
+                $table->id();
+                $table->string('event_key', 30)->unique();
+                $table->boolean('is_enabled')->default(true);
+                $table->foreignId('alert_sound_id')->nullable()->constrained('alert_sounds')->nullOnDelete();
+                $table->unsignedTinyInteger('volume')->default(self::FULL_VOLUME);
+                $table->timestamps();
+            });
+        }
 
+        $existing = DB::table('alert_sound_events')->whereIn('event_key', self::EVENT_KEYS)->pluck('event_key')->all();
         $now = now();
-        DB::table('alert_sound_events')->insert(array_map(fn (string $key) => [
+
+        $rows = array_map(fn (string $key) => [
             'event_key' => $key,
             'is_enabled' => true,
             'alert_sound_id' => null,
             'volume' => self::FULL_VOLUME,
             'created_at' => $now,
             'updated_at' => $now,
-        ], self::EVENT_KEYS));
+        ], array_values(array_diff(self::EVENT_KEYS, $existing)));
+
+        if ($rows !== []) {
+            DB::table('alert_sound_events')->insert($rows);
+        }
     }
 
     public function down(): void

@@ -15,24 +15,26 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('monitored_system_cron_jobs', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('monitored_system_id')->constrained('monitored_systems')->cascadeOnDelete();
-            $table->string('name', 100);
-            $table->string('status', 20)->nullable();
-            $table->dateTime('started_at')->nullable();
-            $table->dateTime('finished_at')->nullable();
-            $table->unsignedBigInteger('duration_ms')->nullable();
-            $table->integer('exit_code')->nullable();
-            $table->dateTime('last_success_at')->nullable();
-            $table->string('hostname', 255)->nullable();
-            $table->string('schedule', 100)->nullable();
-            $table->boolean('overdue')->nullable();
-            $table->dateTime('last_reported_at');
-            $table->timestamps();
+        if (! Schema::hasTable('monitored_system_cron_jobs')) {
+            Schema::create('monitored_system_cron_jobs', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('monitored_system_id')->constrained('monitored_systems')->cascadeOnDelete();
+                $table->string('name', 100);
+                $table->string('status', 20)->nullable();
+                $table->dateTime('started_at')->nullable();
+                $table->dateTime('finished_at')->nullable();
+                $table->unsignedBigInteger('duration_ms')->nullable();
+                $table->integer('exit_code')->nullable();
+                $table->dateTime('last_success_at')->nullable();
+                $table->string('hostname', 255)->nullable();
+                $table->string('schedule', 100)->nullable();
+                $table->boolean('overdue')->nullable();
+                $table->dateTime('last_reported_at');
+                $table->timestamps();
 
-            $table->unique(['monitored_system_id', 'name']);
-        });
+                $table->unique(['monitored_system_id', 'name']);
+            });
+        }
     }
 
     public function down(): void

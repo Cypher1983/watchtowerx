@@ -23,22 +23,30 @@ return new class extends Migration
 
     public function up(): void
     {
-        Schema::create('environment_alert_policies', function (Blueprint $table) {
-            $table->id();
-            $table->string('environment', 20)->unique();
-            $table->boolean('telegram');
-            $table->boolean('email');
-            $table->boolean('sound');
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('environment_alert_policies')) {
+            Schema::create('environment_alert_policies', function (Blueprint $table) {
+                $table->id();
+                $table->string('environment', 20)->unique();
+                $table->boolean('telegram');
+                $table->boolean('email');
+                $table->boolean('sound');
+                $table->timestamps();
+            });
+        }
 
+        $missing = array_diff_key(
+            self::DEFAULTS,
+            array_flip(DB::table('environment_alert_policies')->pluck('environment')->all()),
+        );
         $now = now();
 
-        DB::table('environment_alert_policies')->insert(array_map(
-            fn (string $environment, array $channels) => ['environment' => $environment, ...$channels, 'created_at' => $now, 'updated_at' => $now],
-            array_keys(self::DEFAULTS),
-            self::DEFAULTS,
-        ));
+        if ($missing !== []) {
+            DB::table('environment_alert_policies')->insert(array_map(
+                fn (string $environment, array $channels) => ['environment' => $environment, ...$channels, 'created_at' => $now, 'updated_at' => $now],
+                array_keys($missing),
+                $missing,
+            ));
+        }
     }
 
     public function down(): void
