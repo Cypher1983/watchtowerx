@@ -8,21 +8,9 @@ import EmptyState from '@/Components/Index/EmptyState.vue';
 import Pagination from '@/Components/Pagination.vue';
 import IconButton from '@/Components/IconButton.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
+import { debounce } from '@/utils/debounce.js';
 
 const { formatDateTime } = useDateTime();
-
-// Simple debounce function
-const debounce = (func, wait) => {
-    let timeout;
-    return function executedFunction(...args) {
-        const later = () => {
-            clearTimeout(timeout);
-            func(...args);
-        };
-        clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
-    };
-};
 
 const props = defineProps({
     telegram: {
