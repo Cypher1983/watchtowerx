@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -11,6 +11,7 @@ import TvBoard from '@/Components/OpsBoard/TvBoard.vue';
 import FormTabs from '@/Components/Form/FormTabs.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import SidePanel from '@/Components/SidePanel.vue';
+import AppTabs from '@/Components/AppTabs.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDownDuration } from '@/composables/useDownDuration.js';
 import { useSystemHealth } from '@/composables/useSystemHealth.js';
@@ -192,6 +193,15 @@ const openTicket = async (ticket) => {
         if (request === detailRequest) loadingDetail.value = false;
     }
 };
+
+// Description and Thread as tabs, the reply count on Thread. A ticket opens
+// on its description, or on its thread when it has none.
+const ticketTab = ref('description');
+const ticketTabs = computed(() => [
+    { key: 'description', label: 'Description' },
+    { key: 'thread', label: 'Thread', count: detail.value?.thread?.length ?? 0, countLabel: 'replies' },
+]);
+watch(detail, (loaded) => { ticketTab.value = loaded && !loaded.description ? 'thread' : 'description'; });
 
 const closeTicket = () => {
     detailRequest++;
@@ -539,15 +549,14 @@ const wallGroups = computed(() => (groupedByServer.value
                 <p v-if="loadingDetail" class="text-muted text-sm" role="status">Loading the ticket…</p>
                 <p v-else-if="detailError" class="ops-banner" role="alert">{{ detailError }}</p>
 
-                <template v-else-if="detail">
-                    <section v-if="detail.description" aria-labelledby="ops-description">
-                        <h3 id="ops-description" class="side-panel-section">Description</h3>
-                        <p class="ops-body">{{ detail.description }}</p>
+                <AppTabs v-else-if="detail" v-model="ticketTab" :tabs="ticketTabs" label="Ticket">
+                    <template #description>
+                        <p v-if="detail.description" class="ops-body">{{ detail.description }}</p>
+                        <p v-else class="text-muted text-sm">No description.</p>
                         <p v-if="detail.requester?.name" class="ops-panel__meta">From {{ detail.requester.name }}</p>
-                    </section>
+                    </template>
 
-                    <section aria-labelledby="ops-thread">
-                        <h3 id="ops-thread" class="side-panel-section">Thread</h3>
+                    <template #thread>
                         <ol v-if="detail.thread?.length" class="ops-thread">
                             <li v-for="(reply, index) in detail.thread" :key="index" class="ops-reply" :class="{ 'ops-reply--internal': reply.is_internal }">
                                 <p class="ops-reply__head">
@@ -563,8 +572,8 @@ const wallGroups = computed(() => (groupedByServer.value
                             </li>
                         </ol>
                         <p v-else class="text-muted text-sm">No replies yet.</p>
-                    </section>
-                </template>
+                    </template>
+                </AppTabs>
             </template>
         </SidePanel>
     </AuthenticatedLayout>
