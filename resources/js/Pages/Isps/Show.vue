@@ -1,6 +1,7 @@
 <script setup>
 import PageHeader from '@/Components/PageHeader.vue';
-import { computed } from 'vue';
+import AppTabs from '@/Components/AppTabs.vue';
+import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import DailyStatusStrip from '@/Components/Dashboard/DailyStatusStrip.vue';
 import DailyStatusLegend from '@/Components/Dashboard/DailyStatusLegend.vue';
@@ -41,6 +42,18 @@ const departments = computed(() => [
     { key: 'info', label: 'Info', email: props.isp.info_email, phone: props.isp.info_phone },
 ].filter((dept) => dept.email || dept.phone));
 
+// Who to call first, since that is why this page is opened during an outage;
+// Sites counts the down ones in red when there are any.
+const downSites = computed(() => props.sites.filter((site) => site.is_active && site.is_online === false).length);
+const tabs = computed(() => [
+    ...(departments.value.length ? [{ key: 'contacts', label: 'Who to call' }] : []),
+    downSites.value
+        ? { key: 'sites', label: 'Sites', count: downSites.value, countTone: 'error', countLabel: 'down' }
+        : { key: 'sites', label: 'Sites', count: props.sites.length },
+    { key: 'details', label: 'Details' },
+]);
+const tab = ref(departments.value.length ? 'contacts' : 'sites');
+
 // tel: links should not carry spaces or brackets.
 const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
 </script>
@@ -73,105 +86,113 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     <!-- Main Information -->
-                    <div class="lg:col-span-2 space-y-6">
-                        <!-- Who to call: the reason this page is opened during an outage -->
-                        <section v-if="departments.length" aria-labelledby="isp-who-to-call" class="space-y-3">
-                            <h2 id="isp-who-to-call" class="text-lg font-medium text-light">Who to call</h2>
-                            <ul class="who-to-call">
-                                <li v-for="dept in departments" :key="dept.key" class="who-card" :class="{ 'who-card--first': dept.first }">
-                                    <div class="who-card__head">
-                                        <h3 class="who-card__name">{{ dept.label }}</h3>
-                                        <span v-if="dept.first" class="who-card__tag">Call first</span>
-                                    </div>
-                                    <a v-if="dept.phone" :href="telHref(dept.phone)" class="who-card__link who-card__phone">
-                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
-                                        <span><span class="sr-only">Call {{ dept.label }}: </span>{{ dept.phone }}</span>
-                                    </a>
-                                    <a v-if="dept.email" :href="`mailto:${dept.email}`" class="who-card__link">
-                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                                        <span><span class="sr-only">Email {{ dept.label }}: </span>{{ dept.email }}</span>
-                                    </a>
-                                </li>
-                            </ul>
-                            <p v-if="isp.cc_emails?.length" class="text-sm text-muted">
-                                CC on outage emails:
-                                <template v-for="(email, index) in isp.cc_emails" :key="email">
-                                    <a :href="`mailto:${email}`" class="text-light hover:underline">{{ email }}</a><span v-if="index < isp.cc_emails.length - 1">, </span>
-                                </template>
-                            </p>
-                        </section>
-
-                        <!-- Sites on this ISP: is it one site, or the network? -->
-                        <section aria-labelledby="isp-sites" class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
-                            <h2 id="isp-sites" class="text-lg font-medium text-light mb-4">Sites on this ISP ({{ sites.length }})</h2>
-                            <p v-if="!sites.length" class="text-sm text-muted">No monitored sites use this ISP.</p>
-                            <ul v-else class="isp-sites">
-                                <li v-for="site in sites" :key="site.id" class="isp-site">
-                                    <span class="isp-site__status" :class="`isp-site__status--${siteStatus(site).tone}`">{{ siteStatus(site).label }}</span>
-                                    <span class="isp-site__name">
-                                        <Link :href="route('monitored-sites.dashboard', site.id)">{{ site.name }}</Link>
-                                        <span class="isp-site__env">{{ site.env_type ?? '' }}</span>
-                                    </span>
-                                    <DailyStatusStrip :days="dailyStatus ? (dailyStatus[site.id] ?? []) : null" />
-                                </li>
-                            </ul>
-                            <DailyStatusLegend v-if="sites.length" />
-                        </section>
-
-                        <!-- Basic Information Card -->
-                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
-                            <h3 class="text-lg font-medium text-light mb-4 flex items-center">
-                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                                Basic Information
-                            </h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div class="space-y-4">
-                                    <div>
-                                        <p class="block text-sm font-medium text-muted">ISP Name</p>
-                                        <p class="text-light text-lg font-medium">{{ isp.name }}</p>
-                                    </div>
-                                    <div>
-                                        <p class="block text-sm font-medium text-muted">Code</p>
-                                        <p class="text-light">{{ isp.code }}</p>
-                                    </div>
-                                    <div>
-                                        <p class="block text-sm font-medium text-muted">Country</p>
-                                        <p class="text-light">{{ isp.country_display }}</p>
-                                    </div>
-                                    <div>
-                                        <p class="block text-sm font-medium text-muted">Status</p>
-                                        <span
-                                            class="inline-flex px-3 py-1 text-sm font-medium rounded-full border"
-                                            :class="isp.is_active ? 'bg-green-400/10 text-green-400 border-green-400/20' : 'bg-red-400/10 text-red-400 border-red-400/20'"
-                                        >
-                                            {{ isp.is_active ? 'Active' : 'Inactive' }}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="space-y-4">
-                                    <div v-if="isp.website">
-                                        <p class="block text-sm font-medium text-muted">Website</p>
-                                        <p class="text-light">
-                                            <a :href="isp.website" target="_blank" rel="noopener noreferrer" class="text-primary hover:text-primary-light underline">
-                                                {{ isp.website.replace(/^https?:\/\//, '') }}
+                    <div class="lg:col-span-2">
+                        <AppTabs v-model="tab" :tabs="tabs" label="ISP" sync-hash>
+                            <template #contacts>
+                                <!-- Who to call: the reason this page is opened during an outage -->
+                                <section v-if="departments.length" aria-labelledby="isp-who-to-call" class="space-y-3">
+                                    <h2 id="isp-who-to-call" class="text-lg font-medium text-light">Who to call</h2>
+                                    <ul class="who-to-call">
+                                        <li v-for="dept in departments" :key="dept.key" class="who-card" :class="{ 'who-card--first': dept.first }">
+                                            <div class="who-card__head">
+                                                <h3 class="who-card__name">{{ dept.label }}</h3>
+                                                <span v-if="dept.first" class="who-card__tag">Call first</span>
+                                            </div>
+                                            <a v-if="dept.phone" :href="telHref(dept.phone)" class="who-card__link who-card__phone">
+                                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+                                                <span><span class="sr-only">Call {{ dept.label }}: </span>{{ dept.phone }}</span>
                                             </a>
-                                        </p>
+                                            <a v-if="dept.email" :href="`mailto:${dept.email}`" class="who-card__link">
+                                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                                                <span><span class="sr-only">Email {{ dept.label }}: </span>{{ dept.email }}</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                    <p v-if="isp.cc_emails?.length" class="text-sm text-muted">
+                                        CC on outage emails:
+                                        <template v-for="(email, index) in isp.cc_emails" :key="email">
+                                            <a :href="`mailto:${email}`" class="text-light hover:underline">{{ email }}</a><span v-if="index < isp.cc_emails.length - 1">, </span>
+                                        </template>
+                                    </p>
+                                </section>
+                            </template>
+                            <template #sites>
+                                <!-- Sites on this ISP: is it one site, or the network? -->
+                                <section aria-labelledby="isp-sites" class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
+                                    <h2 id="isp-sites" class="text-lg font-medium text-light mb-4">Sites on this ISP ({{ sites.length }})</h2>
+                                    <p v-if="!sites.length" class="text-sm text-muted">No monitored sites use this ISP.</p>
+                                    <ul v-else class="isp-sites">
+                                        <li v-for="site in sites" :key="site.id" class="isp-site">
+                                            <span class="isp-site__status" :class="`isp-site__status--${siteStatus(site).tone}`">{{ siteStatus(site).label }}</span>
+                                            <span class="isp-site__name">
+                                                <Link :href="route('monitored-sites.dashboard', site.id)">{{ site.name }}</Link>
+                                                <span class="isp-site__env">{{ site.env_type ?? '' }}</span>
+                                            </span>
+                                            <DailyStatusStrip :days="dailyStatus ? (dailyStatus[site.id] ?? []) : null" />
+                                        </li>
+                                    </ul>
+                                    <DailyStatusLegend v-if="sites.length" />
+                                </section>
+                            </template>
+                            <template #details>
+                                <div class="space-y-6">
+                                    <!-- Basic Information Card -->
+                                    <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
+                                        <h3 class="text-lg font-medium text-light mb-4 flex items-center">
+                                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                            </svg>
+                                            Basic Information
+                                        </h3>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            <div class="space-y-4">
+                                                <div>
+                                                    <p class="block text-sm font-medium text-muted">ISP Name</p>
+                                                    <p class="text-light text-lg font-medium">{{ isp.name }}</p>
+                                                </div>
+                                                <div>
+                                                    <p class="block text-sm font-medium text-muted">Code</p>
+                                                    <p class="text-light">{{ isp.code }}</p>
+                                                </div>
+                                                <div>
+                                                    <p class="block text-sm font-medium text-muted">Country</p>
+                                                    <p class="text-light">{{ isp.country_display }}</p>
+                                                </div>
+                                                <div>
+                                                    <p class="block text-sm font-medium text-muted">Status</p>
+                                                    <span
+                                                        class="inline-flex px-3 py-1 text-sm font-medium rounded-full border"
+                                                        :class="isp.is_active ? 'bg-green-400/10 text-green-400 border-green-400/20' : 'bg-red-400/10 text-red-400 border-red-400/20'"
+                                                    >
+                                                        {{ isp.is_active ? 'Active' : 'Inactive' }}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div class="space-y-4">
+                                                <div v-if="isp.website">
+                                                    <p class="block text-sm font-medium text-muted">Website</p>
+                                                    <p class="text-light">
+                                                        <a :href="isp.website" target="_blank" rel="noopener noreferrer" class="text-primary hover:text-primary-light underline">
+                                                            {{ isp.website.replace(/^https?:\/\//, '') }}
+                                                        </a>
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div v-if="isp.notes" class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
+                                        <h3 class="text-lg font-medium text-light mb-4 flex items-center">
+                                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                            </svg>
+                                            Notes
+                                        </h3>
+                                        <p class="text-light whitespace-pre-wrap">{{ isp.notes }}</p>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
-
-                        <div v-if="isp.notes" class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
-                            <h3 class="text-lg font-medium text-light mb-4 flex items-center">
-                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                </svg>
-                                Notes
-                            </h3>
-                            <p class="text-light whitespace-pre-wrap">{{ isp.notes }}</p>
-                        </div>
+                            </template>
+                        </AppTabs>
                     </div>
 
                     <!-- Sidebar -->
@@ -187,19 +208,12 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                                     Edit ISP
                                 </SecondaryButton>
 
-                                <button
-                                    v-if="!isp.deleted_at"
-                                    @click="toggleActive"
-                                    class="w-full"
-                                    :class="isp.is_active ? 'text-yellow-400 hover:text-yellow-300' : 'text-green-400 hover:text-green-300'"
-                                >
-                                    <SecondaryButton class="w-full justify-start">
-                                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="isp.is_active ? 'M13 10V3L4 14h7v7l9-11h-7z' : 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'"></path>
-                                        </svg>
-                                        {{ isp.is_active ? 'Deactivate' : 'Activate' }} ISP
-                                    </SecondaryButton>
-                                </button>
+                                <SecondaryButton v-if="!isp.deleted_at" class="w-full justify-start" @click="toggleActive">
+                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="isp.is_active ? 'M13 10V3L4 14h7v7l9-11h-7z' : 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'"></path>
+                                    </svg>
+                                    {{ isp.is_active ? 'Deactivate' : 'Activate' }} ISP
+                                </SecondaryButton>
                             </div>
                         </div>
 
