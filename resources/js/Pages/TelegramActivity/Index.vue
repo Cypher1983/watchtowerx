@@ -173,7 +173,7 @@ const copyText = async () => {
                         <time :datetime="selected.sent_at">{{ formatDateTime(selected.sent_at) }}</time>
                         <span class="telegram-panel__muted"> · {{ formatRelative(selected.sent_at) }}</span>
                     </dd>
-                    <dt>Message</dt>
+                    <dt>ID</dt>
                     <dd>#{{ selected.id }}</dd>
                 </dl>
 
