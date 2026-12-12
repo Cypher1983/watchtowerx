@@ -6,6 +6,7 @@ import SummaryCards from '@/Components/Dashboard/SummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
 import HorizontalChart from '@/Components/Dashboard/HorizontalChart.vue';
 import SystemHealth from '@/Components/Dashboard/SystemHealth.vue';
+import AlsoWaiting from '@/Components/Dashboard/AlsoWaiting.vue';
 import RecentEvents from '@/Components/Dashboard/RecentEvents.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
@@ -33,6 +34,8 @@ const props = defineProps({
     dailyStatus: Object,
     // Latest alerts; null for people who may not see alerts.
     recentAlerts: Array,
+    // { [systemId]: count } of vulnerable packages; arrives with the charts.
+    vulnerablePackages: Object,
     summary: Object,
     dateRange: Object
 });
@@ -90,6 +93,13 @@ const summaryData = computed(() => {
         criticalAlerts: 0
     };
 });
+
+// The figures that lead somewhere: the down sites (this environment), and the
+// System Health rows that name the cron problems.
+const summaryLinks = computed(() => ({
+    downNow: route('monitored-sites.index', { status: 'down', env: env.value }),
+    cron: '#system-health',
+}));
 
 const systemsHealth = ref(props.systems || []);
 const downSystems = computed(() => systemsHealth.value.filter((system) => system.status === 'Down'));
@@ -532,6 +542,9 @@ const selectMonitoredSite = (systemId) => {
                     </ul>
                 </section>
 
+                <!-- Cron problems and vulnerable packages, whether or not anything is down -->
+                <AlsoWaiting :systems="systemsHealth" :vulnerable-packages="props.vulnerablePackages ?? null" />
+
                 <!-- Summary Cards -->
                 <div class="summary-section">
                     <!-- Filters Section -->
@@ -640,7 +653,7 @@ const selectMonitoredSite = (systemId) => {
                             </template>
                         </Dropdown>
                     </div>
-                    <SummaryCards :data="summaryData" />
+                    <SummaryCards :data="summaryData" :links="summaryLinks" />
                 </div>
 
                 <!-- System Health Table: current status before history -->

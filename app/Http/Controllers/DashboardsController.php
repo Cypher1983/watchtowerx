@@ -14,6 +14,7 @@ use App\Models\TelegramActivity;
 use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
+use App\Services\Packages\VulnerablePackageService;
 use App\Services\SystemServices\TimezoneService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -29,7 +30,10 @@ class DashboardsController extends Controller
 
     private const RANK_PENDING = 1;
 
-    private const RANK_HEALTHY = 2;
+    /** Up, but with cron jobs that failed, were interrupted or are overdue. */
+    private const RANK_CRON_PROBLEM = 2;
+
+    private const RANK_HEALTHY = 3;
 
     /** How many alerts the Overview's "Recent events" card lists. */
     private const RECENT_EVENTS = 6;
@@ -38,6 +42,7 @@ class DashboardsController extends Controller
         private readonly IncidentCountingService $incidentCounting,
         private readonly DashboardAnalyticsService $analytics,
         private readonly DailyStatusService $dailyStatus,
+        private readonly VulnerablePackageService $vulnerablePackages,
     ) {}
 
     public function recentalerts(Request $request): Response
@@ -133,6 +138,13 @@ class DashboardsController extends Controller
                 : null,
             // One status per site per day for the System Health strips.
             'dailyStatus' => Inertia::defer(fn () => $this->dailyStatus->forSystems($loadSystems(), $startDate, $endDate), 'charts'),
+            // How many vulnerable packages each listed system has, for "Also waiting";
+            // systems without any are left out. Matching versions is slow, so it
+            // loads with the charts rather than with every refresh.
+            'vulnerablePackages' => Inertia::defer(fn () => array_map(
+                'count',
+                $this->vulnerablePackages->forSystems($loadSystems()->pluck('id')->all()),
+            ), 'charts'),
             'summary' => fn () => $this->summary($loadSystems(), $startDate, $endDate, $environment),
             'dateRange' => [
                 'start_date' => $startDate->format('Y-m-d'),
@@ -194,8 +206,8 @@ class DashboardsController extends Controller
             $system->missed_beacons_30d = $missedBeaconsBySystem[$system->id] ?? 0;
         }
 
-        // What needs attention now comes first: down, then agent pending, then the
-        // healthy ones by recent incidents. Sorting by incidents alone ranked a site
+        // What needs attention now comes first: down, then agent pending, then cron
+        // problems, then the healthy ones by recent incidents. Sorting by incidents alone ranked a site
         // that has been down for days (no new transitions) among the healthy ones.
         return $systems
             ->sort(fn (MonitoredSystem $a, MonitoredSystem $b) => $this->dashboardSortKey($a) <=> $this->dashboardSortKey($b))
@@ -212,6 +224,7 @@ class DashboardsController extends Controller
         $rank = match (true) {
             $system->status === 'Down' => self::RANK_DOWN,
             $system->beacon_pending => self::RANK_PENDING,
+            $system->getAttribute('cron')['problems'] !== [] => self::RANK_CRON_PROBLEM,
             default => self::RANK_HEALTHY,
         };
 

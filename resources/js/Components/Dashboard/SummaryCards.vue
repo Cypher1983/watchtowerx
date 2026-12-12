@@ -3,7 +3,10 @@
         <!-- First, because it is the question an operator opens the dashboard to answer. -->
         <div class="summary-card" :class="{ 'summary-card--alert': data.downNow > 0 }">
             <div class="sum-title">Down Now</div>
-            <div class="sum-value" :class="{ 'sum-value--down': data.downNow > 0 }">{{ data.downNow }}</div>
+            <Link v-if="data.downNow > 0 && links.downNow" :href="links.downNow" class="sum-value sum-value--link sum-value--down">
+                {{ data.downNow }}<span class="sr-only"> down: show the sites that are down</span>
+            </Link>
+            <div v-else class="sum-value" :class="{ 'sum-value--down': data.downNow > 0 }">{{ data.downNow }}</div>
             <div class="sum-delta" :class="data.downNow > 0 ? 'negative' : 'positive'">
                 {{ data.downNow > 0 ? `${data.downNow} of ${data.sitesCount} sites down` : 'All sites up' }}
             </div>
@@ -40,7 +43,10 @@
                 <span>Cron Jobs</span>
                 <InfoTip :text="HELP.cron" label="About cron jobs" />
             </div>
-            <div class="sum-value" :class="{ 'sum-value--warn': data.cronNeedingAttention > 0 }">{{ data.cronNeedingAttention }}</div>
+            <a v-if="data.cronNeedingAttention > 0 && links.cron" :href="links.cron" class="sum-value sum-value--link sum-value--warn">
+                {{ data.cronNeedingAttention }}<span class="sr-only"> cron jobs need attention: show them in System Health</span>
+            </a>
+            <div v-else class="sum-value" :class="{ 'sum-value--warn': data.cronNeedingAttention > 0 }">{{ data.cronNeedingAttention }}</div>
             <div class="sum-delta" :class="cronDeltaClass(data)">{{ cronDelta(data) }}</div>
         </div>
         <div class="summary-card">
@@ -52,6 +58,7 @@
 </template>
 
 <script setup>
+import { Link } from '@inertiajs/vue3';
 import InfoTip from '@/Components/InfoTip.vue';
 // The ⓘ explanations, shown on click/Enter by InfoTip.
 const HELP = {
@@ -74,6 +81,11 @@ function cronDeltaClass({ cronNeedingAttention = 0, cronTotal = 0 }) {
 }
 
 defineProps({
+    // Where a figure leads when it needs attention: { downNow: url, cron: '#id' }.
+    links: {
+        type: Object,
+        default: () => ({}),
+    },
     data: {
         type: Object,
         default: () => ({
@@ -150,6 +162,18 @@ function getEmailDeltaClass(deltaText) {
 .summary-card--alert {
     border-color: color-mix(in srgb, var(--status-error) 45%, transparent);
     background: color-mix(in srgb, var(--status-error) 10%, var(--bg-solid));
+}
+
+.sum-value--link {
+    display: block;
+    width: fit-content;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.sum-value--link:hover {
+    text-decoration-thickness: 2px;
 }
 
 .sum-value--down {
