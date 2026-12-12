@@ -91,87 +91,91 @@
                     </div>
 
                     <!-- Permissions and Users -->
-                    <div class="lg:col-span-2 space-y-6">
-                        <!-- Permissions -->
-                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
-                            <h3 class="text-lg font-medium text-light mb-4">Permissions</h3>
+                    <div class="lg:col-span-2">
+                        <AppTabs v-model="tab" :tabs="tabs" label="Role" sync-hash>
+                            <template #permissions>
+                                <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
+                                    <h3 class="text-lg font-medium text-light mb-4">Permissions</h3>
                             
-                            <div v-if="role.permissions.length === 0" class="text-center py-8">
-                                <svg class="mx-auto h-12 w-12 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                <h3 class="mt-2 text-sm font-medium text-light">No permissions</h3>
-                                <p class="mt-1 text-sm text-muted">This role has no permissions assigned.</p>
-                                <div class="mt-6">
-                                    <PrimaryButton :href="route('roles.edit', role.id)">
-                                        Add Permissions
-                                    </PrimaryButton>
-                                </div>
-                            </div>
-
-                            <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                                <div 
-                                    v-for="permission in role.permissions" 
-                                    :key="permission.id"
-                                    class="flex items-center p-3 border border-(--border-primary) rounded-lg bg-(--surface-subtle)"
-                                >
-                                    <svg class="w-5 h-5 text-green-400 mr-3" fill="currentColor" viewBox="0 0 20 20">
-                                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                                    </svg>
-                                    <div>
-                                        <div class="text-sm font-medium text-light">
-                                            {{ permission.formatted_name }}
-                                        </div>
-                                        <div class="text-xs text-muted">
-                                            {{ permission.name }}
+                                    <div v-if="role.permissions.length === 0" class="text-center py-8">
+                                        <svg class="mx-auto h-12 w-12 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        <h3 class="mt-2 text-sm font-medium text-light">No permissions</h3>
+                                        <p class="mt-1 text-sm text-muted">This role has no permissions assigned.</p>
+                                        <div class="mt-6">
+                                            <PrimaryButton :href="route('roles.edit', role.id)">
+                                                Add Permissions
+                                            </PrimaryButton>
                                         </div>
                                     </div>
-                                </div>
-                            </div>
-                        </div>
 
-                        <!-- Users with this role -->
-                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
-                            <h3 class="text-lg font-medium text-light mb-4">Users with this role</h3>
-                            
-                            <div v-if="role.users.length === 0" class="text-center py-8">
-                                <svg class="mx-auto h-12 w-12 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
-                                </svg>
-                                <h3 class="mt-2 text-sm font-medium text-light">No users</h3>
-                                <p class="mt-1 text-sm text-muted">No users are currently assigned to this role.</p>
-                                <div class="mt-6">
-                                    <PrimaryButton :href="route('users.index')">
-                                        Manage Users
-                                    </PrimaryButton>
-                                </div>
-                            </div>
-
-                            <div v-else class="space-y-3">
-                                <div 
-                                    v-for="user in role.users" 
-                                    :key="user.id"
-                                    class="flex items-center justify-between p-4 border border-(--border-primary) rounded-lg bg-(--surface-subtle)"
-                                >
-                                    <div class="flex items-center">
-                                        <div class="h-10 w-10 shrink-0">
-                                            <div class="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center">
-                                                <span class="text-sm font-medium text-primary uppercase">
-                                                    {{ user.name.charAt(0) }}
-                                                </span>
+                                    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                                        <div 
+                                            v-for="permission in role.permissions" 
+                                            :key="permission.id"
+                                            class="flex items-center p-3 border border-(--border-primary) rounded-lg bg-(--surface-subtle)"
+                                        >
+                                            <svg class="w-5 h-5 text-green-400 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                                            </svg>
+                                            <div>
+                                                <div class="text-sm font-medium text-light">
+                                                    {{ permission.formatted_name }}
+                                                </div>
+                                                <div class="text-xs text-muted">
+                                                    {{ permission.name }}
+                                                </div>
                                             </div>
                                         </div>
-                                        <div class="ml-4">
-                                            <div class="text-sm font-medium text-light">{{ user.name }}</div>
-                                            <div class="text-sm text-muted">{{ user.email }}</div>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <template #users>
+                                <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
+                                    <h3 class="text-lg font-medium text-light mb-4">Users with this role</h3>
+                            
+                                    <div v-if="role.users.length === 0" class="text-center py-8">
+                                        <svg class="mx-auto h-12 w-12 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
+                                        </svg>
+                                        <h3 class="mt-2 text-sm font-medium text-light">No users</h3>
+                                        <p class="mt-1 text-sm text-muted">No users are currently assigned to this role.</p>
+                                        <div class="mt-6">
+                                            <PrimaryButton :href="route('users.index')">
+                                                Manage Users
+                                            </PrimaryButton>
                                         </div>
                                     </div>
-                                    <SecondaryButton :href="route('users.show', user.id)" size="sm">
-                                        View User
-                                    </SecondaryButton>
+
+                                    <div v-else class="space-y-3">
+                                        <div 
+                                            v-for="user in role.users" 
+                                            :key="user.id"
+                                            class="flex items-center justify-between p-4 border border-(--border-primary) rounded-lg bg-(--surface-subtle)"
+                                        >
+                                            <div class="flex items-center">
+                                                <div class="h-10 w-10 shrink-0">
+                                                    <div class="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center">
+                                                        <span class="text-sm font-medium text-primary uppercase">
+                                                            {{ user.name.charAt(0) }}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <div class="ml-4">
+                                                    <div class="text-sm font-medium text-light">{{ user.name }}</div>
+                                                    <div class="text-sm text-muted">{{ user.email }}</div>
+                                                </div>
+                                            </div>
+                                            <SecondaryButton :href="route('users.show', user.id)" size="sm">
+                                                View User
+                                            </SecondaryButton>
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-                        </div>
+                            </template>
+                        </AppTabs>
                     </div>
                 </div>
             </div>
@@ -182,6 +186,8 @@
 <script setup>
 import PageHeader from '@/Components/PageHeader.vue';
 import AppBadge from '@/Components/AppBadge.vue';
+import AppTabs from '@/Components/AppTabs.vue';
+import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SettingsShell from '@/Components/SettingsShell.vue';
@@ -193,6 +199,12 @@ import { useConfirm } from '@/composables/useConfirm.js';
 const props = defineProps({
     role: Object,
 });
+
+const tab = ref('permissions');
+const tabs = computed(() => [
+    { key: 'permissions', label: 'Permissions', count: props.role.permissions.length },
+    { key: 'users', label: 'Users', count: props.role.users.length },
+]);
 
 const { confirm } = useConfirm();
 
