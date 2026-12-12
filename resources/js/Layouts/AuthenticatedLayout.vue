@@ -432,7 +432,7 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
 }
 
 .dashboard-user-button:hover {
-    background: rgba(110, 231, 183, 0.1);
+    background: color-mix(in srgb, var(--text-accent) 10%, transparent);
     color: var(--text-accent);
 }
 

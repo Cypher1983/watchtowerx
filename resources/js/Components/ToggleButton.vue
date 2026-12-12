@@ -86,7 +86,7 @@ const handleToggle = () => {
 <style scoped>
 /* Custom styles for better animation and appearance */
 .shadow-primary\/20 {
-    box-shadow: 0 0 15px rgba(110, 231, 183, 0.2);
+    box-shadow: 0 0 15px color-mix(in srgb, var(--text-accent) 20%, transparent);
 }
 
 /* Ensure smooth transitions */
@@ -103,7 +103,7 @@ button:hover:not(:disabled) {
 
 /* Focus visible for accessibility */
 button:focus-visible {
-    outline: 2px solid #6ee7b7;
+    outline: 2px solid var(--text-accent);
     outline-offset: 2px;
 }
 </style>

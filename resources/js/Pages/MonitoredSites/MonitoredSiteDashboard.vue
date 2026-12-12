@@ -762,8 +762,8 @@ const formatDate = (dateString) => {
 
 .dropdown-search-input:focus {
     outline: none;
-    border-color: rgba(110, 231, 183, 0.6);
-    box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.25);
+    border-color: color-mix(in srgb, var(--text-accent) 60%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-accent) 25%, transparent);
 }
 
 .dropdown-list {
@@ -842,7 +842,7 @@ const formatDate = (dateString) => {
 
 .date-picker:focus {
     outline: none;
-    box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.5);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-accent) 50%, transparent);
 }
 
 .dashboard-content {
@@ -993,9 +993,9 @@ const formatDate = (dateString) => {
 }
 
 .status-badge.up {
-    background: rgba(110, 231, 183, 0.15);
+    background: color-mix(in srgb, var(--text-accent) 15%, transparent);
     color: var(--status-success);
-    border: 1px solid rgba(110, 231, 183, 0.3);
+    border: 1px solid color-mix(in srgb, var(--text-accent) 30%, transparent);
 }
 
 .status-badge.down {
@@ -1015,7 +1015,7 @@ const formatDate = (dateString) => {
 
 .status-dot.up {
     background: var(--status-success);
-    box-shadow: 0 0 8px rgba(110, 231, 183, 0.4);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--text-accent) 40%, transparent);
 }
 
 .status-dot.down {
@@ -1248,18 +1248,18 @@ const formatDate = (dateString) => {
 
 /* Contact link styles */
 .contact-link {
-    color: #6ee7b7;
+    color: var(--link-color);
     text-decoration: none;
     transition: color 0.2s ease;
 }
 
 .contact-link:hover {
-    color: #34d399;
+    color: var(--link-hover);
     text-decoration: underline;
 }
 
 .contact-link:focus {
-    outline: 2px solid #6ee7b7;
+    outline: 2px solid var(--text-accent);
     outline-offset: 2px;
     border-radius: 2px;
 }

@@ -1194,9 +1194,9 @@ const selectMonitoredSite = (systemId) => {
 }
 
 .status-badge.up {
-    background: rgba(110, 231, 183, 0.15);
+    background: color-mix(in srgb, var(--text-accent) 15%, transparent);
     color: var(--status-success);
-    border: 1px solid rgba(110, 231, 183, 0.3);
+    border: 1px solid color-mix(in srgb, var(--text-accent) 30%, transparent);
 }
 
 .status-badge.down {
@@ -1216,7 +1216,7 @@ const selectMonitoredSite = (systemId) => {
 
 .status-dot.up {
     background: var(--status-success);
-    box-shadow: 0 0 7px rgba(110, 231, 183, 0.5);
+    box-shadow: 0 0 7px color-mix(in srgb, var(--text-accent) 50%, transparent);
 }
 
 .status-dot.down {

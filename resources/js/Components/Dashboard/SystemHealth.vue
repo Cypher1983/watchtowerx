@@ -252,12 +252,12 @@ a.group-row__name:hover {
 }
 
 .table-container::-webkit-scrollbar-thumb {
-    background: var(--text-accent, rgba(110, 231, 183, 0.3));
+    background: var(--text-accent, color-mix(in srgb, var(--text-accent) 30%, transparent));
     border-radius: 3px;
 }
 
 .table-container::-webkit-scrollbar-thumb:hover {
-    background: var(--text-accent, rgba(110, 231, 183, 0.5));
+    background: var(--text-accent, color-mix(in srgb, var(--text-accent) 50%, transparent));
 }
 
 .dashboard-link {

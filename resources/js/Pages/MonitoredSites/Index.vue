@@ -184,7 +184,7 @@ const toggleBeaconXMonitoring = (site) => {
 const getStatusBadgeColor = (status) => {
     switch (status) {
         case 'Up':
-            return 'bg-[rgba(110,231,183,0.15)] text-(--status-success) border border-[rgba(110,231,183,0.3)]';
+            return 'bg-[color-mix(in srgb, var(--text-accent) 15%, transparent)] text-(--status-success) border border-[color-mix(in srgb, var(--text-accent) 30%, transparent)]';
         case 'Down':
             return 'bg-[rgba(255,123,123,0.15)] text-(--status-error) border border-[rgba(255,123,123,0.3)]';
         case 'Warning':
@@ -196,14 +196,14 @@ const getStatusBadgeColor = (status) => {
 
 const getBadgeColor = (isActive) => {
     return isActive
-        ? 'bg-[rgba(110,231,183,0.15)] text-(--status-success) border border-[rgba(110,231,183,0.3)]'
+        ? 'bg-[color-mix(in srgb, var(--text-accent) 15%, transparent)] text-(--status-success) border border-[color-mix(in srgb, var(--text-accent) 30%, transparent)]'
         : 'bg-[rgba(255,123,123,0.15)] text-(--status-error) border border-[rgba(255,123,123,0.3)]';
 };
 
 const getEnvBadgeColor = (env) => {
     switch (env) {
         case 'Production':
-            return 'bg-[rgba(110,231,183,0.15)] text-(--status-success) border border-[rgba(110,231,183,0.3)]';
+            return 'bg-[color-mix(in srgb, var(--text-accent) 15%, transparent)] text-(--status-success) border border-[color-mix(in srgb, var(--text-accent) 30%, transparent)]';
         case 'Staging':
             return 'bg-[rgba(255,193,7,0.15)] text-(--status-warning) border border-[rgba(255,193,7,0.3)]';
         case 'Development':
@@ -217,7 +217,7 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
 
 const getErrorBadgeColor = (errorCount) => {
     if (errorCount === 0) {
-        return 'bg-[rgba(110,231,183,0.15)] text-(--status-success) border border-[rgba(110,231,183,0.3)]';
+        return 'bg-[color-mix(in srgb, var(--text-accent) 15%, transparent)] text-(--status-success) border border-[color-mix(in srgb, var(--text-accent) 30%, transparent)]';
     } else if (errorCount <= 5) {
         return 'bg-[rgba(255,193,7,0.15)] text-(--status-warning) border border-[rgba(255,193,7,0.3)]';
     } else {
