@@ -4,7 +4,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
-import { useDialogFocus } from '@/composables/useDialogFocus.js';
+import SidePanel from '@/Components/SidePanel.vue';
 import { deployVerb } from '@/composables/useDeployWording.js';
 
 const props = defineProps({
@@ -87,7 +87,6 @@ const daysSince = (value) => Math.max(0, Math.floor((Date.now() - new Date(value
 
 // ── Repository slide-over ────────────────────────────────────────────────────
 
-const panel = ref(null);
 const selected = ref(null);
 const detail = ref(null);
 const detailError = ref(null);
@@ -120,8 +119,6 @@ const closeRepository = () => {
     detailRequest++;
     selected.value = null;
 };
-
-useDialogFocus(panel, () => selected.value !== null, closeRepository);
 
 const copyName = async () => {
     await navigator.clipboard.writeText(selected.value.full_name);
@@ -354,129 +351,125 @@ const pullRequestText = (pullRequests) => {
             </div>
         </div>
 
-        <Teleport to="body">
-            <div v-if="selected" class="repos-panel-backdrop" @click.self="closeRepository">
-                <aside ref="panel" class="repos-panel" role="dialog" aria-modal="true" aria-labelledby="repos-panel-title">
-                    <header class="repos-panel__head">
-                        <div class="min-w-0">
-                            <p class="repos-meta">{{ overview.organisation || selected.full_name.split('/')[0] }}</p>
-                            <h2 id="repos-panel-title" class="repos-panel__title">{{ selected.name }}</h2>
-                            <p class="repos-panel__badges">
-                                <span class="repos-pill">{{ selected.visibility }}</span>
-                                <span v-if="selected.ci?.failing" class="repos-count repos-count--critical">CI failing</span>
-                                <template v-if="selected.security">
-                                    <span v-if="selected.security.critical" class="repos-count repos-count--critical">{{ selected.security.critical }} critical</span>
-                                    <span v-if="selected.security.high" class="repos-count repos-count--warn">{{ selected.security.high }} high</span>
-                                </template>
-                            </p>
-                        </div>
-                        <button type="button" class="repos-panel__close" aria-label="Close repository" @click="closeRepository">×</button>
-                    </header>
+        <SidePanel
+            :open="selected !== null"
+            :title="selected?.name ?? ''"
+            :eyebrow="selected ? (overview.organisation || selected.full_name.split('/')[0]) : ''"
+            close-label="Close repository"
+            wide
+            @close="closeRepository"
+        >
+            <template v-if="selected" #badges>
+                <span class="repos-pill">{{ selected.visibility }}</span>
+                <span v-if="selected.ci?.failing" class="repos-count repos-count--critical">CI failing</span>
+                <template v-if="selected.security">
+                    <span v-if="selected.security.critical" class="repos-count repos-count--critical">{{ selected.security.critical }} critical</span>
+                    <span v-if="selected.security.high" class="repos-count repos-count--warn">{{ selected.security.high }} high</span>
+                </template>
+            </template>
 
-                    <div class="repos-panel__body">
-                        <p v-if="loadingDetail" class="text-muted text-sm" role="status">Loading the repository…</p>
-                        <p v-else-if="detailError" class="repos-banner" role="alert">{{ detailError }}</p>
+            <template v-if="selected">
+                <p v-if="loadingDetail" class="text-muted text-sm" role="status">Loading the repository…</p>
+                <p v-else-if="detailError" class="repos-banner" role="alert">{{ detailError }}</p>
 
-                        <template v-else-if="detail">
-                            <div v-for="outage in detail.outages" :key="outage.site" class="repos-outage" role="status">
-                                <p class="font-semibold">{{ deployVerb(outage.deploy.source) }} {{ outage.minutes_before }} min before {{ outage.site }} went down</p>
-                                <p class="text-sm">
-                                    <span class="repos-mono">{{ deployLabel(outage.deploy) }}</span> at {{ formatTime(outage.deploy.deployed_at) }};
-                                    down since {{ formatTime(outage.down_at) }}.
-                                </p>
-                            </div>
-
-                            <dl class="repos-facts">
-                                <dt>Linked site</dt>
-                                <dd>
-                                    <template v-if="detail.sites.length">
-                                        <span v-for="site in detail.sites" :key="site.id" class="repos-site">
-                                            <span class="repos-dot" :class="`repos-dot--${site.state}`" />{{ site.name }}<span class="sr-only"> ({{ site.state }})</span>
-                                        </span>
-                                    </template>
-                                    <span v-else class="text-muted">Not linked</span>
-                                </dd>
-                                <dt>Default branch</dt>
-                                <dd class="repos-mono">{{ detail.default_branch }}</dd>
-                                <dt>Deploy signal</dt>
-                                <dd>{{ DEPLOY_SIGNALS[detail.deploy_signal] ?? detail.deploy_signal }}</dd>
-                                <dt>Last push</dt>
-                                <dd>{{ detail.pushed_at ? formatDateTime(detail.pushed_at) : '—' }}</dd>
-                                <dt>Synced</dt>
-                                <dd>{{ detail.synced_at ? formatRelative(detail.synced_at) : 'Not yet' }}</dd>
-                            </dl>
-
-                            <section aria-labelledby="repos-runs">
-                                <h3 id="repos-runs" class="repos-panel__section">Workflow runs on {{ detail.default_branch }}</h3>
-                                <p v-if="detail.failing_since" class="text-sm repos-tone--critical">Failing since {{ formatDateTime(detail.failing_since) }}</p>
-                                <ol v-if="detail.runs.length" class="repos-list">
-                                    <li v-for="run in detail.runs" :key="`${run.workflow}-${run.number}`">
-                                        <span :class="`repos-tone--${ciState(run).tone}`">{{ ciState(run).text }}</span>
-                                        <a :href="run.html_url" target="_blank" rel="noopener noreferrer" class="repos-link">{{ run.workflow }} #{{ run.number }}</a>
-                                        <span class="repos-list__title">{{ run.title }}</span>
-                                        <span class="repos-meta">{{ formatRelative(run.completed_at ?? run.started_at) }}</span>
-                                    </li>
-                                </ol>
-                                <p v-else class="text-muted text-sm">No runs on the default branch yet.</p>
-                            </section>
-
-                            <section aria-labelledby="repos-deploys">
-                                <h3 id="repos-deploys" class="repos-panel__section">Deploys</h3>
-                                <ol v-if="detail.deploys.length" class="repos-list">
-                                    <li v-for="deploy in detail.deploys" :key="`${deploy.source}-${deploy.deployed_at}-${deploy.name}`">
-                                        <component :is="deploy.html_url ? 'a' : 'span'" :href="deploy.html_url" target="_blank" rel="noopener noreferrer" class="repos-mono" :class="{ 'repos-link': deploy.html_url }">{{ deployLabel(deploy) }}</component>
-                                        <span class="repos-list__title">{{ DEPLOY_SOURCES[deploy.source] }}<template v-if="deploy.environment"> to {{ deploy.environment }}</template><template v-if="deploy.actor"> · by {{ deploy.actor }}</template></span>
-                                        <span class="repos-meta" :title="formatDateTime(deploy.deployed_at)">{{ formatRelative(deploy.deployed_at) }}</span>
-                                    </li>
-                                </ol>
-                                <p v-else class="text-muted text-sm">No deploys recorded yet.</p>
-                            </section>
-
-                            <section aria-labelledby="repos-pulls">
-                                <h3 id="repos-pulls" class="repos-panel__section">Open pull requests</h3>
-                                <ol v-if="detail.pull_requests.length" class="repos-list">
-                                    <li v-for="pull in detail.pull_requests" :key="pull.number">
-                                        <a :href="pull.html_url" target="_blank" rel="noopener noreferrer" class="repos-link">#{{ pull.number }}</a>
-                                        <span class="repos-list__title">{{ pull.title }}<span v-if="pull.draft" class="repos-pill repos-pill--archived">draft</span></span>
-                                        <span class="repos-meta">
-                                            {{ pull.author ?? 'unknown' }} · opened {{ formatRelative(pull.opened_at) }}
-                                            <template v-if="REVIEW_STATES[pull.review_state]"> · <span :class="`repos-tone--${REVIEW_STATES[pull.review_state].tone}`">{{ REVIEW_STATES[pull.review_state].text }}</span></template>
-                                            <template v-if="pull.stale"> · <span class="repos-tone--warn">stale</span></template>
-                                        </span>
-                                    </li>
-                                </ol>
-                                <p v-else class="text-muted text-sm">No open pull requests.</p>
-                            </section>
-
-                            <section v-if="detail.security" aria-labelledby="repos-security">
-                                <h3 id="repos-security" class="repos-panel__section">Security alerts</h3>
-                                <table v-if="Object.keys(detail.security).length" class="repos-alerts">
-                                    <thead>
-                                        <tr><th scope="col">Tool</th><th scope="col">Critical</th><th scope="col">High</th><th scope="col">Medium</th><th scope="col">Low</th></tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr v-for="(counts, tool) in detail.security" :key="tool">
-                                            <th scope="row">{{ ALERT_TOOLS[tool] ?? tool }}</th>
-                                            <td :class="{ 'repos-tone--critical': counts.critical }">{{ counts.critical }}</td>
-                                            <td :class="{ 'repos-tone--warn': counts.high }">{{ counts.high }}</td>
-                                            <td>{{ counts.medium }}</td>
-                                            <td>{{ counts.low }}</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                                <p v-else class="text-muted text-sm">No alert counts synced yet.</p>
-                                <p class="repos-meta">Counts only; details stay in GitHub.</p>
-                            </section>
-                        </template>
+                <template v-else-if="detail">
+                    <div v-for="outage in detail.outages" :key="outage.site" class="repos-outage" role="status">
+                        <p class="font-semibold">{{ deployVerb(outage.deploy.source) }} {{ outage.minutes_before }} min before {{ outage.site }} went down</p>
+                        <p class="text-sm">
+                            <span class="repos-mono">{{ deployLabel(outage.deploy) }}</span> at {{ formatTime(outage.deploy.deployed_at) }};
+                            down since {{ formatTime(outage.down_at) }}.
+                        </p>
                     </div>
 
-                    <footer class="repos-panel__foot">
-                        <button type="button" class="repos-button" @click="copyName">{{ copied ? 'Copied' : 'Copy name' }}</button>
-                        <a :href="selected.html_url" target="_blank" rel="noopener noreferrer" class="repos-button repos-button--primary">Open in GitHub ↗</a>
-                    </footer>
-                </aside>
-            </div>
-        </Teleport>
+                    <dl class="repos-facts">
+                        <dt>Linked site</dt>
+                        <dd>
+                            <template v-if="detail.sites.length">
+                                <span v-for="site in detail.sites" :key="site.id" class="repos-site">
+                                    <span class="repos-dot" :class="`repos-dot--${site.state}`" />{{ site.name }}<span class="sr-only"> ({{ site.state }})</span>
+                                </span>
+                            </template>
+                            <span v-else class="text-muted">Not linked</span>
+                        </dd>
+                        <dt>Default branch</dt>
+                        <dd class="repos-mono">{{ detail.default_branch }}</dd>
+                        <dt>Deploy signal</dt>
+                        <dd>{{ DEPLOY_SIGNALS[detail.deploy_signal] ?? detail.deploy_signal }}</dd>
+                        <dt>Last push</dt>
+                        <dd>{{ detail.pushed_at ? formatDateTime(detail.pushed_at) : '—' }}</dd>
+                        <dt>Synced</dt>
+                        <dd>{{ detail.synced_at ? formatRelative(detail.synced_at) : 'Not yet' }}</dd>
+                    </dl>
+
+                    <section aria-labelledby="repos-runs">
+                        <h3 id="repos-runs" class="side-panel-section">Workflow runs on {{ detail.default_branch }}</h3>
+                        <p v-if="detail.failing_since" class="text-sm repos-tone--critical">Failing since {{ formatDateTime(detail.failing_since) }}</p>
+                        <ol v-if="detail.runs.length" class="repos-list">
+                            <li v-for="run in detail.runs" :key="`${run.workflow}-${run.number}`">
+                                <span :class="`repos-tone--${ciState(run).tone}`">{{ ciState(run).text }}</span>
+                                <a :href="run.html_url" target="_blank" rel="noopener noreferrer" class="repos-link">{{ run.workflow }} #{{ run.number }}</a>
+                                <span class="repos-list__title">{{ run.title }}</span>
+                                <span class="repos-meta">{{ formatRelative(run.completed_at ?? run.started_at) }}</span>
+                            </li>
+                        </ol>
+                        <p v-else class="text-muted text-sm">No runs on the default branch yet.</p>
+                    </section>
+
+                    <section aria-labelledby="repos-deploys">
+                        <h3 id="repos-deploys" class="side-panel-section">Deploys</h3>
+                        <ol v-if="detail.deploys.length" class="repos-list">
+                            <li v-for="deploy in detail.deploys" :key="`${deploy.source}-${deploy.deployed_at}-${deploy.name}`">
+                                <component :is="deploy.html_url ? 'a' : 'span'" :href="deploy.html_url" target="_blank" rel="noopener noreferrer" class="repos-mono" :class="{ 'repos-link': deploy.html_url }">{{ deployLabel(deploy) }}</component>
+                                <span class="repos-list__title">{{ DEPLOY_SOURCES[deploy.source] }}<template v-if="deploy.environment"> to {{ deploy.environment }}</template><template v-if="deploy.actor"> · by {{ deploy.actor }}</template></span>
+                                <span class="repos-meta" :title="formatDateTime(deploy.deployed_at)">{{ formatRelative(deploy.deployed_at) }}</span>
+                            </li>
+                        </ol>
+                        <p v-else class="text-muted text-sm">No deploys recorded yet.</p>
+                    </section>
+
+                    <section aria-labelledby="repos-pulls">
+                        <h3 id="repos-pulls" class="side-panel-section">Open pull requests</h3>
+                        <ol v-if="detail.pull_requests.length" class="repos-list">
+                            <li v-for="pull in detail.pull_requests" :key="pull.number">
+                                <a :href="pull.html_url" target="_blank" rel="noopener noreferrer" class="repos-link">#{{ pull.number }}</a>
+                                <span class="repos-list__title">{{ pull.title }}<span v-if="pull.draft" class="repos-pill repos-pill--archived">draft</span></span>
+                                <span class="repos-meta">
+                                    {{ pull.author ?? 'unknown' }} · opened {{ formatRelative(pull.opened_at) }}
+                                    <template v-if="REVIEW_STATES[pull.review_state]"> · <span :class="`repos-tone--${REVIEW_STATES[pull.review_state].tone}`">{{ REVIEW_STATES[pull.review_state].text }}</span></template>
+                                    <template v-if="pull.stale"> · <span class="repos-tone--warn">stale</span></template>
+                                </span>
+                            </li>
+                        </ol>
+                        <p v-else class="text-muted text-sm">No open pull requests.</p>
+                    </section>
+
+                    <section v-if="detail.security" aria-labelledby="repos-security">
+                        <h3 id="repos-security" class="side-panel-section">Security alerts</h3>
+                        <table v-if="Object.keys(detail.security).length" class="repos-alerts">
+                            <thead>
+                                <tr><th scope="col">Tool</th><th scope="col">Critical</th><th scope="col">High</th><th scope="col">Medium</th><th scope="col">Low</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="(counts, tool) in detail.security" :key="tool">
+                                    <th scope="row">{{ ALERT_TOOLS[tool] ?? tool }}</th>
+                                    <td :class="{ 'repos-tone--critical': counts.critical }">{{ counts.critical }}</td>
+                                    <td :class="{ 'repos-tone--warn': counts.high }">{{ counts.high }}</td>
+                                    <td>{{ counts.medium }}</td>
+                                    <td>{{ counts.low }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p v-else class="text-muted text-sm">No alert counts synced yet.</p>
+                        <p class="repos-meta">Counts only; details stay in GitHub.</p>
+                    </section>
+                </template>
+            </template>
+
+            <template v-if="selected" #footer>
+                <button type="button" class="repos-button" @click="copyName">{{ copied ? 'Copied' : 'Copy name' }}</button>
+                <a :href="selected.html_url" target="_blank" rel="noopener noreferrer" class="repos-button repos-button--primary">Open in GitHub ↗</a>
+            </template>
+        </SidePanel>
     </AuthenticatedLayout>
 </template>
 
@@ -677,82 +670,15 @@ const pullRequestText = (pullRequests) => {
 .repos-name:hover { text-decoration: underline; }
 .repos-row--selected td { background: var(--surface-subtle); }
 
-.repos-panel-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    display: flex;
-    justify-content: flex-end;
-    background: rgb(0 0 0 / 0.45);
-}
 
-.repos-panel {
-    display: flex;
-    flex-direction: column;
-    width: min(100%, 30rem);
-    height: 100%;
-    background: var(--bg-card);
-    border-left: 1px solid var(--border-primary);
-    box-shadow: -12px 0 32px rgb(0 0 0 / 0.3);
-}
 
-.repos-panel__head,
-.repos-panel__foot {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1.25rem;
-}
 
-.repos-panel__head { border-bottom: 1px solid var(--border-primary); }
 
-.repos-panel__foot {
-    justify-content: flex-end;
-    margin-top: auto;
-    border-top: 1px solid var(--border-primary);
-}
 
-.repos-panel__title {
-    margin: 0.125rem 0 0.375rem;
-    color: var(--text-primary);
-    font-size: 1.0625rem;
-    font-weight: 600;
-}
 
-.repos-panel__badges {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem;
-}
 
-.repos-panel__close {
-    align-self: flex-start;
-    padding: 0 0.5rem;
-    background: none;
-    border: 0;
-    color: var(--text-muted);
-    font-size: 1.5rem;
-    line-height: 1;
-    cursor: pointer;
-}
 
-.repos-panel__body {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    padding: 1.25rem;
-    overflow-y: auto;
-}
 
-.repos-panel__section {
-    margin: 0 0 0.5rem;
-    color: var(--text-muted);
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
 
 .repos-outage {
     padding: 0.75rem 1rem;
