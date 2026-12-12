@@ -558,15 +558,6 @@ const bulkAction = async (action) => {
     box-shadow: 0 0 0 1px var(--text-accent);
 }
 
-.bg-primary {
-    background-color: var(--text-accent);
-}
 
-.border-primary {
-    border-color: var(--text-accent);
-}
 
-.text-primary {
-    color: var(--text-accent);
-}
 </style>

@@ -373,15 +373,6 @@ const setView = (view) => {
     color: var(--text-accent);
 }
 
-.bg-primary {
-    background-color: var(--primary);
-}
 
-.border-primary {
-    border-color: var(--primary);
-}
 
-.text-primary {
-    color: var(--primary);
-}
 </style>

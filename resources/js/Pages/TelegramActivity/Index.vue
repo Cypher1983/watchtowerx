@@ -176,9 +176,6 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
 <style scoped>
 
 
-.bg-primary {
-    background: var(--primary);
-}
 
 .select-style {
     background: var(--bg-card);
@@ -198,7 +195,7 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
 
 .select-style:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.1);
+    border-color: var(--text-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--text-accent) 10%, transparent);
 }
 </style>

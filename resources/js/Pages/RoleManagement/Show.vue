@@ -223,14 +223,3 @@ const deleteRole = async () => {
 };
 </script>
 
-<style scoped>
-
-
-.bg-primary {
-    background-color: var(--text-accent);
-}
-
-.text-primary {
-    color: var(--text-accent);
-}
-</style>

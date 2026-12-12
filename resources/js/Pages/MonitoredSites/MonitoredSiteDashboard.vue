@@ -1024,8 +1024,8 @@ const formatDate = (dateString) => {
 }
 
 .status-dot.all {
-    background: var(--primary);
-    box-shadow: 0 0 8px rgba(110, 231, 183, 0.4);
+    background: var(--text-accent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--text-accent) 40%, transparent);
 }
 
 .site-summary-grid {
