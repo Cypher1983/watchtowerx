@@ -25,4 +25,14 @@ class TelegramActivityPolicy extends BasePolicy
     {
         return $this->allows($user, Permission::ViewTelegramActivity);
     }
+
+    /**
+     * Resend a failed or held message: for those who may change the Telegram
+     * settings, since a resend posts to a channel again.
+     */
+    public function resend(User $user, TelegramActivity $telegramActivity): bool
+    {
+        return $this->allows($user, Permission::ViewTelegramActivity)
+            && $this->allows($user, Permission::UpdateTelegramSettings);
+    }
 }

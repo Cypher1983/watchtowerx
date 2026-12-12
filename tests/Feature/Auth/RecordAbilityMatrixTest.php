@@ -73,6 +73,7 @@ dataset('record abilities', [
     'execute scheduled task' => ['execute', ScheduledTask::class, [false, true, true]],
 
     'view telegram activity' => ['view', TelegramActivity::class, [true, true, true]],
+    'resend telegram activity' => ['resend', TelegramActivity::class, [false, true, true]],
     'view telegram setting' => ['view', TelegramConfig::class, [true, true, true]],
     'update telegram setting' => ['update', TelegramConfig::class, [false, true, true]],
     'delete telegram setting' => ['delete', TelegramConfig::class, [false, true, true]],

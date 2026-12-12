@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\TelegramActivity;
+use App\Services\SystemServices\ConfigService;
+use App\Services\SystemServices\TelegramConfigService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use App\Models\TelegramActivity;
 
 class TelegramService
 {
@@ -25,6 +28,12 @@ class TelegramService
     /** Wait before retry n is n times this. */
     private const BACKOFF_MILLISECONDS = 1000;
 
+    /** The log's error for a send held while Telegram is paused. */
+    private const PAUSED = 'Telegram is paused in Settings';
+
+    /** The log's text for a screenshot, whose file is not kept. */
+    private const PHOTO_LOG_TEXT = 'Screenshot';
+
     /** A rate limit asking for a longer wait is not worth holding the worker for. */
     private const MAX_RETRY_AFTER_SECONDS = 30;
 
@@ -33,83 +42,108 @@ class TelegramService
     private const HTTP_SERVER_ERROR = 500;
 
     /**
-     * Send a message to Telegram
+     * Send a message and log it: sent (with Telegram's message id), failed
+     * (with the error) or held while Telegram is paused in Settings.
      *
-     * @param string $botToken
-     * @param string $chatId
-     * @param string $message
-     * @param string $parseMode
-     * @return array
+     * @param  string|null  $channel  the Telegram config it went to, for the log and a later resend
+     * @param  int|null  $resendOf  the log row this send repeats
+     * @return array<string, mixed>
      */
-    public function sendMessage(string $botToken, string $chatId, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false): array
+    public function sendMessage(string $botToken, string $chatId, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false, ?string $channel = null, ?int $resendOf = null): array
     {
-        // Nothing is sent, so nothing goes in the activity log either.
-        if (\App\Services\SystemServices\ConfigService::get('telegram_disabled', false)) {
-            Log::info("Telegram messages are disabled in configuration.");
+        $log = [
+            'message_text' => $message,
+            'channel' => $channel,
+            'kind' => TelegramActivity::KIND_MESSAGE,
+            'parse_mode' => $parseMode,
+            'disable_link_preview' => $disableLinkPreview,
+            'resend_of_id' => $resendOf,
+        ];
+
+        // Nothing is sent: the log says it was held, not sent.
+        if (ConfigService::get('telegram_disabled', false)) {
+            Log::info('Telegram messages are disabled in configuration.');
+            $activity = $this->logActivity($log + ['status' => TelegramActivity::STATUS_HELD, 'error' => self::PAUSED]);
+
             return [
                 'success' => false,
                 'disabled' => true,
-                'message' => 'Telegram messaging is disabled'
+                'message' => 'Telegram messaging is disabled',
+                'activity_id' => $activity?->id,
             ];
-        } else {
-            try {
-                $payload = [
-                    'chat_id' => $chatId,
-                    'text' => $message,
-                    'parse_mode' => $parseMode,
-                ];
-                if ($disableLinkPreview) {
-                    $payload['link_preview_options'] = ['is_disabled' => true];
-                }
-                $response = $this->telegram(self::TIMEOUT_SECONDS)
-                    ->post("https://api.telegram.org/bot{$botToken}/sendMessage", $payload);
+        }
 
-                if ($response->successful()) {
-                    Log::info("Message sent to Telegram successfully");
+        try {
+            $payload = [
+                'chat_id' => $chatId,
+                'text' => $message,
+                'parse_mode' => $parseMode,
+            ];
+            if ($disableLinkPreview) {
+                $payload['link_preview_options'] = ['is_disabled' => true];
+            }
+            $response = $this->telegram(self::TIMEOUT_SECONDS)
+                ->post("https://api.telegram.org/bot{$botToken}/sendMessage", $payload);
 
-                    // Log activity to database
-                    $this->logActivity($message);
-
-                    return [
-                        'success' => true,
-                        'response' => $response->json(),
-                        'message' => 'Message sent successfully'
-                    ];
-                } else {
-                    Log::error("Telegram API error: " . $response->body());
-
-                    return [
-                        'success' => false,
-                        'error' => $response->body(),
-                        'message' => 'Failed to send message'
-                    ];
-                }
-            } catch (\Exception $e) {
-                // HTTP client errors quote the request URL, which embeds the bot token.
-                $error = $this->redactToken($e->getMessage(), $botToken);
-                Log::error("Exception sending Telegram message: " . $error);
+            if ($response->successful()) {
+                Log::info('Message sent to Telegram successfully');
+                $activity = $this->logActivity($log + [
+                    'status' => TelegramActivity::STATUS_SENT,
+                    'telegram_message_id' => $this->messageId($response->json('result.message_id')),
+                ]);
 
                 return [
-                    'success' => false,
-                    'error' => $error,
-                    'message' => 'Exception occurred while sending message'
+                    'success' => true,
+                    'response' => $response->json(),
+                    'message' => 'Message sent successfully',
+                    'activity_id' => $activity?->id,
                 ];
             }
+
+            Log::error('Telegram API error: '.$response->body());
+            $activity = $this->logActivity($log + ['status' => TelegramActivity::STATUS_FAILED, 'error' => $response->body()]);
+
+            return [
+                'success' => false,
+                'error' => $response->body(),
+                'message' => 'Failed to send message',
+                'activity_id' => $activity?->id,
+            ];
+        } catch (\Exception $e) {
+            // HTTP client errors quote the request URL, which embeds the bot token.
+            $error = $this->redactToken($e->getMessage(), $botToken);
+            Log::error('Exception sending Telegram message: '.$error);
+            $activity = $this->logActivity($log + ['status' => TelegramActivity::STATUS_FAILED, 'error' => $error]);
+
+            return [
+                'success' => false,
+                'error' => $error,
+                'message' => 'Exception occurred while sending message',
+                'activity_id' => $activity?->id,
+            ];
         }
     }
 
     /**
      * Send a message using a specific configuration
      *
-     * @param string|null $configName null when no channel is configured (e.g. AlertChannelResolver found none)
-     * @param string $message
-     * @param string $parseMode
-     * @return array
+     * @param  string|null  $configName  null when no channel is configured (e.g. AlertChannelResolver found none)
      */
-    public function sendMessageByConfig(?string $configName, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false): array
+    public function sendMessageByConfig(?string $configName, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false, ?int $resendOf = null): array
     {
+        $log = [
+            'message_text' => $message,
+            'channel' => $configName,
+            'kind' => TelegramActivity::KIND_MESSAGE,
+            'parse_mode' => $parseMode,
+            'disable_link_preview' => $disableLinkPreview,
+            'resend_of_id' => $resendOf,
+            'status' => TelegramActivity::STATUS_FAILED,
+        ];
+
         if ($configName === null) {
             Log::warning('Telegram message not sent: no channel configured');
+            $this->logActivity($log + ['error' => 'No Telegram channel configured']);
 
             return [
                 'success' => false,
@@ -118,26 +152,36 @@ class TelegramService
             ];
         }
 
-        $botToken = \App\Services\SystemServices\TelegramConfigService::getToken($configName);
-        $chatId = \App\Services\SystemServices\TelegramConfigService::getChatId($configName);
+        $botToken = TelegramConfigService::getToken($configName);
+        $chatId = TelegramConfigService::getChatId($configName);
 
         if (empty($botToken) || empty($chatId)) {
             Log::error("Telegram configuration missing for '{$configName}': bot_token or chat_id not set");
+            $this->logActivity($log + ['error' => 'Bot token or chat ID not configured']);
+
             return [
                 'success' => false,
                 'error' => 'Telegram configuration missing',
-                'message' => "Bot token or chat ID not configured for '{$configName}'"
+                'message' => "Bot token or chat ID not configured for '{$configName}'",
             ];
         }
 
-        return $this->sendMessage($botToken, $chatId, $message, $parseMode, $disableLinkPreview);
+        return $this->sendMessage($botToken, $chatId, $message, $parseMode, $disableLinkPreview, $configName, $resendOf);
     }
 
-    public function sendPhotoFile(string $botToken, string $chatId, string $filePath): array
+    /**
+     * Send a screenshot and log it like a message (the file itself is not kept).
+     *
+     * @return array<string, mixed>
+     */
+    public function sendPhotoFile(string $botToken, string $chatId, string $filePath, ?string $channel = null): array
     {
+        $log = ['message_text' => self::PHOTO_LOG_TEXT, 'channel' => $channel, 'kind' => TelegramActivity::KIND_PHOTO];
+
         // Same kill-switch as text messages: disabling Telegram must silence screenshots too.
-        if (\App\Services\SystemServices\ConfigService::get('telegram_disabled', false)) {
+        if (ConfigService::get('telegram_disabled', false)) {
             Log::info('Telegram messages are disabled in configuration; photo not sent.');
+            $this->logActivity($log + ['status' => TelegramActivity::STATUS_HELD, 'error' => self::PAUSED]);
 
             return ['success' => false, 'disabled' => true, 'message' => 'Telegram messaging is disabled'];
         }
@@ -150,12 +194,22 @@ class TelegramService
                 ]);
 
             if ($response->successful()) {
+                $this->logActivity($log + [
+                    'status' => TelegramActivity::STATUS_SENT,
+                    'telegram_message_id' => $this->messageId($response->json('result.message_id')),
+                ]);
+
                 return ['success' => true, 'response' => $response->json()];
             }
 
+            $this->logActivity($log + ['status' => TelegramActivity::STATUS_FAILED, 'error' => $response->body()]);
+
             return ['success' => false, 'error' => $response->body()];
         } catch (\Exception $e) {
-            return ['success' => false, 'error' => $this->redactToken($e->getMessage(), $botToken)];
+            $error = $this->redactToken($e->getMessage(), $botToken);
+            $this->logActivity($log + ['status' => TelegramActivity::STATUS_FAILED, 'error' => $error]);
+
+            return ['success' => false, 'error' => $error];
         }
     }
 
@@ -223,21 +277,18 @@ class TelegramService
             return ['success' => false, 'error' => 'No Telegram channel configured'];
         }
 
-        $botToken = \App\Services\SystemServices\TelegramConfigService::getToken($configName);
-        $chatId   = \App\Services\SystemServices\TelegramConfigService::getChatId($configName);
+        $botToken = TelegramConfigService::getToken($configName);
+        $chatId = TelegramConfigService::getChatId($configName);
 
         if (empty($botToken) || empty($chatId)) {
             return ['success' => false, 'error' => 'Telegram configuration missing'];
         }
 
-        return $this->sendPhotoFile($botToken, $chatId, $filePath);
+        return $this->sendPhotoFile($botToken, $chatId, $filePath, $configName);
     }
 
     /**
      * Escape text for MarkdownV2 format
-     *
-     * @param string|null $text
-     * @return string
      */
     public function escapeMarkdownV2(?string $text): string
     {
@@ -249,30 +300,34 @@ class TelegramService
     }
 
     /**
-     * Log Telegram activity to database
+     * Log a send. A failure to log never fails the send itself.
      *
-     * @param string $message
-     * @return void
+     * @param  array<string, mixed>  $attributes
      */
-    protected function logActivity(string $message): void
+    protected function logActivity(array $attributes): ?TelegramActivity
     {
-        try {
-            TelegramActivity::create([
-                'message_text' => $message,
-                'sent_at' => now(),
-            ]);
-        } catch (\Exception $e) {
-            Log::error("Failed to log Telegram activity: " . $e->getMessage());
+        if (isset($attributes['error'])) {
+            $attributes['error'] = mb_substr((string) $attributes['error'], 0, TelegramActivity::MAX_ERROR_LENGTH);
         }
+
+        try {
+            return TelegramActivity::create($attributes + ['sent_at' => now()]);
+        } catch (\Exception $e) {
+            Log::error('Failed to log Telegram activity: '.$e->getMessage());
+
+            return null;
+        }
+    }
+
+    private function messageId(mixed $value): ?int
+    {
+        return is_int($value) ? $value : null;
     }
 
     /**
      * Get recent Telegram activity
-     *
-     * @param int $limit
-     * @return \Illuminate\Database\Eloquent\Collection
      */
-    public function getRecentActivity(int $limit = 50): \Illuminate\Database\Eloquent\Collection
+    public function getRecentActivity(int $limit = 50): Collection
     {
         return TelegramActivity::orderBy('sent_at', 'desc')
             ->limit($limit)

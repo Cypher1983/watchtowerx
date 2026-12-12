@@ -145,6 +145,10 @@ Ctrl K (⌘K) or the header's Search button opens `SearchPalette.vue`, mounted o
 
 A deploy pipeline mutes a system's alerts with `POST /api/v1/systems/{system}/maintenance` (`minutes` 1–120, optional `suppress_status_flips`) before it deploys and `DELETE` on the same URL after. The token needs the `maintenance:write` ability (`POST /api/tokens` with `abilities: ["maintenance:write"]`) and its user the `update` policy on the system. `MaintenanceWindowService` opens a window from now with alerts suppressed, or extends a running one without shortening or weakening it; ending only touches a running window, so a window scheduled for later stays. The cap means a pipeline that dies halfway mutes the system for at most two hours.
 
+### Telegram delivery log
+
+`TelegramService` logs every send to `telegram_activity`, messages and screenshots alike: `status` is `sent` (with Telegram's `telegram_message_id`), `failed` (with `error`, the bot token redacted, cut to `MAX_ERROR_LENGTH`) or `held` (Telegram paused in Settings), with the `channel` (the `telegram_configs` name), `parse_mode` and `disable_link_preview` it was sent with. Rows are history and never deleted. The Telegram activity page filters by status and counts the failed and held ones. Its Resend (`POST /telegram-activity/{id}/resend`, policy `resend`: view Telegram activity plus update Telegram settings) queues `ResendTelegramMessageJob`, which sends the stored text to the same channel and logs it with `resend_of_id`. `TelegramActivity::canBeResent()` allows only messages not sent, with a channel, and not already delivered by a resend, so a resend goes out once however often it is pressed. Screenshots are not kept and cannot be resent.
+
 ### Inertia + Vue Patterns
 
 - Controllers always return `Inertia::render('PageComponent', [...props])` — never `view()` on auth routes.
