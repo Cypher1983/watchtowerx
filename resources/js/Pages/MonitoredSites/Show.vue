@@ -706,7 +706,12 @@ const formatDate = (dateString) => {
                 </template>
 
                 <template #packages>
-                    <PackageAdvisoriesPanel :advisories="packageAdvisories" />
+                    <PackageAdvisoriesPanel v-if="packageAdvisories" :advisories="packageAdvisories" />
+                    <div v-else class="site-tab-card">
+                        <p class="text-sm text-muted">
+                            No package list yet. BeaconX 9.3 and later report the site's Composer packages, which are then checked against known security advisories.
+                        </p>
+                    </div>
                 </template>
 
                 <template #contacts>
