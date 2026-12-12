@@ -55,22 +55,18 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                     <p class="text-sm text-muted mt-1">Internet Service Provider Details</p>
                 </div>
                 <div class="flex space-x-2">
-                    <Link :href="route('isps.edit', isp.id)">
-                        <SecondaryButton>
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                            </svg>
-                            Edit ISP
-                        </SecondaryButton>
-                    </Link>
-                    <Link :href="route('isps.index')">
-                        <SecondaryButton>
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-                            </svg>
-                            Back to ISPs
-                        </SecondaryButton>
-                    </Link>
+                    <SecondaryButton :href="route('isps.edit', isp.id)">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                        </svg>
+                        Edit ISP
+                    </SecondaryButton>
+                    <SecondaryButton :href="route('isps.index')">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                        </svg>
+                        Back to ISPs
+                    </SecondaryButton>
                 </div>
             </div>
         </template>
@@ -186,14 +182,12 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                         <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                             <h3 class="text-lg font-medium text-light mb-4">Quick Actions</h3>
                             <div class="space-y-3">
-                                <Link :href="route('isps.edit', isp.id)" class="block">
-                                    <SecondaryButton class="w-full justify-start">
-                                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                                        </svg>
-                                        Edit ISP
-                                    </SecondaryButton>
-                                </Link>
+                                <SecondaryButton :href="route('isps.edit', isp.id)" class="w-full justify-start">
+                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                    </svg>
+                                    Edit ISP
+                                </SecondaryButton>
 
                                 <button
                                     v-if="!isp.deleted_at"

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SettingsShell from '@/Components/SettingsShell.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -65,14 +65,12 @@ const toggleRole = (roleName) => {
                     <h1 class="text-xl font-semibold text-light">Create User</h1>
                     <p class="text-sm text-muted mt-1">Add a new user to the system</p>
                 </div>
-                <Link :href="route('users.index')">
-                    <SecondaryButton>
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                        </svg>
-                        Back
-                    </SecondaryButton>
-                </Link>
+                <SecondaryButton :href="route('users.index')">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+                    Back
+                </SecondaryButton>
             </div>
         </template>
 

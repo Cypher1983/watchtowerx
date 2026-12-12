@@ -136,14 +136,12 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
                             Export CSV
                         </SecondaryButton>
                     </a>
-                    <Link :href="route('isps.create')">
-                        <PrimaryButton>
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                            </svg>
-                            Add New ISP
-                        </PrimaryButton>
-                    </Link>
+                    <PrimaryButton :href="route('isps.create')">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        Add New ISP
+                    </PrimaryButton>
                 </div>
             </div>
         </template>
@@ -322,9 +320,7 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
                                             <p class="text-sm">
                                                 {{ search ? 'No ISPs match your search criteria.' : 'Get started by adding your first ISP.' }}
                                             </p>
-                                            <Link v-if="!search" :href="route('isps.create')" class="mt-4 inline-block">
-                                                <PrimaryButton>Add Your First ISP</PrimaryButton>
-                                            </Link>
+                                            <PrimaryButton v-if="!search" :href="route('isps.create')" class="mt-4">Add Your First ISP</PrimaryButton>
                                         </div>
                                     </td>
                                 </tr>

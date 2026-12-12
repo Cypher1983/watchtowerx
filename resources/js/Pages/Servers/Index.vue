@@ -78,9 +78,7 @@ const flag = (server) => {
                     <h1 class="text-xl font-semibold text-light">Servers</h1>
                     <p class="text-sm text-muted mt-1">Where monitored sites are hosted: specs, hosting and tech stack</p>
                 </div>
-                <Link v-if="can.manageServers" :href="route('servers.create')">
-                    <PrimaryButton>Add Server</PrimaryButton>
-                </Link>
+                <PrimaryButton v-if="can.manageServers" :href="route('servers.create')">Add Server</PrimaryButton>
             </div>
         </template>
 

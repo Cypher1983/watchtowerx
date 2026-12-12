@@ -266,14 +266,12 @@ const getErrorTooltip = (site) => {
                             Export CSV
                         </SecondaryButton>
                     </a>
-                    <Link :href="route('monitored-sites.create')">
-                        <PrimaryButton>
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                            </svg>
-                            Add New Site
-                        </PrimaryButton>
-                    </Link>
+                    <PrimaryButton :href="route('monitored-sites.create')">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        Add New Site
+                    </PrimaryButton>
                 </div>
             </div>
         </template>
@@ -543,9 +541,7 @@ const getErrorTooltip = (site) => {
                                             <p class="text-sm">
                                                 {{ search || envType !== 'all' || status !== 'all' || checkType !== 'all' ? 'No sites match your current filters.' : 'Get started by adding your first monitored site.' }}
                                             </p>
-                                            <Link v-if="!search && envType === 'all' && status === 'all' && checkType === 'all'" :href="route('monitored-sites.create')" class="mt-4 inline-block">
-                                                <PrimaryButton>Add Your First Site</PrimaryButton>
-                                            </Link>
+                                            <PrimaryButton v-if="!search && envType === 'all' && status === 'all' && checkType === 'all'" :href="route('monitored-sites.create')" class="mt-4">Add Your First Site</PrimaryButton>
                                         </div>
                                     </td>
                                 </tr>

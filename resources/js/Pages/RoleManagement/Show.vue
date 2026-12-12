@@ -14,22 +14,18 @@
                     <p class="text-sm text-muted mt-1">Role details and associated permissions</p>
                 </div>
                 <div class="flex space-x-2">
-                    <Link :href="route('roles.edit', role.id)">
-                        <SecondaryButton>
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                            </svg>
-                            Edit Role
-                        </SecondaryButton>
-                    </Link>
-                    <Link :href="route('roles.index')">
-                        <SecondaryButton>
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                            </svg>
-                            Back to Roles
-                        </SecondaryButton>
-                    </Link>
+                    <SecondaryButton :href="route('roles.edit', role.id)">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                        Edit Role
+                    </SecondaryButton>
+                    <SecondaryButton :href="route('roles.index')">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                        </svg>
+                        Back to Roles
+                    </SecondaryButton>
                 </div>
             </div>
         </template>
@@ -77,14 +73,12 @@
                             <!-- Actions -->
                             <div class="mt-6 pt-6 border-t border-(--border-primary)">
                                 <div class="flex flex-col space-y-2">
-                                    <Link :href="route('roles.edit', role.id)" class="w-full">
-                                        <SecondaryButton class="w-full justify-center">
-                                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                            </svg>
-                                            Edit Role
-                                        </SecondaryButton>
-                                    </Link>
+                                    <SecondaryButton :href="route('roles.edit', role.id)" class="w-full justify-center">
+                                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                        </svg>
+                                        Edit Role
+                                    </SecondaryButton>
                                     
                                     <DangerButton 
                                         v-if="role.can_be_deleted"
@@ -114,11 +108,9 @@
                                 <h3 class="mt-2 text-sm font-medium text-light">No permissions</h3>
                                 <p class="mt-1 text-sm text-muted">This role has no permissions assigned.</p>
                                 <div class="mt-6">
-                                    <Link :href="route('roles.edit', role.id)">
-                                        <PrimaryButton>
-                                            Add Permissions
-                                        </PrimaryButton>
-                                    </Link>
+                                    <PrimaryButton :href="route('roles.edit', role.id)">
+                                        Add Permissions
+                                    </PrimaryButton>
                                 </div>
                             </div>
 
@@ -154,11 +146,9 @@
                                 <h3 class="mt-2 text-sm font-medium text-light">No users</h3>
                                 <p class="mt-1 text-sm text-muted">No users are currently assigned to this role.</p>
                                 <div class="mt-6">
-                                    <Link :href="route('users.index')">
-                                        <PrimaryButton>
-                                            Manage Users
-                                        </PrimaryButton>
-                                    </Link>
+                                    <PrimaryButton :href="route('users.index')">
+                                        Manage Users
+                                    </PrimaryButton>
                                 </div>
                             </div>
 
@@ -181,11 +171,9 @@
                                             <div class="text-sm text-muted">{{ user.email }}</div>
                                         </div>
                                     </div>
-                                    <Link :href="route('users.show', user.id)">
-                                        <SecondaryButton size="sm">
-                                            View User
-                                        </SecondaryButton>
-                                    </Link>
+                                    <SecondaryButton :href="route('users.show', user.id)" size="sm">
+                                        View User
+                                    </SecondaryButton>
                                 </div>
                             </div>
                         </div>
@@ -197,7 +185,7 @@
 </template>
 
 <script setup>
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SettingsShell from '@/Components/SettingsShell.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
