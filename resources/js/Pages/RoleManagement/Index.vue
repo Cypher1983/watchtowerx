@@ -43,6 +43,12 @@
                     </template>
                 </IndexToolbar>
 
+                <!-- Refused action (e.g. deleting a role that is still assigned) -->
+                <div v-if="errorMessage" class="mb-6 flex items-start justify-between gap-4 rounded-lg border border-red-600/20 bg-red-900/20 p-4 text-sm text-red-300" role="alert">
+                    <span>{{ errorMessage }}</span>
+                    <button type="button" class="shrink-0 font-medium hover:underline" @click="errorMessage = ''">Dismiss</button>
+                </div>
+
                 <!-- Bulk Actions -->
                 <BulkActionBar :count="selectedRoles.length" noun="role" @clear="clearSelection">
                     <DangerButton @click="bulkAction('delete')" size="sm" :disabled="hasUndeletableRolesSelected">
@@ -151,7 +157,7 @@
                                                 v-if="role.deleted_at"
                                                 :type="'success'" 
                                                 :title="'Restore Role'" 
-                                                @click="openRestoreModal(role)"
+                                                @click="restoreRole(role)"
                                             >
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -162,7 +168,7 @@
                                                 v-if="!role.deleted_at"
                                                 :type="'danger'" 
                                                 :title="'Delete Role'" 
-                                                @click="openDeleteModal(role)"
+                                                @click="deleteRole(role)"
                                             >
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
@@ -173,7 +179,7 @@
                                                 v-if="role.deleted_at"
                                                 :type="'danger'" 
                                                 :title="'Permanently Delete Role'" 
-                                                @click="openForceDeleteModal(role)"
+                                                @click="forceDeleteRole(role)"
                                             >
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16M10 11v6M14 11v6" />
@@ -217,56 +223,9 @@
             </div>
         </SettingsShell>
 
-        <!-- Delete Confirmation Modal -->
-        <ConfirmationModal
-            :show="showDeleteModal"
-            title="Delete Role"
-            :message="`Are you sure you want to delete &quot;${getRoleName(roleIdToDelete)}&quot;? This action cannot be undone.`"
-            confirm-text="Delete Role"
-            cancel-text="Cancel"
-            type="danger"
-            @confirm="confirmDeleteRole"
-            @cancel="closeDeleteModal"
-            @close="closeDeleteModal"
-        />
 
-        <!-- Restore Confirmation Modal -->
-        <ConfirmationModal
-            :show="showRestoreModal"
-            title="Restore Role"
-            :message="`Are you sure you want to restore &quot;${getRoleName(roleIdToRestore)}&quot;? The role will be available for use again.`"
-            confirm-text="Restore Role"
-            cancel-text="Cancel"
-            type="warning"
-            @confirm="confirmRestoreRole"
-            @cancel="closeRestoreModal"
-            @close="closeRestoreModal"
-        />
 
-        <!-- Force Delete Confirmation Modal -->
-        <ConfirmationModal
-            :show="showForceDeleteModal"
-            title="Force Delete Role"
-            :message="`Are you sure you want to force delete &quot;${getRoleName(roleIdToForceDelete)}&quot;? This action cannot be undone and will permanently remove the role and all its data.`"
-            confirm-text="Force Delete Role"
-            cancel-text="Cancel"
-            type="danger"
-            @confirm="confirmForceDeleteRole"
-            @cancel="closeForceDeleteModal"
-            @close="closeForceDeleteModal"
-        />
 
-        <!-- Error Modal -->
-        <ConfirmationModal
-            :show="showErrorModal"
-            title="Error"
-            :message="errorMessage"
-            confirm-text="OK"
-            type="warning"
-            :show-cancel="false"
-            @confirm="closeErrorModal"
-            @close="closeErrorModal"
-        />
     </AuthenticatedLayout>
 </template>
 
@@ -309,15 +268,8 @@ const filters = ref({
     show_deleted: props.filters.show_deleted || false,
 });
 
-// Modal state
-const showDeleteModal = ref(false);
-const showRestoreModal = ref(false);
-const showForceDeleteModal = ref(false);
-const showErrorModal = ref(false);
+// A refused delete or restore, shown above the list until dismissed.
 const errorMessage = ref('');
-const roleIdToDelete = ref(null);
-const roleIdToRestore = ref(null);
-const roleIdToForceDelete = ref(null);
 
 // Show deleted roles
 const showDeleted = computed({
@@ -374,114 +326,52 @@ const clearSelection = () => {
     selectedRoles.value = [];
 };
 
-const getRoleName = (roleId) => {
-    if (!roleId) return '';
-    const role = props.roles.data.find(r => r.id === roleId);
-    return role ? role.name : '';
-};
-
-const openDeleteModal = (role) => {
-    roleIdToDelete.value = role.id;
-    showDeleteModal.value = true;
-};
-
-const closeDeleteModal = () => {
-    showDeleteModal.value = false;
-    roleIdToDelete.value = null;
-};
-
-const confirmDeleteRole = () => {
-    const roleId = roleIdToDelete.value;
-    if (roleId) {
-        router.delete(route('roles.destroy', roleId), {
-            onBefore: () => {
-                // Close modal immediately when request starts
-                closeDeleteModal();
-            },
-            onError: (errors) => {
-                // Show error modal without re-opening confirmation modal
-                if (errors.delete) {
-                    errorMessage.value = errors.delete;
-                    showErrorModal.value = true;
-                } else {
-                    errorMessage.value = 'An error occurred while deleting the role.';
-                    showErrorModal.value = true;
-                }
-            }
-        });
-    }
-};
-
-const openRestoreModal = (role) => {
-    roleIdToRestore.value = role.id;
-    showRestoreModal.value = true;
-};
-
-const closeRestoreModal = () => {
-    showRestoreModal.value = false;
-    roleIdToRestore.value = null;
-};
-
-const confirmRestoreRole = () => {
-    const roleId = roleIdToRestore.value;
-    if (roleId) {
-        router.patch(route('roles.restore', roleId), {
-            onBefore: () => {
-                // Close modal immediately when request starts
-                closeRestoreModal();
-            },
-            onError: (errors) => {
-                // Show error modal without re-opening confirmation modal
-                if (errors.restore) {
-                    errorMessage.value = errors.restore;
-                    showErrorModal.value = true;
-                } else {
-                    errorMessage.value = 'An error occurred while restoring the role.';
-                    showErrorModal.value = true;
-                }
-            }
-        });
-    }
-};
-
-const openForceDeleteModal = (role) => {
-    roleIdToForceDelete.value = role.id;
-    showForceDeleteModal.value = true;
-};
-
-const closeForceDeleteModal = () => {
-    showForceDeleteModal.value = false;
-    roleIdToForceDelete.value = null;
-};
-
-const closeErrorModal = () => {
-    showErrorModal.value = false;
-    errorMessage.value = '';
-};
-
-const confirmForceDeleteRole = () => {
-    const roleId = roleIdToForceDelete.value;
-    if (roleId) {
-        router.delete(route('roles.force-delete', roleId), {
-            onBefore: () => {
-                // Close modal immediately when request starts
-                closeForceDeleteModal();
-            },
-            onError: (errors) => {
-                // Show error modal without re-opening confirmation modal
-                if (errors.force_delete) {
-                    errorMessage.value = errors.force_delete;
-                    showErrorModal.value = true;
-                } else {
-                    errorMessage.value = 'An error occurred while permanently deleting the role.';
-                    showErrorModal.value = true;
-                }
-            }
-        });
-    }
-};
-
 const { confirm } = useConfirm();
+
+// Ask, then send the request; a refusal (e.g. a role still in use) shows its reason.
+const askThen = async (dialog, send, errorKey, fallback) => {
+    if (!(await confirm(dialog))) return;
+    errorMessage.value = '';
+    send({
+        onError: (errors) => {
+            errorMessage.value = errors[errorKey] ?? fallback;
+        },
+    });
+};
+
+const deleteRole = (role) => askThen(
+    {
+        title: 'Delete Role',
+        message: `Delete "${role.name}"? It can be restored later from the deleted roles.`,
+        confirmText: 'Delete Role',
+    },
+    (options) => router.delete(route('roles.destroy', role.id), options),
+    'delete',
+    'An error occurred while deleting the role.',
+);
+
+const restoreRole = (role) => askThen(
+    {
+        title: 'Restore Role',
+        message: `Restore "${role.name}"? The role will be available for use again.`,
+        confirmText: 'Restore Role',
+        type: 'warning',
+    },
+    (options) => router.patch(route('roles.restore', role.id), {}, options),
+    'restore',
+    'An error occurred while restoring the role.',
+);
+
+const forceDeleteRole = (role) => askThen(
+    {
+        title: 'Force Delete Role',
+        message: `Permanently delete "${role.name}"? This cannot be undone and removes the role and all its data.`,
+        confirmText: 'Force Delete Role',
+    },
+    (options) => router.delete(route('roles.force-delete', role.id), options),
+    'force_delete',
+    'An error occurred while permanently deleting the role.',
+);
 
 const bulkAction = async (action) => {
     // 'delete' is the only bulk action the server accepts.
