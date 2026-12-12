@@ -320,9 +320,15 @@ const pullRequestText = (pullRequests) => {
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="repository in repositories" :key="repository.id" :class="{ 'repos-row--selected': selected?.id === repository.id }">
+                                <tr
+                                    v-for="repository in repositories"
+                                    :key="repository.id"
+                                    class="repos-row"
+                                    :class="{ 'repos-row--selected': selected?.id === repository.id }"
+                                    @click="openRepository(repository)"
+                                >
                                     <td>
-                                        <button type="button" class="repos-name" @click="openRepository(repository)">{{ repository.name }}</button><span v-if="repository.archived" class="repos-pill repos-pill--archived">archived</span>
+                                        <button type="button" class="repos-name" @click.stop="openRepository(repository)">{{ repository.name }}</button><span v-if="repository.archived" class="repos-pill repos-pill--archived">archived</span>
                                         <span class="repos-meta">
                                             <span class="repos-pill">{{ repository.visibility }}</span>
                                             {{ repository.default_branch }}<template v-if="repository.pushed_at"> · pushed {{ formatRelative(repository.pushed_at) }}</template>
@@ -365,7 +371,7 @@ const pullRequestText = (pullRequests) => {
                                         <span v-else class="text-muted">—</span>
                                     </td>
                                     <td class="text-right">
-                                        <a :href="repository.html_url" target="_blank" rel="noopener noreferrer" class="repos-link">Open in GitHub ↗<span class="sr-only"> ({{ repository.full_name }})</span></a>
+                                        <a :href="repository.html_url" target="_blank" rel="noopener noreferrer" class="repos-link" @click.stop>Open in GitHub ↗<span class="sr-only"> ({{ repository.full_name }})</span></a>
                                     </td>
                                 </tr>
                                 <tr v-if="!repositories.length">
@@ -734,6 +740,8 @@ const pullRequestText = (pullRequests) => {
 }
 
 .repos-site__link:hover { text-decoration-color: currentColor; }
+.repos-row { cursor: pointer; }
+.repos-row:hover td,
 .repos-row--selected td { background: var(--surface-subtle); }
 
 
