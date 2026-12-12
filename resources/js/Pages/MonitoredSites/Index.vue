@@ -372,7 +372,7 @@ const getErrorTooltip = (site) => {
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-(--border-primary)">
-                                <tr v-for="site in filteredSites" :key="site.id" class="hover:bg-(--bg-hover) transition-colors" :class="{ 'opacity-60': site.deleted_at }">
+                                <tr v-for="site in filteredSites" :key="site.id" class="hover:bg-(--bg-hover) transition-colors" :class="{ 'opacity-60': site.deleted_at, 'site-row--down': matchesStatus(site, 'down') && !site.deleted_at }">
                                     <td class="px-6 py-4">
                                         <div>
                                             <div class="text-sm font-medium text-light" :class="{ 'line-through': site.deleted_at }">
@@ -586,6 +586,16 @@ const getErrorTooltip = (site) => {
 </template>
 
 <style scoped>
+
+/* A site that is down stands out in the list, whatever the status filter. */
+.site-row--down {
+    background: color-mix(in srgb, var(--status-error) 8%, transparent);
+    box-shadow: inset 3px 0 0 var(--status-error);
+}
+
+.site-row--down:hover {
+    background: color-mix(in srgb, var(--status-error) 12%, transparent);
+}
 
 .site-name-link {
     color: inherit;
