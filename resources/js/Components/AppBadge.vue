@@ -1,28 +1,31 @@
 <script setup>
-defineProps({
-    /** 'success' | 'error' | 'warning' | 'info' | 'muted' */
-    variant: {
+import { computed } from 'vue';
+
+/**
+ * The app's one badge. The tone says what the badge means, not what colour
+ * it is: ok (healthy), warning, error (a problem), info (worth noticing, not
+ * a status), neutral (a label or an off state).
+ */
+const props = defineProps({
+    tone: {
         type: String,
-        default: 'muted',
+        default: 'neutral',
+        validator: (value) => ['ok', 'warning', 'error', 'info', 'neutral'].includes(value),
     },
-    /** 'sm' | 'md' */
     size: {
         type: String,
         default: 'md',
+        validator: (value) => ['sm', 'md'].includes(value),
     },
-    /** Show a leading dot indicator */
-    dot: {
-        type: Boolean,
-        default: false,
-    },
+    // A leading dot, for live states such as up or down.
+    dot: { type: Boolean, default: false },
 });
+
+const classes = computed(() => ['app-badge', `app-badge--${props.tone}`, `app-badge--${props.size}`]);
 </script>
 
 <template>
-    <span
-        class="app-badge"
-        :class="[`app-badge--${variant}`, `app-badge--${size}`]"
-    >
+    <span :class="classes">
         <span v-if="dot" class="app-badge__dot" aria-hidden="true" />
         <slot />
     </span>
@@ -33,20 +36,21 @@ defineProps({
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    font-size: 0.75rem;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    font-size: var(--text-xs);
     font-weight: 500;
     line-height: 1;
-    border-radius: 9999px;
     white-space: nowrap;
 }
 
 .app-badge--md {
-    padding: 0.25rem 0.625rem;
+    padding: 0.25rem 0.5rem;
 }
 
 .app-badge--sm {
-    padding: 0.125rem 0.5rem;
-    font-size: 0.6875rem;
+    padding: 0.125rem 0.375rem;
+    font-size: var(--text-2xs);
 }
 
 .app-badge__dot {
@@ -57,28 +61,33 @@ defineProps({
     flex-shrink: 0;
 }
 
-.app-badge--success {
+.app-badge--ok {
     color: var(--status-success);
-    background: color-mix(in srgb, var(--status-success) 15%, transparent);
-}
-
-.app-badge--error {
-    color: var(--status-error);
-    background: color-mix(in srgb, var(--status-error) 15%, transparent);
+    background: color-mix(in srgb, var(--status-success) 12%, transparent);
+    border-color: color-mix(in srgb, var(--status-success) 25%, transparent);
 }
 
 .app-badge--warning {
     color: var(--status-warning);
-    background: color-mix(in srgb, var(--status-warning) 15%, transparent);
+    background: color-mix(in srgb, var(--status-warning) 12%, transparent);
+    border-color: color-mix(in srgb, var(--status-warning) 25%, transparent);
+}
+
+.app-badge--error {
+    color: var(--status-error);
+    background: color-mix(in srgb, var(--status-error) 12%, transparent);
+    border-color: color-mix(in srgb, var(--status-error) 25%, transparent);
 }
 
 .app-badge--info {
     color: var(--status-info);
-    background: color-mix(in srgb, var(--status-info) 15%, transparent);
+    background: color-mix(in srgb, var(--status-info) 12%, transparent);
+    border-color: color-mix(in srgb, var(--status-info) 25%, transparent);
 }
 
-.app-badge--muted {
+.app-badge--neutral {
     color: var(--text-secondary);
-    background: var(--bg-hover);
+    background: var(--surface-subtle);
+    border-color: var(--border-primary);
 }
 </style>
