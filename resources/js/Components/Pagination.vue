@@ -67,9 +67,9 @@ defineProps({
 }
 
 .pagination-link-active {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: white;
+    background: var(--btn-primary-bg);
+    border-color: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
 }
 
 .pagination-link-inactive {

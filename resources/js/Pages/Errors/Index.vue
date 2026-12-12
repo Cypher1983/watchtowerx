@@ -333,8 +333,8 @@ const setView = (view) => {
 
 .role-select:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 1px var(--primary);
+    border-color: var(--text-accent);
+    box-shadow: 0 0 0 1px var(--text-accent);
 }
 
 .view-toggle {
@@ -370,7 +370,7 @@ const setView = (view) => {
 
 .toggle-btn--active {
     background: rgba(255, 255, 255, 0.08);
-    color: var(--primary);
+    color: var(--text-accent);
 }
 
 .bg-primary {
