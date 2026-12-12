@@ -44,7 +44,7 @@
                         <section v-for="day in sections" :key="day.key" class="alerts-day" :aria-labelledby="`alerts-day-${day.key}`">
                             <h3 :id="`alerts-day-${day.key}`" class="alerts-day__title">{{ day.label }}</h3>
                             <ol class="alerts-day__list">
-                                <li v-for="alert in day.alerts" :key="alert.id" class="alert-row">
+                                <li v-for="alert in day.items" :key="alert.id" class="alert-row">
                                     <time class="alert-row__time" :class="{ 'alert-row__time--full': groupedByServer }" :datetime="alert.created_at">{{ groupedByServer ? formatDateTime(alert.created_at) : formatTime(alert.created_at) }}</time>
                                     <span class="alert-row__level" :class="`alert-row__level--${levelOf(alert)}`">
                                         <span class="alert-row__dot" aria-hidden="true" />{{ alert.alert_type ?? 'Info' }}
@@ -74,6 +74,7 @@ import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
 import { useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
 import GroupByServerToggle from '@/Components/GroupByServerToggle.vue';
 import { useGroupByServer } from '@/composables/useGroupByServer.js';
+import { groupByDay } from '@/utils/groupByDay.js';
 
 const { formatDateTime, formatDate, formatTime } = useDateTime();
 
@@ -101,8 +102,6 @@ onMounted(() => {
 // Stored as Critical / Warning / Info; the styles use lowercase levels.
 const levelOf = (alert) => (alert.alert_type ?? 'Info').toLowerCase();
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
 // Level filter: all, or one of the stored levels.
 const LEVEL_CHIPS = [
     { value: 'all', label: 'All' },
@@ -117,23 +116,8 @@ const levelCounts = computed(() => Object.fromEntries(LEVEL_CHIPS.map(({ value }
 ])));
 const shownAlerts = computed(() => (level.value === 'all' ? props.alerts : props.alerts.filter((alert) => levelOf(alert) === level.value)));
 
-// Alerts arrive newest first; group them by calendar day in the app timezone.
-const days = computed(() => {
-    const today = formatDate(new Date());
-    const yesterday = formatDate(new Date(Date.now() - MS_PER_DAY));
-    const groups = [];
-    for (const alert of shownAlerts.value) {
-        const key = formatDate(alert.created_at);
-        let group = groups.at(-1);
-        if (!group || group.key !== key) {
-            const label = key === today ? `Today · ${key}` : key === yesterday ? `Yesterday · ${key}` : key;
-            group = { key, label, alerts: [] };
-            groups.push(group);
-        }
-        group.alerts.push(alert);
-    }
-    return groups;
-});
+// Alerts arrive newest first; one list per calendar day in the app timezone.
+const days = computed(() => groupByDay(shownAlerts.value, (alert) => alert.created_at, formatDate));
 
 // "Group by server": one list per server instead of per day, each still newest first.
 const { grouped: groupedByServer, groupByServer } = useGroupByServer();
@@ -141,7 +125,7 @@ const sections = computed(() => (groupedByServer.value
     ? groupByServer(shownAlerts.value, (alert) => alert.system?.server).map((group) => ({
         key: group.key,
         label: group.server?.name ?? 'No server',
-        alerts: group.items,
+        items: group.items,
     }))
     : days.value));
 </script>
