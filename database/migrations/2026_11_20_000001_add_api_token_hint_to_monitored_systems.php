@@ -15,7 +15,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->string('api_token_hint', 16)->nullable()->after('api_token');
+            if (! Schema::hasColumn('monitored_systems', 'api_token_hint')) {
+                $table->string('api_token_hint', 16)->nullable()->after('api_token');
+            }
         });
     }
 

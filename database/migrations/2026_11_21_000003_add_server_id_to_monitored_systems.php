@@ -15,7 +15,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->foreignId('server_id')->nullable()->after('isp_id')->constrained('servers')->nullOnDelete();
+            if (! Schema::hasColumn('monitored_systems', 'server_id')) {
+                $table->foreignId('server_id')->nullable()->after('isp_id')->constrained('servers')->nullOnDelete();
+            }
         });
     }
 

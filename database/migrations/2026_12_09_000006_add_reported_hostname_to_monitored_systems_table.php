@@ -14,6 +14,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasColumn('monitored_systems', 'reported_hostname')) {
+            return;
+        }
+
         Schema::table('monitored_systems', function (Blueprint $table) {
             $table->string('reported_hostname', 255)->nullable()->after('server_id');
             $table->index('reported_hostname');
