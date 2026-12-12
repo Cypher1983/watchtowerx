@@ -21,62 +21,57 @@
                 <div v-show="activeTab === 'general'">
                     <div class="space-y-6">
                         <!-- Monitoring -->
-                        <div class="settings-card">
+                        <form class="settings-card" @submit.prevent="saveMonitoring">
                             <h4 class="settings-card-title">Monitoring</h4>
                             <p class="settings-card-desc">Global defaults for URL checks and resource alerting</p>
                             <div class="space-y-4">
                                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3 border-b border-(--border-secondary)">
                                     <div class="flex-1">
-                                        <h5 class="text-sm font-medium text-light">Monitoring Alerts Channel</h5>
+                                        <label for="monitoring-channel" class="text-sm font-medium text-light">Monitoring Alerts Channel</label>
                                         <p class="text-xs text-muted mt-1">Telegram channel for site and server alerts (down, recovered, silent beacon, resource levels). A site can name its own channel instead.</p>
+                                        <InputError :message="monitoringForm.errors.monitoring_telegram_config_id" class="mt-1" />
                                     </div>
-                                    <form class="flex items-center gap-2" @submit.prevent="saveMonitoringChannel">
-                                        <select v-model="monitoringChannelId" class="timeout-input channel-select" :disabled="isSavingMonitoringChannel" aria-label="Monitoring alerts channel">
-                                            <option :value="null">None — no Telegram alerts</option>
-                                            <option v-for="channel in activeTelegramChannels" :key="channel.id" :value="channel.id">{{ channel.name }}</option>
-                                        </select>
-                                        <button type="submit" class="save-btn" :disabled="isSavingMonitoringChannel">{{ isSavingMonitoringChannel ? 'Saving...' : 'Save' }}</button>
-                                    </form>
+                                    <select id="monitoring-channel" v-model="monitoringForm.monitoring_telegram_config_id" class="timeout-input channel-select" :disabled="monitoringForm.processing">
+                                        <option :value="null">None — no Telegram alerts</option>
+                                        <option v-for="channel in activeTelegramChannels" :key="channel.id" :value="channel.id">{{ channel.name }}</option>
+                                    </select>
                                 </div>
                                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3 border-b border-(--border-secondary)">
                                     <div class="flex-1">
-                                        <h5 class="text-sm font-medium text-light">URL Monitor Timeout (Seconds)</h5>
+                                        <label for="url-monitor-timeout" class="text-sm font-medium text-light">URL Monitor Timeout (Seconds)</label>
                                         <p class="text-xs text-muted mt-1">Per-request timeout for each URL monitoring attempt. Lower values improve alert speed.</p>
+                                        <InputError :message="monitoringForm.errors.url_monitor_timeout_seconds" class="mt-1" />
                                     </div>
-                                    <form class="flex items-center gap-2" @submit.prevent="saveUrlMonitorTimeout">
-                                        <input v-model.number="urlMonitorTimeoutSeconds" type="number" min="1" max="120" step="1" class="timeout-input" :disabled="isSavingUrlMonitorTimeout" aria-label="URL monitor timeout in seconds">
-                                        <button type="submit" class="save-btn" :disabled="isSavingUrlMonitorTimeout">{{ isSavingUrlMonitorTimeout ? 'Saving...' : 'Save' }}</button>
-                                    </form>
+                                    <input id="url-monitor-timeout" v-model.number="monitoringForm.url_monitor_timeout_seconds" type="number" min="1" max="120" step="1" required class="timeout-input" :disabled="monitoringForm.processing">
                                 </div>
                                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between py-3 border-b border-(--border-secondary)">
                                     <div class="flex-1">
-                                        <h5 class="text-sm font-medium text-light">Beacon Silence Threshold (Minutes)</h5>
+                                        <label for="beacon-silence-threshold" class="text-sm font-medium text-light">Beacon Silence Threshold (Minutes)</label>
                                         <p class="text-xs text-muted mt-1">Minutes without a beacon signal before a missing-beacon alert fires. Global default — can be overridden per server.</p>
+                                        <InputError :message="monitoringForm.errors.beacon_silence_threshold_minutes" class="mt-1" />
                                     </div>
-                                    <form class="flex items-center gap-2" @submit.prevent="saveBeaconSilenceThreshold">
-                                        <input v-model.number="beaconSilenceThresholdMinutes" type="number" min="1" max="60" step="1" class="timeout-input" :disabled="isSavingBeaconSilenceThreshold" aria-label="Beacon silence threshold in minutes">
-                                        <button type="submit" class="save-btn" :disabled="isSavingBeaconSilenceThreshold">{{ isSavingBeaconSilenceThreshold ? 'Saving...' : 'Save' }}</button>
-                                    </form>
+                                    <input id="beacon-silence-threshold" v-model.number="monitoringForm.beacon_silence_threshold_minutes" type="number" min="1" max="60" step="1" required class="timeout-input" :disabled="monitoringForm.processing">
                                 </div>
                                 <div class="flex flex-col gap-3 py-3">
                                     <div>
-                                        <h5 class="text-sm font-medium text-light">Resource Alert Thresholds (%)</h5>
+                                        <label for="new-threshold" class="text-sm font-medium text-light">Resource Alert Thresholds (%)</label>
                                         <p class="text-xs text-muted mt-1">CPU/RAM/Disk percentage levels that trigger alerts when crossed. Global default — can be overridden per server.</p>
+                                        <InputError :message="monitoringForm.errors.resource_alert_thresholds" class="mt-1" />
                                     </div>
                                     <div class="flex flex-wrap gap-2">
-                                        <span v-for="t in thresholds" :key="t" class="threshold-tag">
+                                        <span v-for="t in monitoringForm.resource_alert_thresholds" :key="t" class="threshold-tag">
                                             {{ t }}%
-                                            <button type="button" class="threshold-tag-remove" :disabled="isSavingThresholds" @click="removeThreshold(t)" aria-label="Remove threshold">×</button>
+                                            <button type="button" class="threshold-tag-remove" :disabled="monitoringForm.processing" :aria-label="`Remove ${t}%`" @click="removeThreshold(t)">×</button>
                                         </span>
                                     </div>
-                                    <form class="flex items-center gap-2" @submit.prevent="addThreshold">
-                                        <input v-model.number="newThreshold" type="number" min="1" max="99" step="1" placeholder="e.g. 85" class="timeout-input" :disabled="isSavingThresholds" aria-label="New threshold percentage">
-                                        <button type="submit" class="save-btn" :disabled="isSavingThresholds || !newThreshold">Add</button>
-                                        <button type="button" class="save-btn" :disabled="isSavingThresholds" @click="saveThresholds">{{ isSavingThresholds ? 'Saving...' : 'Save' }}</button>
-                                    </form>
+                                    <div class="flex items-center gap-2">
+                                        <input id="new-threshold" v-model.number="newThreshold" type="number" min="1" max="99" step="1" placeholder="e.g. 85" class="timeout-input" :disabled="monitoringForm.processing" @keydown.enter.prevent="addThreshold">
+                                        <button type="button" class="save-btn" :disabled="monitoringForm.processing || !newThreshold" @click="addThreshold">Add</button>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                            <CardSaveBar :dirty="monitoringForm.isDirty" :processing="monitoringForm.processing" @discard="monitoringForm.reset()" />
+                        </form>
 
 
                         <EnvironmentAlertPolicies :policies="environmentAlertPolicies" />
@@ -1038,6 +1033,7 @@ import IconButton from '@/Components/IconButton.vue';
 import MultiSelectCombobox from '@/Components/MultiSelectCombobox.vue';
 import SettingsNav from '@/Components/SettingsNav.vue';
 import EnvironmentAlertPolicies from '@/Components/Settings/EnvironmentAlertPolicies.vue';
+import CardSaveBar from '@/Components/Settings/CardSaveBar.vue';
 import { useAppConfig } from '@/composables/useAppConfig.js';
 import { useConfirm } from '@/composables/useConfirm.js';
 import { useDialogFocus } from '@/composables/useDialogFocus.js';
@@ -1147,36 +1143,39 @@ const telegramSettings = computed(() => {
         }));
 });
 
-// ── General — URL timeout & thresholds ───────────────────────────────────────
-
-const urlMonitorTimeoutSeconds = ref(Number(getConfig('url_monitor_timeout_seconds', 15)));
-const isSavingUrlMonitorTimeout = ref(false);
-
-const saveUrlMonitorTimeout = () => {
-    if (isSavingUrlMonitorTimeout.value) return;
-    const val = Number(urlMonitorTimeoutSeconds.value);
-    if (!Number.isInteger(val) || val < 1 || val > 120) return;
-    isSavingUrlMonitorTimeout.value = true;
-    router.patch(route('settings.update-url-monitor-timeout'), { url_monitor_timeout_seconds: val }, {
-        onSuccess: () => { localConfig.url_monitor_timeout_seconds = val; isSavingUrlMonitorTimeout.value = false; },
-        onError:   () => { isSavingUrlMonitorTimeout.value = false; },
-        preserveState: true, preserveScroll: true,
-    });
-};
+// ── General — Monitoring defaults ────────────────────────────────────────────
 
 // Only active channels can send, so only those are offered.
 const activeTelegramChannels = computed(() => props.telegramConfigs.filter((channel) => channel.is_active));
-const monitoringChannelId = ref(getConfig('monitoring_telegram_config_id', null));
-const isSavingMonitoringChannel = ref(false);
 
-const saveMonitoringChannel = () => {
-    if (isSavingMonitoringChannel.value) return;
-    isSavingMonitoringChannel.value = true;
-    router.patch(route('settings.update-monitoring-telegram-channel'), { monitoring_telegram_config_id: monitoringChannelId.value }, {
-        onSuccess: () => { localConfig.monitoring_telegram_config_id = monitoringChannelId.value; isSavingMonitoringChannel.value = false; },
-        onError:   () => { isSavingMonitoringChannel.value = false; },
-        preserveState: true, preserveScroll: true,
+// One form for the whole card: saved together, all or nothing.
+const monitoringForm = useForm({
+    monitoring_telegram_config_id: getConfig('monitoring_telegram_config_id', null),
+    url_monitor_timeout_seconds: Number(getConfig('url_monitor_timeout_seconds', 15)),
+    beacon_silence_threshold_minutes: Number(getConfig('beacon_silence_threshold_minutes', 5)),
+    resource_alert_thresholds: [...getConfig('resource_alert_thresholds', [50, 75, 90])].sort((a, b) => a - b),
+});
+
+const saveMonitoring = () => {
+    monitoringForm.patch(route('settings.update-monitoring'), {
+        preserveScroll: true,
+        // What was just saved is the new baseline for "Unsaved changes".
+        onSuccess: () => monitoringForm.defaults(),
     });
+};
+
+const newThreshold = ref(null);
+
+const addThreshold = () => {
+    const val = Number(newThreshold.value);
+    if (!Number.isInteger(val) || val < 1 || val > 99) return;
+    const current = monitoringForm.resource_alert_thresholds;
+    if (!current.includes(val)) monitoringForm.resource_alert_thresholds = [...current, val].sort((a, b) => a - b);
+    newThreshold.value = null;
+};
+
+const removeThreshold = (val) => {
+    monitoringForm.resource_alert_thresholds = monitoringForm.resource_alert_thresholds.filter((t) => t !== val);
 };
 
 // ── General — Ops Board clock ────────────────────────────────────────────────
@@ -1291,42 +1290,6 @@ const testGitHubConnection = async () => {
     } finally {
         githubTest.running = false;
     }
-};
-
-const beaconSilenceThresholdMinutes = ref(Number(getConfig('beacon_silence_threshold_minutes', 5)));
-const isSavingBeaconSilenceThreshold = ref(false);
-
-const saveBeaconSilenceThreshold = () => {
-    if (isSavingBeaconSilenceThreshold.value) return;
-    const val = Number(beaconSilenceThresholdMinutes.value);
-    if (!Number.isInteger(val) || val < 1 || val > 60) return;
-    isSavingBeaconSilenceThreshold.value = true;
-    router.patch(route('settings.update-beacon-silence-threshold'), { beacon_silence_threshold_minutes: val }, {
-        onSuccess: () => { localConfig.beacon_silence_threshold_minutes = val; isSavingBeaconSilenceThreshold.value = false; },
-        onError:   () => { isSavingBeaconSilenceThreshold.value = false; },
-        preserveState: true, preserveScroll: true,
-    });
-};
-
-const thresholds = ref([...(getConfig('resource_alert_thresholds', [50, 75, 90]))].sort((a, b) => a - b));
-const newThreshold = ref(null);
-const isSavingThresholds = ref(false);
-
-const addThreshold = () => {
-    const val = Number(newThreshold.value);
-    if (!Number.isInteger(val) || val < 1 || val > 99) return;
-    if (!thresholds.value.includes(val)) thresholds.value = [...thresholds.value, val].sort((a, b) => a - b);
-    newThreshold.value = null;
-};
-const removeThreshold = (val) => { thresholds.value = thresholds.value.filter(t => t !== val); };
-const saveThresholds = () => {
-    if (isSavingThresholds.value || thresholds.value.length === 0) return;
-    isSavingThresholds.value = true;
-    router.patch(route('settings.update-resource-alert-thresholds'), { resource_alert_thresholds: thresholds.value }, {
-        onSuccess: () => { isSavingThresholds.value = false; },
-        onError:   () => { isSavingThresholds.value = false; },
-        preserveState: true, preserveScroll: true,
-    });
 };
 
 // ── Email — Alert Contacts ────────────────────────────────────────────────────
