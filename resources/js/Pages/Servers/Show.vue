@@ -176,8 +176,8 @@ const statusClass = (site) => {
                     <p class="text-sm text-muted mt-1">{{ server.hostname || 'Server' }}</p>
                 </div>
                 <div class="flex gap-3">
-                    <Link :href="route('servers.index')"><SecondaryButton>All servers</SecondaryButton></Link>
-                    <Link v-if="can.manageServers" :href="route('servers.edit', server.id)"><PrimaryButton>Edit</PrimaryButton></Link>
+                    <SecondaryButton :href="route('servers.index')">All servers</SecondaryButton>
+                    <PrimaryButton v-if="can.manageServers" :href="route('servers.edit', server.id)">Edit</PrimaryButton>
                 </div>
             </div>
         </template>

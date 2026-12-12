@@ -17,14 +17,12 @@
                             Export CSV
                         </SecondaryButton>
                     </a>
-                    <Link :href="route('roles.create')">
-                        <PrimaryButton>
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                            </svg>
-                            Create Role
-                        </PrimaryButton>
-                    </Link>
+                    <PrimaryButton :href="route('roles.create')">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                        Create Role
+                    </PrimaryButton>
                 </div>
             </div>
         </template>
@@ -221,9 +219,7 @@
                                             <p class="text-sm">
                                                 {{ filters.search ? 'No roles match your search criteria.' : 'Get started by creating your first role.' }}
                                             </p>
-                                            <Link v-if="!filters.search" :href="route('roles.create')" class="mt-4 inline-block">
-                                                <PrimaryButton>Create Your First Role</PrimaryButton>
-                                            </Link>
+                                            <PrimaryButton v-if="!filters.search" :href="route('roles.create')" class="mt-4">Create Your First Role</PrimaryButton>
                                         </div>
                                     </td>
                                 </tr>

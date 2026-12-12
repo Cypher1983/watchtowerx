@@ -87,17 +87,13 @@ function confirmForceDelete() {
                     <p class="text-sm text-muted mt-1">Manage IMAP mailboxes and their routing rules</p>
                 </div>
                 <div class="flex items-center gap-3">
-                    <Link :href="route('settings.index')">
-                        <SecondaryButton>Back to Settings</SecondaryButton>
-                    </Link>
-                    <Link :href="route('settings.email-mailboxes.create')">
-                        <PrimaryButton>
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                            </svg>
-                            Add Mailbox
-                        </PrimaryButton>
-                    </Link>
+                    <SecondaryButton :href="route('settings.index')">Back to Settings</SecondaryButton>
+                    <PrimaryButton :href="route('settings.email-mailboxes.create')">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                        Add Mailbox
+                    </PrimaryButton>
                 </div>
             </div>
         </template>
@@ -224,9 +220,7 @@ function confirmForceDelete() {
                                             </svg>
                                             <p class="text-lg font-medium mb-2">No mailboxes found</p>
                                             <p class="text-sm">{{ search ? 'No mailboxes match your search.' : 'Add your first email mailbox to get started.' }}</p>
-                                            <Link v-if="!search" :href="route('settings.email-mailboxes.create')" class="mt-4 inline-block">
-                                                <PrimaryButton>Add Mailbox</PrimaryButton>
-                                            </Link>
+                                            <PrimaryButton v-if="!search" :href="route('settings.email-mailboxes.create')" class="mt-4">Add Mailbox</PrimaryButton>
                                         </div>
                                     </td>
                                 </tr>

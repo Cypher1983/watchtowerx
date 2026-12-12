@@ -17,14 +17,12 @@
                             Export CSV
                         </SecondaryButton>
                     </a>
-                    <Link :href="route('users.create')">
-                        <PrimaryButton>
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                            </svg>
-                            Add
-                        </PrimaryButton>
-                    </Link>
+                    <PrimaryButton :href="route('users.create')">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                        Add
+                    </PrimaryButton>
                 </div>
             </div>
         </template>
@@ -219,9 +217,7 @@
                                             <p class="text-sm">
                                                 {{ filters.search || filters.role ? 'No users match your search criteria.' : 'Get started by creating your first user.' }}
                                             </p>
-                                            <Link v-if="!filters.search && !filters.role" :href="route('users.create')" class="mt-4 inline-block">
-                                                <PrimaryButton>Create Your First User</PrimaryButton>
-                                            </Link>
+                                            <PrimaryButton v-if="!filters.search && !filters.role" :href="route('users.create')" class="mt-4">Create Your First User</PrimaryButton>
                                         </div>
                                     </td>
                                 </tr>

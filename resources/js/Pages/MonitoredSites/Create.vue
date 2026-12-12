@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -108,14 +108,12 @@ const dbTypes = [
                     <h1 class="text-xl font-semibold text-light">Add Monitored Site</h1>
                     <p class="text-sm text-muted mt-1">Add a new website or service to monitor</p>
                 </div>
-                <Link :href="route('monitored-sites.index')">
-                    <SecondaryButton>
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-                        </svg>
-                        Back to Sites
-                    </SecondaryButton>
-                </Link>
+                <SecondaryButton :href="route('monitored-sites.index')">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                    </svg>
+                    Back to Sites
+                </SecondaryButton>
             </div>
         </template>
 

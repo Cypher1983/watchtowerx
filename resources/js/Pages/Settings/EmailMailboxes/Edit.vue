@@ -231,9 +231,7 @@ function moveRule(index, direction) {
                     <h1 class="text-xl font-semibold text-light">{{ mailbox.name }}</h1>
                     <p class="text-sm text-muted mt-1">Edit mailbox settings and routing rules</p>
                 </div>
-                <Link :href="route('settings.email-mailboxes.index')">
-                    <SecondaryButton>Back to Mailboxes</SecondaryButton>
-                </Link>
+                <SecondaryButton :href="route('settings.email-mailboxes.index')">Back to Mailboxes</SecondaryButton>
             </div>
         </template>
 
