@@ -20,7 +20,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('health_logs', function (Blueprint $table) {
-            $table->unsignedBigInteger('agent_snapshot_id')->nullable();
+            if (! Schema::hasColumn('health_logs', 'agent_snapshot_id')) {
+                $table->unsignedBigInteger('agent_snapshot_id')->nullable();
+            }
         });
     }
 

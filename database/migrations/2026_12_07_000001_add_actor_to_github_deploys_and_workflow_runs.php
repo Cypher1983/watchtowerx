@@ -16,11 +16,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('github_deploys', function (Blueprint $table) {
-            $table->string('actor')->nullable()->after('environment');
+            if (! Schema::hasColumn('github_deploys', 'actor')) {
+                $table->string('actor')->nullable()->after('environment');
+            }
         });
 
         Schema::table('github_workflow_runs', function (Blueprint $table) {
-            $table->string('actor')->nullable()->after('event');
+            if (! Schema::hasColumn('github_workflow_runs', 'actor')) {
+                $table->string('actor')->nullable()->after('event');
+            }
         });
     }
 

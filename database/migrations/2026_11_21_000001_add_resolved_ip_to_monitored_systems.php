@@ -15,7 +15,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->string('resolved_ip', 45)->nullable()->after('url');
+            if (! Schema::hasColumn('monitored_systems', 'resolved_ip')) {
+                $table->string('resolved_ip', 45)->nullable()->after('url');
+            }
         });
     }
 

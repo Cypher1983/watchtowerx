@@ -15,20 +15,22 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('github_repositories', function (Blueprint $table) {
-            $table->id();
-            $table->unsignedBigInteger('github_id')->unique();
-            $table->string('name');
-            $table->string('full_name')->index();
-            $table->string('html_url');
-            $table->string('visibility', 20);
-            $table->string('default_branch');
-            $table->boolean('archived')->default(false);
-            $table->timestamp('pushed_at')->nullable();
-            $table->timestamp('synced_at')->nullable();
-            $table->timestamps();
-            $table->softDeletes();
-        });
+        if (! Schema::hasTable('github_repositories')) {
+            Schema::create('github_repositories', function (Blueprint $table) {
+                $table->id();
+                $table->unsignedBigInteger('github_id')->unique();
+                $table->string('name');
+                $table->string('full_name')->index();
+                $table->string('html_url');
+                $table->string('visibility', 20);
+                $table->string('default_branch');
+                $table->boolean('archived')->default(false);
+                $table->timestamp('pushed_at')->nullable();
+                $table->timestamp('synced_at')->nullable();
+                $table->timestamps();
+                $table->softDeletes();
+            });
+        }
     }
 
     public function down(): void

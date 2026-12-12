@@ -17,8 +17,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('resolv_outage_tickets', function (Blueprint $table) {
-            $table->foreignId('grouped_into_id')->nullable()->after('monitored_system_id')
-                ->constrained('resolv_outage_tickets')->restrictOnDelete();
+            if (! Schema::hasColumn('resolv_outage_tickets', 'grouped_into_id')) {
+                $table->foreignId('grouped_into_id')->nullable()->after('monitored_system_id')
+                    ->constrained('resolv_outage_tickets')->restrictOnDelete();
+            }
         });
     }
 

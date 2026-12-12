@@ -15,7 +15,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->text('last_error')->nullable()->after('notes');
+            if (! Schema::hasColumn('monitored_systems', 'last_error')) {
+                $table->text('last_error')->nullable()->after('notes');
+            }
         });
     }
 

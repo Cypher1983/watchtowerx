@@ -17,23 +17,29 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('monitored_system_packages', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('monitored_system_id')->constrained('monitored_systems')->restrictOnDelete();
-            $table->string('name', 200);
-            $table->string('version', 100);
-            $table->dateTime('first_seen_at');
-            $table->dateTime('last_seen_at');
-            $table->dateTime('removed_at')->nullable();
-            $table->timestamps();
+        if (! Schema::hasTable('monitored_system_packages')) {
+            Schema::create('monitored_system_packages', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('monitored_system_id')->constrained('monitored_systems')->restrictOnDelete();
+                $table->string('name', 200);
+                $table->string('version', 100);
+                $table->dateTime('first_seen_at');
+                $table->dateTime('last_seen_at');
+                $table->dateTime('removed_at')->nullable();
+                $table->timestamps();
 
-            $table->index(['monitored_system_id', 'removed_at']);
-            $table->index('name');
-        });
+                $table->index(['monitored_system_id', 'removed_at']);
+                $table->index('name');
+            });
+        }
 
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->char('composer_content_hash', 32)->nullable()->after('reported_hostname');
-            $table->dateTime('packages_reported_at')->nullable()->after('composer_content_hash');
+            if (! Schema::hasColumn('monitored_systems', 'composer_content_hash')) {
+                $table->char('composer_content_hash', 32)->nullable()->after('reported_hostname');
+            }
+            if (! Schema::hasColumn('monitored_systems', 'packages_reported_at')) {
+                $table->dateTime('packages_reported_at')->nullable()->after('composer_content_hash');
+            }
         });
     }
 

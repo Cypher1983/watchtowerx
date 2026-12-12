@@ -11,7 +11,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('monitored_system_status_logs', function (Blueprint $table) {
-            $table->enum('source', ['http', 'beacon'])->nullable()->after('status_code');
+            if (! Schema::hasColumn('monitored_system_status_logs', 'source')) {
+                $table->enum('source', ['http', 'beacon'])->nullable()->after('status_code');
+            }
         });
     }
 

@@ -15,7 +15,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('configs', function (Blueprint $table) {
-            $table->boolean('ops_board_sounds')->default(true);
+            if (! Schema::hasColumn('configs', 'ops_board_sounds')) {
+                $table->boolean('ops_board_sounds')->default(true);
+            }
         });
     }
 

@@ -16,11 +16,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->foreignId('github_repository_id')
-                ->nullable()
-                ->after('resolv_application_slug')
-                ->constrained('github_repositories')
-                ->restrictOnDelete();
+            if (! Schema::hasColumn('monitored_systems', 'github_repository_id')) {
+                $table->foreignId('github_repository_id')
+                    ->nullable()
+                    ->after('resolv_application_slug')
+                    ->constrained('github_repositories')
+                    ->restrictOnDelete();
+            }
         });
     }
 

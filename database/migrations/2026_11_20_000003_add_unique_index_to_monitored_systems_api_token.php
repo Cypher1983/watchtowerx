@@ -14,6 +14,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasIndex('monitored_systems', ['api_token'], 'unique')) {
+            return;
+        }
+
         Schema::table('monitored_systems', function (Blueprint $table) {
             $table->unique('api_token');
         });

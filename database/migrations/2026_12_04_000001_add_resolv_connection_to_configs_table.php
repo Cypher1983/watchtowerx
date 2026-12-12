@@ -16,9 +16,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('configs', function (Blueprint $table) {
-            $table->boolean('resolv_integration')->default(false);
-            $table->string('resolv_base_url')->nullable();
-            $table->text('resolv_api_key')->nullable();
+            if (! Schema::hasColumn('configs', 'resolv_integration')) {
+                $table->boolean('resolv_integration')->default(false);
+            }
+            if (! Schema::hasColumn('configs', 'resolv_base_url')) {
+                $table->string('resolv_base_url')->nullable();
+            }
+            if (! Schema::hasColumn('configs', 'resolv_api_key')) {
+                $table->text('resolv_api_key')->nullable();
+            }
         });
     }
 

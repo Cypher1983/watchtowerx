@@ -9,9 +9,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->json('resource_alert_thresholds')
-                ->nullable()
-                ->after('last_beacon_at');
+            if (! Schema::hasColumn('monitored_systems', 'resource_alert_thresholds')) {
+                $table->json('resource_alert_thresholds')
+                    ->nullable()
+                    ->after('last_beacon_at');
+            }
         });
     }
 

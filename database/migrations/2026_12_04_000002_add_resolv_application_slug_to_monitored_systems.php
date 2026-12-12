@@ -15,7 +15,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->string('resolv_application_slug', 100)->nullable()->index();
+            if (! Schema::hasColumn('monitored_systems', 'resolv_application_slug')) {
+                $table->string('resolv_application_slug', 100)->nullable()->index();
+            }
         });
     }
 

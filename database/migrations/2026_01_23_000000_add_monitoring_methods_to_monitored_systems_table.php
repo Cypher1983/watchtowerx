@@ -12,8 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->boolean('enable_cron_monitoring')->default(true)->after('last_alert_sent_at');
-            $table->boolean('enable_beaconx_monitoring')->default(false)->after('enable_cron_monitoring');
+            if (! Schema::hasColumn('monitored_systems', 'enable_cron_monitoring')) {
+                $table->boolean('enable_cron_monitoring')->default(true)->after('last_alert_sent_at');
+            }
+            if (! Schema::hasColumn('monitored_systems', 'enable_beaconx_monitoring')) {
+                $table->boolean('enable_beaconx_monitoring')->default(false)->after('enable_cron_monitoring');
+            }
         });
     }
 

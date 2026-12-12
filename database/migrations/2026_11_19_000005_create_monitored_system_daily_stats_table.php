@@ -15,31 +15,33 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('monitored_system_daily_stats', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('monitored_system_id')->constrained()->restrictOnDelete();
-            $table->date('date');
+        if (! Schema::hasTable('monitored_system_daily_stats')) {
+            Schema::create('monitored_system_daily_stats', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('monitored_system_id')->constrained()->restrictOnDelete();
+                $table->date('date');
 
-            // UptimeEngine measurement for the day.
-            $table->unsignedInteger('observed_seconds');
-            $table->unsignedInteger('down_seconds');
-            $table->unsignedInteger('http_down_seconds');
-            $table->unsignedInteger('beacon_down_seconds');
+                // UptimeEngine measurement for the day.
+                $table->unsignedInteger('observed_seconds');
+                $table->unsignedInteger('down_seconds');
+                $table->unsignedInteger('http_down_seconds');
+                $table->unsignedInteger('beacon_down_seconds');
 
-            // Activity counts.
-            $table->unsignedInteger('http_checks');
-            $table->unsignedInteger('http_failed_checks');
-            $table->unsignedInteger('beacons');
-            $table->unsignedInteger('confirmed_silences');
-            $table->unsignedInteger('silences');
-            $table->decimal('avg_response_time_ms', 10, 2)->nullable();
-            $table->unsignedInteger('max_response_time_ms')->nullable();
+                // Activity counts.
+                $table->unsignedInteger('http_checks');
+                $table->unsignedInteger('http_failed_checks');
+                $table->unsignedInteger('beacons');
+                $table->unsignedInteger('confirmed_silences');
+                $table->unsignedInteger('silences');
+                $table->decimal('avg_response_time_ms', 10, 2)->nullable();
+                $table->unsignedInteger('max_response_time_ms')->nullable();
 
-            $table->timestamps();
+                $table->timestamps();
 
-            $table->unique(['monitored_system_id', 'date']);
-            $table->index('date');
-        });
+                $table->unique(['monitored_system_id', 'date']);
+                $table->index('date');
+            });
+        }
     }
 
     public function down(): void

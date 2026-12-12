@@ -9,9 +9,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('configs', function (Blueprint $table) {
-            $table->json('resource_alert_thresholds')
-                ->nullable()
-                ->after('url_monitor_timeout_seconds');
+            if (! Schema::hasColumn('configs', 'resource_alert_thresholds')) {
+                $table->json('resource_alert_thresholds')
+                    ->nullable()
+                    ->after('url_monitor_timeout_seconds');
+            }
         });
     }
 

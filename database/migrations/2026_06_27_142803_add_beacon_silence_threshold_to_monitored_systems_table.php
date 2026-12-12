@@ -9,10 +9,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->unsignedTinyInteger('beacon_silence_threshold_minutes')
-                ->nullable()
-                ->after('last_beacon_at')
-                ->comment('Minutes of beacon silence before declaring offline. Null falls back to the global default (5 min).');
+            if (! Schema::hasColumn('monitored_systems', 'beacon_silence_threshold_minutes')) {
+                $table->unsignedTinyInteger('beacon_silence_threshold_minutes')
+                    ->nullable()
+                    ->after('last_beacon_at')
+                    ->comment('Minutes of beacon silence before declaring offline. Null falls back to the global default (5 min).');
+            }
         });
     }
 

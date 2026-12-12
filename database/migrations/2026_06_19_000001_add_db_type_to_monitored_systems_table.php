@@ -11,7 +11,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('monitored_systems', function (Blueprint $table) {
-            $table->string('db_type')->nullable()->after('resource_alert_thresholds');
+            if (! Schema::hasColumn('monitored_systems', 'db_type')) {
+                $table->string('db_type')->nullable()->after('resource_alert_thresholds');
+            }
         });
     }
 

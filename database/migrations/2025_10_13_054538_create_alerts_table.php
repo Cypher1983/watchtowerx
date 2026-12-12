@@ -11,13 +11,15 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('alerts', function (Blueprint $table) {
-            $table->id();
-            $table->integer('system_id');
-            $table->enum('alert_type', ['Critical','Warning','Info']);
-            $table->string('message');
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('alerts')) {
+            Schema::create('alerts', function (Blueprint $table) {
+                $table->id();
+                $table->integer('system_id');
+                $table->enum('alert_type', ['Critical', 'Warning', 'Info']);
+                $table->string('message');
+                $table->timestamps();
+            });
+        }
     }
 
     /**

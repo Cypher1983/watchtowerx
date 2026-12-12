@@ -15,8 +15,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('configs', function (Blueprint $table) {
-            $table->unsignedSmallInteger('ops_board_idle_minutes')->nullable();
-            $table->string('ops_board_idle_url')->nullable();
+            if (! Schema::hasColumn('configs', 'ops_board_idle_minutes')) {
+                $table->unsignedSmallInteger('ops_board_idle_minutes')->nullable();
+            }
+            if (! Schema::hasColumn('configs', 'ops_board_idle_url')) {
+                $table->string('ops_board_idle_url')->nullable();
+            }
         });
     }
 

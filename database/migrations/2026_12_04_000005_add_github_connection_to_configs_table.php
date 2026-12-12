@@ -16,12 +16,24 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('configs', function (Blueprint $table) {
-            $table->boolean('github_integration')->default(false);
-            $table->string('github_organisation', 100)->nullable();
-            $table->unsignedBigInteger('github_app_id')->nullable();
-            $table->unsignedBigInteger('github_installation_id')->nullable();
-            $table->text('github_private_key')->nullable();
-            $table->timestamp('github_private_key_uploaded_at')->nullable();
+            if (! Schema::hasColumn('configs', 'github_integration')) {
+                $table->boolean('github_integration')->default(false);
+            }
+            if (! Schema::hasColumn('configs', 'github_organisation')) {
+                $table->string('github_organisation', 100)->nullable();
+            }
+            if (! Schema::hasColumn('configs', 'github_app_id')) {
+                $table->unsignedBigInteger('github_app_id')->nullable();
+            }
+            if (! Schema::hasColumn('configs', 'github_installation_id')) {
+                $table->unsignedBigInteger('github_installation_id')->nullable();
+            }
+            if (! Schema::hasColumn('configs', 'github_private_key')) {
+                $table->text('github_private_key')->nullable();
+            }
+            if (! Schema::hasColumn('configs', 'github_private_key_uploaded_at')) {
+                $table->timestamp('github_private_key_uploaded_at')->nullable();
+            }
         });
     }
 

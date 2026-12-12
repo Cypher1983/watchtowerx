@@ -20,6 +20,11 @@ return new class extends Migration
 
     public function up(): void
     {
+        // Already there: skip the backfill too, so live states are not recomputed.
+        if (Schema::hasColumns('monitored_systems', ['http_online', 'beacon_online'])) {
+            return;
+        }
+
         Schema::table('monitored_systems', function (Blueprint $table) {
             $table->boolean('http_online')->nullable()->after('is_online');
             $table->boolean('beacon_online')->nullable()->after('http_online');

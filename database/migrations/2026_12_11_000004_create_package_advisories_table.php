@@ -15,19 +15,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('package_advisories', function (Blueprint $table) {
-            $table->id();
-            $table->string('advisory_id', 50)->unique();
-            $table->string('package_name', 200)->index();
-            $table->string('title', 500);
-            $table->string('link', 500)->nullable();
-            $table->string('cve', 50)->nullable();
-            $table->text('affected_versions');
-            $table->string('severity', 20)->nullable();
-            $table->dateTime('reported_at')->nullable();
-            $table->dateTime('fetched_at');
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('package_advisories')) {
+            Schema::create('package_advisories', function (Blueprint $table) {
+                $table->id();
+                $table->string('advisory_id', 50)->unique();
+                $table->string('package_name', 200)->index();
+                $table->string('title', 500);
+                $table->string('link', 500)->nullable();
+                $table->string('cve', 50)->nullable();
+                $table->text('affected_versions');
+                $table->string('severity', 20)->nullable();
+                $table->dateTime('reported_at')->nullable();
+                $table->dateTime('fetched_at');
+                $table->timestamps();
+            });
+        }
     }
 
     public function down(): void

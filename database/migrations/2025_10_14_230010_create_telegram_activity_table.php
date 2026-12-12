@@ -11,12 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('telegram_activity', function (Blueprint $table) {
-            $table->id(); // This creates an AUTO_INCREMENT PRIMARY KEY
-            $table->text('message_text');
-            $table->timestamp('sent_at')->useCurrent();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('telegram_activity')) {
+            Schema::create('telegram_activity', function (Blueprint $table) {
+                $table->id(); // This creates an AUTO_INCREMENT PRIMARY KEY
+                $table->text('message_text');
+                $table->timestamp('sent_at')->useCurrent();
+                $table->timestamps();
+            });
+        }
     }
 
     /**
