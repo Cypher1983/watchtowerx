@@ -11,7 +11,7 @@ import IndexToolbar from '@/Components/Index/IndexToolbar.vue';
 import EmptyState from '@/Components/Index/EmptyState.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
-import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+import { useConfirm } from '@/composables/useConfirm.js';
 import axios from 'axios';
 
 const props = defineProps({
@@ -23,10 +23,7 @@ const showDeleted  = ref(false);
 const testingId    = ref(null);
 const testResults  = ref({});
 
-const showDeleteModal      = ref(false);
-const showForceDeleteModal = ref(false);
-const mailboxToDelete      = ref(null);
-const mailboxToForce       = ref(null);
+const { confirm } = useConfirm();
 
 const filtered = computed(() => {
     let list = props.mailboxes;
@@ -57,24 +54,26 @@ async function testConnection(mailbox) {
     }
 }
 
-function openDeleteModal(mailbox)  { mailboxToDelete.value = mailbox; showDeleteModal.value = true; }
-function closeDeleteModal()        { showDeleteModal.value = false; mailboxToDelete.value = null; }
-function confirmDelete() {
-    router.delete(route('settings.email-mailboxes.destroy', mailboxToDelete.value.id), {
-        onSuccess: closeDeleteModal,
+async function deleteMailbox(mailbox) {
+    const confirmed = await confirm({
+        title: 'Delete Mailbox',
+        message: `Delete "${mailbox.name}"? Routing rules will also be removed.`,
+        confirmText: 'Delete',
     });
+    if (confirmed) router.delete(route('settings.email-mailboxes.destroy', mailbox.id));
 }
 
 function restore(mailbox) {
     router.patch(route('settings.email-mailboxes.restore', mailbox.id));
 }
 
-function openForceModal(mailbox)  { mailboxToForce.value = mailbox; showForceDeleteModal.value = true; }
-function closeForceModal()        { showForceDeleteModal.value = false; mailboxToForce.value = null; }
-function confirmForceDelete() {
-    router.delete(route('settings.email-mailboxes.force-delete', mailboxToForce.value.id), {
-        onSuccess: closeForceModal,
+async function forceDeleteMailbox(mailbox) {
+    const confirmed = await confirm({
+        title: 'Permanently Delete Mailbox',
+        message: `Permanently delete "${mailbox.name}"? This cannot be undone.`,
+        confirmText: 'Permanently Delete',
     });
+    if (confirmed) router.delete(route('settings.email-mailboxes.force-delete', mailbox.id));
 }
 </script>
 
@@ -195,13 +194,13 @@ function confirmForceDelete() {
                                                 </svg>
                                             </IconButton>
                                             <!-- Delete -->
-                                            <IconButton v-if="!mailbox.deleted_at" type="danger" title="Delete" @click="openDeleteModal(mailbox)">
+                                            <IconButton v-if="!mailbox.deleted_at" type="danger" title="Delete" @click="deleteMailbox(mailbox)">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                                 </svg>
                                             </IconButton>
                                             <!-- Force delete -->
-                                            <IconButton v-if="mailbox.deleted_at" type="danger" title="Permanently Delete" @click="openForceModal(mailbox)">
+                                            <IconButton v-if="mailbox.deleted_at" type="danger" title="Permanently Delete" @click="forceDeleteMailbox(mailbox)">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                                 </svg>
@@ -236,29 +235,7 @@ function confirmForceDelete() {
             </div>
         </SettingsShell>
 
-        <ConfirmationModal
-            :show="showDeleteModal"
-            title="Delete Mailbox"
-            :message="`Delete &quot;${mailboxToDelete?.name}&quot;? Routing rules will also be removed.`"
-            confirm-text="Delete"
-            cancel-text="Cancel"
-            type="danger"
-            @confirm="confirmDelete"
-            @cancel="closeDeleteModal"
-            @close="closeDeleteModal"
-        />
 
-        <ConfirmationModal
-            :show="showForceDeleteModal"
-            title="Permanently Delete Mailbox"
-            :message="`Permanently delete &quot;${mailboxToForce?.name}&quot;? This cannot be undone.`"
-            confirm-text="Permanently Delete"
-            cancel-text="Cancel"
-            type="danger"
-            @confirm="confirmForceDelete"
-            @cancel="closeForceModal"
-            @close="closeForceModal"
-        />
     </AuthenticatedLayout>
 </template>
 
