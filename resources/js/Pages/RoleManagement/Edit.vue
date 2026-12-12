@@ -50,7 +50,7 @@
                                 placeholder="e.g., manager, editor, viewer"
                             />
                             <div v-else class="mt-1">
-                                <div class="px-3 py-2 bg-gray-100 border border-gray-300 rounded-md text-gray-700">
+                                <div class="px-3 py-2 bg-(--surface-subtle) border border-(--border-primary) rounded-md text-muted">
                                     {{ role.name }}
                                 </div>
                                 <p class="mt-1 text-sm text-muted">
