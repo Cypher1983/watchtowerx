@@ -67,7 +67,7 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <!-- Search and filters -->
                 <div class="mb-6">
-                    <div class="bg-dark-card rounded-lg p-4 border border-white/10">
+                    <div class="bg-dark-card rounded-lg p-4 border border-(--border-primary)">
                         <div class="flex flex-col lg:flex-row gap-4">
                             <div class="flex-1">
                                 <TextInput
@@ -94,10 +94,10 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
                 </div>
 
                 <!-- Activity table -->
-                <div class="bg-dark-card rounded-lg border border-white/10 overflow-hidden">
+                <div class="bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full">
-                            <thead class="bg-white/5 border-b border-white/10">
+                            <thead class="bg-(--surface-subtle) border-b border-(--border-primary)">
                                 <tr>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
                                         Message
@@ -113,8 +113,8 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-white/10">
-                                <tr v-for="activity in telegram.data" :key="activity.id" class="hover:bg-white/5 transition-colors">
+                            <tbody class="divide-y divide-(--border-primary)">
+                                <tr v-for="activity in telegram.data" :key="activity.id" class="hover:bg-(--bg-hover) transition-colors">
                                     <td class="px-6 py-4">
                                         <div class="text-sm text-light wrap-break-word break-all">
                                             {{ activity.message_text }}
@@ -176,9 +176,6 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
 <style scoped>
 
 
-.bg-primary {
-    background: var(--primary);
-}
 
 .select-style {
     background: var(--bg-card);
@@ -198,7 +195,7 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
 
 .select-style:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.1);
+    border-color: var(--text-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--text-accent) 10%, transparent);
 }
 </style>

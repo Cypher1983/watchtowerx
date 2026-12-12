@@ -350,9 +350,9 @@ onUnmounted(() => {
 }
 
 .theme-toggle-button:hover:not(:disabled) {
-    background: rgba(110, 231, 183, 0.1);
-    border-color: rgba(110, 231, 183, 0.2);
-    color: #6ee7b7;
+    background: color-mix(in srgb, var(--text-accent) 10%, transparent);
+    border-color: color-mix(in srgb, var(--text-accent) 20%, transparent);
+    color: var(--text-accent);
 }
 
 .theme-toggle-button:disabled {
@@ -444,8 +444,8 @@ onUnmounted(() => {
 }
 
 .theme-option-active {
-    background: rgba(110, 231, 183, 0.1) !important;
-    border-color: rgba(110, 231, 183, 0.2) !important;
+    background: color-mix(in srgb, var(--text-accent) 10%, transparent) !important;
+    border-color: color-mix(in srgb, var(--text-accent) 20%, transparent) !important;
 }
 
 .theme-option:disabled {
@@ -459,7 +459,7 @@ onUnmounted(() => {
 }
 
 .theme-option-active .theme-option-icon {
-    color: #6ee7b7;
+    color: var(--text-accent);
 }
 
 .theme-option-content {
@@ -483,7 +483,7 @@ onUnmounted(() => {
     flex-shrink: 0;
     width: 1.25rem;
     height: 1.25rem;
-    color: #6ee7b7;
+    color: var(--text-accent);
 }
 
 /* Light theme overrides */

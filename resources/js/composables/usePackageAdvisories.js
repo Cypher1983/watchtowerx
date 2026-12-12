@@ -7,6 +7,6 @@ const SEVERITY_BADGES = {
     low: { label: 'Low', tone: 'info', classes: 'bg-sky-500/15 text-sky-300' },
 };
 
-const UNRATED = { label: 'Unrated', tone: 'muted', classes: 'bg-white/10 text-muted' };
+const UNRATED = { label: 'Unrated', tone: 'muted', classes: 'bg-(--surface-strong) text-muted' };
 
 export const severityBadge = (severity) => SEVERITY_BADGES[severity] ?? UNRATED;

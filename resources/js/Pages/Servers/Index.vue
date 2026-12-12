@@ -86,7 +86,7 @@ const flag = (server) => {
 
         <div class="py-12">
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8 space-y-4">
-                <div class="bg-dark-card rounded-lg p-4 border border-white/10 flex flex-col sm:flex-row gap-4 sm:items-center">
+                <div class="bg-dark-card rounded-lg p-4 border border-(--border-primary) flex flex-col sm:flex-row gap-4 sm:items-center">
                     <TextInput v-model="search" type="text" placeholder="Search name, hostname, IP, provider..." class="w-full sm:max-w-md" />
                     <EnvironmentFilter v-model="env" id="servers-environment" />
                     <label class="flex items-center gap-2 text-sm text-muted">
@@ -175,7 +175,7 @@ const flag = (server) => {
                         </div>
                     </li>
                 </ul>
-                <p v-else class="bg-dark-card rounded-lg border border-white/10 px-6 py-12 text-center text-sm text-muted">
+                <p v-else class="bg-dark-card rounded-lg border border-(--border-primary) px-6 py-12 text-center text-sm text-muted">
                     {{ search || (env !== 'all' && servers.length) ? 'No servers match your filters.' : 'No servers recorded yet.' }}
                 </p>
             </div>

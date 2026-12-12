@@ -184,7 +184,7 @@ const toggleBeaconXMonitoring = (site) => {
 const getStatusBadgeColor = (status) => {
     switch (status) {
         case 'Up':
-            return 'bg-[rgba(110,231,183,0.15)] text-(--status-success) border border-[rgba(110,231,183,0.3)]';
+            return 'bg-[color-mix(in srgb, var(--text-accent) 15%, transparent)] text-(--status-success) border border-[color-mix(in srgb, var(--text-accent) 30%, transparent)]';
         case 'Down':
             return 'bg-[rgba(255,123,123,0.15)] text-(--status-error) border border-[rgba(255,123,123,0.3)]';
         case 'Warning':
@@ -196,14 +196,14 @@ const getStatusBadgeColor = (status) => {
 
 const getBadgeColor = (isActive) => {
     return isActive
-        ? 'bg-[rgba(110,231,183,0.15)] text-(--status-success) border border-[rgba(110,231,183,0.3)]'
+        ? 'bg-[color-mix(in srgb, var(--text-accent) 15%, transparent)] text-(--status-success) border border-[color-mix(in srgb, var(--text-accent) 30%, transparent)]'
         : 'bg-[rgba(255,123,123,0.15)] text-(--status-error) border border-[rgba(255,123,123,0.3)]';
 };
 
 const getEnvBadgeColor = (env) => {
     switch (env) {
         case 'Production':
-            return 'bg-[rgba(110,231,183,0.15)] text-(--status-success) border border-[rgba(110,231,183,0.3)]';
+            return 'bg-[color-mix(in srgb, var(--text-accent) 15%, transparent)] text-(--status-success) border border-[color-mix(in srgb, var(--text-accent) 30%, transparent)]';
         case 'Staging':
             return 'bg-[rgba(255,193,7,0.15)] text-(--status-warning) border border-[rgba(255,193,7,0.3)]';
         case 'Development':
@@ -217,7 +217,7 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
 
 const getErrorBadgeColor = (errorCount) => {
     if (errorCount === 0) {
-        return 'bg-[rgba(110,231,183,0.15)] text-(--status-success) border border-[rgba(110,231,183,0.3)]';
+        return 'bg-[color-mix(in srgb, var(--text-accent) 15%, transparent)] text-(--status-success) border border-[color-mix(in srgb, var(--text-accent) 30%, transparent)]';
     } else if (errorCount <= 5) {
         return 'bg-[rgba(255,193,7,0.15)] text-(--status-warning) border border-[rgba(255,193,7,0.3)]';
     } else {
@@ -291,7 +291,7 @@ const getErrorTooltip = (site) => {
 
                 <!-- Search and filters -->
                 <div class="mb-6">
-                    <div class="bg-dark-card rounded-lg p-4 border border-white/10">
+                    <div class="bg-dark-card rounded-lg p-4 border border-(--border-primary)">
                         <div role="group" aria-label="Status" class="status-tabs mb-4">
                             <button
                                 v-for="tab in STATUS_TABS"
@@ -318,7 +318,7 @@ const getErrorTooltip = (site) => {
 
                                 <select
                                     v-model="checkType"
-                                    class="rounded-md border border-white/10 bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
+                                    class="rounded-md border border-(--border-primary) bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
                                 >
                                     <option value="all">All Check Types</option>
                                     <option value="http">HTTP</option>
@@ -340,10 +340,10 @@ const getErrorTooltip = (site) => {
                 </div>
 
                 <!-- Sites table -->
-                <div class="bg-dark-card rounded-lg border border-white/10 overflow-hidden">
+                <div class="bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full">
-                            <thead class="bg-white/5 border-b border-white/10">
+                            <thead class="bg-(--surface-subtle) border-b border-(--border-primary)">
                                 <tr>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
                                         Site
@@ -377,8 +377,8 @@ const getErrorTooltip = (site) => {
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-white/10">
-                                <tr v-for="site in filteredSites" :key="site.id" class="hover:bg-white/5 transition-colors" :class="{ 'opacity-60': site.deleted_at }">
+                            <tbody class="divide-y divide-(--border-primary)">
+                                <tr v-for="site in filteredSites" :key="site.id" class="hover:bg-(--bg-hover) transition-colors" :class="{ 'opacity-60': site.deleted_at }">
                                     <td class="px-6 py-4">
                                         <div>
                                             <div class="text-sm font-medium text-light" :class="{ 'line-through': site.deleted_at }">

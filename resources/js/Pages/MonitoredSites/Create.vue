@@ -239,7 +239,7 @@ const dbTypes = [
                                         <p class="mt-1 text-xs text-muted">The repository this site is built from, so its deploys and build status show beside its outages.</p>
                                     </div>
 
-                                    <div class="pt-2 border-t border-white/10 space-y-3">
+                                    <div class="pt-2 border-t border-(--border-primary) space-y-3">
                                         <p class="text-xs font-medium text-muted uppercase tracking-wider">Status</p>
 
                                         <div class="flex items-center">
@@ -267,7 +267,7 @@ const dbTypes = [
                                 <div class="space-y-6">
                                     <div class="space-y-4">
 
-                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-(--border-secondary) bg-(--surface-subtle)/40 hover:bg-(--bg-hover) transition-colors">
                                             <Checkbox
                                                 id="http_checks_enabled"
                                                 v-model:checked="form.http_checks_enabled"
@@ -279,7 +279,7 @@ const dbTypes = [
                                             </div>
                                         </div>
 
-                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-(--border-secondary) bg-(--surface-subtle)/40 hover:bg-(--bg-hover) transition-colors">
                                             <Checkbox
                                                 id="enable_beaconx_monitoring"
                                                 v-model:checked="form.enable_beaconx_monitoring"
@@ -291,7 +291,7 @@ const dbTypes = [
                                             </div>
                                         </div>
 
-                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
+                                        <div class="flex items-start gap-3 p-3 rounded-lg border border-(--border-secondary) bg-(--surface-subtle)/40 hover:bg-(--bg-hover) transition-colors">
                                             <Checkbox
                                                 id="beacon_alerts_enabled"
                                                 v-model:checked="form.beacon_alerts_enabled"
@@ -305,7 +305,7 @@ const dbTypes = [
                                     </div>
 
                                     <!-- Resource Alert Thresholds -->
-                                    <div class="pt-2 border-t border-white/10">
+                                    <div class="pt-2 border-t border-(--border-primary)">
                                         <div class="flex items-center justify-between mb-2">
                                             <div>
                                                 <InputLabel value="Resource Alert Thresholds (%)" />
@@ -318,7 +318,7 @@ const dbTypes = [
                                                 @click="toggleThresholdsEnabled"
                                                 :class="thresholdsEnabled
                                                     ? 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400'
-                                                    : 'bg-white/5 border-white/10 text-muted'"
+                                                    : 'bg-(--surface-subtle) border-(--border-primary) text-muted'"
                                                 class="ml-4 shrink-0 px-3 py-1 text-xs rounded-full border transition-colors"
                                             >
                                                 {{ thresholdsEnabled ? 'Override on' : 'Use global' }}
@@ -353,14 +353,14 @@ const dbTypes = [
                                                     max="99"
                                                     step="1"
                                                     placeholder="e.g. 85"
-                                                    class="w-24 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-light placeholder-muted focus:outline-hidden focus:border-emerald-500/50"
+                                                    class="w-24 bg-(--surface-subtle) border border-(--border-primary) rounded-lg px-3 py-1.5 text-sm text-light placeholder-muted focus:outline-hidden focus:border-emerald-500/50"
                                                     @keydown.enter.prevent="addThreshold"
                                                 >
                                                 <button
                                                     type="button"
                                                     @click="addThreshold"
                                                     :disabled="!newThreshold"
-                                                    class="px-3 py-1.5 text-xs border border-white/10 text-muted hover:text-light rounded-lg transition-colors disabled:opacity-40"
+                                                    class="px-3 py-1.5 text-xs border border-(--border-primary) text-muted hover:text-light rounded-lg transition-colors disabled:opacity-40"
                                                 >Add</button>
                                             </div>
                                             <InputError class="mt-1" :message="form.errors.resource_alert_thresholds" />
@@ -388,12 +388,12 @@ const dbTypes = [
                                         </p>
                                     </div>
 
-                                    <div class="pt-4 border-t border-white/10">
+                                    <div class="pt-4 border-t border-(--border-primary)">
                                         <h4 class="text-sm font-medium text-light mb-1">API Token</h4>
                                         <p class="text-xs text-muted mb-3">
                                             An API token will be generated automatically when the site is created. Regenerate it from the Edit page to see the full token (it is shown once).
                                         </p>
-                                        <div class="p-3 rounded-lg border border-white/5 bg-white/2 text-xs text-muted">
+                                        <div class="p-3 rounded-lg border border-(--border-secondary) bg-(--surface-subtle)/40 text-xs text-muted">
                                             Token will appear here after creation.
                                         </div>
                                     </div>
@@ -414,7 +414,7 @@ const dbTypes = [
 
                     <!-- Right: Help panel (persistent) -->
                     <div class="space-y-6">
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                             <h3 class="text-sm font-medium text-muted uppercase tracking-wider mb-4">Getting Started</h3>
                             <div class="space-y-4 text-sm text-muted">
                                 <p>Website monitoring checks if your site is accessible and responding correctly. Regular HTTP/HTTPS probes track uptime and response time.</p>
@@ -442,7 +442,7 @@ const dbTypes = [
                             </div>
                         </div>
 
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-4">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-4">
                             <p class="text-xs font-medium text-muted uppercase tracking-wider mb-3">Tabs</p>
                             <ul class="space-y-2 text-xs text-muted">
                                 <li class="flex items-start gap-2">

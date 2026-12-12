@@ -107,7 +107,7 @@ function confirmForceDelete() {
 
                 <!-- Filters -->
                 <div class="mb-6">
-                    <div class="bg-dark-card rounded-lg p-4 border border-white/10">
+                    <div class="bg-dark-card rounded-lg p-4 border border-(--border-primary)">
                         <div class="flex flex-col sm:flex-row gap-4">
                             <div class="flex-1">
                                 <TextInput v-model="search" placeholder="Search mailboxes…" class="w-full" />
@@ -124,10 +124,10 @@ function confirmForceDelete() {
                 </div>
 
                 <!-- Table -->
-                <div class="bg-dark-card rounded-lg border border-white/10 overflow-hidden">
+                <div class="bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full">
-                            <thead class="bg-white/5 border-b border-white/10">
+                            <thead class="bg-(--surface-subtle) border-b border-(--border-primary)">
                                 <tr>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">Mailbox</th>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">Host / Folder</th>
@@ -137,11 +137,11 @@ function confirmForceDelete() {
                                     <th class="px-6 py-4 text-right text-xs font-medium text-muted uppercase tracking-wider">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-white/10">
+                            <tbody class="divide-y divide-(--border-primary)">
                                 <tr
                                     v-for="mailbox in filtered"
                                     :key="mailbox.id"
-                                    class="hover:bg-white/5 transition-colors"
+                                    class="hover:bg-(--bg-hover) transition-colors"
                                     :class="{ 'opacity-60': mailbox.deleted_at }"
                                 >
                                     <td class="px-6 py-4">

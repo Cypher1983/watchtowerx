@@ -185,7 +185,7 @@ const statusClass = (site) => {
         <div class="py-12">
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 content-start">
-                    <div v-for="section in sections" :key="section.title" class="bg-dark-card rounded-lg border border-white/10 p-5">
+                    <div v-for="section in sections" :key="section.title" class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
                         <div class="flex items-center justify-between gap-2 mb-3">
                             <h3 class="text-xs font-medium text-muted uppercase tracking-wider">{{ section.title }}</h3>
                             <button
@@ -221,11 +221,11 @@ const statusClass = (site) => {
                             </div>
                         </dl>
                     </div>
-                    <div v-if="server.notes" class="md:col-span-2 bg-dark-card rounded-lg border border-white/10 p-5">
+                    <div v-if="server.notes" class="md:col-span-2 bg-dark-card rounded-lg border border-(--border-primary) p-5">
                         <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-3">Notes</h3>
                         <p class="text-sm text-light whitespace-pre-wrap">{{ server.notes }}</p>
                     </div>
-                    <div class="md:col-span-2 bg-dark-card rounded-lg border border-white/10 p-5">
+                    <div class="md:col-span-2 bg-dark-card rounded-lg border border-(--border-primary) p-5">
                         <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-3">Recent alerts</h3>
                         <ul v-if="recentAlerts.length" class="space-y-3">
                             <li v-for="alert in recentAlerts" :key="alert.id" class="text-sm">
@@ -238,7 +238,7 @@ const statusClass = (site) => {
                 </div>
 
                 <div class="space-y-6">
-                    <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                    <div class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
                         <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-3">Hosted Sites ({{ server.monitored_systems.length }})</h3>
                         <ul v-if="server.monitored_systems.length" class="space-y-2">
                             <li v-for="site in server.monitored_systems" :key="site.id" class="flex items-center justify-between text-sm">
@@ -250,7 +250,7 @@ const statusClass = (site) => {
                         </ul>
                         <p v-else class="text-sm text-muted">No sites are assigned to this server yet. Assign one from its edit page.</p>
 
-                        <div v-if="suggestedSystems.length" class="mt-4 pt-4 border-t border-white/10">
+                        <div v-if="suggestedSystems.length" class="mt-4 pt-4 border-t border-(--border-primary)">
                             <h4 class="text-xs font-medium text-muted uppercase tracking-wider mb-1">Reporting this hostname</h4>
                             <p class="text-xs text-muted mb-3">Their BeaconX agents run on {{ server.hostname }}, but they are on no server.</p>
                             <ul class="space-y-2">
@@ -268,7 +268,7 @@ const statusClass = (site) => {
                         </div>
                     </div>
 
-                    <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                    <div class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
                         <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-1">Resources</h3>
                         <template v-if="latestMetrics">
                             <p class="text-xs mb-3" :class="latestMetrics.stale ? 'text-amber-400' : 'text-muted'">Last report {{ formatRelative(latestMetrics.reported_at) }}</p>
@@ -282,7 +282,7 @@ const statusClass = (site) => {
                         <p v-else class="text-sm text-muted mt-2">No BeaconX reports from this server's sites yet.</p>
                     </div>
 
-                    <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                    <div class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
                         <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-1">OS updates</h3>
                         <template v-if="osUpdates">
                             <p class="text-xs mb-3" :class="osUpdatesStale ? 'text-amber-400' : 'text-muted'">
@@ -313,7 +313,7 @@ const statusClass = (site) => {
                         <p v-else class="text-sm text-muted mt-2">Not reported yet. BeaconX 9.3+ reports pending updates and reboots.</p>
                     </div>
 
-                    <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                    <div class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
                         <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-1">Cron jobs ({{ cronJobs.length }})</h3>
                         <p class="text-xs mb-3" :class="cronProblems ? 'text-amber-400' : 'text-muted'">
                             {{ cronProblems ? `${cronProblems} ${cronProblems === 1 ? 'needs' : 'need'} attention` : 'As each app’s agent last reported them.' }}
@@ -334,7 +334,7 @@ const statusClass = (site) => {
                         <p v-else class="text-sm text-muted">No cron jobs reported. Wrap them with beaconx-cron to see them here.</p>
                     </div>
 
-                    <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                    <div class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
                         <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-1">Package advisories</h3>
                         <p class="text-xs mb-3" :class="packageAdvisories.vulnerable.length ? 'text-amber-400' : 'text-muted'">
                             <template v-if="packageAdvisories.vulnerable.length">
@@ -363,7 +363,7 @@ const statusClass = (site) => {
                         </ul>
                     </div>
 
-                    <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                    <div class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
                         <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-1">Reported by BeaconX</h3>
                         <p class="text-xs text-muted mb-3">What the agents on this server's sites report (read-only).</p>
                         <div v-if="reportedStacks.length" class="space-y-3">

@@ -108,7 +108,7 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                         </section>
 
                         <!-- Sites on this ISP: is it one site, or the network? -->
-                        <section aria-labelledby="isp-sites" class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <section aria-labelledby="isp-sites" class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                             <h2 id="isp-sites" class="text-lg font-medium text-light mb-4">Sites on this ISP ({{ sites.length }})</h2>
                             <p v-if="!sites.length" class="text-sm text-muted">No monitored sites use this ISP.</p>
                             <ul v-else class="isp-sites">
@@ -125,7 +125,7 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                         </section>
 
                         <!-- Basic Information Card -->
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                             <h3 class="text-lg font-medium text-light mb-4 flex items-center">
                                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -169,7 +169,7 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                             </div>
                         </div>
 
-                        <div v-if="isp.notes" class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <div v-if="isp.notes" class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                             <h3 class="text-lg font-medium text-light mb-4 flex items-center">
                                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
@@ -183,7 +183,7 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                     <!-- Sidebar -->
                     <div class="space-y-6">
                         <!-- Quick Actions Card -->
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                             <h3 class="text-lg font-medium text-light mb-4">Quick Actions</h3>
                             <div class="space-y-3">
                                 <Link :href="route('isps.edit', isp.id)" class="block">
@@ -212,7 +212,7 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                         </div>
 
                         <!-- Contact Information Card -->
-                        <div v-if="isp.website" class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <div v-if="isp.website" class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                             <h3 class="text-lg font-medium text-light mb-4 flex items-center">
                                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
@@ -235,7 +235,7 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                         </div>
 
                         <!-- Metadata Card -->
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                             <h3 class="text-lg font-medium text-light mb-4 flex items-center">
                                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>

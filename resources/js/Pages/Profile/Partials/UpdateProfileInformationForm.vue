@@ -35,7 +35,7 @@ const submit = () => {
 
 <template>
     <section class="h-full">
-        <div class="bg-dark-card rounded-lg border border-white/10 p-6 h-full flex flex-col">
+        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6 h-full flex flex-col">
             <header class="mb-4">
                 <h2 class="text-lg font-semibold text-light">Profile Information</h2>
                 <p class="mt-1 text-sm text-muted">

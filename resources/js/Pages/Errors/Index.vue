@@ -19,7 +19,7 @@
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <!-- Search and filters -->
                 <div class="mb-6">
-                    <div class="bg-dark-card rounded-lg p-4 border border-white/10">
+                    <div class="bg-dark-card rounded-lg p-4 border border-(--border-primary)">
                         <div class="flex flex-col lg:flex-row gap-4">
                             <div class="flex-1">
                                 <TextInput
@@ -105,10 +105,10 @@
                 </div>
 
                 <!-- Errors table -->
-                <div class="bg-dark-card rounded-lg border border-white/10 overflow-hidden">
+                <div class="bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full">
-                            <thead class="bg-white/5 border-b border-white/10">
+                            <thead class="bg-(--surface-subtle) border-b border-(--border-primary)">
                                 <tr>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
                                         System
@@ -136,8 +136,8 @@
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-white/10">
-                                <tr v-for="error in (errors.data ?? [])" :key="error.id ?? (error.system_id + error.error_code + error.error_type)" class="hover:bg-white/5 transition-colors">
+                            <tbody class="divide-y divide-(--border-primary)">
+                                <tr v-for="error in (errors.data ?? [])" :key="error.id ?? (error.system_id + error.error_code + error.error_type)" class="hover:bg-(--bg-hover) transition-colors">
                                     <td class="px-6 py-4 text-light whitespace-nowrap">
                                         <div>
                                             <div class="text-sm font-medium text-light">{{ error.system_name }}</div>
@@ -333,8 +333,8 @@ const setView = (view) => {
 
 .role-select:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 1px var(--primary);
+    border-color: var(--text-accent);
+    box-shadow: 0 0 0 1px var(--text-accent);
 }
 
 .view-toggle {
@@ -370,18 +370,9 @@ const setView = (view) => {
 
 .toggle-btn--active {
     background: rgba(255, 255, 255, 0.08);
-    color: var(--primary);
+    color: var(--text-accent);
 }
 
-.bg-primary {
-    background-color: var(--primary);
-}
 
-.border-primary {
-    border-color: var(--primary);
-}
 
-.text-primary {
-    color: var(--primary);
-}
 </style>
