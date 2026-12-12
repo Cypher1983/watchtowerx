@@ -161,7 +161,8 @@ class EmailTestController extends Controller
 
         $servers = collect($request->servers)
             ->map(fn($entry) => [
-                'server'   => $systemModels[$entry['system_id']],
+                // get() gives null for a system deleted since validation; the filter drops it.
+                'server'   => $systemModels->get($entry['system_id']),
                 'crossings' => $entry['metrics'],
             ])
             ->filter(fn($entry) => $entry['server'] !== null)
