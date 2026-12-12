@@ -182,13 +182,13 @@ const pullRequestText = (pullRequests) => {
                 <div v-if="!overview.connected" class="repos-card repos-empty">
                     <p class="repos-empty__title">Connect GitHub to see your repositories</p>
                     <p>An organisation owner installs a read-only GitHub App, then you add its details in Settings.</p>
-                    <Link v-if="can.updateSystemSettings" :href="route('settings.index', { tab: 'general' })" class="repos-button repos-button--primary">Open GitHub settings</Link>
+                    <Link v-if="can.updateSystemSettings" :href="route('settings.index', { tab: 'connections' })" class="repos-button repos-button--primary">Open GitHub settings</Link>
                 </div>
 
                 <template v-else>
                     <div v-if="!overview.enabled" class="repos-banner" role="status">
                         GitHub sync is off, so nothing new is read.
-                        <template v-if="can.updateSystemSettings">Turn on "Sync GitHub data" in <Link :href="route('settings.index', { tab: 'general' })" class="underline">Settings → General</Link>.</template>
+                        <template v-if="can.updateSystemSettings">Turn on "Sync GitHub data" in <Link :href="route('settings.index', { tab: 'connections' })" class="underline">Settings → Connections</Link>.</template>
                     </div>
 
                     <div v-if="sync.rate_limited_until" class="repos-banner" role="status">
