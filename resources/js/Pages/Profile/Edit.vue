@@ -1,4 +1,5 @@
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DeleteUserForm from './Partials/DeleteUserForm.vue';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
@@ -19,12 +20,7 @@ defineProps({
     <Head title="Profile" />
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 class="text-xl font-semibold text-light">Profile</h1>
-                    <p class="text-sm text-muted mt-1">Manage your profile information and account security.</p>
-                </div>
-            </div>
+            <PageHeader title="Profile" subtitle="Manage your profile information and account security." />
         </template>
         <div class="py-12">
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8 space-y-6">

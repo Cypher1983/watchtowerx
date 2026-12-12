@@ -1,4 +1,5 @@
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue';
 import { ref, computed, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -252,12 +253,8 @@ const getErrorTooltip = (site) => {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 class="text-xl font-semibold text-light">Monitored Sites</h1>
-                    <p class="text-sm text-muted mt-1">Manage and monitor your websites and services</p>
-                </div>
-                <div class="flex space-x-2">
+            <PageHeader title="Monitored Sites" subtitle="Manage and monitor your websites and services">
+                <template #actions>
                     <a :href="route('monitored-sites.export')" target="_blank">
                         <SecondaryButton>
                             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -272,8 +269,8 @@ const getErrorTooltip = (site) => {
                         </svg>
                         Add New Site
                     </PrimaryButton>
-                </div>
-            </div>
+                </template>
+            </PageHeader>
         </template>
 
         <div class="py-12">

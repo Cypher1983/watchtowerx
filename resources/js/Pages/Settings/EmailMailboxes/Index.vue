@@ -1,4 +1,5 @@
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue';
 import { ref, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -81,12 +82,8 @@ function confirmForceDelete() {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 class="text-xl font-semibold text-light">Email Mailboxes</h1>
-                    <p class="text-sm text-muted mt-1">Manage IMAP mailboxes and their routing rules</p>
-                </div>
-                <div class="flex items-center gap-3">
+            <PageHeader title="Email Mailboxes" subtitle="Manage IMAP mailboxes and their routing rules">
+                <template #actions>
                     <SecondaryButton :href="route('settings.index')">Back to Settings</SecondaryButton>
                     <PrimaryButton :href="route('settings.email-mailboxes.create')">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -94,8 +91,8 @@ function confirmForceDelete() {
                         </svg>
                         Add Mailbox
                     </PrimaryButton>
-                </div>
-            </div>
+                </template>
+            </PageHeader>
         </template>
 
         <SettingsShell>

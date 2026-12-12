@@ -1,4 +1,5 @@
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue';
 import { computed, ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -78,12 +79,8 @@ const submit = () => {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 class="text-xl font-semibold text-light">Edit Internet Service Provider</h1>
-                    <p class="text-sm text-muted mt-1">Update ISP information</p>
-                </div>
-                <div class="flex space-x-2">
+            <PageHeader title="Edit Internet Service Provider" subtitle="Update ISP information">
+                <template #actions>
                     <SecondaryButton :href="route('isps.show', isp.id)">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
@@ -97,8 +94,8 @@ const submit = () => {
                         </svg>
                         Back to ISPs
                     </SecondaryButton>
-                </div>
-            </div>
+                </template>
+            </PageHeader>
         </template>
 
         <div class="py-12">

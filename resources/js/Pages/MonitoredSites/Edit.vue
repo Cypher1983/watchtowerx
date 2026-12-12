@@ -1,4 +1,5 @@
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, useForm, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -242,12 +243,9 @@ async function destroyContact(contact) {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 class="text-xl font-semibold text-light">Edit Monitored Site</h1>
-                    <p class="text-sm text-muted mt-1">Update settings for {{ site.name }}</p>
-                </div>
-                <div class="flex space-x-3">
+            <PageHeader title="Edit Monitored Site">
+                <template #subtitle>Update settings for {{ site.name }}</template>
+                <template #actions>
                     <SecondaryButton :href="route('monitored-sites.show', site.id)">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
@@ -261,8 +259,8 @@ async function destroyContact(contact) {
                         </svg>
                         Back to Sites
                     </SecondaryButton>
-                </div>
-            </div>
+                </template>
+            </PageHeader>
         </template>
 
         <div class="py-12">

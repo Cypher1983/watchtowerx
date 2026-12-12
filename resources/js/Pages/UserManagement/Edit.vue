@@ -1,4 +1,5 @@
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue';
 import { computed, ref } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -72,12 +73,9 @@ const toggleRole = (roleName) => {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 class="text-xl font-semibold text-light">Edit User</h1>
-                    <p class="text-sm text-muted mt-1">Update {{ user.name }}'s information</p>
-                </div>
-                <div class="flex space-x-2">
+            <PageHeader title="Edit User">
+                <template #subtitle>Update {{ user.name }}'s information</template>
+                <template #actions>
                     <SecondaryButton :href="route('users.show', user.id)">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
@@ -91,8 +89,8 @@ const toggleRole = (roleName) => {
                         </svg>
                         Back
                     </SecondaryButton>
-                </div>
-            </div>
+                </template>
+            </PageHeader>
         </template>
 
         <SettingsShell>

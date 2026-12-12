@@ -3,12 +3,8 @@
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 class="text-xl font-semibold text-light">Role Management</h1>
-                    <p class="text-sm text-muted mt-1">Manage roles and permissions</p>
-                </div>
-                <div class="flex space-x-2">
+            <PageHeader title="Role Management" subtitle="Manage roles and permissions">
+                <template #actions>
                     <a :href="route('roles.export', filters)" target="_blank">
                         <SecondaryButton>
                             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -23,8 +19,8 @@
                         </svg>
                         Create Role
                     </PrimaryButton>
-                </div>
-            </div>
+                </template>
+            </PageHeader>
         </template>
 
         <SettingsShell>
@@ -288,6 +284,7 @@
 </template>
 
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue';
 import AppBadge from '@/Components/AppBadge.vue';
 import { ref, computed, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';

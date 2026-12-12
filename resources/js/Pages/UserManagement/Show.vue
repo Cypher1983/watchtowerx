@@ -1,4 +1,5 @@
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue';
 import AppBadge from '@/Components/AppBadge.vue';
 import { computed } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
@@ -56,12 +57,9 @@ const getStatusText = (isActive) => {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 class="text-xl font-semibold text-light">User Details</h1>
-                    <p class="text-sm text-muted mt-1">View and manage {{ user.name }}'s information</p>
-                </div>
-                <div class="flex space-x-2">
+            <PageHeader title="User Details">
+                <template #subtitle>View and manage {{ user.name }}'s information</template>
+                <template #actions>
                     <PrimaryButton :href="route('users.edit', user.id)">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
@@ -74,8 +72,8 @@ const getStatusText = (isActive) => {
                         </svg>
                         Back
                     </SecondaryButton>
-                </div>
-            </div>
+                </template>
+            </PageHeader>
         </template>
 
         <SettingsShell>
