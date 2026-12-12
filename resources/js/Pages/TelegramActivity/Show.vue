@@ -1,15 +1,31 @@
 <script setup>
+import { ref } from 'vue';
 import PageHeader from '@/Components/PageHeader.vue';
-import { Head } from '@inertiajs/vue3';
+import AppBadge from '@/Components/AppBadge.vue';
+import { Head, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
+import { telegramStatus } from '@/utils/telegramStatus.js';
 
 const { formatDateTime } = useDateTime();
 
 const props = defineProps({
     activity: Object,
+    // May this user send a failed or held message again.
+    canResend: { type: Boolean, default: false },
 });
+
+const resending = ref(false);
+
+// Queued; the new send shows in the log once it has gone, and the toast says so.
+const resend = () => {
+    router.post(route('telegram-activity.resend', props.activity.id), {}, {
+        preserveScroll: true,
+        onStart: () => { resending.value = true; },
+        onFinish: () => { resending.value = false; },
+    });
+};
 
 const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
 </script>
@@ -21,6 +37,9 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
         <template #header>
             <PageHeader title="Telegram Activity Details" subtitle="View detailed information about this Telegram notification">
                 <template #actions>
+                    <SecondaryButton v-if="canResend && activity.can_resend" :disabled="resending" @click="resend">
+                        {{ resending ? 'Queuing…' : 'Resend' }}
+                    </SecondaryButton>
                     <SecondaryButton :href="route('telegram-activity')">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
@@ -59,6 +78,34 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
                                         <div class="text-xs text-muted">({{ activity.time_ago }})</div>
                                     </div>
                                 </dd>
+                            </div>
+
+                            <div>
+                                <dt class="text-sm font-medium text-muted mb-2">Status</dt>
+                                <dd class="text-sm text-light flex flex-wrap items-center gap-2">
+                                    <AppBadge :tone="telegramStatus(activity.status).tone">{{ telegramStatus(activity.status).label }}</AppBadge>
+                                    <span class="text-xs text-muted">{{ telegramStatus(activity.status).hint }}</span>
+                                    <AppBadge v-if="activity.kind === 'photo'">Screenshot</AppBadge>
+                                </dd>
+                            </div>
+
+                            <div>
+                                <dt class="text-sm font-medium text-muted mb-2">Channel</dt>
+                                <dd class="text-sm text-light">
+                                    {{ activity.channel ?? 'None named' }}
+                                    <span v-if="activity.telegram_message_id" class="text-xs text-muted"> · Telegram ID {{ activity.telegram_message_id }}</span>
+                                    <span v-if="activity.resend_of_id" class="text-xs text-muted">
+                                        · Resend of <a :href="route('telegram-activity.show', activity.resend_of_id)" class="text-(--text-accent)">#{{ activity.resend_of_id }}</a>
+                                    </span>
+                                </dd>
+                            </div>
+
+                            <div v-if="activity.error" class="md:col-span-2">
+                                <dt class="text-sm font-medium text-muted mb-2">{{ activity.status === 'held' ? 'Why it was held' : 'Why it failed' }}</dt>
+                                <dd
+                                    class="text-sm whitespace-pre-wrap wrap-break-word"
+                                    :class="activity.status === 'held' ? 'text-(--status-warning)' : 'text-(--status-error)'"
+                                >{{ activity.error }}</dd>
                             </div>
 
                             <!-- Message Content -->

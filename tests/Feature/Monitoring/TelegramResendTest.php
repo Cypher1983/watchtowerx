@@ -12,6 +12,7 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
@@ -72,4 +73,28 @@ it('is for those who may change the Telegram settings', function () {
     $this->actingAs($viewer)->post(route('telegram-activity.resend', $this->failed))->assertForbidden();
 
     Queue::assertNothingPushed();
+});
+
+it('lists the messages not sent, with Resend offered until one gets through', function () {
+    TelegramActivity::create(['message_text' => 'ok', 'channel' => 'ops', 'status' => 'sent', 'sent_at' => now()]);
+    TelegramActivity::create(['message_text' => 'paused', 'channel' => 'ops', 'status' => 'held', 'sent_at' => now()]);
+
+    $this->actingAs($this->admin)->get(route('telegram-activity', ['status' => 'failed']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.status', 'failed')
+            ->where('statusCounts', ['failed' => 1, 'held' => 1])
+            ->where('canResend', true)
+            ->has('telegram.data', 1)
+            ->where('telegram.data.0.id', $this->failed->id)
+            ->where('telegram.data.0.can_resend', true));
+
+    TelegramActivity::create(['message_text' => '*Shop* is DOWN', 'channel' => 'ops', 'status' => 'sent', 'resend_of_id' => $this->failed->id, 'sent_at' => now()]);
+
+    $this->actingAs($this->admin)->get(route('telegram-activity', ['status' => 'failed']))
+        ->assertInertia(fn (Assert $page) => $page->where('telegram.data.0.can_resend', false));
+});
+
+it('ignores an unknown status filter', function () {
+    $this->actingAs($this->admin)->get(route('telegram-activity', ['status' => 'bogus']))
+        ->assertInertia(fn (Assert $page) => $page->where('filters.status', null)->has('telegram.data', 1));
 });

@@ -71,17 +71,21 @@ class DashboardsController extends Controller
 
         $search = $request->get('search');
         $perPage = $request->get('per_page', 15);
+        $status = in_array($request->get('status'), TelegramActivity::STATUSES, true) ? $request->get('status') : null;
 
-        $query = TelegramActivity::query()
+        $telegram = TelegramActivity::query()
             ->when($search, function ($query, $search) {
                 $query->where('message_text', 'like', "%{$search}%");
             })
-            ->orderBy('sent_at', 'desc');
+            ->when($status, fn ($query, string $status) => $query->withStatus($status))
+            ->withResent()
+            ->orderBy('sent_at', 'desc')
+            ->paginate($perPage)
+            ->withQueryString();
 
-        $telegram = $query->paginate($perPage)->withQueryString();
-
-        $telegram->getCollection()->transform(function ($t) {
-            $t->time = $t->sent_at->diffForHumans();
+        $telegram->getCollection()->transform(function (TelegramActivity $t) {
+            $t->setAttribute('time', $t->sent_at->diffForHumans());
+            $t->setAttribute('can_resend', $t->canBeResent());
 
             return $t;
         });
@@ -91,7 +95,12 @@ class DashboardsController extends Controller
             'filters' => [
                 'search' => $search,
                 'per_page' => $perPage,
+                'status' => $status,
             ],
+            // Not sent: failed, and held while Telegram was paused.
+            'statusCounts' => collect([TelegramActivity::STATUS_FAILED, TelegramActivity::STATUS_HELD])
+                ->mapWithKeys(fn (string $s): array => [$s => TelegramActivity::query()->withStatus($s)->count()]),
+            'canResend' => Gate::allows('resend', new TelegramActivity),
         ]);
     }
 
@@ -106,7 +115,15 @@ class DashboardsController extends Controller
                 'sent_at' => $telegramActivity->sent_at,
                 'formatted_sent_at' => $telegramActivity->sent_at->format(TimezoneService::DISPLAY_DATETIME),
                 'time_ago' => $telegramActivity->sent_at->diffForHumans(),
+                'channel' => $telegramActivity->channel,
+                'kind' => $telegramActivity->kind,
+                'status' => $telegramActivity->status,
+                'error' => $telegramActivity->error,
+                'telegram_message_id' => $telegramActivity->telegram_message_id,
+                'resend_of_id' => $telegramActivity->resend_of_id,
+                'can_resend' => $telegramActivity->canBeResent(),
             ],
+            'canResend' => Gate::allows('resend', $telegramActivity),
         ]);
     }
 

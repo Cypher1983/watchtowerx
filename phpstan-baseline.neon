@@ -55,12 +55,6 @@ parameters:
 			path: app/Http/Controllers/DashboardsController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\TelegramActivity\:\:\$time\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/DashboardsController.php
-
-		-
 			message: '#^Match expression does not handle remaining value\: mixed$#'
 			identifier: match.unhandled
 			count: 2
