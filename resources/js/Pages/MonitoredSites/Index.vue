@@ -25,19 +25,6 @@ const { formatDateTime } = useDateTime();
 
 const { formatUptime, formatMissedBeacons } = useMonitoringFormatters();
 
-// Simple debounce function
-const debounce = (func, wait) => {
-    let timeout;
-    return function executedFunction(...args) {
-        const later = () => {
-            clearTimeout(timeout);
-            func(...args);
-        };
-        clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
-    };
-};
-
 const props = defineProps({
     sites: {
         type: Array,
