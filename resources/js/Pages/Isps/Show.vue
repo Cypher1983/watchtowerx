@@ -208,19 +208,12 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                                     Edit ISP
                                 </SecondaryButton>
 
-                                <button
-                                    v-if="!isp.deleted_at"
-                                    @click="toggleActive"
-                                    class="w-full"
-                                    :class="isp.is_active ? 'text-yellow-400 hover:text-yellow-300' : 'text-green-400 hover:text-green-300'"
-                                >
-                                    <SecondaryButton class="w-full justify-start">
-                                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="isp.is_active ? 'M13 10V3L4 14h7v7l9-11h-7z' : 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'"></path>
-                                        </svg>
-                                        {{ isp.is_active ? 'Deactivate' : 'Activate' }} ISP
-                                    </SecondaryButton>
-                                </button>
+                                <SecondaryButton v-if="!isp.deleted_at" class="w-full justify-start" @click="toggleActive">
+                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="isp.is_active ? 'M13 10V3L4 14h7v7l9-11h-7z' : 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'"></path>
+                                    </svg>
+                                    {{ isp.is_active ? 'Deactivate' : 'Activate' }} ISP
+                                </SecondaryButton>
                             </div>
                         </div>
 
