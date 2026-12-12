@@ -73,6 +73,17 @@
   border-color: var(--border-secondary);
 }
 
+/* Card and input surfaces, defined once on the theme tokens. Pages used to
+   redefine .bg-dark-card in their own scoped styles, so a page that forgot to
+   (Servers, Settings) got no background at all. */
+@utility bg-dark-card {
+  background: var(--bg-card);
+}
+
+@utility bg-dark-input {
+  background: var(--bg-card);
+}
+
 /* Main and secondary text, used across pages. Defined once here instead of in
    each component's scoped styles. */
 @utility text-light {
