@@ -9,7 +9,7 @@ import Checkbox from '@/Components/Checkbox.vue';
 import { useConfirm } from '@/composables/useConfirm.js';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useResourceLevels } from '@/composables/useResourceLevels.js';
-import { useServerHealth } from '@/composables/useServerHealth.js';
+import { HEALTH_FILTERS, useServerHealth } from '@/composables/useServerHealth.js';
 import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
 import { useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
 
@@ -26,16 +26,19 @@ const { env, matches: inEnvironment } = useEnvironmentFilter();
 
 const { healthOf, compareWorstFirst } = useServerHealth();
 
-// The sort lives in the address, so a sorted list can be shared.
+// The health filter and the sort live in the address, so a filtered list can be shared.
 const query = new URLSearchParams(window.location.search);
+const health = ref(HEALTH_FILTERS.some((f) => f.key === query.get('health')) ? query.get('health') : 'all');
 const sort = ref(query.get('sort') === 'name' ? 'name' : 'worst');
 
-watch(sort, () => {
+watch([health, sort], () => {
     const url = new URL(window.location.href);
+    health.value === 'all' ? url.searchParams.delete('health') : url.searchParams.set('health', health.value);
     sort.value === 'worst' ? url.searchParams.delete('sort') : url.searchParams.set('sort', sort.value);
     window.history.replaceState(window.history.state, '', url);
 });
 
+// Search, environment and deleted: what the health counts are taken over.
 const searchedServers = computed(() => {
     const term = search.value.toLowerCase();
 
@@ -46,20 +49,27 @@ const searchedServers = computed(() => {
             .some((value) => value && String(value).toLowerCase().includes(term)));
 });
 
+const healthFilters = computed(() => HEALTH_FILTERS.map((filter) => ({
+    ...filter,
+    count: searchedServers.value.filter((server) => filter.test(serverHealth(server), server)).length,
+})));
+
 const filteredServers = computed(() => {
-    const shown = [...searchedServers.value];
+    const filter = HEALTH_FILTERS.find((f) => f.key === health.value) ?? HEALTH_FILTERS[0];
+    const shown = searchedServers.value.filter((server) => filter.test(serverHealth(server), server));
 
     return sort.value === 'name'
         ? shown.sort((a, b) => String(a.name).localeCompare(String(b.name)))
         : shown.sort(compareWorstFirst);
 });
 
-// The search or environment hid every server (with none at all, there is nothing to clear).
-const isFiltered = computed(() => !!search.value || (env.value !== 'all' && props.servers.length > 0));
+// The search, environment or health filter hid every server (with none at all, there is nothing to clear).
+const isFiltered = computed(() => props.servers.length > 0 && (!!search.value || env.value !== 'all' || health.value !== 'all'));
 
 const clearFilters = () => {
     search.value = '';
     env.value = 'all';
+    health.value = 'all';
 };
 
 const specs = (server) => [
@@ -133,6 +143,21 @@ const cardTone = (server) => {
                         </label>
                     </template>
                 </IndexToolbar>
+
+                <div class="health-chips" role="group" aria-label="Filter by health">
+                    <button
+                        v-for="filter in healthFilters"
+                        :key="filter.key"
+                        type="button"
+                        class="health-chip"
+                        :class="{ [`health-chip--${filter.key}`]: filter.count > 0 }"
+                        :aria-pressed="health === filter.key"
+                        @click="health = filter.key"
+                    >
+                        {{ filter.label }}
+                        <span class="health-chip__count">{{ filter.count }}</span>
+                    </button>
+                </div>
 
                 <!-- Cards: each server's health is the first thing you read. -->
                 <ul v-if="filteredServers.length" class="server-grid" aria-label="Servers">
@@ -246,6 +271,61 @@ const cardTone = (server) => {
     background-position: right 0.5rem center;
     background-repeat: no-repeat;
     background-size: 1.5em 1.5em;
+}
+
+.health-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.health-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.health-chip:hover {
+    color: var(--text-primary);
+}
+
+.health-chip[aria-pressed='true'] {
+    border-color: var(--text-accent);
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--text-accent) 12%, var(--bg-card));
+}
+
+.health-chip:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
+}
+
+.health-chip__count {
+    min-width: 1.5rem;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background: var(--surface-strong);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.health-chip--attention .health-chip__count,
+.health-chip--silent .health-chip__count {
+    color: var(--status-warning);
+}
+
+.health-chip--down .health-chip__count {
+    color: var(--status-error);
 }
 
 .server-grid {

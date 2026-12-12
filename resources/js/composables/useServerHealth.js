@@ -79,3 +79,11 @@ export function useServerHealth() {
     return { healthOf, compareWorstFirst };
 }
 
+/** The health filters of the servers list, each a test on a server's health. */
+export const HEALTH_FILTERS = [
+    { key: 'all', label: 'All', test: () => true },
+    { key: 'attention', label: 'Needs attention', test: (h) => h.tone === 'critical' || h.tone === 'warn' },
+    { key: 'down', label: 'Sites down', test: (h, server) => Boolean(server.down_count) && !server.deleted_at && server.is_active },
+    { key: 'silent', label: 'Silent', test: (h) => h.silent },
+    { key: 'healthy', label: 'Healthy', test: (h) => h.tone === 'ok' },
+];
