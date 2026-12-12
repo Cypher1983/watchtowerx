@@ -12,7 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('isps', function (Blueprint $table) {
-            $table->dropColumn('contact_email');
+            if (Schema::hasColumn('isps', 'contact_email')) {
+                $table->dropColumn('contact_email');
+            }
         });
     }
 
