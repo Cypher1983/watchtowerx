@@ -9,6 +9,7 @@ import Checkbox from '@/Components/Checkbox.vue';
 import { useConfirm } from '@/composables/useConfirm.js';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useResourceLevels } from '@/composables/useResourceLevels.js';
+import { useServerHealth } from '@/composables/useServerHealth.js';
 import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
 import { useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
 
@@ -22,6 +23,8 @@ const showDeleted = ref(false);
 
 // By the server's own environment, as on every page.
 const { env, matches: inEnvironment } = useEnvironmentFilter();
+
+const { healthOf } = useServerHealth();
 
 const filteredServers = computed(() => {
     const term = search.value.toLowerCase();
@@ -62,22 +65,16 @@ const restoreServer = (server) => router.patch(route('servers.restore', server.i
 
 const { formatRelative } = useDateTime();
 
-const cronText = (count) => `${count} ${count === 1 ? 'needs' : 'need'} attention`;
-
-const { meters: metersOf, busiest } = useResourceLevels();
+const { meters: metersOf } = useResourceLevels();
 const meters = (server) => metersOf(server.latest_metrics);
 
-// The one thing to know about a server first; the most urgent wins.
-const flag = (server) => {
-    if (server.deleted_at) return { text: 'Deleted', tone: 'muted' };
-    if (!server.is_active) return { text: 'Inactive', tone: 'muted' };
-    if (server.down_count) return { text: `${server.down_count} ${server.down_count === 1 ? 'site' : 'sites'} down`, tone: 'critical' };
-    if (!server.latest_metrics) return { text: 'No beacon', tone: 'muted' };
-    if (server.latest_metrics.stale) return { text: 'Silent', tone: 'warn' };
-    if (server.beacon_silent_count) return { text: `${server.beacon_silent_count} ${server.beacon_silent_count === 1 ? 'beacon' : 'beacons'} silent`, tone: 'warn' };
-    const worst = busiest(server.latest_metrics);
-    if (worst && worst.level !== 'ok') return { text: `${worst.label} ${worst.value}%`, tone: worst.level };
-    return { text: 'OK', tone: 'ok' };
+const healthById = computed(() => new Map(props.servers.map((server) => [server.id, healthOf(server)])));
+const serverHealth = (server) => healthById.value.get(server.id) ?? healthOf(server);
+
+// The card's edge and pill: critical and warn stand out, the rest stay quiet.
+const cardTone = (server) => {
+    const { tone } = serverHealth(server);
+    return tone === 'critical' || tone === 'warn' || tone === 'ok' ? tone : 'muted';
 };
 </script>
 
@@ -120,7 +117,7 @@ const flag = (server) => {
                         v-for="server in filteredServers"
                         :key="server.id"
                         class="server-card"
-                        :class="[`server-card--${flag(server).tone}`, { 'opacity-50': server.deleted_at }]"
+                        :class="[`server-card--${cardTone(server)}`, { 'opacity-50': server.deleted_at }]"
                     >
                         <div class="server-card__head">
                             <div class="min-w-0">
@@ -130,8 +127,15 @@ const flag = (server) => {
                                 </h2>
                                 <p class="server-card__host">{{ server.hostname || '—' }}<template v-if="server.ip_addresses?.length"> · {{ server.ip_addresses.join(', ') }}</template></p>
                             </div>
-                            <span class="server-card__flag" :class="`server-card__flag--${flag(server).tone}`">{{ flag(server).text }}</span>
+                            <span class="server-card__flag" :class="`server-card__flag--${cardTone(server)}`">{{ serverHealth(server).label }}</span>
                         </div>
+
+                        <!-- Every problem in words, the most urgent first. -->
+                        <ul v-if="serverHealth(server).problems.length" class="server-card__problems" aria-label="Problems">
+                            <li v-for="problem in serverHealth(server).problems" :key="problem.text" :class="`server-card__level--${problem.tone}`">
+                                {{ problem.text }}
+                            </li>
+                        </ul>
 
                         <div v-if="server.latest_metrics" class="server-card__meters">
                             <div v-for="m in meters(server)" :key="m.key" class="server-card__meter">
@@ -166,14 +170,6 @@ const flag = (server) => {
                                     · <span class="server-card__level--ok">{{ server.up_count }} up</span><template v-if="server.down_count"> · <span class="server-card__level--critical">{{ server.down_count }} down</span></template>
                                 </template>
                             </dd>
-                            <template v-if="server.beacon_silent_count">
-                                <dt>Beacons</dt>
-                                <dd class="server-card__level--warn">{{ server.beacon_silent_count }} silent</dd>
-                            </template>
-                            <template v-if="server.cron_problem_count">
-                                <dt>Cron jobs</dt>
-                                <dd class="server-card__level--warn">{{ cronText(server.cron_problem_count) }}</dd>
-                            </template>
                             <dt>Alerts (24h)</dt>
                             <dd>
                                 <Link v-if="server.alerts_24h_count && !server.deleted_at" :href="route('servers.show', server.id)" class="hover:underline">{{ server.alerts_24h_count }}</Link>
@@ -281,6 +277,28 @@ const flag = (server) => {
 .server-card__flag--warn { color: var(--status-warning); }
 .server-card__flag--critical { color: var(--status-error); }
 .server-card__flag--muted { color: var(--text-secondary); }
+
+.server-card__problems {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.server-card__problems li::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 0.5rem;
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: middle;
+}
 
 .server-card__meters {
     display: grid;

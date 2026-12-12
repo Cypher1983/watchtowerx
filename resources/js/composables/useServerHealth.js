@@ -1,0 +1,68 @@
+import { useResourceLevels } from './useResourceLevels.js';
+
+// From the most urgent: problems are listed in this order.
+const TONE_RANK = { critical: 0, warn: 1, ok: 2, nodata: 3, inactive: 4, deleted: 5 };
+
+const STATUS_LABEL = {
+    critical: 'Critical',
+    warn: 'Warning',
+    ok: 'Healthy',
+    nodata: 'No data',
+    inactive: 'Inactive',
+    deleted: 'Deleted',
+};
+
+const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+// How each resource reads once it is high.
+const RESOURCE_WORDS = { cpu: (v) => `CPU at ${v}%`, ram: (v) => `RAM at ${v}%`, disk: (v) => `Disk ${v}% full` };
+
+/**
+ * A server's health from the servers list props: its tone, a status label,
+ * and every problem in words, the most urgent first.
+ *
+ * The tone is critical (a site down, or a resource at 90%+), warn (silent
+ * agent or beacons, a resource at 75%+, cron jobs that need attention), ok,
+ * nodata (no BeaconX report yet), inactive or deleted.
+ */
+export function useServerHealth() {
+    const { meters } = useResourceLevels();
+
+    const healthOf = (server) => {
+        if (server.deleted_at) return { tone: 'deleted', label: STATUS_LABEL.deleted, problems: [], silent: false };
+        if (!server.is_active) return { tone: 'inactive', label: STATUS_LABEL.inactive, problems: [], silent: false };
+
+        const problems = [];
+        const metrics = server.latest_metrics;
+
+        if (server.down_count) {
+            problems.push({ text: `${plural(server.down_count, 'site', 'sites')} down`, tone: 'critical' });
+        }
+        if (metrics && !metrics.stale) {
+            meters(metrics)
+                .filter((m) => m.value !== null && m.level !== 'ok')
+                .sort((a, b) => b.value - a.value)
+                .forEach((m) => problems.push({ text: RESOURCE_WORDS[m.key](m.value), tone: m.level }));
+        }
+        if (metrics?.stale) {
+            problems.push({ text: 'No recent report from its agent', tone: 'warn' });
+        }
+        if (server.beacon_silent_count) {
+            problems.push({ text: `${plural(server.beacon_silent_count, 'beacon', 'beacons')} silent`, tone: 'warn' });
+        }
+        if (server.cron_problem_count) {
+            problems.push({ text: `${plural(server.cron_problem_count, 'cron job needs', 'cron jobs need')} attention`, tone: 'warn' });
+        }
+
+        // Critical before warnings; the order above within each.
+        problems.sort((a, b) => TONE_RANK[a.tone] - TONE_RANK[b.tone]);
+
+        const tone = problems[0]?.tone ?? (metrics ? 'ok' : 'nodata');
+        const silent = Boolean(metrics?.stale || server.beacon_silent_count);
+
+        return { tone, label: STATUS_LABEL[tone], problems, silent };
+    };
+
+    return { healthOf };
+}
+
