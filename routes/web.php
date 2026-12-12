@@ -10,6 +10,7 @@ use App\Http\Controllers\MonitoredSitesController;
 use App\Http\Controllers\OpsBoardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReposController;
+use App\Http\Controllers\ResendTelegramActivityController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ScheduledTasksController;
 use App\Http\Controllers\SearchController;
@@ -47,6 +48,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/recent-alerts', [DashboardsController::class, 'recentalerts'])->name('recent-alerts');
     Route::get('/telegram-activity', [DashboardsController::class, 'telegramactivity'])->name('telegram-activity');
     Route::get('/telegram-activity/{telegramActivity}', [DashboardsController::class, 'showtelegramactivity'])->name('telegram-activity.show');
+    Route::post('/telegram-activity/{telegramActivity}/resend', ResendTelegramActivityController::class)->middleware('throttle:10,1')->name('telegram-activity.resend');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

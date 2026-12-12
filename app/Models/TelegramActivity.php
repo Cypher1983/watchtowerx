@@ -89,4 +89,34 @@ class TelegramActivity extends Model
     {
         return $query->where('status', $status);
     }
+
+    /**
+     * A message that did not get through, to a channel still named, and not
+     * already delivered by an earlier resend. Photos are not kept, so they
+     * cannot be sent again. Uses the `resent` flag when the query loaded it
+     * (scopeWithResent), so a list asks once rather than per row.
+     */
+    public function canBeResent(): bool
+    {
+        if ($this->kind !== self::KIND_MESSAGE || $this->status === self::STATUS_SENT || $this->channel === null) {
+            return false;
+        }
+
+        $resent = array_key_exists('resent', $this->getAttributes())
+            ? (bool) $this->getAttribute('resent')
+            : $this->resends()->withStatus(self::STATUS_SENT)->exists();
+
+        return ! $resent;
+    }
+
+    /**
+     * Adds `resent`: whether a later resend of the row got through.
+     *
+     * @param  Builder<TelegramActivity>  $query
+     * @return Builder<TelegramActivity>
+     */
+    public function scopeWithResent(Builder $query): Builder
+    {
+        return $query->withExists(['resends as resent' => fn (Builder $resends) => $resends->where('status', self::STATUS_SENT)]);
+    }
 }
