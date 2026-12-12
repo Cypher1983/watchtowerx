@@ -129,6 +129,14 @@ onMounted(() => {
 });
 onUnmounted(() => clearInterval(timer));
 
+// ── Ticket queue ─────────────────────────────────────────────────────────────
+
+// Breached or overdue first, then due soon, then the rest; oldest first in each.
+const SLA_RANK = { critical: 0, warn: 1 };
+const slaRank = (ticket) => SLA_RANK[slaState(ticket)?.tone] ?? 2;
+const queue = computed(() => [...props.board.tickets].sort((a, b) => slaRank(a) - slaRank(b)
+    || new Date(a.created_at) - new Date(b.created_at)));
+
 // ── Ticket detail panel ──────────────────────────────────────────────────────
 
 const panel = ref(null);
@@ -418,7 +426,7 @@ const wallGroups = computed(() => (groupedByServer.value
 
                     <div class="ops-table-wrap">
                         <table class="ops-table">
-                            <caption class="sr-only">Resolv tickets</caption>
+                            <caption class="ops-queue-caption"><span class="sr-only">Resolv tickets: </span>SLA problems first, then the oldest.</caption>
                             <thead>
                                 <tr>
                                     <th scope="col">Ticket</th>
@@ -431,7 +439,7 @@ const wallGroups = computed(() => (groupedByServer.value
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="ticket in board.tickets" :key="ticket.reference_id" :class="{ 'ops-row--selected': selected?.reference_id === ticket.reference_id }">
+                                <tr v-for="ticket in queue" :key="ticket.reference_id" :class="{ 'ops-row--selected': selected?.reference_id === ticket.reference_id }">
                                     <td>
                                         <span class="ops-ref">{{ ticket.reference_id }}</span>
                                         <button type="button" class="ops-subject" @click="openTicket(ticket)">{{ ticket.subject }}</button>
@@ -541,6 +549,14 @@ const wallGroups = computed(() => (groupedByServer.value
     margin-top: 0.25rem;
     color: var(--text-muted);
     font-size: 0.75rem;
+}
+
+.ops-queue-caption {
+    caption-side: top;
+    padding-bottom: 0.75rem;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+    text-align: left;
 }
 
 .ops-tv-link {
