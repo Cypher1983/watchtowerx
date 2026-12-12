@@ -1,12 +1,12 @@
 <template>
-    <Head title="Recent Alerts" />
+    <Head title="System alerts" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="dashboard-header">
                 <div>
-                    <h1 class="dashboard-title">Recent Alerts</h1>
-                    <div class="dashboard-subtitle">Detailed view of recent system alerts</div>
+                    <h1 class="dashboard-title">System alerts</h1>
+                    <div class="dashboard-subtitle">The last 100 alerts, newest first. Select one for its details.</div>
                 </div>
                 <div class="alerts-header-side">
                     <EnvironmentFilter v-model="env" id="alerts-environment" />

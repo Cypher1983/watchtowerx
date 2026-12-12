@@ -10,7 +10,7 @@ const tabs = computed(() => {
     const can = page.props.auth?.user?.can ?? {};
 
     return [
-        { label: 'Recent', route: 'recent-alerts', pattern: 'recent-alerts', allowed: can.viewAlerts },
+        { label: 'System alerts', route: 'recent-alerts', pattern: 'recent-alerts', allowed: can.viewAlerts },
         { label: 'Telegram activity', route: 'telegram-activity', pattern: 'telegram-activity*', allowed: can.viewTelegramActivities },
         { label: 'Errors', route: 'errors.index', pattern: 'errors.*', allowed: can.manageErrors },
     ]
