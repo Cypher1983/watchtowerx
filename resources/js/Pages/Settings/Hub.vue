@@ -6,7 +6,7 @@
             <PageHeader title="Settings" subtitle="Configure your application settings" />
         </template>
 
-        <div class="pt-6">
+        <div class="pt-6 pb-12">
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8 flex flex-col lg:flex-row gap-6 lg:items-start">
 
                 <!-- Settings menu: this page's sections plus email monitors, users and roles -->
@@ -14,8 +14,8 @@
                     <SettingsNav :active-tab="activeTab" @select="setTab" />
                 </div>
 
-                <!-- Section content — constrained to viewport so the page body never scrolls -->
-                <div class="flex-1 min-w-0 overflow-y-auto pb-6" style="max-height: calc(100vh - 230px)">
+                <!-- Section content: scrolls with the page -->
+                <div class="flex-1 min-w-0">
 
                 <!-- ── General Tab ─────────────────────────────────────── -->
                 <div v-show="activeTab === 'general'">
@@ -677,7 +677,7 @@
                     </div>
                 </div>
 
-                </div><!-- end scrollable section content -->
+                </div><!-- end section content -->
             </div>
         </div>
     </AuthenticatedLayout>
@@ -1017,7 +1017,7 @@
 
 <script setup>
 import PageHeader from '@/Components/PageHeader.vue';
-import { ref, computed, reactive, onMounted, onUnmounted } from 'vue';
+import { ref, computed, reactive, onMounted } from 'vue';
 import { Head, router, Link, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -1064,11 +1064,6 @@ const setTab = (id) => {
 onMounted(() => {
     const tab = new URLSearchParams(window.location.search).get('tab');
     if (tab && VALID_TABS.includes(tab)) activeTab.value = tab;
-    document.documentElement.style.overflowY = 'hidden';
-});
-
-onUnmounted(() => {
-    document.documentElement.style.overflowY = '';
 });
 
 // ── App config ───────────────────────────────────────────────────────────────
