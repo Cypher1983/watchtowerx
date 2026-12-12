@@ -9,7 +9,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Ctrl K: the records matching what was typed.
+ * Ctrl K: the records matching what was typed, or the sites down right now
+ * when nothing was typed yet.
  */
 class SearchController extends Controller
 {
@@ -25,7 +26,9 @@ class SearchController extends Controller
         $term = trim((string) ($validated['q'] ?? ''));
 
         return response()->json([
-            'groups' => $term === '' ? [] : $this->search->search($request->user(), $term),
+            'groups' => $term === ''
+                ? $this->search->attention($request->user())
+                : $this->search->search($request->user(), $term),
         ]);
     }
 }

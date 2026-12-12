@@ -38,6 +38,34 @@ class GlobalSearchService
     }
 
     /**
+     * The sites down right now, for the palette before anything is typed.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function attention(User $user): array
+    {
+        if (! $user->can('viewAny', MonitoredSystem::class)) {
+            return [];
+        }
+
+        $items = MonitoredSystem::query()
+            ->where('is_active', true)
+            ->where('is_online', false)
+            ->orderBy('last_downtime_at')
+            ->limit(self::MAX_PER_TYPE)
+            ->get(['id', 'name', 'url', 'is_active', 'is_online'])
+            ->map(fn (MonitoredSystem $site): array => [
+                'id' => $site->id,
+                'title' => $site->name,
+                'detail' => $site->url,
+                'status' => 'down',
+                'url' => route('monitored-sites.show', $site),
+            ])->all();
+
+        return $items === [] ? [] : [$this->group('attention', 'Down now', $items)];
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $items
      * @return array{key: string, label: string, items: list<array<string, mixed>>}
      */

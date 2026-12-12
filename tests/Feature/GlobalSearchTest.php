@@ -77,6 +77,15 @@ it('leaves out what the user may not see', function () {
         ->and($this->actingAs($nobody)->getJson(route('search'))->json('groups'))->toBe([]);
 });
 
+it('lists the sites down right now before anything is typed', function () {
+    expect(searchTitles($this->actingAs($this->admin)->getJson(route('search', ['q' => '  ']))->json('groups')))
+        ->toBe(['attention' => ['Shop']]);
+
+    MonitoredSystem::query()->update(['is_online' => true]);
+
+    expect($this->actingAs($this->admin)->getJson(route('search'))->json('groups'))->toBe([]);
+});
+
 it('takes the term literally, wildcards included', function () {
     expect($this->actingAs($this->admin)->getJson(route('search', ['q' => '%']))->json('groups'))->toBe([])
         ->and($this->actingAs($this->admin)->getJson(route('search', ['q' => '_']))->json('groups'))->toBe([]);
