@@ -14,6 +14,7 @@ use App\Models\TelegramActivity;
 use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
+use App\Services\Packages\VulnerablePackageService;
 use App\Services\SystemServices\TimezoneService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -38,6 +39,7 @@ class DashboardsController extends Controller
         private readonly IncidentCountingService $incidentCounting,
         private readonly DashboardAnalyticsService $analytics,
         private readonly DailyStatusService $dailyStatus,
+        private readonly VulnerablePackageService $vulnerablePackages,
     ) {}
 
     public function recentalerts(Request $request): Response
@@ -133,6 +135,13 @@ class DashboardsController extends Controller
                 : null,
             // One status per site per day for the System Health strips.
             'dailyStatus' => Inertia::defer(fn () => $this->dailyStatus->forSystems($loadSystems(), $startDate, $endDate), 'charts'),
+            // How many vulnerable packages each listed system has, for "Also waiting";
+            // systems without any are left out. Matching versions is slow, so it
+            // loads with the charts rather than with every refresh.
+            'vulnerablePackages' => Inertia::defer(fn () => array_map(
+                'count',
+                $this->vulnerablePackages->forSystems($loadSystems()->pluck('id')->all()),
+            ), 'charts'),
             'summary' => fn () => $this->summary($loadSystems(), $startDate, $endDate, $environment),
             'dateRange' => [
                 'start_date' => $startDate->format('Y-m-d'),
