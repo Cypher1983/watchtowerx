@@ -12,9 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('configs', function (Blueprint $table) {
-            $table->unsignedSmallInteger('url_monitor_timeout_seconds')
-                ->default(15)
-                ->after('telegram_disabled');
+            if (! Schema::hasColumn('configs', 'url_monitor_timeout_seconds')) {
+                $table->unsignedSmallInteger('url_monitor_timeout_seconds')
+                    ->default(15)
+                    ->after('telegram_disabled');
+            }
         });
     }
 

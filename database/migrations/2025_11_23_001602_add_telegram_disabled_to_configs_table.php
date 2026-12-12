@@ -12,7 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('configs', function (Blueprint $table) {
-            $table->boolean('telegram_disabled')->default(false)->after('send_monitored_site_notifications');
+            if (! Schema::hasColumn('configs', 'telegram_disabled')) {
+                $table->boolean('telegram_disabled')->default(false)->after('send_monitored_site_notifications');
+            }
         });
     }
 

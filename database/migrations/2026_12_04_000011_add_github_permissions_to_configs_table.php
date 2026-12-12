@@ -16,7 +16,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('configs', function (Blueprint $table) {
-            $table->json('github_permissions')->nullable();
+            if (! Schema::hasColumn('configs', 'github_permissions')) {
+                $table->json('github_permissions')->nullable();
+            }
         });
     }
 

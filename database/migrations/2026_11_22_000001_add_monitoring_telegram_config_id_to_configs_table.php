@@ -14,10 +14,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('configs', function (Blueprint $table) {
-            $table->foreignId('monitoring_telegram_config_id')
-                ->nullable()
-                ->constrained('telegram_configs')
-                ->nullOnDelete();
+            if (! Schema::hasColumn('configs', 'monitoring_telegram_config_id')) {
+                $table->foreignId('monitoring_telegram_config_id')
+                    ->nullable()
+                    ->constrained('telegram_configs')
+                    ->nullOnDelete();
+            }
         });
     }
 

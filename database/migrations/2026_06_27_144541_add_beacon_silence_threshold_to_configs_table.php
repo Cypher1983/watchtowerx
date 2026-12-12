@@ -9,6 +9,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Already there: skip the seed too, so a changed threshold is not reset to 5.
+        if (Schema::hasColumn('configs', 'beacon_silence_threshold_minutes')) {
+            return;
+        }
+
         Schema::table('configs', function (Blueprint $table) {
             $table->unsignedTinyInteger('beacon_silence_threshold_minutes')
                 ->default(5)
