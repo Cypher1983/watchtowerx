@@ -252,8 +252,8 @@ class MonitoredSitesController extends Controller
     }
 
     /**
-     * The site with its latest alerts and checks, ISP and server, and its
-     * outage and missed-beacon counts.
+     * The site with its latest alerts and checks, ISP, server and repository,
+     * its outage and missed-beacon counts, and its open outage ticket.
      */
     private function siteRecord(MonitoredSystem $monitoredSite): MonitoredSystem
     {
@@ -261,7 +261,7 @@ class MonitoredSitesController extends Controller
             $query->orderBy('created_at', 'desc')->limit(20);
         }, 'statusLogs' => function ($query) {
             $query->latest('checked_at')->limit(self::RECENT_CHECKS_SHOWN);
-        }, 'isp', 'server:id,name']);
+        }, 'isp', 'server:id,name', 'githubRepository:id,full_name']);
 
         $counts = $this->incidentCounting->countOutagesForSystemsBulk([$monitoredSite->id], now()->subDay(), now());
         $monitoredSite->errors_24h = $counts[$monitoredSite->id]['total'] ?? 0;
@@ -270,6 +270,11 @@ class MonitoredSitesController extends Controller
 
         $missedBeacons = $this->incidentCounting->countMissedBeaconsForSystemsBulk([$monitoredSite->id], now()->subDays(30), now());
         $monitoredSite->missed_beacons_30d = $missedBeacons[$monitoredSite->id] ?? 0;
+
+        // The Resolv ticket of the outage under way, for the header's link.
+        $monitoredSite->setAttribute('open_ticket', $monitoredSite->resolvOutageTickets()->ongoing()
+            ->whereNotNull('ticket_url')->latest('id')
+            ->first(['reference_id', 'ticket_url'])?->only(['reference_id', 'ticket_url']));
 
         return $monitoredSite;
     }
