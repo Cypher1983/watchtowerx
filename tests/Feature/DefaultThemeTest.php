@@ -20,3 +20,17 @@ it('keeps the theme a user picked', function () {
 
     expect(ThemeService::getUserTheme($user))->toBe('dark');
 });
+
+it('lets a user without settings access change their own theme', function () {
+    $user = User::factory()->create(['theme_preference' => 'grey']);
+
+    expect($user->can('view-system-settings'))->toBeFalse();
+
+    $this->actingAs($user)
+        ->from(route('profile.edit'))
+        ->patch(route('settings.update-theme'), ['theme' => 'light'])
+        ->assertRedirect(route('profile.edit'))
+        ->assertSessionHasNoErrors();
+
+    expect($user->fresh()->theme_preference)->toBe('light');
+});
