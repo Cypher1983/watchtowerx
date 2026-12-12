@@ -98,6 +98,39 @@ class SettingsController extends Controller
     }
 
     /**
+     * Save the Monitoring card: the alerts channel, the URL check timeout, the
+     * beacon silence threshold and the resource alert levels, all or none.
+     */
+    public function updateMonitoringDefaults(Request $request): RedirectResponse
+    {
+        Gate::authorize('update-system-settings');
+
+        $validated = $request->validate([
+            'monitoring_telegram_config_id' => ['nullable', 'integer', Rule::exists('telegram_configs', 'id')->where('is_active', true)],
+            'url_monitor_timeout_seconds' => ['required', 'integer', 'min:1', 'max:120'],
+            'beacon_silence_threshold_minutes' => ['required', 'integer', 'min:1', 'max:60'],
+            'resource_alert_thresholds' => ['required', 'array', 'min:1', 'max:10'],
+            'resource_alert_thresholds.*' => ['integer', 'min:1', 'max:99'],
+        ]);
+
+        $thresholds = array_values(array_unique(array_map('intval', $validated['resource_alert_thresholds'])));
+        sort($thresholds);
+
+        $success = ConfigService::setMany([
+            'monitoring_telegram_config_id' => $validated['monitoring_telegram_config_id'] ?? null,
+            'url_monitor_timeout_seconds' => (int) $validated['url_monitor_timeout_seconds'],
+            'beacon_silence_threshold_minutes' => (int) $validated['beacon_silence_threshold_minutes'],
+            'resource_alert_thresholds' => $thresholds,
+        ]);
+
+        if (! $success) {
+            return redirect()->back()->withErrors(['monitoring' => 'Failed to update the monitoring settings.']);
+        }
+
+        return redirect()->back()->with('success', 'Monitoring settings updated.');
+    }
+
+    /**
      * Update URL monitor timeout setting.
      */
     public function updateUrlMonitorTimeout(Request $request): RedirectResponse

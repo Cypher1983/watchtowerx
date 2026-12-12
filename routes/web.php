@@ -57,6 +57,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/settings/toggle-notifications', [App\Http\Controllers\SettingsController::class, 'toggleNotifications'])->name('settings.toggle-notifications');
     Route::patch('/settings/url-monitor-timeout', [App\Http\Controllers\SettingsController::class, 'updateUrlMonitorTimeout'])->name('settings.update-url-monitor-timeout');
     Route::patch('/settings/resource-alert-thresholds', [App\Http\Controllers\SettingsController::class, 'updateResourceAlertThresholds'])->name('settings.update-resource-alert-thresholds');
+    Route::patch('/settings/monitoring', [App\Http\Controllers\SettingsController::class, 'updateMonitoringDefaults'])->name('settings.update-monitoring');
     Route::patch('/settings/beacon-silence-threshold', [App\Http\Controllers\SettingsController::class, 'updateBeaconSilenceThreshold'])->name('settings.update-beacon-silence-threshold');
     Route::patch('/settings/monitoring-telegram-channel', [App\Http\Controllers\SettingsController::class, 'updateMonitoringTelegramChannel'])->name('settings.update-monitoring-telegram-channel');
     Route::patch('/settings/environment-alerts/{environment}', [App\Http\Controllers\SettingsController::class, 'updateEnvironmentAlertPolicy'])->name('settings.update-environment-alert-policy');
