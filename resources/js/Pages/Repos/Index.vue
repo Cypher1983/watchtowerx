@@ -1,10 +1,11 @@
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import SidePanel from '@/Components/SidePanel.vue';
+import AppTabs from '@/Components/AppTabs.vue';
 import { deployVerb } from '@/composables/useDeployWording.js';
 
 const props = defineProps({
@@ -114,6 +115,27 @@ const openRepository = async (repository) => {
         if (request === detailRequest) loadingDetail.value = false;
     }
 };
+
+// Builds, Deploys, Pull requests and Security as tabs (Security only when the
+// App may read alerts). A repository opens on what is wrong with it, if anything.
+const repoTab = ref('builds');
+const repoTabs = computed(() => {
+    const repo = detail.value;
+    if (!repo) return [];
+    const failingRuns = repo.runs.filter((run) => run.failing).length;
+    const critical = Object.values(repo.security ?? {}).reduce((sum, counts) => sum + (counts.critical ?? 0), 0);
+    return [
+        { key: 'builds', label: 'Builds', count: failingRuns, countTone: 'error', countLabel: 'failing' },
+        { key: 'deploys', label: 'Deploys' },
+        { key: 'pulls', label: 'Pull requests', count: repo.pull_requests.length, countLabel: 'open' },
+        ...(repo.security ? [{ key: 'security', label: 'Security', count: critical, countTone: 'error', countLabel: 'critical' }] : []),
+    ];
+});
+watch(detail, (repo) => {
+    if (!repo) return;
+    const critical = Object.values(repo.security ?? {}).some((counts) => counts.critical);
+    repoTab.value = critical && !repo.failing_since ? 'security' : 'builds';
+});
 
 const closeRepository = () => {
     detailRequest++;
@@ -401,8 +423,9 @@ const pullRequestText = (pullRequests) => {
                         <dd>{{ detail.synced_at ? formatRelative(detail.synced_at) : 'Not yet' }}</dd>
                     </dl>
 
-                    <section aria-labelledby="repos-runs">
-                        <h3 id="repos-runs" class="side-panel-section">Workflow runs on {{ detail.default_branch }}</h3>
+                    <AppTabs v-model="repoTab" :tabs="repoTabs" label="Repository activity">
+                    <template #builds>
+                        <p class="repos-meta">Workflow runs on {{ detail.default_branch }}</p>
                         <p v-if="detail.failing_since" class="text-sm repos-tone--critical">Failing since {{ formatDateTime(detail.failing_since) }}</p>
                         <ol v-if="detail.runs.length" class="repos-list">
                             <li v-for="run in detail.runs" :key="`${run.workflow}-${run.number}`">
@@ -413,10 +436,9 @@ const pullRequestText = (pullRequests) => {
                             </li>
                         </ol>
                         <p v-else class="text-muted text-sm">No runs on the default branch yet.</p>
-                    </section>
+                    </template>
 
-                    <section aria-labelledby="repos-deploys">
-                        <h3 id="repos-deploys" class="side-panel-section">Deploys</h3>
+                    <template #deploys>
                         <ol v-if="detail.deploys.length" class="repos-list">
                             <li v-for="deploy in detail.deploys" :key="`${deploy.source}-${deploy.deployed_at}-${deploy.name}`">
                                 <component :is="deploy.html_url ? 'a' : 'span'" :href="deploy.html_url" target="_blank" rel="noopener noreferrer" class="repos-mono" :class="{ 'repos-link': deploy.html_url }">{{ deployLabel(deploy) }}</component>
@@ -425,10 +447,9 @@ const pullRequestText = (pullRequests) => {
                             </li>
                         </ol>
                         <p v-else class="text-muted text-sm">No deploys recorded yet.</p>
-                    </section>
+                    </template>
 
-                    <section aria-labelledby="repos-pulls">
-                        <h3 id="repos-pulls" class="side-panel-section">Open pull requests</h3>
+                    <template #pulls>
                         <ol v-if="detail.pull_requests.length" class="repos-list">
                             <li v-for="pull in detail.pull_requests" :key="pull.number">
                                 <a :href="pull.html_url" target="_blank" rel="noopener noreferrer" class="repos-link">#{{ pull.number }}</a>
@@ -441,10 +462,9 @@ const pullRequestText = (pullRequests) => {
                             </li>
                         </ol>
                         <p v-else class="text-muted text-sm">No open pull requests.</p>
-                    </section>
+                    </template>
 
-                    <section v-if="detail.security" aria-labelledby="repos-security">
-                        <h3 id="repos-security" class="side-panel-section">Security alerts</h3>
+                    <template v-if="detail.security" #security>
                         <table v-if="Object.keys(detail.security).length" class="repos-alerts">
                             <thead>
                                 <tr><th scope="col">Tool</th><th scope="col">Critical</th><th scope="col">High</th><th scope="col">Medium</th><th scope="col">Low</th></tr>
@@ -461,7 +481,8 @@ const pullRequestText = (pullRequests) => {
                         </table>
                         <p v-else class="text-muted text-sm">No alert counts synced yet.</p>
                         <p class="repos-meta">Counts only; details stay in GitHub.</p>
-                    </section>
+                    </template>
+                    </AppTabs>
                 </template>
             </template>
 
