@@ -39,7 +39,7 @@
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <!-- Role Information -->
                     <div class="lg:col-span-1">
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                             <h3 class="text-lg font-medium text-light mb-4">Role Information</h3>
                             
                             <div class="space-y-4">
@@ -75,7 +75,7 @@
                             </div>
 
                             <!-- Actions -->
-                            <div class="mt-6 pt-6 border-t border-white/10">
+                            <div class="mt-6 pt-6 border-t border-(--border-primary)">
                                 <div class="flex flex-col space-y-2">
                                     <Link :href="route('roles.edit', role.id)" class="w-full">
                                         <SecondaryButton class="w-full justify-center">
@@ -104,7 +104,7 @@
                     <!-- Permissions and Users -->
                     <div class="lg:col-span-2 space-y-6">
                         <!-- Permissions -->
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                             <h3 class="text-lg font-medium text-light mb-4">Permissions</h3>
                             
                             <div v-if="role.permissions.length === 0" class="text-center py-8">
@@ -126,7 +126,7 @@
                                 <div 
                                     v-for="permission in role.permissions" 
                                     :key="permission.id"
-                                    class="flex items-center p-3 border border-white/10 rounded-lg bg-white/5"
+                                    class="flex items-center p-3 border border-(--border-primary) rounded-lg bg-(--surface-subtle)"
                                 >
                                     <svg class="w-5 h-5 text-green-400 mr-3" fill="currentColor" viewBox="0 0 20 20">
                                         <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
@@ -144,7 +144,7 @@
                         </div>
 
                         <!-- Users with this role -->
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                             <h3 class="text-lg font-medium text-light mb-4">Users with this role</h3>
                             
                             <div v-if="role.users.length === 0" class="text-center py-8">
@@ -166,7 +166,7 @@
                                 <div 
                                     v-for="user in role.users" 
                                     :key="user.id"
-                                    class="flex items-center justify-between p-4 border border-white/10 rounded-lg bg-white/5"
+                                    class="flex items-center justify-between p-4 border border-(--border-primary) rounded-lg bg-(--surface-subtle)"
                                 >
                                     <div class="flex items-center">
                                         <div class="h-10 w-10 shrink-0">

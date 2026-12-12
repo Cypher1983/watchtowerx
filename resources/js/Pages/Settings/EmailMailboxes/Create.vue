@@ -198,7 +198,7 @@ async function testConnection() {
 
                     <!-- Help sidebar -->
                     <div class="space-y-4">
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
                             <h3 class="text-sm font-semibold text-light mb-3">Common IMAP Settings</h3>
                             <dl class="space-y-3 text-sm">
                                 <div>
@@ -216,11 +216,11 @@ async function testConnection() {
                                 </div>
                             </dl>
                         </div>
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
                             <h3 class="text-sm font-semibold text-light mb-3">After Saving</h3>
                             <p class="text-sm text-muted">Add routing rules in the Edit page to define which emails trigger Telegram notifications and how to extract fields from the email body.</p>
                         </div>
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
                             <h3 class="text-sm font-semibold text-light mb-3">Security</h3>
                             <p class="text-sm text-muted">Credentials are encrypted at rest using Laravel's built-in encryption. The password is never shown in plain text after saving.</p>
                         </div>

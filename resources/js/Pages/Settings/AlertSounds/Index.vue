@@ -130,7 +130,7 @@ const usedBy = (sound) => eventsForm.events.filter((event) => event.alert_sound_
                                         <th scope="col" class="py-2"><span class="sr-only">Preview</span></th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-white/10">
+                                <tbody class="divide-y divide-(--border-primary)">
                                     <tr v-for="(event, index) in eventsForm.events" :key="event.event_key" :class="{ 'opacity-60': !event.is_enabled }">
                                         <td class="py-2 pr-4 text-light font-medium">{{ labelOf[event.event_key] ?? event.event_key }}</td>
                                         <td class="py-2 pr-4">
@@ -202,7 +202,7 @@ const usedBy = (sound) => eventsForm.events.filter((event) => event.alert_sound_
                                     <th scope="col" class="py-2 text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-white/10">
+                            <tbody class="divide-y divide-(--border-primary)">
                                 <tr v-for="sound in listed" :key="sound.id" :class="{ 'opacity-60': sound.deleted_at }">
                                     <td class="py-2 pr-4">
                                         <form v-if="editing === sound.id" class="flex flex-wrap items-start gap-2" @submit.prevent="saveEdit(sound)">

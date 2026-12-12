@@ -1,5 +1,5 @@
 <template>
-    <div v-if="links && links.length > 3" class="px-6 py-4 border-t border-white/10">
+    <div v-if="links && links.length > 3" class="px-6 py-4 border-t border-(--border-primary)">
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div class="text-sm text-muted text-center sm:text-left">
                 Showing {{ from }} to {{ to }} of {{ total }} results

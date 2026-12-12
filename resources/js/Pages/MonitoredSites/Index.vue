@@ -291,7 +291,7 @@ const getErrorTooltip = (site) => {
 
                 <!-- Search and filters -->
                 <div class="mb-6">
-                    <div class="bg-dark-card rounded-lg p-4 border border-white/10">
+                    <div class="bg-dark-card rounded-lg p-4 border border-(--border-primary)">
                         <div role="group" aria-label="Status" class="status-tabs mb-4">
                             <button
                                 v-for="tab in STATUS_TABS"
@@ -318,7 +318,7 @@ const getErrorTooltip = (site) => {
 
                                 <select
                                     v-model="checkType"
-                                    class="rounded-md border border-white/10 bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
+                                    class="rounded-md border border-(--border-primary) bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
                                 >
                                     <option value="all">All Check Types</option>
                                     <option value="http">HTTP</option>
@@ -340,10 +340,10 @@ const getErrorTooltip = (site) => {
                 </div>
 
                 <!-- Sites table -->
-                <div class="bg-dark-card rounded-lg border border-white/10 overflow-hidden">
+                <div class="bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full">
-                            <thead class="bg-white/5 border-b border-white/10">
+                            <thead class="bg-(--surface-subtle) border-b border-(--border-primary)">
                                 <tr>
                                     <th class="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
                                         Site
@@ -377,8 +377,8 @@ const getErrorTooltip = (site) => {
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-white/10">
-                                <tr v-for="site in filteredSites" :key="site.id" class="hover:bg-white/5 transition-colors" :class="{ 'opacity-60': site.deleted_at }">
+                            <tbody class="divide-y divide-(--border-primary)">
+                                <tr v-for="site in filteredSites" :key="site.id" class="hover:bg-(--bg-hover) transition-colors" :class="{ 'opacity-60': site.deleted_at }">
                                     <td class="px-6 py-4">
                                         <div>
                                             <div class="text-sm font-medium text-light" :class="{ 'line-through': site.deleted_at }">

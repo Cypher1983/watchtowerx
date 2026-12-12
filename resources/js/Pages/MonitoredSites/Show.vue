@@ -46,7 +46,7 @@ const getStatusColor = (status) => {
         case 'Up':      return 'text-green-400 bg-green-400/10 border-green-400/20';
         case 'Down':    return 'text-red-400 bg-red-400/10 border-red-400/20';
         case 'Warning': return 'text-yellow-400 bg-yellow-400/10 border-yellow-400/20';
-        default:        return 'text-muted bg-white/5 border-white/10';
+        default:        return 'text-muted bg-(--surface-subtle) border-(--border-primary)';
     }
 };
 
@@ -66,7 +66,7 @@ const getAlertTypeColor = (type) => {
         case 'critical': return 'text-red-400 bg-red-400/10 border-red-400/20';
         case 'warning':  return 'text-yellow-400 bg-yellow-400/10 border-yellow-400/20';
         case 'info':     return 'text-blue-400 bg-blue-400/10 border-blue-400/20';
-        default:         return 'text-muted bg-white/5 border-white/10';
+        default:         return 'text-muted bg-(--surface-subtle) border-(--border-primary)';
     }
 };
 
@@ -93,10 +93,10 @@ const dbTypeLabels = {
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
                     <!-- Tabbed Detail Card (2/3 width) -->
-                    <div class="lg:col-span-2 bg-dark-card rounded-lg border border-white/10 overflow-hidden">
+                    <div class="lg:col-span-2 bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
 
                         <!-- Tab Bar -->
-                        <div class="flex border-b border-white/10">
+                        <div class="flex border-b border-(--border-primary)">
                             <button
                                 v-for="tab in tabs"
                                 :key="tab.id"
@@ -195,7 +195,7 @@ const dbTypeLabels = {
                                         <dd class="mt-0.5 text-red-400 break-words">{{ site.last_error }}</dd>
                                     </div>
 
-                                    <div class="pt-3 border-t border-white/10 space-y-4">
+                                    <div class="pt-3 border-t border-(--border-primary) space-y-4">
                                         <div>
                                             <dt class="text-xs text-muted">Created</dt>
                                             <dd class="mt-0.5 text-light">{{ formatDate(site.created_at) }}</dd>
@@ -221,7 +221,7 @@ const dbTypeLabels = {
                                 <div class="space-y-3">
                                     <p class="text-xs font-medium text-muted uppercase tracking-wider mb-4">Monitoring Behaviour</p>
 
-                                    <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2">
+                                    <div class="flex items-start gap-3 p-3 rounded-lg border border-(--border-secondary) bg-(--surface-subtle)/40">
                                         <div :class="site.http_checks_enabled ? 'text-green-400' : 'text-muted'" class="mt-0.5 shrink-0">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path v-if="site.http_checks_enabled" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
@@ -232,13 +232,13 @@ const dbTypeLabels = {
                                             <p class="text-sm font-medium text-light">HTTP Checks</p>
                                             <p class="text-xs text-muted mt-0.5">Probe the URL on a schedule for uptime, response time and down alerts</p>
                                         </div>
-                                        <span :class="site.http_checks_enabled ? 'text-green-400 bg-green-400/10 border-green-400/20' : 'text-muted bg-white/5 border-white/10'"
+                                        <span :class="site.http_checks_enabled ? 'text-green-400 bg-green-400/10 border-green-400/20' : 'text-muted bg-(--surface-subtle) border-(--border-primary)'"
                                               class="ml-auto shrink-0 px-2 py-1 text-xs rounded-full border">
                                             {{ site.http_checks_enabled ? 'On' : 'Off' }}
                                         </span>
                                     </div>
 
-                                    <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2">
+                                    <div class="flex items-start gap-3 p-3 rounded-lg border border-(--border-secondary) bg-(--surface-subtle)/40">
                                         <div :class="site.enable_beaconx_monitoring ? 'text-green-400' : 'text-muted'" class="mt-0.5 shrink-0">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path v-if="site.enable_beaconx_monitoring" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
@@ -249,13 +249,13 @@ const dbTypeLabels = {
                                             <p class="text-sm font-medium text-light">BeaconX Monitoring</p>
                                             <p class="text-xs text-muted mt-0.5">Accept and process BeaconX agent reports (CPU, RAM, disk, jobs) for this site</p>
                                         </div>
-                                        <span :class="site.enable_beaconx_monitoring ? 'text-green-400 bg-green-400/10 border-green-400/20' : 'text-muted bg-white/5 border-white/10'"
+                                        <span :class="site.enable_beaconx_monitoring ? 'text-green-400 bg-green-400/10 border-green-400/20' : 'text-muted bg-(--surface-subtle) border-(--border-primary)'"
                                               class="ml-auto shrink-0 px-2 py-1 text-xs rounded-full border">
                                             {{ site.enable_beaconx_monitoring ? 'On' : 'Off' }}
                                         </span>
                                     </div>
 
-                                    <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2">
+                                    <div class="flex items-start gap-3 p-3 rounded-lg border border-(--border-secondary) bg-(--surface-subtle)/40">
                                         <div :class="site.beacon_alerts_enabled ? 'text-green-400' : 'text-muted'" class="mt-0.5 shrink-0">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path v-if="site.beacon_alerts_enabled" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
@@ -266,13 +266,13 @@ const dbTypeLabels = {
                                             <p class="text-sm font-medium text-light">Alert on Missing Beacon</p>
                                             <p class="text-xs text-muted mt-0.5">Send an alert (and reminders every 30 min) when no BeaconX signal is received for 5 minutes</p>
                                         </div>
-                                        <span :class="site.beacon_alerts_enabled ? 'text-green-400 bg-green-400/10 border-green-400/20' : 'text-muted bg-white/5 border-white/10'"
+                                        <span :class="site.beacon_alerts_enabled ? 'text-green-400 bg-green-400/10 border-green-400/20' : 'text-muted bg-(--surface-subtle) border-(--border-primary)'"
                                               class="ml-auto shrink-0 px-2 py-1 text-xs rounded-full border">
                                             {{ site.beacon_alerts_enabled ? 'On' : 'Off' }}
                                         </span>
                                     </div>
 
-                                    <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/2">
+                                    <div class="flex items-start gap-3 p-3 rounded-lg border border-(--border-secondary) bg-(--surface-subtle)/40">
                                         <div :class="site.verify_ssl ? 'text-green-400' : 'text-muted'" class="mt-0.5 shrink-0">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path v-if="site.verify_ssl" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
@@ -283,7 +283,7 @@ const dbTypeLabels = {
                                             <p class="text-sm font-medium text-light">SSL Verification</p>
                                             <p class="text-xs text-muted mt-0.5">Validates the SSL certificate on each check</p>
                                         </div>
-                                        <span :class="site.verify_ssl ? 'text-green-400 bg-green-400/10 border-green-400/20' : 'text-muted bg-white/5 border-white/10'"
+                                        <span :class="site.verify_ssl ? 'text-green-400 bg-green-400/10 border-green-400/20' : 'text-muted bg-(--surface-subtle) border-(--border-primary)'"
                                               class="ml-auto shrink-0 px-2 py-1 text-xs rounded-full border">
                                             {{ site.verify_ssl ? 'On' : 'Off' }}
                                         </span>
@@ -291,7 +291,7 @@ const dbTypeLabels = {
                                 </div>
 
                                 <!-- Resource Thresholds -->
-                                <div class="mt-6 pt-4 border-t border-white/10">
+                                <div class="mt-6 pt-4 border-t border-(--border-primary)">
                                     <p class="text-xs font-medium text-muted uppercase tracking-wider mb-3">Resource Alert Thresholds</p>
                                     <div v-if="site.resource_alert_thresholds?.length" class="flex flex-wrap gap-2">
                                         <span
@@ -313,13 +313,13 @@ const dbTypeLabels = {
                                     </div>
                                 </dl>
 
-                                <div class="mt-6 pt-4 border-t border-white/10">
+                                <div class="mt-6 pt-4 border-t border-(--border-primary)">
                                     <p class="text-xs text-muted mb-1">API Token</p>
                                     <p class="text-xs text-muted mb-3">
                                         Used by the BeaconX agent to authenticate reports. Send as
-                                        <code class="px-1 py-0.5 rounded-sm bg-white/5 text-blue-300 font-mono">X-Beacon-Token</code> header.
+                                        <code class="px-1 py-0.5 rounded-sm bg-(--surface-subtle) text-blue-300 font-mono">X-Beacon-Token</code> header.
                                     </p>
-                                    <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-lg px-3 py-2 font-mono text-xs text-muted break-all">
+                                    <div class="flex items-center gap-2 bg-(--surface-subtle) border border-(--border-primary) rounded-lg px-3 py-2 font-mono text-xs text-muted break-all">
                                         {{ site.api_token_hint ?? 'No token — regenerate from Edit.' }}
                                     </div>
                                 </div>
@@ -334,7 +334,7 @@ const dbTypeLabels = {
                                         <div
                                             v-for="log in recentChecks"
                                             :key="log.id"
-                                            class="flex items-center justify-between py-2.5 px-3 rounded-lg border border-white/5 bg-white/2"
+                                            class="flex items-center justify-between py-2.5 px-3 rounded-lg border border-(--border-secondary) bg-(--surface-subtle)/40"
                                         >
                                             <div class="flex items-center gap-3">
                                                 <div class="w-2 h-2 rounded-full shrink-0"
@@ -354,13 +354,13 @@ const dbTypeLabels = {
                                 </div>
 
                                 <!-- Recent Alerts -->
-                                <div class="mt-6 pt-4 border-t border-white/10">
+                                <div class="mt-6 pt-4 border-t border-(--border-primary)">
                                     <p class="text-xs font-medium text-muted uppercase tracking-wider mb-4">Recent Alerts</p>
                                     <div v-if="recentAlerts.length" class="space-y-2">
                                         <div
                                             v-for="alert in recentAlerts"
                                             :key="alert.id"
-                                            class="py-3 px-3 rounded-lg border border-white/5 bg-white/2"
+                                            class="py-3 px-3 rounded-lg border border-(--border-secondary) bg-(--surface-subtle)/40"
                                         >
                                             <div class="flex items-center gap-2 mb-1">
                                                 <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full border" :class="getAlertTypeColor(alert.alert_type)">
@@ -381,7 +381,7 @@ const dbTypeLabels = {
                     <!-- Right: Stats panel (persistent) -->
                     <div class="space-y-4">
                         <!-- Status card -->
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
                             <div class="flex items-center gap-4">
                                 <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
                                      :class="site.is_online ? 'bg-green-400/10' : 'bg-red-400/10'">
@@ -400,7 +400,7 @@ const dbTypeLabels = {
                         </div>
 
                         <!-- 30-day uptime -->
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
                             <div class="flex items-center gap-4">
                                 <div class="w-9 h-9 bg-blue-400/10 rounded-full flex items-center justify-center shrink-0">
                                     <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -416,7 +416,7 @@ const dbTypeLabels = {
                         </div>
 
                         <!-- Avg response time -->
-                        <div v-if="averageResponseTime !== 'N/A'" class="bg-dark-card rounded-lg border border-white/10 p-5">
+                        <div v-if="averageResponseTime !== 'N/A'" class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
                             <div class="flex items-center gap-4">
                                 <div class="w-9 h-9 bg-purple-400/10 rounded-full flex items-center justify-center shrink-0">
                                     <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -431,7 +431,7 @@ const dbTypeLabels = {
                         </div>
 
                         <!-- Consecutive failures -->
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-5">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
                             <div class="flex items-center gap-4">
                                 <div class="w-9 h-9 bg-red-400/10 rounded-full flex items-center justify-center shrink-0">
                                     <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -446,7 +446,7 @@ const dbTypeLabels = {
                         </div>
 
                         <!-- Tab guide -->
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-4">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-4">
                             <p class="text-xs font-medium text-muted uppercase tracking-wider mb-3">Tab Guide</p>
                             <ul class="space-y-2 text-xs text-muted">
                                 <li class="flex items-start gap-2">

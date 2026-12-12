@@ -39,8 +39,8 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
         <div class="py-12">
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <!-- Activity Details Card -->
-                <div class="bg-dark-card rounded-lg border border-white/10 overflow-hidden">
-                    <div class="px-6 py-5 border-b border-white/10">
+                <div class="bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
+                    <div class="px-6 py-5 border-b border-(--border-primary)">
                         <h3 class="text-lg font-medium text-light">Telegram Message Details</h3>
                         <p class="text-sm text-muted mt-1">Information about this Telegram notification</p>
                     </div>
@@ -50,7 +50,7 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
                             <!-- Message ID -->
                             <div>
                                 <dt class="text-sm font-medium text-muted mb-2">Message ID</dt>
-                                <dd class="text-sm text-light font-mono bg-gray-800/50 px-3 py-2 rounded-sm border border-white/10">
+                                <dd class="text-sm text-light font-mono bg-gray-800/50 px-3 py-2 rounded-sm border border-(--border-primary)">
                                     #{{ activity.id }}
                                 </dd>
                             </div>
@@ -70,7 +70,7 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
                             <div class="md:col-span-2">
                                 <dt class="text-sm font-medium text-muted mb-2">Message Content</dt>
                                 <dd class="text-sm text-light">
-                                    <div class="bg-gray-800/50 border border-white/10 rounded-lg p-4">
+                                    <div class="bg-gray-800/50 border border-(--border-primary) rounded-lg p-4">
                                         <div class="whitespace-pre-wrap wrap-break-word leading-relaxed">{{ activity.message_text }}</div>
                                     </div>
                                 </dd>
@@ -79,7 +79,7 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
                             <!-- Raw Timestamp -->
                             <div class="md:col-span-2">
                                 <dt class="text-sm font-medium text-muted mb-2">Raw Timestamp</dt>
-                                <dd class="text-sm text-light font-mono bg-gray-800/50 px-3 py-2 rounded-sm border border-white/10">
+                                <dd class="text-sm text-light font-mono bg-gray-800/50 px-3 py-2 rounded-sm border border-(--border-primary)">
                                     {{ activity.sent_at }}
                                 </dd>
                             </div>
@@ -88,8 +88,8 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
                 </div>
 
                 <!-- Message Statistics Card -->
-                <div class="mt-6 bg-dark-card rounded-lg border border-white/10 overflow-hidden">
-                    <div class="px-6 py-5 border-b border-white/10">
+                <div class="mt-6 bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
+                    <div class="px-6 py-5 border-b border-(--border-primary)">
                         <h3 class="text-lg font-medium text-light">Message Statistics</h3>
                         <p class="text-sm text-muted mt-1">Basic information about this message</p>
                     </div>

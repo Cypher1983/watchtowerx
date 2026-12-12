@@ -301,7 +301,7 @@ const submit = () => {
                     </div>
 
                     <!-- Info Section -->
-                    <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                    <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                         <h3 class="text-lg font-medium text-light mb-4">ISP Information</h3>
                         <div class="space-y-4 text-sm text-muted">
                             <div>

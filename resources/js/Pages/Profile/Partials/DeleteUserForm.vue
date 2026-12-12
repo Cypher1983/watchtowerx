@@ -40,7 +40,7 @@ const closeModal = () => {
 
 <template>
     <section>
-        <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
             <header class="mb-4">
                 <h2 class="text-lg font-semibold text-red-400">Delete Account</h2>
                 <p class="mt-1 text-sm text-muted">
@@ -51,7 +51,7 @@ const closeModal = () => {
         </div>
 
         <Modal :show="confirmingUserDeletion" @close="closeModal">
-            <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+            <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                 <h2 class="text-lg font-semibold text-red-400 mb-2">
                     Are you sure you want to delete your account?
                 </h2>

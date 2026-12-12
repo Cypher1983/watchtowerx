@@ -91,7 +91,7 @@ const getStatusText = (isActive) => {
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <!-- Main Info -->
                     <div class="lg:col-span-2">
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                             <h3 class="text-lg font-semibold text-light mb-6">User Information</h3>
                             
                             <div class="space-y-6">
@@ -149,7 +149,7 @@ const getStatusText = (isActive) => {
                     <!-- Sidebar -->
                     <div class="space-y-6">
                         <!-- Roles & Permissions -->
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                             <h3 class="text-lg font-semibold text-light mb-4">Roles & Permissions</h3>
                             
                             <!-- Roles -->
@@ -174,7 +174,7 @@ const getStatusText = (isActive) => {
                                     <div 
                                         v-for="permission in user.permissions" 
                                         :key="permission"
-                                        class="text-xs text-light bg-white/5 px-2 py-1 rounded-sm"
+                                        class="text-xs text-light bg-(--surface-subtle) px-2 py-1 rounded-sm"
                                     >
                                         {{ permission }}
                                     </div>
@@ -184,7 +184,7 @@ const getStatusText = (isActive) => {
                         </div>
 
                         <!-- Quick Actions -->
-                        <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                        <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                             <h3 class="text-lg font-semibold text-light mb-4">Quick Actions</h3>
 
                             <p v-if="actionError" class="mb-4 rounded-md bg-red-900/20 border border-red-600/20 p-3 text-sm text-red-300">
@@ -195,7 +195,7 @@ const getStatusText = (isActive) => {
                                 <button
                                     v-if="user.can.toggle_status"
                                     @click="toggleStatus"
-                                    class="w-full flex items-center justify-center px-4 py-2 text-sm font-medium rounded-md border border-white/20 text-light hover:bg-white/5 transition-colors"
+                                    class="w-full flex items-center justify-center px-4 py-2 text-sm font-medium rounded-md border border-(--btn-default-border) text-light hover:bg-(--bg-hover) transition-colors"
                                 >
                                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"></path>

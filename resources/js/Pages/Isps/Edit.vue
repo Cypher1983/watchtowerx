@@ -319,7 +319,7 @@ const submit = () => {
                     </div>
 
                     <!-- Current Info Section -->
-                    <div class="bg-dark-card rounded-lg border border-white/10 p-6">
+                    <div class="bg-dark-card rounded-lg border border-(--border-primary) p-6">
                         <h3 class="text-lg font-medium text-light mb-4">Current ISP Information</h3>
                         <div class="space-y-4">
                             <div class="grid grid-cols-2 gap-4 text-sm">
@@ -346,7 +346,7 @@ const submit = () => {
                                 </div>
                             </div>
 
-                            <div v-if="isp.website" class="border-t border-white/10 pt-4">
+                            <div v-if="isp.website" class="border-t border-(--border-primary) pt-4">
                                 <span class="font-medium text-muted">Website:</span>
                                 <p class="text-light">
                                     <a :href="isp.website" target="_blank" rel="noopener noreferrer" class="text-primary hover:text-primary-light underline">
@@ -355,12 +355,12 @@ const submit = () => {
                                 </p>
                             </div>
 
-                            <div v-if="isp.notes" class="border-t border-white/10 pt-4">
+                            <div v-if="isp.notes" class="border-t border-(--border-primary) pt-4">
                                 <span class="font-medium text-muted">Notes:</span>
                                 <p class="text-light mt-1">{{ isp.notes }}</p>
                             </div>
 
-                            <div class="border-t border-white/10 pt-4 text-xs text-muted">
+                            <div class="border-t border-(--border-primary) pt-4 text-xs text-muted">
                                 <p>Created: {{ formatDateTime(isp.created_at) }}</p>
                                 <p>Last updated: {{ formatDateTime(isp.updated_at) }}</p>
                             </div>
