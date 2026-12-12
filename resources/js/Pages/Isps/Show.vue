@@ -125,7 +125,7 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                                         <li v-for="site in sites" :key="site.id" class="isp-site">
                                             <span class="isp-site__status" :class="`isp-site__status--${siteStatus(site).tone}`">{{ siteStatus(site).label }}</span>
                                             <span class="isp-site__name">
-                                                <Link :href="route('monitored-sites.dashboard', site.id)">{{ site.name }}</Link>
+                                                <Link :href="route('monitored-sites.show', site.id)">{{ site.name }}</Link>
                                                 <span class="isp-site__env">{{ site.env_type ?? '' }}</span>
                                             </span>
                                             <DailyStatusStrip :days="dailyStatus ? (dailyStatus[site.id] ?? []) : null" />

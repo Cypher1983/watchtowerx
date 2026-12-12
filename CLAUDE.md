@@ -121,13 +121,17 @@ scheduled_tasks          ← DB-driven cron; never hardcode Schedule::command() 
 
 After the transaction, `SendCronJobAlertJob` checks the reported jobs (gated like the resource alerts, plus maintenance windows). `CronJobAlertService::claimChanges()` alerts each `failed`/`interrupted` run once (keyed by `started_at` in `alerted_problem`/`alerted_run_at`), an `overdue` job once until it runs again, and a recovery once the alerted job is fine; a `running` job settles nothing. Claims are conditional updates, so concurrent workers alert a change once. One combined Telegram message and `CronJobAlert` email per beacon.
 
-The site dashboard shows them in `CronJobsPanel.vue` (prop `cronJobs` from `SiteDashboardService`, a live prop refreshed every 30 s; `still_reported` is false for jobs the latest beacon left out).
+The site page's Cron jobs tab shows them in `CronJobsPanel.vue` (prop `cronJobs` from `SiteDashboardService`, a live prop refreshed every 30 s; `still_reported` is false for jobs the latest beacon left out).
 
 The jobs that need attention (`MonitoredSystemCronJob::withProblem()`: failed, interrupted or overdue) also show on the main dashboard, the Ops Board and its TV mode. Each system there carries `cron: {problems: [{name, problem}]}`, which `useSystemHealth`'s `cronLine()` turns into the ⏰ line; the main dashboard's summary adds `cron_jobs_total` and `cron_jobs_needing_attention` for its Cron Jobs card.
 
-`composer` (BeaconX 9.3+) carries composer.lock's `content_hash` every report and the production `packages` list only when the lock changed or once a day. `PackageSyncService` (same transaction, not validated with the report) keeps one `monitored_system_packages` row per installed version: unchanged versions get `last_seen_at`, gone ones `removed_at`; rows are history and never deleted. `advisories:sync` (scheduler allowlist) fetches Packagist advisories for the installed package names into `package_advisories`; `VulnerablePackageService` matches versions against their ranges with `composer/semver`, for the server page's Package advisories card and the site dashboard's `PackageAdvisoriesPanel.vue`.
+`composer` (BeaconX 9.3+) carries composer.lock's `content_hash` every report and the production `packages` list only when the lock changed or once a day. `PackageSyncService` (same transaction, not validated with the report) keeps one `monitored_system_packages` row per installed version: unchanged versions get `last_seen_at`, gone ones `removed_at`; rows are history and never deleted. `advisories:sync` (scheduler allowlist) fetches Packagist advisories for the installed package names into `package_advisories`; `VulnerablePackageService` matches versions against their ranges with `composer/semver`, for the server page's Package advisories card and the site page's Packages tab (`PackageAdvisoriesPanel.vue`).
 
 `system.updates` (BeaconX 9.3+: `reboot_required`, `pending`, `security`, `checked_at`) is kept as the `os_updates` agent fact (`BeaconController::reportedOsUpdates()`, odd values dropped; stored without nulls like every fact). `ServerSpecService::reportedOsUpdates()` takes it from the newest report of the server's active sites within 7 days, for the server page's OS updates card.
+
+### Site page
+
+`monitored-sites.show` is the one page per site (`MonitoredSites/Show.vue`): `SiteDashboardService::props()` (figures live every 30 s, charts and health deferred) plus `site`, the record from `MonitoredSitesController::siteRecord()` (latest checks and alerts, server, ISP, repository, open Resolv ticket), and `siteContacts` (addresses only for those who may update the site). `AppTabs` with `sync-hash` splits it into Overview, Checks and history, Cron jobs, Packages, Contacts and Details. The old `monitored-sites.dashboard` URL, still in sent mail, redirects to it keeping `start_date`/`end_date`.
 
 ### Ops Board TV
 

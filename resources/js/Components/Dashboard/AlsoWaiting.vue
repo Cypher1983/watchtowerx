@@ -23,7 +23,7 @@ const cronChips = computed(() => props.systems
         id: system.id,
         name: system.name,
         text: cronLine(system).text,
-        href: route('monitored-sites.dashboard', system.id),
+        href: route('monitored-sites.show', system.id),
     })));
 
 const packageChips = computed(() => {
@@ -35,7 +35,7 @@ const packageChips = computed(() => {
             id: system.id,
             name: system.name,
             text: `${counts[system.id]} vulnerable ${counts[system.id] === 1 ? 'package' : 'packages'}`,
-            href: route('monitored-sites.dashboard', system.id),
+            href: route('monitored-sites.show', system.id),
         }));
 });
 

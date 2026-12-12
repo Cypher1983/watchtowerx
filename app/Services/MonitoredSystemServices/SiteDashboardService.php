@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
 use Inertia\Inertia;
 
 /**
- * Builds the props of a single system's dashboard (MonitoredSiteDashboard):
+ * Builds the dashboard props of a single system's page (MonitoredSites/Show):
  * summary, uptime and incident charts, and sampled BeaconX health metrics.
  */
 class SiteDashboardService

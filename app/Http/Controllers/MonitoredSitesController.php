@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\DashboardRangeRequest;
 use App\Http\Requests\StoreMonitoredSiteRequest;
 use App\Http\Requests\UpdateMonitoredSiteRequest;
+use App\Models\AlertContact;
 use App\Models\GitHubRepository;
 use App\Models\Isp;
 use App\Models\MonitoredSystem;
@@ -54,18 +55,16 @@ class MonitoredSitesController extends Controller
         private readonly UrlMonitorService $urlMonitor,
     ) {}
 
-    public function dashboard(DashboardRangeRequest $request, $system_id = null): Response
+    /**
+     * The old site dashboard URL, still linked from mail and bookmarks: the
+     * site page now holds the dashboard, so send it there with its range.
+     */
+    public function dashboard(DashboardRangeRequest $request, int $system_id): RedirectResponse
     {
-        $this->authorize('viewAny', MonitoredSystem::class);
-
-        // Capture current time once for consistency across calculations
-        $now = Carbon::now();
-
-        // Validated and capped range; defaults to the last 30 days, and today ends now.
-        $endDate = $request->endDate($now);
-        $startDate = $request->startDate($endDate);
-
-        return Inertia::render('MonitoredSites/MonitoredSiteDashboard', $this->siteDashboard->props((int) $system_id, $startDate, $endDate, $now));
+        return redirect()->route('monitored-sites.show', [
+            'monitoredSite' => $system_id,
+            ...array_filter($request->only(['start_date', 'end_date'])),
+        ]);
     }
 
     /**
@@ -215,15 +214,54 @@ class MonitoredSitesController extends Controller
     /**
      * Display the specified monitored site.
      */
-    public function show(MonitoredSystem $monitoredSite): Response
+    public function show(DashboardRangeRequest $request, MonitoredSystem $monitoredSite): Response
     {
         $this->authorize('view', $monitoredSite);
 
+        // One page per site: the dashboard's figures, charts and agent data
+        // (deferred and refreshed as before), plus the site's own record.
+        $now = Carbon::now();
+        $endDate = $request->endDate($now);
+        $startDate = $request->startDate($endDate);
+        $canEdit = $request->user()->can('update', $monitoredSite);
+
+        return Inertia::render('MonitoredSites/Show', [
+            ...$this->siteDashboard->props($monitoredSite->id, $startDate, $endDate, $now),
+            // With the acknowledgement fields for the site header.
+            'site' => fn (): MonitoredSystem => $this->siteRecord($monitoredSite)->withOutageAcknowledgement(),
+            'siteContacts' => fn (): array => $this->siteContacts($monitoredSite, $canEdit),
+            'canEditSite' => $canEdit,
+        ]);
+    }
+
+    /**
+     * The site's own alert contacts. Addresses go only to those who may edit
+     * the site, as on Edit site; the rest see who is told, not where.
+     *
+     * @return list<array{id: int, name: string, email?: string, is_active: bool}>
+     */
+    private function siteContacts(MonitoredSystem $monitoredSite, bool $withEmail): array
+    {
+        return $this->contactService->getContactsForSystem($monitoredSite)
+            ->map(fn (AlertContact $contact): array => [
+                'id' => $contact->id,
+                'name' => $contact->name,
+                ...($withEmail ? ['email' => $contact->email] : []),
+                'is_active' => $contact->is_active,
+            ])->values()->all();
+    }
+
+    /**
+     * The site with its latest alerts and checks, ISP, server and repository,
+     * its outage and missed-beacon counts, and its open outage ticket.
+     */
+    private function siteRecord(MonitoredSystem $monitoredSite): MonitoredSystem
+    {
         $monitoredSite->load(['alerts' => function ($query) {
             $query->orderBy('created_at', 'desc')->limit(20);
         }, 'statusLogs' => function ($query) {
             $query->latest('checked_at')->limit(self::RECENT_CHECKS_SHOWN);
-        }, 'isp', 'server:id,name']);
+        }, 'isp', 'server:id,name', 'githubRepository:id,full_name']);
 
         $counts = $this->incidentCounting->countOutagesForSystemsBulk([$monitoredSite->id], now()->subDay(), now());
         $monitoredSite->errors_24h = $counts[$monitoredSite->id]['total'] ?? 0;
@@ -233,10 +271,12 @@ class MonitoredSitesController extends Controller
         $missedBeacons = $this->incidentCounting->countMissedBeaconsForSystemsBulk([$monitoredSite->id], now()->subDays(30), now());
         $monitoredSite->missed_beacons_30d = $missedBeacons[$monitoredSite->id] ?? 0;
 
-        return Inertia::render('MonitoredSites/Show', [
-            // With the acknowledgement fields for the site header.
-            'site' => $monitoredSite->withOutageAcknowledgement(),
-        ]);
+        // The Resolv ticket of the outage under way, for the header's link.
+        $monitoredSite->setAttribute('open_ticket', $monitoredSite->resolvOutageTickets()->ongoing()
+            ->whereNotNull('ticket_url')->latest('id')
+            ->first(['reference_id', 'ticket_url'])?->only(['reference_id', 'ticket_url']));
+
+        return $monitoredSite;
     }
 
     /**

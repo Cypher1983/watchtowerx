@@ -19,7 +19,7 @@ beforeEach(function () {
 
 dataset('dashboards', [
     'main' => fn () => route('dashboard'),
-    'site' => fn () => route('monitored-sites.dashboard', test()->site->id),
+    'site' => fn () => route('monitored-sites.show', test()->site),
 ]);
 
 it('rejects a malformed date instead of failing', function (string $url) {

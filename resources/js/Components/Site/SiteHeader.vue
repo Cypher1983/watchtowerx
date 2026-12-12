@@ -8,8 +8,9 @@ import { useDownDuration } from '@/composables/useDownDuration.js';
 import { useOutageAcknowledge } from '@/composables/useOutageAcknowledge.js';
 import { useRunSiteCheck } from '@/composables/useRunSiteCheck.js';
 
-// The shared header of a site's pages (Overview, History & details): where you
-// are, what state the site is in, and the outage with its Acknowledge button.
+// The site page's header: where you are, what state the site is in, the
+// outage with its Acknowledge button, and links to what the site hangs off:
+// its server, ISP, open outage ticket and repository.
 const props = defineProps({
     site: { type: Object, required: true },
 });
@@ -37,6 +38,25 @@ const status = computed(() => {
     return { label: 'Up', tone: 'up' };
 });
 const isDown = computed(() => status.value.tone === 'down');
+
+// Each only when the site has one and the user may open where it leads.
+const can = computed(() => page.props.auth?.user?.can ?? {});
+const related = computed(() => {
+    const links = [];
+    if (props.site.server && can.value.viewServers) {
+        links.push({ key: 'server', label: 'Server', text: props.site.server.name, href: route('servers.show', props.site.server.id) });
+    }
+    if (props.site.isp && can.value.viewIsps) {
+        links.push({ key: 'isp', label: 'ISP', text: props.site.isp.name, href: route('isps.show', props.site.isp.id) });
+    }
+    if (props.site.open_ticket?.ticket_url) {
+        links.push({ key: 'ticket', label: 'Ticket', text: props.site.open_ticket.reference_id ?? 'Open in Resolv', href: props.site.open_ticket.ticket_url, external: true });
+    }
+    if (props.site.github_repository && can.value.viewRepos) {
+        links.push({ key: 'repo', label: 'Repo', text: props.site.github_repository.full_name, href: route('repos.index', { site: props.site.id }) });
+    }
+    return links;
+});
 </script>
 
 <template>
@@ -61,6 +81,14 @@ const isDown = computed(() => status.value.tone === 'down');
                     >{{ site.env_type ?? 'Unknown' }}</span>
                     <a v-if="site.url" :href="site.url" target="_blank" rel="noopener noreferrer" class="site-header__url">{{ site.url }}</a>
                 </div>
+
+                <ul v-if="related.length" class="site-header__related" aria-label="Related">
+                    <li v-for="link in related" :key="link.key">
+                        <span class="site-header__related-label">{{ link.label }}</span>
+                        <a v-if="link.external" :href="link.href" target="_blank" rel="noopener noreferrer">{{ link.text }}<span class="sr-only"> (opens in a new tab)</span></a>
+                        <Link v-else :href="link.href">{{ link.text }}</Link>
+                    </li>
+                </ul>
 
                 <!-- The outage, and who is on it. -->
                 <div v-if="isDown" class="site-header__outage">
@@ -172,6 +200,35 @@ const isDown = computed(() => status.value.tone === 'down');
 }
 
 .site-header__url:hover {
+    text-decoration: underline;
+}
+
+.site-header__related {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+}
+
+.site-header__related li {
+    display: flex;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.site-header__related-label {
+    color: var(--text-secondary);
+}
+
+.site-header__related a {
+    color: var(--text-accent);
+    overflow-wrap: anywhere;
+}
+
+.site-header__related a:hover {
     text-decoration: underline;
 }
 

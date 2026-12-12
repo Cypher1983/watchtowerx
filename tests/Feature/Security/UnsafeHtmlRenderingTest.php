@@ -12,7 +12,6 @@ const REVIEWED_V_HTML = [
     'Components/Pagination.vue' => 'link.label',
     'Pages/MonitoredSites/Create.vue' => 'tab.icon',
     'Pages/MonitoredSites/Edit.vue' => 'tab.icon',
-    'Pages/MonitoredSites/Show.vue' => 'tab.icon',
 ];
 
 it('renders no user data as raw HTML', function () {
