@@ -6,7 +6,7 @@
             <PageHeader title="Settings" subtitle="Configure your application settings" />
         </template>
 
-        <div class="pt-6">
+        <div class="pt-6 pb-12">
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8 flex flex-col lg:flex-row gap-6 lg:items-start">
 
                 <!-- Settings menu: this page's sections plus email monitors, users and roles -->
@@ -14,35 +14,12 @@
                     <SettingsNav :active-tab="activeTab" @select="setTab" />
                 </div>
 
-                <!-- Section content — constrained to viewport so the page body never scrolls -->
-                <div class="flex-1 min-w-0 overflow-y-auto pb-6" style="max-height: calc(100vh - 230px)">
+                <!-- Section content: scrolls with the page -->
+                <div class="flex-1 min-w-0">
 
                 <!-- ── General Tab ─────────────────────────────────────── -->
                 <div v-show="activeTab === 'general'">
                     <div class="space-y-6">
-                        <!-- Appearance -->
-                        <div class="settings-card">
-                            <h4 class="settings-card-title">Appearance</h4>
-                            <p class="settings-card-desc">Customize the application's visual theme</p>
-                            <div class="flex items-center justify-between py-3">
-                                <div class="flex-1">
-                                    <h5 class="text-sm font-medium text-light">Theme Preference</h5>
-                                    <p class="text-xs text-muted mt-1">
-                                        Current: {{ currentThemeOption?.label || 'Unknown' }}
-                                        <span v-if="currentTheme === 'auto'">(Using {{ resolvedTheme }})</span>
-                                    </p>
-                                </div>
-                                <div class="flex gap-2">
-                                    <button v-for="option in themeOptions" :key="option.value" @click="updateTheme(option.value)" class="theme-btn" :class="{ 'theme-btn-active': currentTheme === option.value, 'theme-btn-disabled': isThemeUpdating }" :disabled="isThemeUpdating" :title="option.description" :aria-label="option.label" :aria-pressed="currentTheme === option.value">
-                                        <svg v-if="option.icon === 'moon'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
-                                        <svg v-else-if="option.icon === 'sun'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-                                        <svg v-else-if="option.icon === 'squares'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" /></svg>
-                                        <svg v-else-if="option.icon === 'computer'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
                         <!-- Monitoring -->
                         <div class="settings-card">
                             <h4 class="settings-card-title">Monitoring</h4>
@@ -103,7 +80,12 @@
 
 
                         <EnvironmentAlertPolicies :policies="environmentAlertPolicies" />
+                    </div>
+                </div>
 
+                <!-- ── Ops Board Tab ───────────────────────────────────── -->
+                <div v-show="activeTab === 'ops-board'">
+                    <div class="space-y-6">
                         <!-- Ops Board -->
                         <div class="settings-card">
                             <h4 class="settings-card-title">Ops Board</h4>
@@ -133,7 +115,12 @@
                                 </div>
                             </form>
                         </div>
+                    </div>
+                </div>
 
+                <!-- ── Connections Tab ─────────────────────────────────── -->
+                <div v-show="activeTab === 'connections'">
+                    <div class="space-y-6">
                         <!-- Resolv -->
                         <div class="settings-card">
                             <h4 class="settings-card-title">Resolv</h4>
@@ -700,7 +687,7 @@
                     </div>
                 </div>
 
-                </div><!-- end scrollable section content -->
+                </div><!-- end section content -->
             </div>
         </div>
     </AuthenticatedLayout>
@@ -1040,7 +1027,7 @@
 
 <script setup>
 import PageHeader from '@/Components/PageHeader.vue';
-import { ref, computed, reactive, onMounted, onUnmounted } from 'vue';
+import { ref, computed, reactive, onMounted } from 'vue';
 import { Head, router, Link, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -1052,7 +1039,6 @@ import MultiSelectCombobox from '@/Components/MultiSelectCombobox.vue';
 import SettingsNav from '@/Components/SettingsNav.vue';
 import EnvironmentAlertPolicies from '@/Components/Settings/EnvironmentAlertPolicies.vue';
 import { useAppConfig } from '@/composables/useAppConfig.js';
-import { useTheme } from '@/composables/useTheme.js';
 import { useConfirm } from '@/composables/useConfirm.js';
 import { useDialogFocus } from '@/composables/useDialogFocus.js';
 import { useDateTime } from '@/composables/useDateTime.js';
@@ -1075,7 +1061,7 @@ const props = defineProps({
 // ── Sections ─────────────────────────────────────────────────────────────────
 
 // The sections SettingsNav can open in place (also accepted as ?tab=).
-const VALID_TABS = ['general', 'email', 'telegram', 'scheduled-tasks', 'email-mailboxes'];
+const VALID_TABS = ['general', 'email', 'telegram', 'scheduled-tasks', 'email-mailboxes', 'ops-board', 'connections'];
 const activeTab = ref(props.initialTab && VALID_TABS.includes(props.initialTab) ? props.initialTab : 'general');
 
 const setTab = (id) => {
@@ -1088,22 +1074,12 @@ const setTab = (id) => {
 onMounted(() => {
     const tab = new URLSearchParams(window.location.search).get('tab');
     if (tab && VALID_TABS.includes(tab)) activeTab.value = tab;
-    document.documentElement.style.overflowY = 'hidden';
 });
 
-onUnmounted(() => {
-    document.documentElement.style.overflowY = '';
-});
-
-// ── App config & theme ───────────────────────────────────────────────────────
+// ── App config ───────────────────────────────────────────────────────────────
 
 const { config, configMeta, getConfig } = useAppConfig();
 const { confirm } = useConfirm();
-
-const {
-    currentTheme, themeOptions, resolvedTheme,
-    isUpdating: isThemeUpdating, currentThemeOption, updateTheme,
-} = useTheme();
 
 // ── Settings toggles ─────────────────────────────────────────────────────────
 
@@ -1900,18 +1876,6 @@ const submitTaskForm = () => {
 }
 .github-test--error { color: var(--status-error); }
 .timeout-input:focus { outline: none; border-color: color-mix(in srgb, var(--text-accent) 50%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-accent) 15%, transparent); }
-
-/* ── Theme buttons ───────────────────────────────────────────────────────── */
-.theme-btn {
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 0.5rem; border-radius: 6px;
-    border: 1px solid var(--border-primary);
-    background: var(--bg-hover); color: var(--text-secondary);
-    transition: all 150ms; cursor: pointer;
-}
-.theme-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--text-accent) 10%, transparent); border-color: color-mix(in srgb, var(--text-accent) 20%, transparent); color: var(--text-accent); }
-.theme-btn-active { background: color-mix(in srgb, var(--text-accent) 15%, transparent) !important; border-color: color-mix(in srgb, var(--text-accent) 30%, transparent) !important; color: var(--text-accent) !important; }
-.theme-btn-disabled, .theme-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ── Threshold tags ──────────────────────────────────────────────────────── */
 .threshold-tag {

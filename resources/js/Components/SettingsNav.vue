@@ -32,8 +32,6 @@ const groups = computed(() => {
             name: 'Monitoring',
             items: [
                 section('general', 'General'),
-                section('email', 'Email'),
-                section('telegram', 'Telegram'),
                 section('scheduled-tasks', 'Scheduled tasks'),
                 {
                     key: 'email-mailboxes',
@@ -50,6 +48,21 @@ const groups = computed(() => {
                     allowed: can.manageAlertSounds,
                 },
             ],
+        },
+        {
+            name: 'Notifications',
+            items: [
+                section('email', 'Email'),
+                section('telegram', 'Telegram'),
+            ],
+        },
+        {
+            name: 'Ops Board',
+            items: [section('ops-board', 'TV screens')],
+        },
+        {
+            name: 'Connections',
+            items: [section('connections', 'Resolv & GitHub')],
         },
         {
             name: 'Access',
