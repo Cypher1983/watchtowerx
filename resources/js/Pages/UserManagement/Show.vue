@@ -1,4 +1,5 @@
 <script setup>
+import AppBadge from '@/Components/AppBadge.vue';
 import { computed } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -44,11 +45,6 @@ const deleteUser = async () => {
     }
 };
 
-const getBadgeColor = (isActive) => {
-    return isActive 
-        ? 'bg-green-400/10 text-green-400 border-green-400/20' 
-        : 'bg-red-400/10 text-red-400 border-red-400/20';
-};
 
 const getStatusText = (isActive) => {
     return isActive ? 'Active' : 'Inactive';
@@ -108,12 +104,7 @@ const getStatusText = (isActive) => {
                                     <div>
                                         <p class="block text-sm font-medium text-muted">Status</p>
                                         <div class="mt-1 flex items-center">
-                                            <span 
-                                                class="inline-flex px-2 py-1 text-xs font-medium rounded-full border"
-                                                :class="getBadgeColor(user.is_active)"
-                                            >
-                                                {{ getStatusText(user.is_active) }}
-                                            </span>
+                                            <AppBadge :tone="user.is_active ? 'ok' : 'neutral'">{{ getStatusText(user.is_active) }}</AppBadge>
                                         </div>
                                     </div>
                                     <div>
@@ -152,13 +143,14 @@ const getStatusText = (isActive) => {
                             <div class="mb-6">
                                 <p class="block text-sm font-medium text-muted mb-2">Roles</p>
                                 <div v-if="user.roles && user.roles.length > 0" class="flex flex-wrap gap-2">
-                                    <span 
-                                        v-for="role in user.roles" 
+                                    <AppBadge
+                                        v-for="role in user.roles"
                                         :key="role"
-                                        class="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-blue-400/10 text-blue-400 border border-blue-400/20 capitalize"
+                                        :tone="role === 'admin' ? 'info' : 'neutral'"
+                                        class="capitalize"
                                     >
                                         {{ role }}
-                                    </span>
+                                    </AppBadge>
                                 </div>
                                 <p v-else class="text-sm text-muted">No roles assigned</p>
                             </div>
