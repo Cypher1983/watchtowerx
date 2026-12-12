@@ -16,13 +16,13 @@ beforeEach(function () {
     $this->send = fn (): array => app(TelegramService::class)->sendMessage('123:token', '-100', 'Site down');
 });
 
-it('logs no activity while Telegram is disabled', function () {
+it('logs a message as held, not sent, while Telegram is disabled', function () {
     ConfigService::set('telegram_disabled', true);
     Http::fake();
 
     expect(($this->send)())->toMatchArray(['success' => false, 'disabled' => true]);
     Http::assertNothingSent();
-    expect(TelegramActivity::count())->toBe(0);
+    expect(TelegramActivity::pluck('status')->all())->toBe([TelegramActivity::STATUS_HELD]);
 });
 
 it('logs activity for a message it sent', function () {
@@ -60,7 +60,7 @@ it('gives up after two retries', function () {
 
     expect(($this->send)()['success'])->toBeFalse();
     Http::assertSentCount(3);
-    expect(TelegramActivity::count())->toBe(0);
+    expect(TelegramActivity::pluck('status')->all())->toBe([TelegramActivity::STATUS_FAILED]);
 });
 
 it('waits as long as a rate limit asks before retrying', function () {
