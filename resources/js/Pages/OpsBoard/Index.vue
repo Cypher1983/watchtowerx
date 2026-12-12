@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -10,8 +10,9 @@ import { deployVerb } from '@/composables/useDeployWording.js';
 import TvBoard from '@/Components/OpsBoard/TvBoard.vue';
 import FormTabs from '@/Components/Form/FormTabs.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
+import SidePanel from '@/Components/SidePanel.vue';
+import AppTabs from '@/Components/AppTabs.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
-import { useDialogFocus } from '@/composables/useDialogFocus.js';
 import { useDownDuration } from '@/composables/useDownDuration.js';
 import { useSystemHealth } from '@/composables/useSystemHealth.js';
 import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
@@ -129,9 +130,48 @@ onMounted(() => {
 });
 onUnmounted(() => clearInterval(timer));
 
+// ── Ticket queue ─────────────────────────────────────────────────────────────
+
+// Presets of the filters for the usual questions. Counts come from Resolv's
+// totals, which cover every application, so they only show without one picked.
+const QUEUE_PRESETS = [
+    { key: 'open', label: 'Open and pending', filters: { status: 'open,pending', priority: '', sla: '' } },
+    { key: 'breached', label: 'SLA breached', filters: { status: 'open,pending', priority: '', sla: 'breached' } },
+    { key: 'at-risk', label: 'SLA at risk', filters: { status: 'open,pending', priority: '', sla: 'at-risk' } },
+    { key: 'urgent', label: 'Urgent', filters: { status: 'open,pending', priority: 'urgent', sla: '' } },
+];
+const presetCount = (key) => {
+    const totals = props.board.totals;
+    if (!totals || filters.application) return null;
+    return { open: totals.open + totals.pending, breached: totals.sla_breached, 'at-risk': totals.sla_at_risk }[key] ?? null;
+};
+const isPreset = (preset) => Object.entries(preset.filters).every(([key, value]) => filters[key] === value);
+const applyPreset = (preset) => {
+    Object.assign(filters, preset.filters);
+    applyFilters();
+};
+
+// The tiles lead to what they count: down systems to Incidents, tickets to
+// the queue with the matching chip on. Breached comes before at risk.
+const showPreset = (key) => {
+    activeTab.value = 'tickets';
+    filters.application = '';
+    applyPreset(QUEUE_PRESETS.find((preset) => preset.key === key));
+};
+const KPI_ACTIONS = {
+    down: { label: 'Show incidents', run: () => { activeTab.value = 'incidents'; } },
+    sla: { label: 'Show tickets', run: () => showPreset(props.board.totals?.sla_breached ? 'breached' : 'at-risk') },
+    open: { label: 'Show tickets', run: () => showPreset('open') },
+};
+
+// Breached or overdue first, then due soon, then the rest; oldest first in each.
+const SLA_RANK = { critical: 0, warn: 1 };
+const slaRank = (ticket) => SLA_RANK[slaState(ticket)?.tone] ?? 2;
+const queue = computed(() => [...props.board.tickets].sort((a, b) => slaRank(a) - slaRank(b)
+    || new Date(a.created_at) - new Date(b.created_at)));
+
 // ── Ticket detail panel ──────────────────────────────────────────────────────
 
-const panel = ref(null);
 const selected = ref(null);
 const detail = ref(null);
 const detailError = ref(null);
@@ -154,12 +194,19 @@ const openTicket = async (ticket) => {
     }
 };
 
+// Description and Thread as tabs, the reply count on Thread. A ticket opens
+// on its description, or on its thread when it has none.
+const ticketTab = ref('description');
+const ticketTabs = computed(() => [
+    { key: 'description', label: 'Description' },
+    { key: 'thread', label: 'Thread', count: detail.value?.thread?.length ?? 0, countLabel: 'replies' },
+]);
+watch(detail, (loaded) => { ticketTab.value = loaded && !loaded.description ? 'thread' : 'description'; });
+
 const closeTicket = () => {
     detailRequest++;
     selected.value = null;
 };
-
-useDialogFocus(panel, () => selected.value !== null, closeTicket);
 
 const AUTHOR_LABELS = { agent: 'Agent', customer: 'Customer', guest: 'Guest', integration: 'WatchTowerX' };
 
@@ -277,6 +324,9 @@ const wallGroups = computed(() => (groupedByServer.value
                             <dt class="ops-kpi__label">{{ kpi.label }}</dt>
                             <dd class="ops-kpi__value">{{ kpi.value }}</dd>
                             <dd v-if="kpi.detail" class="ops-kpi__detail">{{ kpi.detail }}</dd>
+                            <dd v-if="KPI_ACTIONS[kpi.key]" class="ops-kpi__action">
+                                <button type="button" class="ops-kpi__button" @click="KPI_ACTIONS[kpi.key].run()">{{ KPI_ACTIONS[kpi.key].label }}</button>
+                            </dd>
                         </div>
                     </dl>
 
@@ -383,6 +433,21 @@ const wallGroups = computed(() => (groupedByServer.value
 
                     <template #tickets>
                     <div class="space-y-4">
+                    <div role="group" aria-label="Show tickets" class="ops-presets">
+                        <button
+                            v-for="preset in QUEUE_PRESETS"
+                            :key="preset.key"
+                            type="button"
+                            class="ops-preset"
+                            :class="{ 'ops-preset--current': isPreset(preset) }"
+                            :aria-pressed="isPreset(preset)"
+                            @click="applyPreset(preset)"
+                        >
+                            {{ preset.label }}
+                            <span v-if="presetCount(preset.key) !== null" class="ops-preset__count">{{ presetCount(preset.key) }}</span>
+                        </button>
+                    </div>
+
                     <form class="ops-filters" @submit.prevent="applyFilters">
                         <label>
                             <span>Status</span>
@@ -418,7 +483,7 @@ const wallGroups = computed(() => (groupedByServer.value
 
                     <div class="ops-table-wrap">
                         <table class="ops-table">
-                            <caption class="sr-only">Resolv tickets</caption>
+                            <caption class="ops-queue-caption"><span class="sr-only">Resolv tickets: </span>SLA problems first, then the oldest.</caption>
                             <thead>
                                 <tr>
                                     <th scope="col">Ticket</th>
@@ -431,10 +496,16 @@ const wallGroups = computed(() => (groupedByServer.value
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="ticket in board.tickets" :key="ticket.reference_id" :class="{ 'ops-row--selected': selected?.reference_id === ticket.reference_id }">
+                                <tr
+                                    v-for="ticket in queue"
+                                    :key="ticket.reference_id"
+                                    class="ops-row"
+                                    :class="{ 'ops-row--selected': selected?.reference_id === ticket.reference_id }"
+                                    @click="openTicket(ticket)"
+                                >
                                     <td>
                                         <span class="ops-ref">{{ ticket.reference_id }}</span>
-                                        <button type="button" class="ops-subject" @click="openTicket(ticket)">{{ ticket.subject }}</button>
+                                        <button type="button" class="ops-subject" @click.stop="openTicket(ticket)">{{ ticket.subject }}</button>
                                     </td>
                                     <td>{{ ticket.application?.name ?? '—' }}</td>
                                     <td><span class="ops-pill" :class="`ops-pill--${ticket.priority}`">{{ ticket.priority }}</span></td>
@@ -462,58 +533,55 @@ const wallGroups = computed(() => (groupedByServer.value
             </div>
         </div>
 
-        <Teleport to="body">
-            <div v-if="selected" class="ops-panel-backdrop" @click.self="closeTicket">
-                <aside ref="panel" class="ops-panel" role="dialog" aria-modal="true" aria-labelledby="ops-panel-title">
-                    <header class="ops-panel__head">
-                        <div class="min-w-0">
-                            <p class="ops-ref">{{ selected.reference_id }} · {{ selected.application?.name ?? '—' }}</p>
-                            <h2 id="ops-panel-title" class="ops-panel__title">{{ selected.subject }}</h2>
-                            <p class="ops-panel__meta">
-                                <span class="ops-pill" :class="`ops-pill--${selected.priority}`">{{ selected.priority }}</span>
-                                <span class="capitalize">{{ selected.status }}</span>
-                                <span>· {{ selected.assignee?.name ?? 'Unassigned' }}</span>
-                            </p>
-                        </div>
-                        <button type="button" class="ops-panel__close" aria-label="Close ticket" @click="closeTicket">×</button>
-                    </header>
+        <SidePanel
+            :open="selected !== null"
+            :title="selected?.subject ?? ''"
+            :eyebrow="selected ? `${selected.reference_id} · ${selected.application?.name ?? '—'}` : ''"
+            close-label="Close ticket"
+            wide
+            @close="closeTicket"
+        >
+            <template v-if="selected" #badges>
+                <span class="ops-panel__meta">
+                    <span class="ops-pill" :class="`ops-pill--${selected.priority}`">{{ selected.priority }}</span>
+                    <span class="capitalize">{{ selected.status }}</span>
+                    <span>· {{ selected.assignee?.name ?? 'Unassigned' }}</span>
+                </span>
+            </template>
 
-                    <div class="ops-panel__body">
-                        <a v-if="selected.url" :href="selected.url" target="_blank" rel="noopener noreferrer" class="ops-open-link">Open in Resolv ↗</a>
+            <template v-if="selected">
+                <a v-if="selected.url" :href="selected.url" target="_blank" rel="noopener noreferrer" class="ops-open-link">Open in Resolv ↗</a>
 
-                        <p v-if="loadingDetail" class="text-muted text-sm" role="status">Loading the ticket…</p>
-                        <p v-else-if="detailError" class="ops-banner" role="alert">{{ detailError }}</p>
+                <p v-if="loadingDetail" class="text-muted text-sm" role="status">Loading the ticket…</p>
+                <p v-else-if="detailError" class="ops-banner" role="alert">{{ detailError }}</p>
 
-                        <template v-else-if="detail">
-                            <section v-if="detail.description" aria-labelledby="ops-description">
-                                <h3 id="ops-description" class="ops-panel__section">Description</h3>
-                                <p class="ops-body">{{ detail.description }}</p>
-                                <p v-if="detail.requester?.name" class="ops-panel__meta">From {{ detail.requester.name }}</p>
-                            </section>
+                <AppTabs v-else-if="detail" v-model="ticketTab" :tabs="ticketTabs" label="Ticket">
+                    <template #description>
+                        <p v-if="detail.description" class="ops-body">{{ detail.description }}</p>
+                        <p v-else class="text-muted text-sm">No description.</p>
+                        <p v-if="detail.requester?.name" class="ops-panel__meta">From {{ detail.requester.name }}</p>
+                    </template>
 
-                            <section aria-labelledby="ops-thread">
-                                <h3 id="ops-thread" class="ops-panel__section">Thread</h3>
-                                <ol v-if="detail.thread?.length" class="ops-thread">
-                                    <li v-for="(reply, index) in detail.thread" :key="index" class="ops-reply" :class="{ 'ops-reply--internal': reply.is_internal }">
-                                        <p class="ops-reply__head">
-                                            <span class="font-medium text-light">{{ reply.author }}</span>
-                                            <span class="text-muted">{{ AUTHOR_LABELS[reply.author_type] ?? reply.author_type }}</span>
-                                            <span v-if="reply.is_internal" class="ops-internal">Internal note</span>
-                                            <span class="text-muted ms-auto" :title="formatDateTime(reply.created_at)">{{ formatRelative(reply.created_at) }}</span>
-                                        </p>
-                                        <p class="ops-body">{{ reply.body }}</p>
-                                        <ul v-if="reply.attachments?.length" class="ops-attachments">
-                                            <li v-for="attachment in reply.attachments" :key="attachment.name">{{ attachment.name }} <span class="text-muted">{{ formatSize(attachment.size) }}</span></li>
-                                        </ul>
-                                    </li>
-                                </ol>
-                                <p v-else class="text-muted text-sm">No replies yet.</p>
-                            </section>
-                        </template>
-                    </div>
-                </aside>
-            </div>
-        </Teleport>
+                    <template #thread>
+                        <ol v-if="detail.thread?.length" class="ops-thread">
+                            <li v-for="(reply, index) in detail.thread" :key="index" class="ops-reply" :class="{ 'ops-reply--internal': reply.is_internal }">
+                                <p class="ops-reply__head">
+                                    <span class="font-medium text-light">{{ reply.author }}</span>
+                                    <span class="text-muted">{{ AUTHOR_LABELS[reply.author_type] ?? reply.author_type }}</span>
+                                    <span v-if="reply.is_internal" class="ops-internal">Internal note</span>
+                                    <span class="text-muted ms-auto" :title="formatDateTime(reply.created_at)">{{ formatRelative(reply.created_at) }}</span>
+                                </p>
+                                <p class="ops-body">{{ reply.body }}</p>
+                                <ul v-if="reply.attachments?.length" class="ops-attachments">
+                                    <li v-for="attachment in reply.attachments" :key="attachment.name">{{ attachment.name }} <span class="text-muted">{{ formatSize(attachment.size) }}</span></li>
+                                </ul>
+                            </li>
+                        </ol>
+                        <p v-else class="text-muted text-sm">No replies yet.</p>
+                    </template>
+                </AppTabs>
+            </template>
+        </SidePanel>
     </AuthenticatedLayout>
     </template>
 </template>
@@ -541,6 +609,56 @@ const wallGroups = computed(() => (groupedByServer.value
     margin-top: 0.25rem;
     color: var(--text-muted);
     font-size: 0.75rem;
+}
+
+.ops-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.ops-preset {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--border-primary);
+    border-radius: 999px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.ops-preset:hover {
+    color: var(--text-primary);
+    border-color: var(--text-muted);
+}
+
+.ops-preset:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
+}
+
+.ops-preset--current {
+    border-color: var(--text-accent);
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.ops-preset__count {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.ops-queue-caption {
+    caption-side: top;
+    padding: 0.75rem 1rem 0;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+    text-align: left;
 }
 
 .ops-tv-link {
@@ -594,6 +712,45 @@ const wallGroups = computed(() => (groupedByServer.value
     margin: 0;
     color: var(--text-secondary);
     font-size: 0.75rem;
+}
+
+/* The button's click area covers the whole tile. */
+.ops-kpi:has(.ops-kpi__button) {
+    position: relative;
+}
+
+.ops-kpi:has(.ops-kpi__button):hover {
+    border-color: var(--text-muted);
+}
+
+.ops-kpi__action {
+    margin: 0.25rem 0 0;
+}
+
+.ops-kpi__button {
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--text-accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ops-kpi__button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+}
+
+.ops-kpi__button:focus-visible {
+    outline: none;
+}
+
+.ops-kpi__button:focus-visible::after {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
 }
 
 .ops-kpi--critical .ops-kpi__value { color: var(--status-error); }
@@ -853,41 +1010,13 @@ const wallGroups = computed(() => (groupedByServer.value
 }
 
 .ops-subject:hover { text-decoration: underline; }
+.ops-row { cursor: pointer; }
+.ops-row:hover td,
 .ops-row--selected td { background: var(--surface-subtle); }
 
-.ops-panel-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    display: flex;
-    justify-content: flex-end;
-    background: rgb(0 0 0 / 0.45);
-}
 
-.ops-panel {
-    display: flex;
-    flex-direction: column;
-    width: min(100%, 36rem);
-    height: 100%;
-    background: var(--bg-card);
-    border-left: 1px solid var(--border-primary);
-    box-shadow: -12px 0 32px rgb(0 0 0 / 0.3);
-}
 
-.ops-panel__head {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1.25rem;
-    border-bottom: 1px solid var(--border-primary);
-}
 
-.ops-panel__title {
-    margin: 0.25rem 0;
-    color: var(--text-primary);
-    font-size: 1.0625rem;
-    font-weight: 600;
-}
 
 .ops-panel__meta {
     display: flex;
@@ -898,33 +1027,8 @@ const wallGroups = computed(() => (groupedByServer.value
     font-size: 0.8125rem;
 }
 
-.ops-panel__close {
-    align-self: flex-start;
-    padding: 0 0.5rem;
-    background: none;
-    border: 0;
-    color: var(--text-muted);
-    font-size: 1.5rem;
-    line-height: 1;
-    cursor: pointer;
-}
 
-.ops-panel__body {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    padding: 1.25rem;
-    overflow-y: auto;
-}
 
-.ops-panel__section {
-    margin: 0 0 0.5rem;
-    color: var(--text-muted);
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
 
 .ops-open-link {
     align-self: flex-start;
