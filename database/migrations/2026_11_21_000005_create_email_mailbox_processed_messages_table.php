@@ -14,15 +14,17 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('email_mailbox_processed_messages', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('email_mailbox_id')->constrained('email_mailboxes')->cascadeOnDelete();
-            // sha256 of the Message-ID header, else of the folder and IMAP UID.
-            $table->char('message_key', 64);
-            $table->timestamp('processed_at');
+        if (! Schema::hasTable('email_mailbox_processed_messages')) {
+            Schema::create('email_mailbox_processed_messages', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('email_mailbox_id')->constrained('email_mailboxes')->cascadeOnDelete();
+                // sha256 of the Message-ID header, else of the folder and IMAP UID.
+                $table->char('message_key', 64);
+                $table->timestamp('processed_at');
 
-            $table->unique(['email_mailbox_id', 'message_key'], 'mailbox_processed_message_unique');
-        });
+                $table->unique(['email_mailbox_id', 'message_key'], 'mailbox_processed_message_unique');
+            });
+        }
     }
 
     public function down(): void

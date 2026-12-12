@@ -16,17 +16,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('monitored_system_agent_snapshots', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('monitored_system_id')->constrained()->restrictOnDelete();
-            $table->char('hash', 64);
-            $table->json('facts');
-            $table->timestamp('first_seen_at');
-            $table->timestamp('last_seen_at');
-            $table->timestamps();
+        if (! Schema::hasTable('monitored_system_agent_snapshots')) {
+            Schema::create('monitored_system_agent_snapshots', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('monitored_system_id')->constrained()->restrictOnDelete();
+                $table->char('hash', 64);
+                $table->json('facts');
+                $table->timestamp('first_seen_at');
+                $table->timestamp('last_seen_at');
+                $table->timestamps();
 
-            $table->unique(['monitored_system_id', 'hash']);
-        });
+                $table->unique(['monitored_system_id', 'hash']);
+            });
+        }
     }
 
     public function down(): void
