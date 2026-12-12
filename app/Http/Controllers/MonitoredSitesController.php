@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\DashboardRangeRequest;
 use App\Http\Requests\StoreMonitoredSiteRequest;
 use App\Http\Requests\UpdateMonitoredSiteRequest;
+use App\Models\AlertContact;
 use App\Models\GitHubRepository;
 use App\Models\Isp;
 use App\Models\MonitoredSystem;
@@ -222,12 +223,32 @@ class MonitoredSitesController extends Controller
         $now = Carbon::now();
         $endDate = $request->endDate($now);
         $startDate = $request->startDate($endDate);
+        $canEdit = $request->user()->can('update', $monitoredSite);
 
         return Inertia::render('MonitoredSites/Show', [
             ...$this->siteDashboard->props($monitoredSite->id, $startDate, $endDate, $now),
             // With the acknowledgement fields for the site header.
             'site' => fn (): MonitoredSystem => $this->siteRecord($monitoredSite)->withOutageAcknowledgement(),
+            'siteContacts' => fn (): array => $this->siteContacts($monitoredSite, $canEdit),
+            'canEditSite' => $canEdit,
         ]);
+    }
+
+    /**
+     * The site's own alert contacts. Addresses go only to those who may edit
+     * the site, as on Edit site; the rest see who is told, not where.
+     *
+     * @return list<array{id: int, name: string, email?: string, is_active: bool}>
+     */
+    private function siteContacts(MonitoredSystem $monitoredSite, bool $withEmail): array
+    {
+        return $this->contactService->getContactsForSystem($monitoredSite)
+            ->map(fn (AlertContact $contact): array => [
+                'id' => $contact->id,
+                'name' => $contact->name,
+                ...($withEmail ? ['email' => $contact->email] : []),
+                'is_active' => $contact->is_active,
+            ])->values()->all();
     }
 
     /**

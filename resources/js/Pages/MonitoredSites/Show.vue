@@ -3,6 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router } from '@inertiajs/vue3';
 import SiteHeader from '@/Components/Site/SiteHeader.vue';
 import SiteChecks from '@/Components/Site/SiteChecks.vue';
+import SiteContacts from '@/Components/Site/SiteContacts.vue';
 import SiteDetails from '@/Components/Site/SiteDetails.vue';
 import AppTabs from '@/Components/AppTabs.vue';
 import SiteSummaryCards from '@/Components/Dashboard/SiteSummaryCards.vue';
@@ -33,6 +34,9 @@ const props = defineProps({
     dateRange: Object,
     // The site's own record: settings, latest checks and alerts, ISP and server.
     site: { type: Object, default: null },
+    // The site's own alert contacts; emails only for those who may edit the site.
+    siteContacts: { type: Array, default: () => [] },
+    canEditSite: { type: Boolean, default: false },
 });
 const site = computed(() => props.site ?? props.systems?.[0] ?? null);
 
@@ -47,6 +51,7 @@ const siteTabs = computed(() => {
         { key: 'checks', label: 'Checks and history' },
         { key: 'cron', label: 'Cron jobs', count: cronProblems, countTone: 'warning', countLabel: 'need attention' },
         { key: 'packages', label: 'Packages', count: vulnerable, countTone: 'error', countLabel: 'vulnerable' },
+        { key: 'contacts', label: 'Contacts', count: props.siteContacts.length, countTone: 'neutral', countLabel: 'contacts' },
         { key: 'details', label: 'Details' },
     ];
 });
@@ -702,6 +707,12 @@ const formatDate = (dateString) => {
 
                 <template #packages>
                     <PackageAdvisoriesPanel :advisories="packageAdvisories" />
+                </template>
+
+                <template #contacts>
+                    <div class="site-tab-card">
+                        <SiteContacts v-if="props.site" :contacts="siteContacts" :site-id="props.site.id" :can-edit="canEditSite" />
+                    </div>
                 </template>
 
                 <template #details>
