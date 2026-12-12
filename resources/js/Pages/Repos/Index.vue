@@ -243,19 +243,23 @@ const pullRequestText = (pullRequests) => {
                         <li class="repos-tile">
                             <span class="repos-tile__label">Repositories</span>
                             <span class="repos-tile__value">{{ summary.repositories }}</span>
+                            <button type="button" class="repos-tile__button" :aria-pressed="filters.filter === ''" @click="setFilter('')">Show all</button>
                         </li>
                         <li class="repos-tile" :class="{ 'repos-tile--critical': summary.failing_builds }">
                             <span class="repos-tile__label">Failing builds</span>
                             <span class="repos-tile__value">{{ summary.failing_builds }}</span>
+                            <button type="button" class="repos-tile__button" :aria-pressed="filters.filter === 'failing'" @click="setFilter('failing')">Show failing</button>
                         </li>
                         <li v-if="overview.security" class="repos-tile" :class="{ 'repos-tile--critical': summary.critical_alerts }">
                             <span class="repos-tile__label">Critical alerts</span>
                             <span class="repos-tile__value">{{ summary.critical_alerts }}</span>
+                            <button type="button" class="repos-tile__button" :aria-pressed="filters.filter === 'critical'" @click="setFilter('critical')">Show critical</button>
                         </li>
                         <li class="repos-tile" :class="{ 'repos-tile--warn': summary.stale_pull_requests }">
                             <span class="repos-tile__label">Open pull requests</span>
                             <span class="repos-tile__value">{{ summary.open_pull_requests }}</span>
                             <span v-if="summary.stale_pull_requests" class="repos-tile__note">{{ summary.stale_pull_requests }} {{ summary.stale_pull_requests === 1 ? 'repo has' : 'repos have' }} stale ones</span>
+                            <button type="button" class="repos-tile__button" :aria-pressed="filters.filter === 'stale'" @click="setFilter('stale')">Show stale</button>
                         </li>
                         <li class="repos-tile">
                             <span class="repos-tile__label">Deploys this week</span>
@@ -645,6 +649,37 @@ const pullRequestText = (pullRequests) => {
 }
 
 .repos-tile--critical .repos-tile__value { color: var(--status-error); }
+
+/* Tiles that filter the list: the button's click area covers the tile. */
+.repos-tile:has(.repos-tile__button) { position: relative; }
+.repos-tile:has(.repos-tile__button):hover { border-color: var(--text-muted); }
+.repos-tile:has(.repos-tile__button[aria-pressed="true"]) { border-color: var(--text-accent); }
+
+.repos-tile__button {
+    justify-self: start;
+    margin-top: 0.25rem;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--text-accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.repos-tile__button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+}
+
+.repos-tile__button:focus-visible { outline: none; }
+
+.repos-tile__button:focus-visible::after {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
+}
 
 .repos-tile__note {
     color: var(--status-warning);
