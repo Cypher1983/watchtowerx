@@ -252,7 +252,7 @@ const getErrorTooltip = (site) => {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 class="text-xl font-semibold text-light">Monitored Sites</h1>
                     <p class="text-sm text-muted mt-1">Manage and monitor your websites and services</p>
@@ -431,13 +431,13 @@ const getErrorTooltip = (site) => {
                                                 class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-full border"
                                                 :class="getErrorBadgeColor(site.errors_24h_http)"
                                             >
-                                                <span class="text-[10px] uppercase tracking-wide opacity-75">HTTP</span>{{ site.errors_24h_http }}
+                                                <span class="text-(length:--text-2xs) uppercase tracking-wide opacity-75">HTTP</span>{{ site.errors_24h_http }}
                                             </span>
                                             <span v-if="(site.errors_24h_beacon || 0) > 0"
                                                 class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-full border"
                                                 :class="getErrorBadgeColor(site.errors_24h_beacon)"
                                             >
-                                                <span class="text-[10px] uppercase tracking-wide opacity-75">Beacon</span>{{ site.errors_24h_beacon }}
+                                                <span class="text-(length:--text-2xs) uppercase tracking-wide opacity-75">Beacon</span>{{ site.errors_24h_beacon }}
                                             </span>
                                         </div>
                                         <span v-else

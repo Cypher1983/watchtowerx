@@ -49,7 +49,7 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 class="text-xl font-semibold text-light">{{ isp.name }}</h1>
                     <p class="text-sm text-muted mt-1">Internet Service Provider Details</p>

@@ -430,7 +430,7 @@ const getSizeBadgeClass = (size) => {
 
 .db-driver-badge {
     margin-left: auto;
-    font-size: 10px;
+    font-size: var(--text-2xs);
     font-weight: 700;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -442,7 +442,7 @@ const getSizeBadgeClass = (size) => {
 }
 
 .db-section-divider {
-    font-size: 10px;
+    font-size: var(--text-2xs);
     font-weight: 700;
     letter-spacing: 0.6px;
     text-transform: uppercase;

@@ -268,7 +268,7 @@ const healthChartOptions = {
     border: 1px solid var(--status-warning);
     border-radius: 9999px;
     color: var(--status-warning);
-    font-size: 10px;
+    font-size: var(--text-2xs);
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
