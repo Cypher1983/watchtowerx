@@ -11,6 +11,8 @@ const props = defineProps({
     // A small line above the title, e.g. the item's kind or parent.
     eyebrow: { type: String, default: '' },
     closeLabel: { type: String, default: 'Close' },
+    // Room for long text such as a ticket thread.
+    wide: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['close']);
@@ -26,7 +28,7 @@ useDialogFocus(panel, () => props.open, close);
 <template>
     <Teleport to="body">
         <div v-if="open" class="side-panel-backdrop" @click.self="close">
-            <aside ref="panel" class="side-panel" role="dialog" aria-modal="true" :aria-labelledby="titleId">
+            <aside ref="panel" class="side-panel" :class="{ 'side-panel--wide': wide }" role="dialog" aria-modal="true" :aria-labelledby="titleId">
                 <header class="side-panel__head">
                     <div class="min-w-0">
                         <p v-if="eyebrow" class="side-panel__eyebrow">{{ eyebrow }}</p>
@@ -68,6 +70,10 @@ useDialogFocus(panel, () => props.open, close);
     background: var(--bg-card);
     border-left: 1px solid var(--border-primary);
     box-shadow: -12px 0 32px rgb(0 0 0 / 0.3);
+}
+
+.side-panel--wide {
+    width: min(100%, 36rem);
 }
 
 .side-panel__head,
