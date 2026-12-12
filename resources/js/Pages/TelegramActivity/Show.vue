@@ -1,4 +1,5 @@
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue';
 import { Head } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -18,20 +19,16 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 class="text-xl font-semibold text-light">Telegram Activity Details</h1>
-                    <p class="text-sm text-muted mt-1">View detailed information about this Telegram notification</p>
-                </div>
-                <div class="flex space-x-2">
+            <PageHeader title="Telegram Activity Details" subtitle="View detailed information about this Telegram notification">
+                <template #actions>
                     <SecondaryButton :href="route('telegram-activity')">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
                         </svg>
                         Back
                     </SecondaryButton>
-                </div>
-            </div>
+                </template>
+            </PageHeader>
         </template>
 
         <div class="py-12">

@@ -1,4 +1,5 @@
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -170,16 +171,14 @@ const statusClass = (site) => {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 class="text-xl font-semibold text-light">{{ server.name }}</h1>
-                    <p class="text-sm text-muted mt-1">{{ server.hostname || 'Server' }}</p>
-                </div>
-                <div class="flex gap-3">
+            <PageHeader>
+                <template #title>{{ server.name }}</template>
+                <template #subtitle>{{ server.hostname || 'Server' }}</template>
+                <template #actions>
                     <SecondaryButton :href="route('servers.index')">All servers</SecondaryButton>
                     <PrimaryButton v-if="can.manageServers" :href="route('servers.edit', server.id)">Edit</PrimaryButton>
-                </div>
-            </div>
+                </template>
+            </PageHeader>
         </template>
 
         <div class="py-12">

@@ -3,15 +3,12 @@
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 class="text-xl font-semibold text-light flex items-center">
-                        Role: {{ role.name }}
-                        <AppBadge v-if="role.is_admin" tone="info" class="ml-3">Admin</AppBadge>
-                    </h1>
-                    <p class="text-sm text-muted mt-1">Role details and associated permissions</p>
-                </div>
-                <div class="flex space-x-2">
+            <PageHeader subtitle="Role details and associated permissions">
+                <template #title>Role: {{ role.name }}</template>
+                <template #badges>
+                    <AppBadge v-if="role.is_admin" tone="info">Admin</AppBadge>
+                </template>
+                <template #actions>
                     <SecondaryButton :href="route('roles.edit', role.id)">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -24,8 +21,8 @@
                         </svg>
                         Back to Roles
                     </SecondaryButton>
-                </div>
-            </div>
+                </template>
+            </PageHeader>
         </template>
 
         <SettingsShell>
@@ -183,6 +180,7 @@
 </template>
 
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue';
 import AppBadge from '@/Components/AppBadge.vue';
 import { Head, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';

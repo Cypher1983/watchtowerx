@@ -3,12 +3,7 @@
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 class="text-xl font-semibold text-light">Settings</h1>
-                    <p class="text-sm text-muted mt-1">Configure your application settings</p>
-                </div>
-            </div>
+            <PageHeader title="Settings" subtitle="Configure your application settings" />
         </template>
 
         <div class="pt-6">
@@ -1044,6 +1039,7 @@
 </template>
 
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue';
 import { ref, computed, reactive, onMounted, onUnmounted } from 'vue';
 import { Head, router, Link, useForm } from '@inertiajs/vue3';
 import axios from 'axios';

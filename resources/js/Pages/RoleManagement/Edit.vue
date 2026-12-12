@@ -3,12 +3,8 @@
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 class="text-xl font-semibold text-light">Edit Role</h1>
-                    <p class="text-sm text-muted mt-1">Modify role and permissions</p>
-                </div>
-                <div class="flex space-x-2">
+            <PageHeader title="Edit Role" subtitle="Modify role and permissions">
+                <template #actions>
                     <SecondaryButton :href="route('roles.show', role.id)">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -22,8 +18,8 @@
                         </svg>
                         Back to Roles
                     </SecondaryButton>
-                </div>
-            </div>
+                </template>
+            </PageHeader>
         </template>
 
         <SettingsShell>
@@ -99,6 +95,7 @@
 </template>
 
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue';
 import { ref } from 'vue';
 import { Head, useForm, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
