@@ -44,16 +44,23 @@
                         <section v-for="day in sections" :key="day.key" class="alerts-day" :aria-labelledby="`alerts-day-${day.key}`">
                             <h3 :id="`alerts-day-${day.key}`" class="alerts-day__title">{{ day.label }}</h3>
                             <ol class="alerts-day__list">
-                                <li v-for="alert in day.items" :key="alert.id" class="alert-row">
-                                    <time class="alert-row__time" :class="{ 'alert-row__time--full': groupedByServer }" :datetime="alert.created_at">{{ groupedByServer ? formatDateTime(alert.created_at) : formatTime(alert.created_at) }}</time>
-                                    <span class="alert-row__level" :class="`alert-row__level--${levelOf(alert)}`">
-                                        <span class="alert-row__dot" aria-hidden="true" />{{ alert.alert_type ?? 'Info' }}
-                                    </span>
-                                    <span class="alert-row__body">
-                                        <span v-if="alert.system" class="alert-row__site">{{ alert.system.name }}</span>
-                                        <span v-if="alert.system && env === 'all' && alert.system.env_type && alert.system.env_type !== 'Production'" class="alert-row__env">{{ alert.system.env_type }}</span>
-                                        <span class="alert-row__message">{{ alert.message }}</span>
-                                    </span>
+                                <li v-for="alert in day.items" :key="alert.id" class="alert-item">
+                                    <button
+                                        type="button"
+                                        class="alert-row"
+                                        :class="{ 'alert-row--selected': selected?.id === alert.id }"
+                                        @click="openAlert(alert)"
+                                    >
+                                        <time class="alert-row__time" :class="{ 'alert-row__time--full': groupedByServer }" :datetime="alert.created_at">{{ groupedByServer ? formatDateTime(alert.created_at) : formatTime(alert.created_at) }}</time>
+                                        <span class="alert-row__level" :class="`alert-row__level--${levelOf(alert)}`">
+                                            <span class="alert-row__dot" aria-hidden="true" />{{ alert.alert_type ?? 'Info' }}
+                                        </span>
+                                        <span class="alert-row__body">
+                                            <span v-if="alert.system" class="alert-row__site">{{ alert.system.name }}</span>
+                                            <span v-if="alert.system && env === 'all' && alert.system.env_type && alert.system.env_type !== 'Production'" class="alert-row__env">{{ alert.system.env_type }}</span>
+                                            <span class="alert-row__message">{{ alert.message }}</span>
+                                        </span>
+                                    </button>
                                 </li>
                             </ol>
                         </section>
@@ -61,6 +68,69 @@
                 </div>
             </div>
         </div>
+        <SidePanel
+            :open="selected !== null"
+            :title="selected?.system?.name ?? 'Alert'"
+            :eyebrow="selected ? `${selected.alert_type ?? 'Info'} alert` : ''"
+            close-label="Close alert"
+            @close="closeAlert"
+        >
+            <template v-if="selected" #badges>
+                <span class="alert-row__level" :class="`alert-row__level--${levelOf(selected)}`">
+                    <span class="alert-row__dot" aria-hidden="true" />{{ selected.alert_type ?? 'Info' }}
+                </span>
+                <span v-if="selected.system?.env_type && selected.system.env_type !== 'Production'" class="alert-row__env">{{ selected.system.env_type }}</span>
+            </template>
+
+            <template v-if="selected">
+                <section aria-labelledby="alert-panel-message">
+                    <h3 id="alert-panel-message" class="side-panel-section">Message</h3>
+                    <p class="alert-panel__message">{{ selected.message }}</p>
+                </section>
+
+                <dl class="side-panel-facts">
+                    <dt>When</dt>
+                    <dd>
+                        <time :datetime="selected.created_at">{{ formatDateTime(selected.created_at) }}</time>
+                        <span class="alert-panel__muted"> · {{ formatRelative(selected.created_at) }}</span>
+                    </dd>
+                    <template v-if="selected.system">
+                        <dt>Site</dt>
+                        <dd>
+                            <Link v-if="can.viewMonitoredSites" :href="route('monitored-sites.show', selected.system.id)" class="alert-panel__link">{{ selected.system.name }}</Link>
+                            <template v-else>{{ selected.system.name }}</template>
+                        </dd>
+                        <dt>Server</dt>
+                        <dd>
+                            <Link v-if="selected.system.server && can.viewServers" :href="route('servers.show', selected.system.server.id)" class="alert-panel__link">{{ selected.system.server.name }}</Link>
+                            <template v-else>{{ selected.system.server?.name ?? 'None' }}</template>
+                        </dd>
+                        <dt>Environment</dt>
+                        <dd>{{ selected.system.env_type ?? '—' }}</dd>
+                    </template>
+                </dl>
+
+                <section v-if="siteAlerts.length" aria-labelledby="alert-panel-others">
+                    <h3 id="alert-panel-others" class="side-panel-section">Other alerts for this site</h3>
+                    <ol class="alert-panel__others">
+                        <li v-for="other in siteAlerts" :key="other.id">
+                            <button type="button" class="alert-panel__other" @click="openAlert(other)">
+                                <span class="alert-row__level" :class="`alert-row__level--${levelOf(other)}`">
+                                    <span class="alert-row__dot" aria-hidden="true" />{{ other.alert_type ?? 'Info' }}
+                                </span>
+                                <time class="alert-row__time" :datetime="other.created_at">{{ formatDateTime(other.created_at) }}</time>
+                                <span class="alert-panel__other-message">{{ other.message }}</span>
+                            </button>
+                        </li>
+                    </ol>
+                    <p v-if="moreSiteAlerts" class="alert-panel__muted">and {{ moreSiteAlerts }} more in this list.</p>
+                </section>
+            </template>
+
+            <template v-if="selected?.system && can.viewMonitoredSites" #footer>
+                <SecondaryButton :href="route('monitored-sites.show', selected.system.id)">Open site</SecondaryButton>
+            </template>
+        </SidePanel>
     </AuthenticatedLayout>
 </template>
 
@@ -68,7 +138,9 @@
 import { computed, ref, onMounted } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AlertsTabs from '@/Components/AlertsTabs.vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import SidePanel from '@/Components/SidePanel.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
 import { useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
@@ -76,7 +148,10 @@ import GroupByServerToggle from '@/Components/GroupByServerToggle.vue';
 import { useGroupByServer } from '@/composables/useGroupByServer.js';
 import { groupByDay } from '@/utils/groupByDay.js';
 
-const { formatDateTime, formatDate, formatTime } = useDateTime();
+const { formatDateTime, formatDate, formatTime, formatRelative } = useDateTime();
+
+const page = usePage();
+const can = computed(() => page.props.auth?.user?.can ?? {});
 
 const props = defineProps({
     alerts: { type: Array, default: () => [] },
@@ -128,6 +203,23 @@ const sections = computed(() => (groupedByServer.value
         items: group.items,
     }))
     : days.value));
+
+// ── Alert panel ──────────────────────────────────────────────────────────────
+
+// How many of the site's other alerts the panel lists before "and N more".
+const SITE_ALERTS_SHOWN = 5;
+
+const selected = ref(null);
+
+const openAlert = (alert) => { selected.value = alert; };
+const closeAlert = () => { selected.value = null; };
+
+// The same site's other alerts in this list (any level), newest first.
+const otherSiteAlerts = computed(() => (selected.value?.system_id
+    ? props.alerts.filter((alert) => alert.system_id === selected.value.system_id && alert.id !== selected.value.id)
+    : []));
+const siteAlerts = computed(() => otherSiteAlerts.value.slice(0, SITE_ALERTS_SHOWN));
+const moreSiteAlerts = computed(() => Math.max(0, otherSiteAlerts.value.length - SITE_ALERTS_SHOWN));
 </script>
 
 <style scoped>
@@ -293,17 +385,110 @@ const sections = computed(() => (groupedByServer.value
     grid-template-columns: 9.5rem 6.5rem minmax(0, 1fr);
 }
 
+.alert-item + .alert-item {
+    border-top: 1px solid var(--border-primary);
+}
+
 .alert-row {
+    width: 100%;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
     display: grid;
     grid-template-columns: 4rem 6.5rem minmax(0, 1fr);
     gap: 0.5rem 1rem;
     align-items: baseline;
     padding: 0.75rem 1rem;
+}
+
+.alert-row:hover,
+.alert-row--selected {
+    background: var(--surface-subtle);
+}
+
+.alert-row:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: -2px;
+}
+
+.alert-item:first-child .alert-row {
+    border-radius: 10px 10px 0 0;
+}
+
+.alert-item:last-child .alert-row {
+    border-radius: 0 0 10px 10px;
+}
+
+.alert-item:only-child .alert-row {
+    border-radius: 10px;
+}
+
+.alert-panel__message {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.alert-panel__muted {
+    margin: 0.5rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+}
+
+.alert-panel__link {
+    color: var(--text-accent);
+    text-decoration: none;
+}
+
+.alert-panel__link:hover {
+    text-decoration: underline;
+}
+
+.alert-panel__others {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--border-primary);
+    border-radius: 10px;
+}
+
+.alert-panel__others li + li {
     border-top: 1px solid var(--border-primary);
 }
 
-.alert-row:first-child {
-    border-top: 0;
+.alert-panel__other {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.125rem 0.75rem;
+    width: 100%;
+    padding: 0.625rem 0.75rem;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.alert-panel__other:hover {
+    background: var(--surface-subtle);
+}
+
+.alert-panel__other:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: -2px;
+}
+
+.alert-panel__other-message {
+    grid-column: 1 / -1;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
 }
 
 .alert-row__time {
