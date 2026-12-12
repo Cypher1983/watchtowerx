@@ -32,8 +32,6 @@ const groups = computed(() => {
             name: 'Monitoring',
             items: [
                 section('general', 'General'),
-                section('email', 'Email'),
-                section('telegram', 'Telegram'),
                 section('scheduled-tasks', 'Scheduled tasks'),
                 {
                     key: 'email-mailboxes',
@@ -49,6 +47,13 @@ const groups = computed(() => {
                     current: route().current('settings.alert-sounds.*'),
                     allowed: can.manageAlertSounds,
                 },
+            ],
+        },
+        {
+            name: 'Notifications',
+            items: [
+                section('email', 'Email'),
+                section('telegram', 'Telegram'),
             ],
         },
         {
