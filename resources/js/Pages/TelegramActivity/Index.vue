@@ -50,7 +50,10 @@ const days = computed(() => groupByDay(props.telegram.data ?? [], (activity) => 
 // first non-empty line as a headline and the rest clipped.
 const lines = (activity) => plainTelegramText(activity.message_text).split('\n').map((line) => line.trim()).filter(Boolean);
 const headline = (activity) => lines(activity)[0] ?? '(empty message)';
-const rest = (activity) => lines(activity).slice(1).join(' · ');
+// Bullets dropped; a line ending in ":" runs on into the next with a space.
+const rest = (activity) => lines(activity).slice(1)
+    .map((line) => line.replace(/^[•*-]\s*/u, ''))
+    .reduce((text, line) => (text === '' ? line : `${text}${text.endsWith(':') ? ' ' : ' · '}${line}`), '');
 
 // ── Message panel ────────────────────────────────────────────────────────────
 
