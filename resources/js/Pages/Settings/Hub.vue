@@ -1034,6 +1034,7 @@ import { useAppConfig } from '@/composables/useAppConfig.js';
 import { useConfirm } from '@/composables/useConfirm.js';
 import { useDialogFocus } from '@/composables/useDialogFocus.js';
 import { useDateTime } from '@/composables/useDateTime.js';
+import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js';
 
 const props = defineProps({
     initialTab:      { type: String,  default: 'general' },
@@ -1253,6 +1254,9 @@ const discardGitHubChanges = () => {
     githubForm.reset();
     githubKeyInput.value++;
 };
+
+// Ask before leaving Settings while a card has changes that aren't saved.
+useUnsavedChangesGuard(monitoringForm, idleClockForm, resolvForm, githubForm);
 
 const clearGitHubKey = async () => {
     const ok = await confirm({
