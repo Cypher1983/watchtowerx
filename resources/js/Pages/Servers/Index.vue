@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
@@ -24,9 +24,19 @@ const showDeleted = ref(false);
 // By the server's own environment, as on every page.
 const { env, matches: inEnvironment } = useEnvironmentFilter();
 
-const { healthOf } = useServerHealth();
+const { healthOf, compareWorstFirst } = useServerHealth();
 
-const filteredServers = computed(() => {
+// The sort lives in the address, so a sorted list can be shared.
+const query = new URLSearchParams(window.location.search);
+const sort = ref(query.get('sort') === 'name' ? 'name' : 'worst');
+
+watch(sort, () => {
+    const url = new URL(window.location.href);
+    sort.value === 'worst' ? url.searchParams.delete('sort') : url.searchParams.set('sort', sort.value);
+    window.history.replaceState(window.history.state, '', url);
+});
+
+const searchedServers = computed(() => {
     const term = search.value.toLowerCase();
 
     return props.servers
@@ -34,6 +44,14 @@ const filteredServers = computed(() => {
         .filter((server) => inEnvironment(server.env_type))
         .filter((server) => !term || [server.name, server.hostname, server.location, server.isp?.name, ...(server.ip_addresses ?? [])]
             .some((value) => value && String(value).toLowerCase().includes(term)));
+});
+
+const filteredServers = computed(() => {
+    const shown = [...searchedServers.value];
+
+    return sort.value === 'name'
+        ? shown.sort((a, b) => String(a.name).localeCompare(String(b.name)))
+        : shown.sort(compareWorstFirst);
 });
 
 // The search or environment hid every server (with none at all, there is nothing to clear).
@@ -103,6 +121,11 @@ const cardTone = (server) => {
                     noun="servers"
                 >
                     <template #filters>
+                        <label for="servers-sort" class="sr-only">Sort servers</label>
+                        <select id="servers-sort" v-model="sort" class="servers-sort">
+                            <option value="worst">Sort: worst first</option>
+                            <option value="name">Sort: name</option>
+                        </select>
                         <EnvironmentFilter v-model="env" id="servers-environment" />
                         <label class="flex items-center gap-2 text-sm text-muted">
                             <Checkbox v-model:checked="showDeleted" />
@@ -209,6 +232,22 @@ const cardTone = (server) => {
 </template>
 
 <style scoped>
+/* As EnvironmentFilter's select, beside it. */
+.servers-sort {
+    background: var(--bg-card);
+    border: 1px solid var(--btn-default-border);
+    border-radius: 6px;
+    padding: 6px 2.5rem 6px 10px;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%239aa4b2' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 0.5rem center;
+    background-repeat: no-repeat;
+    background-size: 1.5em 1.5em;
+}
+
 .server-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));

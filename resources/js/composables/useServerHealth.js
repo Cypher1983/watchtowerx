@@ -1,6 +1,6 @@
 import { useResourceLevels } from './useResourceLevels.js';
 
-// From the most urgent: problems are listed in this order.
+// Worst first: what to read first on the servers list.
 const TONE_RANK = { critical: 0, warn: 1, ok: 2, nodata: 3, inactive: 4, deleted: 5 };
 
 const STATUS_LABEL = {
@@ -63,6 +63,19 @@ export function useServerHealth() {
         return { tone, label: STATUS_LABEL[tone], problems, silent };
     };
 
-    return { healthOf };
+    // Worst tone first; then a server with sites down (an outage beats a full
+    // disk), then the one with more problems, then by name.
+    const compareWorstFirst = (a, b) => {
+        const ha = healthOf(a);
+        const hb = healthOf(b);
+        const hasDown = (server, h) => (h.problems.length && server.down_count ? 1 : 0);
+
+        return TONE_RANK[ha.tone] - TONE_RANK[hb.tone]
+            || hasDown(b, hb) - hasDown(a, ha)
+            || hb.problems.length - ha.problems.length
+            || String(a.name).localeCompare(String(b.name));
+    };
+
+    return { healthOf, compareWorstFirst };
 }
 
