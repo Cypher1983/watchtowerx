@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
@@ -9,6 +9,7 @@ import Checkbox from '@/Components/Checkbox.vue';
 import { useConfirm } from '@/composables/useConfirm.js';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useResourceLevels } from '@/composables/useResourceLevels.js';
+import { HEALTH_FILTERS, useServerHealth } from '@/composables/useServerHealth.js';
 import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
 import { useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
 
@@ -23,7 +24,22 @@ const showDeleted = ref(false);
 // By the server's own environment, as on every page.
 const { env, matches: inEnvironment } = useEnvironmentFilter();
 
-const filteredServers = computed(() => {
+const { healthOf, compareWorstFirst } = useServerHealth();
+
+// The health filter and the sort live in the address, so a filtered list can be shared.
+const query = new URLSearchParams(window.location.search);
+const health = ref(HEALTH_FILTERS.some((f) => f.key === query.get('health')) ? query.get('health') : 'all');
+const sort = ref(query.get('sort') === 'name' ? 'name' : 'worst');
+
+watch([health, sort], () => {
+    const url = new URL(window.location.href);
+    health.value === 'all' ? url.searchParams.delete('health') : url.searchParams.set('health', health.value);
+    sort.value === 'worst' ? url.searchParams.delete('sort') : url.searchParams.set('sort', sort.value);
+    window.history.replaceState(window.history.state, '', url);
+});
+
+// Search, environment and deleted: what the health counts are taken over.
+const searchedServers = computed(() => {
     const term = search.value.toLowerCase();
 
     return props.servers
@@ -33,12 +49,27 @@ const filteredServers = computed(() => {
             .some((value) => value && String(value).toLowerCase().includes(term)));
 });
 
-// The search or environment hid every server (with none at all, there is nothing to clear).
-const isFiltered = computed(() => !!search.value || (env.value !== 'all' && props.servers.length > 0));
+const healthFilters = computed(() => HEALTH_FILTERS.map((filter) => ({
+    ...filter,
+    count: searchedServers.value.filter((server) => filter.test(serverHealth(server), server)).length,
+})));
+
+const filteredServers = computed(() => {
+    const filter = HEALTH_FILTERS.find((f) => f.key === health.value) ?? HEALTH_FILTERS[0];
+    const shown = searchedServers.value.filter((server) => filter.test(serverHealth(server), server));
+
+    return sort.value === 'name'
+        ? shown.sort((a, b) => String(a.name).localeCompare(String(b.name)))
+        : shown.sort(compareWorstFirst);
+});
+
+// The search, environment or health filter hid every server (with none at all, there is nothing to clear).
+const isFiltered = computed(() => props.servers.length > 0 && (!!search.value || env.value !== 'all' || health.value !== 'all'));
 
 const clearFilters = () => {
     search.value = '';
     env.value = 'all';
+    health.value = 'all';
 };
 
 const specs = (server) => [
@@ -62,22 +93,16 @@ const restoreServer = (server) => router.patch(route('servers.restore', server.i
 
 const { formatRelative } = useDateTime();
 
-const cronText = (count) => `${count} ${count === 1 ? 'needs' : 'need'} attention`;
-
-const { meters: metersOf, busiest } = useResourceLevels();
+const { meters: metersOf } = useResourceLevels();
 const meters = (server) => metersOf(server.latest_metrics);
 
-// The one thing to know about a server first; the most urgent wins.
-const flag = (server) => {
-    if (server.deleted_at) return { text: 'Deleted', tone: 'muted' };
-    if (!server.is_active) return { text: 'Inactive', tone: 'muted' };
-    if (server.down_count) return { text: `${server.down_count} ${server.down_count === 1 ? 'site' : 'sites'} down`, tone: 'critical' };
-    if (!server.latest_metrics) return { text: 'No beacon', tone: 'muted' };
-    if (server.latest_metrics.stale) return { text: 'Silent', tone: 'warn' };
-    if (server.beacon_silent_count) return { text: `${server.beacon_silent_count} ${server.beacon_silent_count === 1 ? 'beacon' : 'beacons'} silent`, tone: 'warn' };
-    const worst = busiest(server.latest_metrics);
-    if (worst && worst.level !== 'ok') return { text: `${worst.label} ${worst.value}%`, tone: worst.level };
-    return { text: 'OK', tone: 'ok' };
+const healthById = computed(() => new Map(props.servers.map((server) => [server.id, healthOf(server)])));
+const serverHealth = (server) => healthById.value.get(server.id) ?? healthOf(server);
+
+// The card's edge and pill: critical and warn stand out, the rest stay quiet.
+const cardTone = (server) => {
+    const { tone } = serverHealth(server);
+    return tone === 'critical' || tone === 'warn' || tone === 'ok' ? tone : 'muted';
 };
 </script>
 
@@ -106,6 +131,11 @@ const flag = (server) => {
                     noun="servers"
                 >
                     <template #filters>
+                        <label for="servers-sort" class="sr-only">Sort servers</label>
+                        <select id="servers-sort" v-model="sort" class="servers-sort">
+                            <option value="worst">Sort: worst first</option>
+                            <option value="name">Sort: name</option>
+                        </select>
                         <EnvironmentFilter v-model="env" id="servers-environment" />
                         <label class="flex items-center gap-2 text-sm text-muted">
                             <Checkbox v-model:checked="showDeleted" />
@@ -114,13 +144,28 @@ const flag = (server) => {
                     </template>
                 </IndexToolbar>
 
+                <div class="health-chips" role="group" aria-label="Filter by health">
+                    <button
+                        v-for="filter in healthFilters"
+                        :key="filter.key"
+                        type="button"
+                        class="health-chip"
+                        :class="{ [`health-chip--${filter.key}`]: filter.count > 0 }"
+                        :aria-pressed="health === filter.key"
+                        @click="health = filter.key"
+                    >
+                        {{ filter.label }}
+                        <span class="health-chip__count">{{ filter.count }}</span>
+                    </button>
+                </div>
+
                 <!-- Cards: each server's health is the first thing you read. -->
                 <ul v-if="filteredServers.length" class="server-grid" aria-label="Servers">
                     <li
                         v-for="server in filteredServers"
                         :key="server.id"
                         class="server-card"
-                        :class="[`server-card--${flag(server).tone}`, { 'opacity-50': server.deleted_at }]"
+                        :class="[`server-card--${cardTone(server)}`, { 'opacity-50': server.deleted_at }]"
                     >
                         <div class="server-card__head">
                             <div class="min-w-0">
@@ -130,8 +175,15 @@ const flag = (server) => {
                                 </h2>
                                 <p class="server-card__host">{{ server.hostname || '—' }}<template v-if="server.ip_addresses?.length"> · {{ server.ip_addresses.join(', ') }}</template></p>
                             </div>
-                            <span class="server-card__flag" :class="`server-card__flag--${flag(server).tone}`">{{ flag(server).text }}</span>
+                            <span class="server-card__flag" :class="`server-card__flag--${cardTone(server)}`">{{ serverHealth(server).label }}</span>
                         </div>
+
+                        <!-- Every problem in words, the most urgent first. -->
+                        <ul v-if="serverHealth(server).problems.length" class="server-card__problems" aria-label="Problems">
+                            <li v-for="problem in serverHealth(server).problems" :key="problem.text" :class="`server-card__level--${problem.tone}`">
+                                {{ problem.text }}
+                            </li>
+                        </ul>
 
                         <div v-if="server.latest_metrics" class="server-card__meters">
                             <div v-for="m in meters(server)" :key="m.key" class="server-card__meter">
@@ -166,14 +218,6 @@ const flag = (server) => {
                                     · <span class="server-card__level--ok">{{ server.up_count }} up</span><template v-if="server.down_count"> · <span class="server-card__level--critical">{{ server.down_count }} down</span></template>
                                 </template>
                             </dd>
-                            <template v-if="server.beacon_silent_count">
-                                <dt>Beacons</dt>
-                                <dd class="server-card__level--warn">{{ server.beacon_silent_count }} silent</dd>
-                            </template>
-                            <template v-if="server.cron_problem_count">
-                                <dt>Cron jobs</dt>
-                                <dd class="server-card__level--warn">{{ cronText(server.cron_problem_count) }}</dd>
-                            </template>
                             <dt>Alerts (24h)</dt>
                             <dd>
                                 <Link v-if="server.alerts_24h_count && !server.deleted_at" :href="route('servers.show', server.id)" class="hover:underline">{{ server.alerts_24h_count }}</Link>
@@ -213,6 +257,77 @@ const flag = (server) => {
 </template>
 
 <style scoped>
+/* As EnvironmentFilter's select, beside it. */
+.servers-sort {
+    background: var(--bg-card);
+    border: 1px solid var(--btn-default-border);
+    border-radius: 6px;
+    padding: 6px 2.5rem 6px 10px;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%239aa4b2' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 0.5rem center;
+    background-repeat: no-repeat;
+    background-size: 1.5em 1.5em;
+}
+
+.health-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.health-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.health-chip:hover {
+    color: var(--text-primary);
+}
+
+.health-chip[aria-pressed='true'] {
+    border-color: var(--text-accent);
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--text-accent) 12%, var(--bg-card));
+}
+
+.health-chip:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
+}
+
+.health-chip__count {
+    min-width: 1.5rem;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background: var(--surface-strong);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.health-chip--attention .health-chip__count,
+.health-chip--silent .health-chip__count {
+    color: var(--status-warning);
+}
+
+.health-chip--down .health-chip__count {
+    color: var(--status-error);
+}
+
 .server-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
@@ -281,6 +396,28 @@ const flag = (server) => {
 .server-card__flag--warn { color: var(--status-warning); }
 .server-card__flag--critical { color: var(--status-error); }
 .server-card__flag--muted { color: var(--text-secondary); }
+
+.server-card__problems {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.server-card__problems li::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 0.5rem;
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: middle;
+}
 
 .server-card__meters {
     display: grid;
