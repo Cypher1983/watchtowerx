@@ -137,60 +137,67 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-(--border-primary)">
-                                <tr
-                                    v-for="error in (errors.data ?? [])"
-                                    :key="error.id ?? (error.system_id + error.error_code + error.error_type)"
-                                    class="error-row hover:bg-(--bg-hover) transition-colors"
-                                    :class="{ 'error-row--selected': selected === error }"
-                                    @click="openError(error)"
-                                >
-                                    <td class="px-6 py-4 text-light whitespace-nowrap">
-                                        <div>
-                                            <button type="button" class="error-name text-sm font-medium text-light" @click.stop="openError(error)">{{ error.system_name }}</button>
-                                            <div class="text-sm text-muted">{{ error.system_url }}</div>
-                                            <div v-if="error.system_isp" class="text-xs text-muted mt-1">Hosted with <strong>{{ error.system_isp }}</strong></div>
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <span
-                                            class="inline-flex px-2 py-1 text-xs font-medium rounded-full border"
-                                            :class="getEnvBadgeColor(error.system_env_type)"
-                                        >{{ error.system_env_type ?? 'N/A' }}</span>
-                                    </td>
-                                    <td class="px-6 py-4 text-light whitespace-nowrap">
-                                        {{ error.error_code }}
-                                    </td>
-                                    <td class="px-6 py-4 text-light whitespace-nowrap">
-                                        {{ error.error_type }}
-                                    </td>
-                                    <td v-if="filters.view === 'grouped'" class="px-6 py-4 text-light text-center whitespace-nowrap">
-                                        {{ error.count }}
-                                    </td>
-                                    <td v-if="filters.view === 'grouped'" class="px-6 py-4">
-                                        <!-- One bar per day, oldest first; tallest day fills the box. -->
-                                        <span
-                                            v-if="error.trend?.length"
-                                            role="img"
-                                            :aria-label="`Last ${error.trend.length} days, oldest first: ${error.trend.join(', ')}`"
-                                            class="error-trend"
-                                        >
+                                <template v-for="day in days" :key="day.key">
+                                    <tr class="error-day">
+                                        <th :colspan="filters.view === 'grouped' ? 7 : 6" scope="colgroup" class="error-day__title">
+                                            {{ filters.view === 'grouped' ? `Last seen ${day.label}` : day.label }}
+                                        </th>
+                                    </tr>
+                                    <tr
+                                        v-for="error in day.items"
+                                        :key="error.id ?? (error.system_id + error.error_code + error.error_type)"
+                                        class="error-row hover:bg-(--bg-hover) transition-colors"
+                                        :class="{ 'error-row--selected': selected === error }"
+                                        @click="openError(error)"
+                                    >
+                                        <td class="px-6 py-4 text-light whitespace-nowrap">
+                                            <div>
+                                                <button type="button" class="error-name text-sm font-medium text-light" @click.stop="openError(error)">{{ error.system_name }}</button>
+                                                <div class="text-sm text-muted">{{ error.system_url }}</div>
+                                                <div v-if="error.system_isp" class="text-xs text-muted mt-1">Hosted with <strong>{{ error.system_isp }}</strong></div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4">
                                             <span
-                                                v-for="(n, i) in error.trend"
-                                                :key="i"
-                                                class="error-trend__bar"
-                                                :class="{ 'error-trend__bar--empty': n === 0 }"
-                                                :style="{ height: n === 0 ? undefined : `${Math.max(12, (n / Math.max(...error.trend)) * 100)}%` }"
-                                                :title="`${n} on ${trendDayLabel(i, error.trend.length)}`"
-                                            />
-                                        </span>
-                                    </td>
-                                    <td v-else class="px-6 py-4 text-light max-w-xs truncate" :title="error.error_message">
-                                        {{ error.error_message }}
-                                    </td>
-                                    <td class="px-6 py-4 text-light text-right whitespace-nowrap">
-                                        {{ error.date_occurred }}
-                                    </td>
-                                </tr>
+                                                class="inline-flex px-2 py-1 text-xs font-medium rounded-full border"
+                                                :class="getEnvBadgeColor(error.system_env_type)"
+                                            >{{ error.system_env_type ?? 'N/A' }}</span>
+                                        </td>
+                                        <td class="px-6 py-4 text-light whitespace-nowrap">
+                                            {{ error.error_code }}
+                                        </td>
+                                        <td class="px-6 py-4 text-light whitespace-nowrap">
+                                            {{ error.error_type }}
+                                        </td>
+                                        <td v-if="filters.view === 'grouped'" class="px-6 py-4 text-light text-center whitespace-nowrap">
+                                            {{ error.count }}
+                                        </td>
+                                        <td v-if="filters.view === 'grouped'" class="px-6 py-4">
+                                            <!-- One bar per day, oldest first; tallest day fills the box. -->
+                                            <span
+                                                v-if="error.trend?.length"
+                                                role="img"
+                                                :aria-label="`Last ${error.trend.length} days, oldest first: ${error.trend.join(', ')}`"
+                                                class="error-trend"
+                                            >
+                                                <span
+                                                    v-for="(n, i) in error.trend"
+                                                    :key="i"
+                                                    class="error-trend__bar"
+                                                    :class="{ 'error-trend__bar--empty': n === 0 }"
+                                                    :style="{ height: n === 0 ? undefined : `${Math.max(12, (n / Math.max(...error.trend)) * 100)}%` }"
+                                                    :title="`${n} on ${trendDayLabel(i, error.trend.length)}`"
+                                                />
+                                            </span>
+                                        </td>
+                                        <td v-else class="px-6 py-4 text-light max-w-xs truncate" :title="error.error_message">
+                                            {{ error.error_message }}
+                                        </td>
+                                        <td class="px-6 py-4 text-light text-right whitespace-nowrap">
+                                            {{ error.date_occurred }}
+                                        </td>
+                                    </tr>
+                                </template>
                                 <tr v-if="!errors.data || errors.data.length === 0">
                                     <td :colspan="filters.view === 'grouped' ? 7 : 6" class="px-6 py-4 text-center text-muted">
                                         No errors found.
@@ -287,8 +294,11 @@ import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
 import { useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 import { debounce } from '@/utils/debounce.js';
+import { groupByDay } from '@/utils/groupByDay.js';
+import { useDateTime } from '@/composables/useDateTime.js';
 
 const { getEnvBadgeColor } = useMonitoringFormatters();
+const { formatDate } = useDateTime();
 
 // Trend bar i of n is (n - 1 - i) days before today; used for the bar tooltips.
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -335,6 +345,13 @@ const navigate = () => {
 };
 
 const updateFilters = debounce(navigate, 300);
+
+// Rows arrive newest first (a group by when it was last seen); one heading per day.
+const days = computed(() => groupByDay(
+    props.errors.data ?? [],
+    (error) => error.occurred_at ?? error.last_occurred,
+    formatDate,
+));
 
 const setView = (view) => {
     filters.value.view = view;
@@ -396,6 +413,17 @@ const showOccurrences = (group) => {
 
 .error-row {
     cursor: pointer;
+}
+
+.error-day__title {
+    padding: 0.625rem 1.5rem 0.375rem;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
 }
 
 .error-row--selected {
