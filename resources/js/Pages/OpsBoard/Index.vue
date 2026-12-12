@@ -259,8 +259,8 @@ const wallGroups = computed(() => (groupedByServer.value
                     <p class="font-medium text-light">The Resolv integration is off.</p>
                     <p class="text-sm text-muted mt-1">
                         Turn it on and save Resolv's URL and integration key in
-                        <Link v-if="can.viewSystemSettings" :href="route('settings.index', { tab: 'general' })" class="text-primary hover:underline">Settings → General</Link>
-                        <template v-else>Settings → General</template>.
+                        <Link v-if="can.viewSystemSettings" :href="route('settings.index', { tab: 'connections' })" class="text-primary hover:underline">Settings → Connections</Link>
+                        <template v-else>Settings → Connections</template>.
                     </p>
                 </div>
 
