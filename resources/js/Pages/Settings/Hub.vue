@@ -80,7 +80,12 @@
 
 
                         <EnvironmentAlertPolicies :policies="environmentAlertPolicies" />
+                    </div>
+                </div>
 
+                <!-- ── Ops Board Tab ───────────────────────────────────── -->
+                <div v-show="activeTab === 'ops-board'">
+                    <div class="space-y-6">
                         <!-- Ops Board -->
                         <div class="settings-card">
                             <h4 class="settings-card-title">Ops Board</h4>
@@ -110,7 +115,12 @@
                                 </div>
                             </form>
                         </div>
+                    </div>
+                </div>
 
+                <!-- ── Connections Tab ─────────────────────────────────── -->
+                <div v-show="activeTab === 'connections'">
+                    <div class="space-y-6">
                         <!-- Resolv -->
                         <div class="settings-card">
                             <h4 class="settings-card-title">Resolv</h4>
@@ -1051,7 +1061,7 @@ const props = defineProps({
 // ── Sections ─────────────────────────────────────────────────────────────────
 
 // The sections SettingsNav can open in place (also accepted as ?tab=).
-const VALID_TABS = ['general', 'email', 'telegram', 'scheduled-tasks', 'email-mailboxes'];
+const VALID_TABS = ['general', 'email', 'telegram', 'scheduled-tasks', 'email-mailboxes', 'ops-board', 'connections'];
 const activeTab = ref(props.initialTab && VALID_TABS.includes(props.initialTab) ? props.initialTab : 'general');
 
 const setTab = (id) => {

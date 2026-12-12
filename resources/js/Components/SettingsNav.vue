@@ -52,6 +52,14 @@ const groups = computed(() => {
             ],
         },
         {
+            name: 'Ops Board',
+            items: [section('ops-board', 'TV screens')],
+        },
+        {
+            name: 'Connections',
+            items: [section('connections', 'Resolv & GitHub')],
+        },
+        {
             name: 'Access',
             items: [
                 { key: 'users', label: 'Users', href: route('users.index'), current: route().current('users.*'), allowed: can.manageUsers },
