@@ -143,6 +143,7 @@ A deploy pipeline mutes a system's alerts with `POST /api/v1/systems/{system}/ma
 - Permission-reactive UI: `$page.props.auth.user.can?.permissionName` (shared by `SharePermissions` middleware).
 - Named routes in Vue via Ziggy: `route('monitored-sites.index')`.
 - Dropdown portals use `<Teleport to="body">` to avoid z-index clipping with sticky headers.
+- One item's details over a list open in `Components/SidePanel.vue` (a slide-over with `useDialogFocus`; `.side-panel-section` and `.side-panel-facts` for its contents), not on a separate page. The Alerts tabs use it; days are grouped with `utils/groupByDay.js`, and stored Telegram messages (MarkdownV2) are shown through `utils/telegramText.js`.
 - Chart.js charts use dynamic imports and `maintainAspectRatio: false`.
 
 ### Scheduler
