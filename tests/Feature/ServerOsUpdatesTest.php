@@ -5,8 +5,10 @@ declare(strict_types=1);
 use App\Models\MonitoredSystem;
 use App\Models\Server;
 use App\Models\User;
+use App\Services\ServerSpecService;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -59,4 +61,28 @@ it('shows no OS updates without a recent report from an active site', function (
     ($this->reporting)('Before 9.3', null, now());
 
     ($this->showProps)()->assertInertia(fn (Assert $page) => $page->where('osUpdates', null));
+});
+
+it('reads the OS updates of several servers with one snapshot query', function () {
+    $other = Server::factory()->create();
+    ($this->reporting)('Shop', ['security' => 5], now());
+    ($this->reporting)('Mail', ['reboot_required' => true], now(), ['server_id' => $other->id]);
+
+    DB::enableQueryLog();
+    $updates = app(ServerSpecService::class)->reportedOsUpdatesForServers([$this->server->id, $other->id]);
+    $snapshotQueries = collect(DB::getQueryLog())->filter(fn ($query) => str_contains($query['query'], 'monitored_system_agent_snapshots'));
+
+    expect($updates[$this->server->id]['security'])->toBe(5)
+        ->and($updates[$other->id]['reboot_required'])->toBeTrue()
+        ->and($snapshotQueries)->toHaveCount(1);
+});
+
+it('takes each site\'s newest snapshot, even when an older one reported updates', function () {
+    $shop = ($this->reporting)('Shop', ['security' => 5], now()->subHour());
+    $shop->agentSnapshots()->create([
+        'hash' => hash('sha256', 'newer'), 'facts' => ['runtime' => ['php' => '8.4.2']],
+        'first_seen_at' => now(), 'last_seen_at' => now(),
+    ]);
+
+    expect(app(ServerSpecService::class)->reportedOsUpdatesForServers([$this->server->id]))->toBe([]);
 });
