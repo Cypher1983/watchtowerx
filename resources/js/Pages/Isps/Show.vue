@@ -189,7 +189,7 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                                             Notes
                                         </h3>
                                         <p class="text-light whitespace-pre-wrap">{{ isp.notes }}</p>
-    
+                                    </div>
                                 </div>
                             </template>
                         </AppTabs>
