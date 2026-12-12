@@ -7,7 +7,8 @@ import IconButton from '@/Components/IconButton.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
-import TextInput from '@/Components/TextInput.vue';
+import IndexToolbar from '@/Components/Index/IndexToolbar.vue';
+import EmptyState from '@/Components/Index/EmptyState.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
@@ -146,28 +147,21 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
         <div class="py-12">
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <!-- Search and filters -->
-                <div class="mb-6">
-                    <div class="bg-dark-card rounded-lg p-4 border border-(--border-primary)">
-                        <div class="flex flex-col sm:flex-row gap-4">
-                            <div class="flex-1">
-                                <TextInput
-                                    v-model="search"
-                                    placeholder="Search ISPs by name, code, country, or contact info..."
-                                    class="w-full"
-                                />
-                            </div>
-                            <div class="flex items-center gap-4">
-                                <label class="flex items-center">
-                                    <Checkbox v-model:checked="showDeleted" />
-                                    <span class="ml-2 text-sm text-muted">Show deleted ISPs</span>
-                                </label>
-                                <div class="text-sm text-muted">
-                                    {{ filteredIsps.length }} of {{ isps.length }} ISPs
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <IndexToolbar
+                    v-model:search="search"
+                    search-placeholder="Search ISPs by name, code, country or contact details…"
+                    search-label="Search ISPs"
+                    :shown="filteredIsps.length"
+                    :total="isps.length"
+                    noun="ISPs"
+                >
+                    <template #filters>
+                        <label class="flex items-center">
+                            <Checkbox v-model:checked="showDeleted" />
+                            <span class="ml-2 text-sm text-muted">Show deleted ISPs</span>
+                        </label>
+                    </template>
+                </IndexToolbar>
 
                 <!-- ISPs table -->
                 <div class="bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
@@ -308,17 +302,23 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
                                     </td>
                                 </tr>
                                 <tr v-if="filteredIsps.length === 0">
-                                    <td colspan="6" class="px-6 py-12 text-center">
-                                        <div class="text-muted">
-                                            <svg class="mx-auto h-12 w-12 mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
-                                            </svg>
-                                            <p class="text-lg font-medium mb-2">No ISPs found</p>
-                                            <p class="text-sm">
-                                                {{ search ? 'No ISPs match your search criteria.' : 'Get started by adding your first ISP.' }}
-                                            </p>
-                                            <PrimaryButton v-if="!search" :href="route('isps.create')" class="mt-4">Add Your First ISP</PrimaryButton>
-                                        </div>
+                                    <td colspan="6">
+                                        <EmptyState
+                                            title="No ISPs found"
+                                            message="Get started by adding your first ISP."
+                                            :filtered="!!search"
+                                            filtered-message="No ISPs match your search."
+                                            @clear="search = ''"
+                                        >
+                                            <template #icon>
+                                                <svg class="h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                                                </svg>
+                                            </template>
+                                            <template #action>
+                                                <PrimaryButton :href="route('isps.create')">Add Your First ISP</PrimaryButton>
+                                            </template>
+                                        </EmptyState>
                                     </td>
                                 </tr>
                             </tbody>

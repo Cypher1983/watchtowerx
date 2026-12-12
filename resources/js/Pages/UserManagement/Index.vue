@@ -26,42 +26,30 @@
         <SettingsShell>
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <!-- Search and filters -->
-                <div class="mb-6">
-                    <div class="bg-dark-card rounded-lg p-4 border border-(--border-primary)">
-                        <div class="flex flex-col lg:flex-row gap-4">
-                            <div class="flex-1">
-                                <TextInput
-                                    v-model="filters.search"
-                                    placeholder="Search users by name or email..."
-                                    class="w-full"
-                                    @input="updateFilters"
-                                />
-                            </div>
-                            <div class="flex flex-col sm:flex-row gap-4">
-                                <select
-                                    v-model="filters.role"
-                                    @change="updateFilters"
-                                    class="role-select"
-                                >
-                                    <option value="">All Roles</option>
-                                    <option v-for="role in roles" :key="role.id" :value="role.name">
-                                        {{ role.name }}
-                                    </option>
-                                </select>
-                                <select
-                                    v-model="filters.per_page"
-                                    @change="updateFilters"
-                                    class="role-select"
-                                >
-                                    <option value="15">15 per page</option>
-                                    <option value="25">25 per page</option>
-                                    <option value="50">50 per page</option>
-                                    <option value="100">100 per page</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <IndexToolbar
+                    v-model:search="filters.search"
+                    search-placeholder="Search users by name or email…"
+                    search-label="Search users"
+                    :shown="users.data?.length ?? 0"
+                    :total="users.total ?? 0"
+                    noun="users"
+                    @update:search="updateFilters"
+                >
+                    <template #filters>
+                        <select v-model="filters.role" aria-label="Role" class="role-select" @change="updateFilters">
+                            <option value="">All Roles</option>
+                            <option v-for="role in roles" :key="role.id" :value="role.name">
+                                {{ role.name }}
+                            </option>
+                        </select>
+                        <select v-model="filters.per_page" aria-label="Users per page" class="role-select" @change="updateFilters">
+                            <option value="15">15 per page</option>
+                            <option value="25">25 per page</option>
+                            <option value="50">50 per page</option>
+                            <option value="100">100 per page</option>
+                        </select>
+                    </template>
+                </IndexToolbar>
 
                 <!-- Refused action (e.g. deactivating the last active admin) -->
                 <div v-if="actionError" class="mb-6 bg-red-900/20 border border-red-600/20 rounded-lg p-4 text-sm text-red-300">
@@ -69,29 +57,17 @@
                 </div>
 
                 <!-- Bulk Actions -->
-                <div v-if="selectedUsers.length > 0" class="mb-6">
-                    <div class="bg-yellow-900/20 border border-yellow-600/20 rounded-lg p-4">
-                        <div class="flex items-center justify-between">
-                            <span class="text-sm text-yellow-300">
-                                {{ selectedUsers.length }} user(s) selected
-                            </span>
-                            <div class="flex space-x-2">
-                                <SecondaryButton v-if="selectionAllows('toggle_status')" @click="bulkAction('activate')" size="sm">
-                                    Activate
-                                </SecondaryButton>
-                                <SecondaryButton v-if="selectionAllows('toggle_status')" @click="bulkAction('deactivate')" size="sm">
-                                    Deactivate
-                                </SecondaryButton>
-                                <DangerButton v-if="selectionAllows('delete')" @click="bulkAction('delete')" size="sm">
-                                    Delete
-                                </DangerButton>
-                                <SecondaryButton @click="clearSelection" size="sm">
-                                    Clear
-                                </SecondaryButton>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <BulkActionBar :count="selectedUsers.length" noun="user" @clear="clearSelection">
+                    <SecondaryButton v-if="selectionAllows('toggle_status')" @click="bulkAction('activate')" size="sm">
+                        Activate
+                    </SecondaryButton>
+                    <SecondaryButton v-if="selectionAllows('toggle_status')" @click="bulkAction('deactivate')" size="sm">
+                        Deactivate
+                    </SecondaryButton>
+                    <DangerButton v-if="selectionAllows('delete')" @click="bulkAction('delete')" size="sm">
+                        Delete
+                    </DangerButton>
+                </BulkActionBar>
 
                 <!-- Users table -->
                 <div class="bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
@@ -198,18 +174,24 @@
                                     </td>
                                 </tr>
                                 <tr v-if="users.data.length === 0">
-                                    <td colspan="6" class="px-6 py-12 text-center">
-                                        <div class="text-muted">
-                                            <svg class="mx-auto h-12 w-12 mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.196-2.121l-.041-.088A5 5 0 0112 14a5 5 0 00-4.763 1.791l-.041.088A3 3 0 002 18v2h5.172a3 3 0 00-.172-1z" />
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14a4 4 0 100-8 4 4 0 000 8z" />
-                                            </svg>
-                                            <p class="text-lg font-medium mb-2">No users found</p>
-                                            <p class="text-sm">
-                                                {{ filters.search || filters.role ? 'No users match your search criteria.' : 'Get started by creating your first user.' }}
-                                            </p>
-                                            <PrimaryButton v-if="!filters.search && !filters.role" :href="route('users.create')" class="mt-4">Create Your First User</PrimaryButton>
-                                        </div>
+                                    <td colspan="6">
+                                        <EmptyState
+                                            title="No users found"
+                                            message="Get started by creating your first user."
+                                            :filtered="!!filters.search || !!filters.role"
+                                            filtered-message="No users match your search and role."
+                                            @clear="clearFilters"
+                                        >
+                                            <template #icon>
+                                                <svg class="h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.196-2.121l-.041-.088A5 5 0 0112 14a5 5 0 00-4.763 1.791l-.041.088A3 3 0 002 18v2h5.172a3 3 0 00-.172-1z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14a4 4 0 100-8 4 4 0 000 8z" />
+                                                </svg>
+                                            </template>
+                                            <template #action>
+                                                <PrimaryButton :href="route('users.create')">Create Your First User</PrimaryButton>
+                                            </template>
+                                        </EmptyState>
                                     </td>
                                 </tr>
                             </tbody>
@@ -240,7 +222,9 @@ import IconButton from '@/Components/IconButton.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
-import TextInput from '@/Components/TextInput.vue';
+import IndexToolbar from '@/Components/Index/IndexToolbar.vue';
+import EmptyState from '@/Components/Index/EmptyState.vue';
+import BulkActionBar from '@/Components/Index/BulkActionBar.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import { useConfirm } from '@/composables/useConfirm.js';
 import Pagination from '@/Components/Pagination.vue';
@@ -310,6 +294,12 @@ const updateFilters = debounce(() => {
         preserveScroll: true
     });
 }, 300);
+
+const clearFilters = () => {
+    filters.value.search = '';
+    filters.value.role = '';
+    updateFilters();
+};
 
 const toggleSelectAll = () => {
     selectAll.value = !selectAll.value;

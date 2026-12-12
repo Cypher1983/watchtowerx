@@ -7,7 +7,8 @@ import SettingsShell from '@/Components/SettingsShell.vue';
 import IconButton from '@/Components/IconButton.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
+import IndexToolbar from '@/Components/Index/IndexToolbar.vue';
+import EmptyState from '@/Components/Index/EmptyState.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
@@ -99,22 +100,21 @@ function confirmForceDelete() {
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
 
                 <!-- Filters -->
-                <div class="mb-6">
-                    <div class="bg-dark-card rounded-lg p-4 border border-(--border-primary)">
-                        <div class="flex flex-col sm:flex-row gap-4">
-                            <div class="flex-1">
-                                <TextInput v-model="search" placeholder="Search mailboxes…" class="w-full" />
-                            </div>
-                            <div class="flex items-center gap-4">
-                                <label class="flex items-center">
-                                    <Checkbox v-model:checked="showDeleted" />
-                                    <span class="ml-2 text-sm text-muted">Show deleted</span>
-                                </label>
-                                <span class="text-sm text-muted">{{ filtered.length }} of {{ mailboxes.length }}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <IndexToolbar
+                    v-model:search="search"
+                    search-placeholder="Search mailboxes…"
+                    search-label="Search mailboxes"
+                    :shown="filtered.length"
+                    :total="mailboxes.length"
+                    noun="mailboxes"
+                >
+                    <template #filters>
+                        <label class="flex items-center">
+                            <Checkbox v-model:checked="showDeleted" />
+                            <span class="ml-2 text-sm text-muted">Show deleted</span>
+                        </label>
+                    </template>
+                </IndexToolbar>
 
                 <!-- Table -->
                 <div class="bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
@@ -210,15 +210,23 @@ function confirmForceDelete() {
                                     </td>
                                 </tr>
                                 <tr v-if="filtered.length === 0">
-                                    <td colspan="6" class="px-6 py-12 text-center">
-                                        <div class="text-muted">
-                                            <svg class="mx-auto h-12 w-12 mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                                            </svg>
-                                            <p class="text-lg font-medium mb-2">No mailboxes found</p>
-                                            <p class="text-sm">{{ search ? 'No mailboxes match your search.' : 'Add your first email mailbox to get started.' }}</p>
-                                            <PrimaryButton v-if="!search" :href="route('settings.email-mailboxes.create')" class="mt-4">Add Mailbox</PrimaryButton>
-                                        </div>
+                                    <td colspan="6">
+                                        <EmptyState
+                                            title="No mailboxes found"
+                                            message="Add your first email mailbox to get started."
+                                            :filtered="!!search"
+                                            filtered-message="No mailboxes match your search."
+                                            @clear="search = ''"
+                                        >
+                                            <template #icon>
+                                                <svg class="h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                                </svg>
+                                            </template>
+                                            <template #action>
+                                                <PrimaryButton :href="route('settings.email-mailboxes.create')">Add Mailbox</PrimaryButton>
+                                            </template>
+                                        </EmptyState>
                                     </td>
                                 </tr>
                             </tbody>

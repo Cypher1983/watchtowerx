@@ -26,48 +26,29 @@
         <SettingsShell>
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <!-- Search and filters -->
-                <div class="mb-6">
-                    <div class="bg-dark-card rounded-lg p-4 border border-(--border-primary)">
-                        <div class="flex flex-col lg:flex-row gap-4">
-                            <div class="flex-1">
-                                <TextInput
-                                    v-model="filters.search"
-                                    placeholder="Search roles by name..."
-                                    class="w-full"
-                                    @input="updateFilters"
-                                />
-                            </div>
-                            <div class="flex items-center gap-4">
-                                <label class="flex items-center">
-                                    <Checkbox v-model:checked="showDeleted" />
-                                    <span class="ml-2 text-sm text-muted">Show deleted roles</span>
-                                </label>
-                                <div class="text-sm text-muted">
-                                    {{ roles.total }} total roles
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <IndexToolbar
+                    v-model:search="filters.search"
+                    search-placeholder="Search roles by name…"
+                    search-label="Search roles"
+                    :shown="roles.data?.length ?? 0"
+                    :total="roles.total ?? 0"
+                    noun="roles"
+                    @update:search="updateFilters"
+                >
+                    <template #filters>
+                        <label class="flex items-center">
+                            <Checkbox v-model:checked="showDeleted" />
+                            <span class="ml-2 text-sm text-muted">Show deleted roles</span>
+                        </label>
+                    </template>
+                </IndexToolbar>
 
                 <!-- Bulk Actions -->
-                <div v-if="selectedRoles.length > 0" class="mb-6">
-                    <div class="bg-yellow-900/20 border border-yellow-600/20 rounded-lg p-4">
-                        <div class="flex items-center justify-between">
-                            <span class="text-sm text-yellow-300">
-                                {{ selectedRoles.length }} role(s) selected
-                            </span>
-                            <div class="flex space-x-2">
-                                <DangerButton @click="bulkAction('delete')" size="sm" :disabled="hasUndeletableRolesSelected">
-                                    Delete
-                                </DangerButton>
-                                <SecondaryButton @click="clearSelection" size="sm">
-                                    Clear
-                                </SecondaryButton>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <BulkActionBar :count="selectedRoles.length" noun="role" @clear="clearSelection">
+                    <DangerButton @click="bulkAction('delete')" size="sm" :disabled="hasUndeletableRolesSelected">
+                        Delete
+                    </DangerButton>
+                </BulkActionBar>
 
                 <!-- Roles table -->
                 <div class="bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
@@ -202,17 +183,23 @@
                                     </td>
                                 </tr>
                                 <tr v-if="roles.data.length === 0">
-                                    <td colspan="6" class="px-6 py-12 text-center">
-                                        <div class="text-muted">
-                                            <svg class="mx-auto h-12 w-12 mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                                            </svg>
-                                            <p class="text-lg font-medium mb-2">No roles found</p>
-                                            <p class="text-sm">
-                                                {{ filters.search ? 'No roles match your search criteria.' : 'Get started by creating your first role.' }}
-                                            </p>
-                                            <PrimaryButton v-if="!filters.search" :href="route('roles.create')" class="mt-4">Create Your First Role</PrimaryButton>
-                                        </div>
+                                    <td colspan="6">
+                                        <EmptyState
+                                            title="No roles found"
+                                            message="Get started by creating your first role."
+                                            :filtered="!!filters.search"
+                                            filtered-message="No roles match your search."
+                                            @clear="clearSearch"
+                                        >
+                                            <template #icon>
+                                                <svg class="h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                                                </svg>
+                                            </template>
+                                            <template #action>
+                                                <PrimaryButton :href="route('roles.create')">Create Your First Role</PrimaryButton>
+                                            </template>
+                                        </EmptyState>
                                     </td>
                                 </tr>
                             </tbody>
@@ -295,7 +282,9 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import Pagination from '@/Components/Pagination.vue';
-import TextInput from '@/Components/TextInput.vue';
+import IndexToolbar from '@/Components/Index/IndexToolbar.vue';
+import EmptyState from '@/Components/Index/EmptyState.vue';
+import BulkActionBar from '@/Components/Index/BulkActionBar.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import { useConfirm } from '@/composables/useConfirm.js';
 // Simple debounce function
@@ -362,6 +351,11 @@ const hasUndeletableRolesSelected = computed(() => {
         return role && !role.can_be_deleted;
     });
 });
+
+const clearSearch = () => {
+    filters.value.search = '';
+    updateFilters();
+};
 
 const updateFilters = debounce(() => {
     router.get(route('roles.index'), filters.value, {

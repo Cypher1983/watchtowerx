@@ -3,7 +3,8 @@ import { computed, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
+import IndexToolbar from '@/Components/Index/IndexToolbar.vue';
+import EmptyState from '@/Components/Index/EmptyState.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
@@ -32,6 +33,14 @@ const filteredServers = computed(() => {
         .filter((server) => !term || [server.name, server.hostname, server.location, server.isp?.name, ...(server.ip_addresses ?? [])]
             .some((value) => value && String(value).toLowerCase().includes(term)));
 });
+
+// The search or environment hid every server (with none at all, there is nothing to clear).
+const isFiltered = computed(() => !!search.value || (env.value !== 'all' && props.servers.length > 0));
+
+const clearFilters = () => {
+    search.value = '';
+    env.value = 'all';
+};
 
 const specs = (server) => [
     server.cpu_cores ? `${server.cpu_cores} vCPU` : null,
@@ -84,14 +93,22 @@ const flag = (server) => {
 
         <div class="py-12">
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8 space-y-4">
-                <div class="bg-dark-card rounded-lg p-4 border border-(--border-primary) flex flex-col sm:flex-row gap-4 sm:items-center">
-                    <TextInput v-model="search" type="text" placeholder="Search name, hostname, IP, provider..." class="w-full sm:max-w-md" />
-                    <EnvironmentFilter v-model="env" id="servers-environment" />
-                    <label class="flex items-center gap-2 text-sm text-muted">
-                        <Checkbox v-model:checked="showDeleted" />
-                        Show deleted
-                    </label>
-                </div>
+                <IndexToolbar
+                    v-model:search="search"
+                    search-placeholder="Search name, hostname, IP or provider…"
+                    search-label="Search servers"
+                    :shown="filteredServers.length"
+                    :total="servers.length"
+                    noun="servers"
+                >
+                    <template #filters>
+                        <EnvironmentFilter v-model="env" id="servers-environment" />
+                        <label class="flex items-center gap-2 text-sm text-muted">
+                            <Checkbox v-model:checked="showDeleted" />
+                            Show deleted
+                        </label>
+                    </template>
+                </IndexToolbar>
 
                 <!-- Cards: each server's health is the first thing you read. -->
                 <ul v-if="filteredServers.length" class="server-grid" aria-label="Servers">
@@ -173,9 +190,19 @@ const flag = (server) => {
                         </div>
                     </li>
                 </ul>
-                <p v-else class="bg-dark-card rounded-lg border border-(--border-primary) px-6 py-12 text-center text-sm text-muted">
-                    {{ search || (env !== 'all' && servers.length) ? 'No servers match your filters.' : 'No servers recorded yet.' }}
-                </p>
+                <div v-else class="bg-dark-card rounded-lg border border-(--border-primary)">
+                    <EmptyState
+                        title="No servers found"
+                        message="No servers recorded yet."
+                        :filtered="isFiltered"
+                        filtered-message="No servers match your search and filters."
+                        @clear="clearFilters"
+                    >
+                        <template v-if="can.manageServers" #action>
+                            <PrimaryButton :href="route('servers.create')">Add Server</PrimaryButton>
+                        </template>
+                    </EmptyState>
+                </div>
             </div>
         </div>
 

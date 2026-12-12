@@ -8,7 +8,9 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
-import TextInput from '@/Components/TextInput.vue';
+import IndexToolbar from '@/Components/Index/IndexToolbar.vue';
+import StatusFilter from '@/Components/Index/StatusFilter.vue';
+import EmptyState from '@/Components/Index/EmptyState.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
@@ -111,6 +113,22 @@ const statusCounts = computed(() => Object.fromEntries(
 ));
 
 const filteredSites = computed(() => sitesBeforeStatus.value.filter((site) => matchesStatus(site, status.value)));
+
+// The status filter's options, each counted after the other filters.
+const statusOptions = computed(() => STATUS_TABS.map((tab) => ({
+    ...tab,
+    count: statusCounts.value[tab.value],
+    tone: tab.value === 'down' ? 'error' : null,
+})));
+
+const isFiltered = computed(() => !!search.value || envType.value !== 'all' || status.value !== 'all' || checkType.value !== 'all');
+
+const clearFilters = () => {
+    search.value = '';
+    envType.value = 'all';
+    status.value = 'all';
+    checkType.value = 'all';
+};
 
 // The status lives in the address (?status=down), so a link can open the list
 // already filtered and returning to the page keeps it; the environment filter
@@ -285,54 +303,35 @@ const getErrorTooltip = (site) => {
                 </div>
 
                 <!-- Search and filters -->
-                <div class="mb-6">
-                    <div class="bg-dark-card rounded-lg p-4 border border-(--border-primary)">
-                        <div role="group" aria-label="Status" class="status-tabs mb-4">
-                            <button
-                                v-for="tab in STATUS_TABS"
-                                :key="tab.value"
-                                type="button"
-                                class="status-tab"
-                                :class="[`status-tab--${tab.value}`, { 'status-tab--current': status === tab.value }]"
-                                :aria-pressed="status === tab.value"
-                                @click="status = tab.value"
-                            >
-                                {{ tab.label }} <span class="status-tab__count">{{ statusCounts[tab.value] }}</span>
-                            </button>
-                        </div>
-                        <div class="flex flex-col sm:flex-row gap-4">
-                            <div class="flex-1">
-                                <TextInput
-                                    v-model="search"
-                                    placeholder="Search sites by name, URL, or notes..."
-                                    class="w-full"
-                                />
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full sm:w-auto">
-                                <EnvironmentFilter v-model="envType" />
-
-                                <select
-                                    v-model="checkType"
-                                    class="rounded-md border border-(--border-primary) bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
-                                >
-                                    <option value="all">All Check Types</option>
-                                    <option value="http">HTTP</option>
-                                    <option value="beaconx">BeaconX</option>
-                                    <option value="none">No Check Type</option>
-                                </select>
-                            </div>
-                            <div class="flex items-center gap-4">
-                                <label class="flex items-center">
-                                    <Checkbox v-model:checked="showDeleted" />
-                                    <span class="ml-2 text-sm text-muted">Show deleted sites</span>
-                                </label>
-                                <div class="text-sm text-muted">
-                                    {{ filteredSites.length }} of {{ sites.length }} sites
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <IndexToolbar
+                    v-model:search="search"
+                    search-placeholder="Search sites by name, URL, ISP or notes…"
+                    search-label="Search sites"
+                    :shown="filteredSites.length"
+                    :total="sites.length"
+                    noun="sites"
+                >
+                    <template #status>
+                        <StatusFilter v-model="status" :options="statusOptions" />
+                    </template>
+                    <template #filters>
+                        <EnvironmentFilter v-model="envType" />
+                        <select
+                            v-model="checkType"
+                            aria-label="Check type"
+                            class="rounded-md border border-(--border-primary) bg-dark-card text-light text-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary"
+                        >
+                            <option value="all">All Check Types</option>
+                            <option value="http">HTTP</option>
+                            <option value="beaconx">BeaconX</option>
+                            <option value="none">No Check Type</option>
+                        </select>
+                        <label class="flex items-center">
+                            <Checkbox v-model:checked="showDeleted" />
+                            <span class="ml-2 text-sm text-muted">Show deleted sites</span>
+                        </label>
+                    </template>
+                </IndexToolbar>
 
                 <!-- Sites table -->
                 <div class="bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
@@ -373,7 +372,7 @@ const getErrorTooltip = (site) => {
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-(--border-primary)">
-                                <tr v-for="site in filteredSites" :key="site.id" class="hover:bg-(--bg-hover) transition-colors" :class="{ 'opacity-60': site.deleted_at }">
+                                <tr v-for="site in filteredSites" :key="site.id" class="hover:bg-(--bg-hover) transition-colors" :class="{ 'opacity-60': site.deleted_at, 'site-row--down': matchesStatus(site, 'down') && !site.deleted_at }">
                                     <td class="px-6 py-4">
                                         <div>
                                             <div class="text-sm font-medium text-light" :class="{ 'line-through': site.deleted_at }">
@@ -529,17 +528,23 @@ const getErrorTooltip = (site) => {
                                     </td>
                                 </tr>
                                 <tr v-if="filteredSites.length === 0">
-                                    <td colspan="10" class="px-6 py-12 text-center">
-                                        <div class="text-muted">
-                                            <svg class="mx-auto h-12 w-12 mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-                                            </svg>
-                                            <p class="text-lg font-medium mb-2">No sites found</p>
-                                            <p class="text-sm">
-                                                {{ search || envType !== 'all' || status !== 'all' || checkType !== 'all' ? 'No sites match your current filters.' : 'Get started by adding your first monitored site.' }}
-                                            </p>
-                                            <PrimaryButton v-if="!search && envType === 'all' && status === 'all' && checkType === 'all'" :href="route('monitored-sites.create')" class="mt-4">Add Your First Site</PrimaryButton>
-                                        </div>
+                                    <td colspan="10">
+                                        <EmptyState
+                                            title="No sites found"
+                                            message="Get started by adding your first monitored site."
+                                            :filtered="isFiltered"
+                                            filtered-message="No sites match your search and filters."
+                                            @clear="clearFilters"
+                                        >
+                                            <template #icon>
+                                                <svg class="h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                                </svg>
+                                            </template>
+                                            <template #action>
+                                                <PrimaryButton :href="route('monitored-sites.create')">Add Your First Site</PrimaryButton>
+                                            </template>
+                                        </EmptyState>
                                     </td>
                                 </tr>
                             </tbody>
@@ -582,54 +587,14 @@ const getErrorTooltip = (site) => {
 
 <style scoped>
 
-/* Status tabs: a segmented control; counts follow the other filters. */
-.status-tabs {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    padding: 3px;
-    border-radius: 8px;
-    background: var(--surface-subtle);
-    border: 1px solid var(--border-primary);
+/* A site that is down stands out in the list, whatever the status filter. */
+.site-row--down {
+    background: color-mix(in srgb, var(--status-error) 8%, transparent);
+    box-shadow: inset 3px 0 0 var(--status-error);
 }
 
-.status-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 2.25rem;
-    padding: 0 12px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--text-secondary);
-    font: inherit;
-    font-size: 0.8125rem;
-    font-weight: 500;
-}
-
-.status-tab:hover {
-    color: var(--text-primary);
-}
-
-.status-tab:focus-visible {
-    outline: 2px solid var(--text-accent);
-    outline-offset: 1px;
-}
-
-.status-tab--current {
-    background: var(--btn-default-bg);
-    color: var(--text-primary);
-    font-weight: 600;
-}
-
-.status-tab__count {
-    font-variant-numeric: tabular-nums;
-    color: var(--text-muted);
-}
-
-.status-tab--down .status-tab__count {
-    color: var(--status-error);
+.site-row--down:hover {
+    background: color-mix(in srgb, var(--status-error) 12%, transparent);
 }
 
 .site-name-link {

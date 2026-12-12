@@ -3,7 +3,8 @@ import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AlertsTabs from '@/Components/AlertsTabs.vue';
-import TextInput from '@/Components/TextInput.vue';
+import IndexToolbar from '@/Components/Index/IndexToolbar.vue';
+import EmptyState from '@/Components/Index/EmptyState.vue';
 import Pagination from '@/Components/Pagination.vue';
 import IconButton from '@/Components/IconButton.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
@@ -39,6 +40,11 @@ const filters = ref({
     per_page: props.filters.per_page || 15
 });
 
+const clearSearch = () => {
+    filters.value.search = '';
+    updateFilters();
+};
+
 const updateFilters = debounce(() => {
     router.get(route('telegram-activity'), filters.value, {
         preserveState: true,
@@ -66,32 +72,24 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
         <div class="py-12">
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
                 <!-- Search and filters -->
-                <div class="mb-6">
-                    <div class="bg-dark-card rounded-lg p-4 border border-(--border-primary)">
-                        <div class="flex flex-col lg:flex-row gap-4">
-                            <div class="flex-1">
-                                <TextInput
-                                    v-model="filters.search"
-                                    placeholder="Search telegram messages..."
-                                    class="w-full"
-                                    @input="updateFilters"
-                                />
-                            </div>
-                            <div class="flex flex-col sm:flex-row gap-4">
-                                <select
-                                    v-model="filters.per_page"
-                                    @change="updateFilters"
-                                    class="select-style"
-                                >
-                                    <option value="15">15 per page</option>
-                                    <option value="25">25 per page</option>
-                                    <option value="50">50 per page</option>
-                                    <option value="100">100 per page</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <IndexToolbar
+                    v-model:search="filters.search"
+                    search-placeholder="Search Telegram messages…"
+                    search-label="Search Telegram messages"
+                    :shown="telegram.data?.length ?? 0"
+                    :total="telegram.total ?? 0"
+                    noun="messages"
+                    @update:search="updateFilters"
+                >
+                    <template #filters>
+                        <select v-model="filters.per_page" aria-label="Messages per page" class="select-style" @change="updateFilters">
+                            <option value="15">15 per page</option>
+                            <option value="25">25 per page</option>
+                            <option value="50">50 per page</option>
+                            <option value="100">100 per page</option>
+                        </select>
+                    </template>
+                </IndexToolbar>
 
                 <!-- Activity table -->
                 <div class="bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
@@ -144,16 +142,20 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
                                     </td>
                                 </tr>
                                 <tr v-if="telegram.data.length === 0">
-                                    <td colspan="4" class="px-6 py-8 text-center text-muted">
-                                        <div class="flex flex-col items-center">
-                                            <svg class="w-12 h-12 mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                                            </svg>
-                                            <p class="text-lg font-medium mb-2">No Telegram activity found</p>
-                                            <p class="text-sm">
-                                                {{ filters.search ? 'Try adjusting your search criteria.' : 'Telegram messages will appear here once notifications are sent.' }}
-                                            </p>
-                                        </div>
+                                    <td colspan="4">
+                                        <EmptyState
+                                            title="No Telegram activity found"
+                                            message="Telegram messages will appear here once notifications are sent."
+                                            :filtered="!!filters.search"
+                                            filtered-message="No messages match your search."
+                                            @clear="clearSearch"
+                                        >
+                                            <template #icon>
+                                                <svg class="h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                                </svg>
+                                            </template>
+                                        </EmptyState>
                                     </td>
                                 </tr>
                             </tbody>
