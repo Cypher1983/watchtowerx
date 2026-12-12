@@ -11,13 +11,15 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('uptime_logs', function (Blueprint $table) {
-            $table->id();
-            $table->integer('system_id');
-            $table->date('log_date');
-            $table->decimal('uptime_percent', 5, 2);
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('uptime_logs')) {
+            Schema::create('uptime_logs', function (Blueprint $table) {
+                $table->id();
+                $table->integer('system_id');
+                $table->date('log_date');
+                $table->decimal('uptime_percent', 5, 2);
+                $table->timestamps();
+            });
+        }
     }
 
     /**

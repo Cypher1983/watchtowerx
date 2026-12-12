@@ -13,15 +13,17 @@ return new class extends Migration
      */
     public function up()
     {
-        Schema::create('monitored_system_status_logs', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('monitored_system_id')->constrained()->onDelete('cascade');
-            $table->enum('status', ['Up', 'Down']);
-            $table->dateTime('checked_at');
-            $table->integer('response_time')->nullable();
-            $table->integer('status_code')->nullable();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('monitored_system_status_logs')) {
+            Schema::create('monitored_system_status_logs', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('monitored_system_id')->constrained()->onDelete('cascade');
+                $table->enum('status', ['Up', 'Down']);
+                $table->dateTime('checked_at');
+                $table->integer('response_time')->nullable();
+                $table->integer('status_code')->nullable();
+                $table->timestamps();
+            });
+        }
     }
 
     /**

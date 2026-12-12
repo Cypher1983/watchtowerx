@@ -11,13 +11,15 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('email_processings', function (Blueprint $table) {
-            $table->id();
-            $table->date('process_date');
-            $table->integer('hour');
-            $table->integer('emails_processed');
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('email_processings')) {
+            Schema::create('email_processings', function (Blueprint $table) {
+                $table->id();
+                $table->date('process_date');
+                $table->integer('hour');
+                $table->integer('emails_processed');
+                $table->timestamps();
+            });
+        }
     }
 
     /**

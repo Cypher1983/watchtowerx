@@ -13,12 +13,14 @@ class CreateConfigsTable extends Migration
      */
     public function up()
     {
-        Schema::create('configs', function (Blueprint $table) {
-            $table->id();
-            $table->tinyInteger('send_monitored_site_email')->default(1);
-            $table->tinyInteger('send_monitored_site_notifications')->default(1);
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('configs')) {
+            Schema::create('configs', function (Blueprint $table) {
+                $table->id();
+                $table->tinyInteger('send_monitored_site_email')->default(1);
+                $table->tinyInteger('send_monitored_site_notifications')->default(1);
+                $table->timestamps();
+            });
+        }
     }
 
     /**
