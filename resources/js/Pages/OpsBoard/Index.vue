@@ -496,10 +496,16 @@ const wallGroups = computed(() => (groupedByServer.value
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="ticket in queue" :key="ticket.reference_id" :class="{ 'ops-row--selected': selected?.reference_id === ticket.reference_id }">
+                                <tr
+                                    v-for="ticket in queue"
+                                    :key="ticket.reference_id"
+                                    class="ops-row"
+                                    :class="{ 'ops-row--selected': selected?.reference_id === ticket.reference_id }"
+                                    @click="openTicket(ticket)"
+                                >
                                     <td>
                                         <span class="ops-ref">{{ ticket.reference_id }}</span>
-                                        <button type="button" class="ops-subject" @click="openTicket(ticket)">{{ ticket.subject }}</button>
+                                        <button type="button" class="ops-subject" @click.stop="openTicket(ticket)">{{ ticket.subject }}</button>
                                     </td>
                                     <td>{{ ticket.application?.name ?? '—' }}</td>
                                     <td><span class="ops-pill" :class="`ops-pill--${ticket.priority}`">{{ ticket.priority }}</span></td>
@@ -1004,6 +1010,8 @@ const wallGroups = computed(() => (groupedByServer.value
 }
 
 .ops-subject:hover { text-decoration: underline; }
+.ops-row { cursor: pointer; }
+.ops-row:hover td,
 .ops-row--selected td { background: var(--surface-subtle); }
 
 
