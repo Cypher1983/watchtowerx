@@ -205,7 +205,7 @@ const statusClass = (site) => {
                                         BeaconX: {{ reportedFor(fields).text }}
                                         <span
                                             v-if="versionBadge(reportedFor(fields).rating)"
-                                            class="ml-1 inline-block rounded px-1.5 py-px text-[10px] font-medium align-middle"
+                                            class="ml-1 inline-block rounded px-1.5 py-px text-(length:--text-2xs) font-medium align-middle"
                                             :class="versionBadge(reportedFor(fields).rating).tone"
                                             :title="versionTitle(reportedFor(fields).rating)"
                                         >{{ versionBadge(reportedFor(fields).rating).text }}</span>
@@ -347,7 +347,7 @@ const statusClass = (site) => {
                             <li v-for="pkg in packageAdvisories.vulnerable" :key="`${pkg.system.id}-${pkg.name}`" class="text-sm">
                                 <div class="flex items-center justify-between gap-3">
                                     <span class="text-light font-mono truncate">{{ pkg.name }} <span class="text-muted">{{ pkg.version }}</span></span>
-                                    <span class="inline-block rounded px-1.5 py-px text-[10px] font-medium" :class="severityBadge(pkg.severity).classes">{{ severityBadge(pkg.severity).label }}</span>
+                                    <span class="inline-block rounded px-1.5 py-px text-(length:--text-2xs) font-medium" :class="severityBadge(pkg.severity).classes">{{ severityBadge(pkg.severity).label }}</span>
                                 </div>
                                 <p class="text-xs text-muted">
                                     <Link :href="route('monitored-sites.show', pkg.system.id)" class="hover:underline">{{ pkg.system.name }}</Link>
@@ -375,7 +375,7 @@ const statusClass = (site) => {
                                         <span>{{ part.label }} {{ part.value }}</span>
                                         <span
                                             v-if="versionBadge(part.rating)"
-                                            class="ml-1 inline-block rounded px-1.5 py-px text-[10px] font-medium align-middle"
+                                            class="ml-1 inline-block rounded px-1.5 py-px text-(length:--text-2xs) font-medium align-middle"
                                             :class="versionBadge(part.rating).tone"
                                             :title="versionTitle(part.rating)"
                                         >{{ versionBadge(part.rating).text }}</span>
