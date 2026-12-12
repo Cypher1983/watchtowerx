@@ -46,10 +46,12 @@ export default {
                 ],
             },
             colors: {
+                // Theme tokens, so text-primary, bg-primary/20 and friends follow the
+                // theme. In the dark theme they resolve to the old fixed values.
                 primary: {
-                    DEFAULT: '#6ee7b7',
-                    light: '#a7f3d0',
-                    dark: '#10b981',
+                    DEFAULT: 'var(--text-accent)',
+                    light: 'var(--link-hover)',
+                    dark: 'var(--status-success)',
                 },
                 status: {
                     success: 'var(--status-success)',
