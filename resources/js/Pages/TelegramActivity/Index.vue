@@ -1,6 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
+import SidePanel from '@/Components/SidePanel.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AlertsTabs from '@/Components/AlertsTabs.vue';
 import IndexToolbar from '@/Components/Index/IndexToolbar.vue';
@@ -11,7 +13,7 @@ import { debounce } from '@/utils/debounce.js';
 import { groupByDay } from '@/utils/groupByDay.js';
 import { plainTelegramText } from '@/utils/telegramText.js';
 
-const { formatDate, formatTime } = useDateTime();
+const { formatDate, formatDateTime, formatRelative, formatTime } = useDateTime();
 
 const props = defineProps({
     telegram: {
@@ -49,6 +51,25 @@ const days = computed(() => groupByDay(props.telegram.data ?? [], (activity) => 
 const lines = (activity) => plainTelegramText(activity.message_text).split('\n').map((line) => line.trim()).filter(Boolean);
 const headline = (activity) => lines(activity)[0] ?? '(empty message)';
 const rest = (activity) => lines(activity).slice(1).join(' · ');
+
+// ── Message panel ────────────────────────────────────────────────────────────
+
+const COPIED_FOR_MS = 2000;
+
+const selected = ref(null);
+const copied = ref(false);
+
+const openMessage = (activity) => {
+    selected.value = activity;
+    copied.value = false;
+};
+const closeMessage = () => { selected.value = null; };
+
+const copyText = async () => {
+    await navigator.clipboard.writeText(plainTelegramText(selected.value.message_text));
+    copied.value = true;
+    setTimeout(() => { copied.value = false; }, COPIED_FOR_MS);
+};
 </script>
 
 <template>
@@ -94,13 +115,18 @@ const rest = (activity) => lines(activity).slice(1).join(' · ');
                             <h3 :id="`telegram-day-${day.key}`" class="telegram-day__title">{{ day.label }}</h3>
                             <ol class="telegram-day__list">
                                 <li v-for="activity in day.items" :key="activity.id" class="telegram-item">
-                                    <Link :href="route('telegram-activity.show', activity.id)" class="telegram-row">
+                                    <button
+                                        type="button"
+                                        class="telegram-row"
+                                        :class="{ 'telegram-row--selected': selected?.id === activity.id }"
+                                        @click="openMessage(activity)"
+                                    >
                                         <time class="telegram-row__time" :datetime="activity.sent_at">{{ formatTime(activity.sent_at) }}</time>
                                         <span class="telegram-row__body">
                                             <span class="telegram-row__headline">{{ headline(activity) }}</span>
                                             <span v-if="rest(activity)" class="telegram-row__rest">{{ rest(activity) }}</span>
                                         </span>
-                                    </Link>
+                                    </button>
                                 </li>
                             </ol>
                         </section>
@@ -130,6 +156,40 @@ const rest = (activity) => lines(activity).slice(1).join(' · ');
                 </div>
             </div>
         </div>
+        <SidePanel
+            :open="selected !== null"
+            :title="selected ? headline(selected) : ''"
+            eyebrow="Telegram message"
+            close-label="Close message"
+            @close="closeMessage"
+        >
+            <template v-if="selected">
+                <dl class="side-panel-facts">
+                    <dt>Sent</dt>
+                    <dd>
+                        <time :datetime="selected.sent_at">{{ formatDateTime(selected.sent_at) }}</time>
+                        <span class="telegram-panel__muted"> · {{ formatRelative(selected.sent_at) }}</span>
+                    </dd>
+                    <dt>Message</dt>
+                    <dd>#{{ selected.id }}</dd>
+                </dl>
+
+                <section aria-labelledby="telegram-panel-text">
+                    <h3 id="telegram-panel-text" class="side-panel-section">Message</h3>
+                    <p class="telegram-panel__text">{{ plainTelegramText(selected.message_text) }}</p>
+                </section>
+
+                <details class="telegram-panel__raw">
+                    <summary>As sent to Telegram (MarkdownV2)</summary>
+                    <pre>{{ selected.message_text }}</pre>
+                </details>
+            </template>
+
+            <template v-if="selected" #footer>
+                <SecondaryButton @click="copyText">{{ copied ? 'Copied' : 'Copy text' }}</SecondaryButton>
+                <SecondaryButton :href="route('telegram-activity.show', selected.id)">Open on its own page</SecondaryButton>
+            </template>
+        </SidePanel>
     </AuthenticatedLayout>
 </template>
 
@@ -216,6 +276,37 @@ const rest = (activity) => lines(activity).slice(1).join(' · ');
     -webkit-box-orient: vertical;
     overflow: hidden;
     color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.telegram-panel__muted {
+    color: var(--text-muted);
+}
+
+.telegram-panel__text {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.telegram-panel__raw summary {
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.telegram-panel__raw pre {
+    margin: 0.5rem 0 0;
+    padding: 0.75rem;
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
