@@ -1,4 +1,6 @@
 <script setup>
+// The look of the app's confirmation dialog. Pages don't render it: they ask
+// through useConfirm(), and ConfirmDialog in the layout shows this.
 import { computed } from 'vue';
 import Modal from '@/Components/Modal.vue';
 import DangerButton from '@/Components/DangerButton.vue';
