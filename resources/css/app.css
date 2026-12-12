@@ -73,6 +73,16 @@
   border-color: var(--border-secondary);
 }
 
+/* Keyboard focus is always visible. Components remove the browser outline in
+   their scoped styles (outline: none, focus:outline-hidden), often with no
+   replacement, so this ring is unlayered and !important to win over them.
+   :focus-visible keeps it off mouse clicks. Text fields are left out: they
+   show focus with their accent border. */
+:where(a, button, summary, select, [role='button'], [role='tab'], [role='menuitem'], [tabindex]:not([tabindex='-1']), input[type='checkbox'], input[type='radio']):focus-visible {
+  outline: 2px solid var(--text-accent) !important;
+  outline-offset: 2px !important;
+}
+
 /* Card and input surfaces, defined once on the theme tokens. Pages used to
    redefine .bg-dark-card in their own scoped styles, so a page that forgot to
    (Servers, Settings) got no background at all. */
