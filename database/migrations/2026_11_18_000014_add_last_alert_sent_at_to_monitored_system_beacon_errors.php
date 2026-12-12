@@ -18,6 +18,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Already there: skip the backfill too, so live alert times are not overwritten.
+        if (Schema::hasColumn('monitored_system_beacon_errors', 'last_alert_sent_at')) {
+            return;
+        }
+
         Schema::table('monitored_system_beacon_errors', function (Blueprint $table) {
             $table->timestamp('last_alert_sent_at')->nullable()->after('resolved_at');
         });

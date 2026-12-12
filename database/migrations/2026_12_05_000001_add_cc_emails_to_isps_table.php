@@ -15,7 +15,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('isps', function (Blueprint $table) {
-            $table->json('cc_emails')->nullable()->after('support_phone');
+            if (! Schema::hasColumn('isps', 'cc_emails')) {
+                $table->json('cc_emails')->nullable()->after('support_phone');
+            }
         });
     }
 
