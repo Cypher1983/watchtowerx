@@ -118,3 +118,18 @@ it('lists the reported cron jobs by name, marking those the latest beacon left o
 it('lists no cron jobs for a system that reports none', function () {
     expect(siteProp($this->site, 'cronJobs'))->toBe([]);
 });
+
+it('gives the site page the dashboard figures beside the site record, charts deferred', function () {
+    $this->seed(RolePermissionSeeder::class);
+    $viewer = tap(User::factory()->create())->assignRole('viewer');
+
+    $this->actingAs($viewer)->get(route('monitored-sites.show', ['monitoredSite' => $this->site->id, 'start_date' => '2026-11-01', 'end_date' => '2026-11-10']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('MonitoredSites/Show')
+            ->where('site.name', 'Shop')
+            ->has('summary')->has('cronJobs')->has('allSystems')
+            ->where('dateRange.start_date', '2026-11-01')
+            ->where('dateRange.end_date', '2026-11-10')
+            ->missing('uptimeChartData')->missing('healthLogs')
+            ->loadDeferredProps(['charts', 'health'], fn (AssertableInertia $reload) => $reload
+                ->has('uptimeChartData')->has('errorData')->has('healthLogs')));
+});

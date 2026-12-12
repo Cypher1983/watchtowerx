@@ -215,10 +215,29 @@ class MonitoredSitesController extends Controller
     /**
      * Display the specified monitored site.
      */
-    public function show(MonitoredSystem $monitoredSite): Response
+    public function show(DashboardRangeRequest $request, MonitoredSystem $monitoredSite): Response
     {
         $this->authorize('view', $monitoredSite);
 
+        // One page per site: the dashboard's figures, charts and agent data
+        // (deferred and refreshed as before), plus the site's own record.
+        $now = Carbon::now();
+        $endDate = $request->endDate($now);
+        $startDate = $request->startDate($endDate);
+
+        return Inertia::render('MonitoredSites/Show', [
+            ...$this->siteDashboard->props($monitoredSite->id, $startDate, $endDate, $now),
+            // With the acknowledgement fields for the site header.
+            'site' => fn (): MonitoredSystem => $this->siteRecord($monitoredSite)->withOutageAcknowledgement(),
+        ]);
+    }
+
+    /**
+     * The site with its latest alerts and checks, ISP and server, and its
+     * outage and missed-beacon counts.
+     */
+    private function siteRecord(MonitoredSystem $monitoredSite): MonitoredSystem
+    {
         $monitoredSite->load(['alerts' => function ($query) {
             $query->orderBy('created_at', 'desc')->limit(20);
         }, 'statusLogs' => function ($query) {
@@ -233,10 +252,7 @@ class MonitoredSitesController extends Controller
         $missedBeacons = $this->incidentCounting->countMissedBeaconsForSystemsBulk([$monitoredSite->id], now()->subDays(30), now());
         $monitoredSite->missed_beacons_30d = $missedBeacons[$monitoredSite->id] ?? 0;
 
-        return Inertia::render('MonitoredSites/Show', [
-            // With the acknowledgement fields for the site header.
-            'site' => $monitoredSite->withOutageAcknowledgement(),
-        ]);
+        return $monitoredSite;
     }
 
     /**
