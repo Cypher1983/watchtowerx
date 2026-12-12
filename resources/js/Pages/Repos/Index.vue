@@ -328,7 +328,8 @@ const pullRequestText = (pullRequests) => {
                                         <template v-if="repository.sites.length">
                                             <span v-for="site in repository.sites" :key="site.id" class="repos-site">
                                                 <span class="repos-dot" :class="`repos-dot--${site.state}`" />
-                                                {{ site.name }}
+                                                <Link v-if="can.viewMonitoredSites" :href="route('monitored-sites.show', site.id)" class="repos-site__link" @click.stop>{{ site.name }}</Link>
+                                                <template v-else>{{ site.name }}</template>
                                                 <span class="sr-only">({{ site.state }})</span>
                                             </span>
                                         </template>
@@ -408,7 +409,7 @@ const pullRequestText = (pullRequests) => {
                         <dd>
                             <template v-if="detail.sites.length">
                                 <span v-for="site in detail.sites" :key="site.id" class="repos-site">
-                                    <span class="repos-dot" :class="`repos-dot--${site.state}`" />{{ site.name }}<span class="sr-only"> ({{ site.state }})</span>
+                                    <span class="repos-dot" :class="`repos-dot--${site.state}`" /><Link v-if="can.viewMonitoredSites" :href="route('monitored-sites.show', site.id)" class="repos-site__link">{{ site.name }}</Link><template v-else>{{ site.name }}</template><span class="sr-only"> ({{ site.state }})</span>
                                 </span>
                             </template>
                             <span v-else class="text-muted">Not linked</span>
@@ -689,6 +690,15 @@ const pullRequestText = (pullRequests) => {
 }
 
 .repos-name:hover { text-decoration: underline; }
+
+.repos-site__link {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--border-primary);
+    text-underline-offset: 2px;
+}
+
+.repos-site__link:hover { text-decoration-color: currentColor; }
 .repos-row--selected td { background: var(--surface-subtle); }
 
 
