@@ -633,6 +633,7 @@ const pullRequestText = (pullRequests) => {
 
 .repos-tile {
     display: grid;
+    align-content: start;
     gap: 0.125rem;
     padding: 0.875rem 1rem;
     border-radius: 10px;
