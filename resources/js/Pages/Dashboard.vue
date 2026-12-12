@@ -36,6 +36,8 @@ const props = defineProps({
     recentAlerts: Array,
     // { [systemId]: count } of vulnerable packages; arrives with the charts.
     vulnerablePackages: Object,
+    // Servers with security updates or a reboot waiting; arrives with the charts.
+    osUpdates: Array,
     summary: Object,
     dateRange: Object
 });
@@ -543,7 +545,7 @@ const selectMonitoredSite = (systemId) => {
                 </section>
 
                 <!-- Cron problems and vulnerable packages, whether or not anything is down -->
-                <AlsoWaiting :systems="systemsHealth" :vulnerable-packages="props.vulnerablePackages ?? null" />
+                <AlsoWaiting :systems="systemsHealth" :vulnerable-packages="props.vulnerablePackages ?? null" :os-updates="props.osUpdates ?? null" />
 
                 <!-- Summary Cards -->
                 <div class="summary-section">

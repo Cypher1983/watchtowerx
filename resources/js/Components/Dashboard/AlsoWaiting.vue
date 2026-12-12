@@ -4,19 +4,27 @@ import { Link } from '@inertiajs/vue3';
 import { useSystemHealth } from '@/composables/useSystemHealth.js';
 
 // What else needs someone, besides the sites that are down: cron jobs with a
-// problem and vulnerable packages, one chip per site, each opening the site.
+// problem and vulnerable packages (a chip per site, opening the site), and OS
+// updates (a chip per server, opening the server).
 const props = defineProps({
     // The dashboard's systems (cron problems ride along on each).
     systems: { type: Array, default: () => [] },
     // { [systemId]: count } of vulnerable packages; null until it has loaded.
     vulnerablePackages: { type: Object, default: null },
+    // [{ id, name, security, pending, reboot_required }] per server; null until it has loaded.
+    osUpdates: { type: Array, default: null },
 });
 
 const { cronLine } = useSystemHealth();
 
 const cronChips = computed(() => props.systems
     .filter((system) => cronLine(system))
-    .map((system) => ({ id: system.id, name: system.name, text: cronLine(system).text })));
+    .map((system) => ({
+        id: system.id,
+        name: system.name,
+        text: cronLine(system).text,
+        href: route('monitored-sites.dashboard', system.id),
+    })));
 
 const packageChips = computed(() => {
     const counts = props.vulnerablePackages ?? {};
@@ -27,12 +35,27 @@ const packageChips = computed(() => {
             id: system.id,
             name: system.name,
             text: `${counts[system.id]} vulnerable ${counts[system.id] === 1 ? 'package' : 'packages'}`,
+            href: route('monitored-sites.dashboard', system.id),
         }));
 });
+
+// "4 security updates · reboot required"
+const updatesText = (server) => [
+    server.security > 0 ? `${server.security} security ${server.security === 1 ? 'update' : 'updates'}` : null,
+    server.reboot_required ? 'reboot required' : null,
+].filter(Boolean).join(' · ');
+
+const updateChips = computed(() => (props.osUpdates ?? []).map((server) => ({
+    id: server.id,
+    name: server.name,
+    text: updatesText(server),
+    href: route('servers.show', server.id),
+})));
 
 const rows = computed(() => [
     { key: 'cron', label: 'Cron jobs', chips: cronChips.value },
     { key: 'packages', label: 'Packages', chips: packageChips.value },
+    { key: 'updates', label: 'OS updates', chips: updateChips.value },
 ].filter((row) => row.chips.length));
 </script>
 
@@ -43,7 +66,7 @@ const rows = computed(() => [
             <span class="also-waiting__label">{{ row.label }}</span>
             <ul class="also-waiting__chips">
                 <li v-for="chip in row.chips" :key="chip.id">
-                    <Link :href="route('monitored-sites.dashboard', chip.id)" class="also-waiting__chip">
+                    <Link :href="chip.href" class="also-waiting__chip">
                         <span class="also-waiting__name">{{ chip.name }}</span>
                         <span class="also-waiting__text">{{ chip.text }}</span>
                     </Link>
