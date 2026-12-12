@@ -10,8 +10,8 @@ import { deployVerb } from '@/composables/useDeployWording.js';
 import TvBoard from '@/Components/OpsBoard/TvBoard.vue';
 import FormTabs from '@/Components/Form/FormTabs.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
+import SidePanel from '@/Components/SidePanel.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
-import { useDialogFocus } from '@/composables/useDialogFocus.js';
 import { useDownDuration } from '@/composables/useDownDuration.js';
 import { useSystemHealth } from '@/composables/useSystemHealth.js';
 import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
@@ -171,7 +171,6 @@ const queue = computed(() => [...props.board.tickets].sort((a, b) => slaRank(a) 
 
 // ── Ticket detail panel ──────────────────────────────────────────────────────
 
-const panel = ref(null);
 const selected = ref(null);
 const detail = ref(null);
 const detailError = ref(null);
@@ -198,8 +197,6 @@ const closeTicket = () => {
     detailRequest++;
     selected.value = null;
 };
-
-useDialogFocus(panel, () => selected.value !== null, closeTicket);
 
 const AUTHOR_LABELS = { agent: 'Agent', customer: 'Customer', guest: 'Guest', integration: 'WatchTowerX' };
 
@@ -520,58 +517,56 @@ const wallGroups = computed(() => (groupedByServer.value
             </div>
         </div>
 
-        <Teleport to="body">
-            <div v-if="selected" class="ops-panel-backdrop" @click.self="closeTicket">
-                <aside ref="panel" class="ops-panel" role="dialog" aria-modal="true" aria-labelledby="ops-panel-title">
-                    <header class="ops-panel__head">
-                        <div class="min-w-0">
-                            <p class="ops-ref">{{ selected.reference_id }} · {{ selected.application?.name ?? '—' }}</p>
-                            <h2 id="ops-panel-title" class="ops-panel__title">{{ selected.subject }}</h2>
-                            <p class="ops-panel__meta">
-                                <span class="ops-pill" :class="`ops-pill--${selected.priority}`">{{ selected.priority }}</span>
-                                <span class="capitalize">{{ selected.status }}</span>
-                                <span>· {{ selected.assignee?.name ?? 'Unassigned' }}</span>
-                            </p>
-                        </div>
-                        <button type="button" class="ops-panel__close" aria-label="Close ticket" @click="closeTicket">×</button>
-                    </header>
+        <SidePanel
+            :open="selected !== null"
+            :title="selected?.subject ?? ''"
+            :eyebrow="selected ? `${selected.reference_id} · ${selected.application?.name ?? '—'}` : ''"
+            close-label="Close ticket"
+            wide
+            @close="closeTicket"
+        >
+            <template v-if="selected" #badges>
+                <span class="ops-panel__meta">
+                    <span class="ops-pill" :class="`ops-pill--${selected.priority}`">{{ selected.priority }}</span>
+                    <span class="capitalize">{{ selected.status }}</span>
+                    <span>· {{ selected.assignee?.name ?? 'Unassigned' }}</span>
+                </span>
+            </template>
 
-                    <div class="ops-panel__body">
-                        <a v-if="selected.url" :href="selected.url" target="_blank" rel="noopener noreferrer" class="ops-open-link">Open in Resolv ↗</a>
+            <template v-if="selected">
+                <a v-if="selected.url" :href="selected.url" target="_blank" rel="noopener noreferrer" class="ops-open-link">Open in Resolv ↗</a>
 
-                        <p v-if="loadingDetail" class="text-muted text-sm" role="status">Loading the ticket…</p>
-                        <p v-else-if="detailError" class="ops-banner" role="alert">{{ detailError }}</p>
+                <p v-if="loadingDetail" class="text-muted text-sm" role="status">Loading the ticket…</p>
+                <p v-else-if="detailError" class="ops-banner" role="alert">{{ detailError }}</p>
 
-                        <template v-else-if="detail">
-                            <section v-if="detail.description" aria-labelledby="ops-description">
-                                <h3 id="ops-description" class="ops-panel__section">Description</h3>
-                                <p class="ops-body">{{ detail.description }}</p>
-                                <p v-if="detail.requester?.name" class="ops-panel__meta">From {{ detail.requester.name }}</p>
-                            </section>
+                <template v-else-if="detail">
+                    <section v-if="detail.description" aria-labelledby="ops-description">
+                        <h3 id="ops-description" class="side-panel-section">Description</h3>
+                        <p class="ops-body">{{ detail.description }}</p>
+                        <p v-if="detail.requester?.name" class="ops-panel__meta">From {{ detail.requester.name }}</p>
+                    </section>
 
-                            <section aria-labelledby="ops-thread">
-                                <h3 id="ops-thread" class="ops-panel__section">Thread</h3>
-                                <ol v-if="detail.thread?.length" class="ops-thread">
-                                    <li v-for="(reply, index) in detail.thread" :key="index" class="ops-reply" :class="{ 'ops-reply--internal': reply.is_internal }">
-                                        <p class="ops-reply__head">
-                                            <span class="font-medium text-light">{{ reply.author }}</span>
-                                            <span class="text-muted">{{ AUTHOR_LABELS[reply.author_type] ?? reply.author_type }}</span>
-                                            <span v-if="reply.is_internal" class="ops-internal">Internal note</span>
-                                            <span class="text-muted ms-auto" :title="formatDateTime(reply.created_at)">{{ formatRelative(reply.created_at) }}</span>
-                                        </p>
-                                        <p class="ops-body">{{ reply.body }}</p>
-                                        <ul v-if="reply.attachments?.length" class="ops-attachments">
-                                            <li v-for="attachment in reply.attachments" :key="attachment.name">{{ attachment.name }} <span class="text-muted">{{ formatSize(attachment.size) }}</span></li>
-                                        </ul>
-                                    </li>
-                                </ol>
-                                <p v-else class="text-muted text-sm">No replies yet.</p>
-                            </section>
-                        </template>
-                    </div>
-                </aside>
-            </div>
-        </Teleport>
+                    <section aria-labelledby="ops-thread">
+                        <h3 id="ops-thread" class="side-panel-section">Thread</h3>
+                        <ol v-if="detail.thread?.length" class="ops-thread">
+                            <li v-for="(reply, index) in detail.thread" :key="index" class="ops-reply" :class="{ 'ops-reply--internal': reply.is_internal }">
+                                <p class="ops-reply__head">
+                                    <span class="font-medium text-light">{{ reply.author }}</span>
+                                    <span class="text-muted">{{ AUTHOR_LABELS[reply.author_type] ?? reply.author_type }}</span>
+                                    <span v-if="reply.is_internal" class="ops-internal">Internal note</span>
+                                    <span class="text-muted ms-auto" :title="formatDateTime(reply.created_at)">{{ formatRelative(reply.created_at) }}</span>
+                                </p>
+                                <p class="ops-body">{{ reply.body }}</p>
+                                <ul v-if="reply.attachments?.length" class="ops-attachments">
+                                    <li v-for="attachment in reply.attachments" :key="attachment.name">{{ attachment.name }} <span class="text-muted">{{ formatSize(attachment.size) }}</span></li>
+                                </ul>
+                            </li>
+                        </ol>
+                        <p v-else class="text-muted text-sm">No replies yet.</p>
+                    </section>
+                </template>
+            </template>
+        </SidePanel>
     </AuthenticatedLayout>
     </template>
 </template>
@@ -1002,39 +997,9 @@ const wallGroups = computed(() => (groupedByServer.value
 .ops-subject:hover { text-decoration: underline; }
 .ops-row--selected td { background: var(--surface-subtle); }
 
-.ops-panel-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    display: flex;
-    justify-content: flex-end;
-    background: rgb(0 0 0 / 0.45);
-}
 
-.ops-panel {
-    display: flex;
-    flex-direction: column;
-    width: min(100%, 36rem);
-    height: 100%;
-    background: var(--bg-card);
-    border-left: 1px solid var(--border-primary);
-    box-shadow: -12px 0 32px rgb(0 0 0 / 0.3);
-}
 
-.ops-panel__head {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1.25rem;
-    border-bottom: 1px solid var(--border-primary);
-}
 
-.ops-panel__title {
-    margin: 0.25rem 0;
-    color: var(--text-primary);
-    font-size: 1.0625rem;
-    font-weight: 600;
-}
 
 .ops-panel__meta {
     display: flex;
@@ -1045,33 +1010,8 @@ const wallGroups = computed(() => (groupedByServer.value
     font-size: 0.8125rem;
 }
 
-.ops-panel__close {
-    align-self: flex-start;
-    padding: 0 0.5rem;
-    background: none;
-    border: 0;
-    color: var(--text-muted);
-    font-size: 1.5rem;
-    line-height: 1;
-    cursor: pointer;
-}
 
-.ops-panel__body {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    padding: 1.25rem;
-    overflow-y: auto;
-}
 
-.ops-panel__section {
-    margin: 0 0 0.5rem;
-    color: var(--text-muted);
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
 
 .ops-open-link {
     align-self: flex-start;
