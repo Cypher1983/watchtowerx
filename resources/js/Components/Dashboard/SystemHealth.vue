@@ -1,5 +1,5 @@
 <template>
-    <div class="system-health">
+    <div id="system-health" class="system-health">
         <h3 class="table-title">System Health</h3>
         <div class="table-container">
             <table class="health-table">

@@ -91,6 +91,13 @@ const summaryData = computed(() => {
     };
 });
 
+// The figures that lead somewhere: the down sites (this environment), and the
+// System Health rows that name the cron problems.
+const summaryLinks = computed(() => ({
+    downNow: route('monitored-sites.index', { status: 'down', env: env.value }),
+    cron: '#system-health',
+}));
+
 const systemsHealth = ref(props.systems || []);
 const downSystems = computed(() => systemsHealth.value.filter((system) => system.status === 'Down'));
 
@@ -640,7 +647,7 @@ const selectMonitoredSite = (systemId) => {
                             </template>
                         </Dropdown>
                     </div>
-                    <SummaryCards :data="summaryData" />
+                    <SummaryCards :data="summaryData" :links="summaryLinks" />
                 </div>
 
                 <!-- System Health Table: current status before history -->
