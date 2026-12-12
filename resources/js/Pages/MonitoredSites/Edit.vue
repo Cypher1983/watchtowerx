@@ -882,9 +882,3 @@ async function destroyContact(contact) {
     </AuthenticatedLayout>
 </template>
 
-<style scoped>
-
-.bg-dark-card {
-    background: var(--bg-card);
-}
-</style>

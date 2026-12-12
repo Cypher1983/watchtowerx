@@ -44,5 +44,3 @@ defineProps({
     </AuthenticatedLayout>
 </template>
 
-<style scoped>
-</style>

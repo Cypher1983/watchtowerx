@@ -306,9 +306,6 @@ const setView = (view) => {
     background: var(--surface-strong);
 }
 
-.bg-dark-card {
-    background: var(--bg-card);
-}
 
 .role-select {
     background: var(--bg-card);

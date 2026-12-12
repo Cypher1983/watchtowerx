@@ -399,19 +399,14 @@ const getRoleBadgeColor = (role) => {
         'user': 'bg-green-400/10 text-green-400 border-green-400/20',
         'viewer': 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20'
     };
-    return colors[role.toLowerCase()] || 'bg-muted/10 text-muted border-muted/20';
+    // Any other role: a neutral badge on the theme's surface tokens.
+    return colors[role.toLowerCase()] || 'bg-(--surface-subtle) text-muted border-(--border-primary)';
 };
 </script>
 
 <style scoped>
 
-.bg-dark-card {
-    background: var(--bg-card);
-}
 
-.bg-muted {
-    background: var(--bg-card);
-}
 
 .role-select {
     background: var(--bg-secondary);

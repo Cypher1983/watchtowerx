@@ -125,9 +125,6 @@ const submit = () => {
 </template>
 
 <style scoped>
-.bg-dark-card {
-    background: var(--bg-card);
-}
 .form-input {
     background: var(--bg-secondary);
     border: 1px solid var(--border-primary);

@@ -535,9 +535,6 @@ const bulkAction = async (action) => {
 
 <style scoped>
 
-.bg-dark-card {
-    background: var(--bg-card);
-}
 
 .role-select {
     background: var(--bg-secondary);

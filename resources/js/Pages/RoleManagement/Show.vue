@@ -225,9 +225,6 @@ const deleteRole = async () => {
 
 <style scoped>
 
-.bg-dark-card {
-    background: var(--bg-card);
-}
 
 .bg-primary {
     background-color: var(--text-accent);
