@@ -44,3 +44,18 @@ it('lists the alerts of the environment asked for, production by default', funct
     $this->actingAs($viewer)->get(route('recent-alerts', ['env' => 'all']))
         ->assertInertia(fn ($page) => $page->has('alerts', 2));
 });
+
+it('lists the newest hundred alerts', function () {
+    $this->seed(RolePermissionSeeder::class);
+    $viewer = tap(User::factory()->create())->assignRole('viewer');
+    $system = MonitoredSystem::factory()->create();
+    $oldest = Alert::create(['system_id' => $system->id, 'alert_type' => 'Info', 'message' => 'oldest']);
+    $this->travel(1)->minutes();
+    foreach (range(1, 100) as $n) {
+        Alert::create(['system_id' => $system->id, 'alert_type' => 'Info', 'message' => "alert {$n}"]);
+    }
+
+    $this->actingAs($viewer)->get(route('recent-alerts'))
+        ->assertInertia(fn ($page) => $page->has('alerts', 100)
+            ->where('alerts', fn ($alerts) => collect($alerts)->doesntContain('id', $oldest->id)));
+});

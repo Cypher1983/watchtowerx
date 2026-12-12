@@ -39,6 +39,9 @@ class DashboardsController extends Controller
     /** How many alerts the Overview's "Recent events" card lists. */
     private const RECENT_EVENTS = 6;
 
+    /** How many alerts the System alerts tab lists, newest first. */
+    private const RECENT_ALERTS = 100;
+
     public function __construct(
         private readonly IncidentCountingService $incidentCounting,
         private readonly DashboardAnalyticsService $analytics,
@@ -55,7 +58,7 @@ class DashboardsController extends Controller
 
         $alerts = Alert::with(['system:id,name,env_type,server_id', 'system.server:id,name'])
             ->whereHas('system', fn ($query) => $query->inEnvironment($environment))
-            ->latest()->take(20)->get();
+            ->latest()->take(self::RECENT_ALERTS)->get();
 
         return Inertia::render('RecentAlerts', [
             'alerts' => $alerts,
