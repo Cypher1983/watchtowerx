@@ -7,9 +7,7 @@
                 <div>
                     <h1 class="text-xl font-semibold text-light flex items-center">
                         Role: {{ role.name }}
-                        <span v-if="role.is_admin" class="ml-3 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-400/10 text-red-400 border border-red-400/20">
-                            Admin
-                        </span>
+                        <AppBadge v-if="role.is_admin" tone="info" class="ml-3">Admin</AppBadge>
                     </h1>
                     <p class="text-sm text-muted mt-1">Role details and associated permissions</p>
                 </div>
@@ -185,6 +183,7 @@
 </template>
 
 <script setup>
+import AppBadge from '@/Components/AppBadge.vue';
 import { Head, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SettingsShell from '@/Components/SettingsShell.vue';

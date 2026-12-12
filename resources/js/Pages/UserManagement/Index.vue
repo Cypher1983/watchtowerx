@@ -151,23 +151,18 @@
                                         </div>
                                     </td>
                                     <td class="px-6 py-4">
-                                        <span 
-                                            class="inline-flex px-2 py-1 text-xs font-medium rounded-full border"
-                                            :class="getStatusBadgeColor(user.is_active)"
-                                        >
-                                            {{ getStatusText(user.is_active) }}
-                                        </span>
+                                        <AppBadge :tone="user.is_active ? 'ok' : 'neutral'">{{ getStatusText(user.is_active) }}</AppBadge>
                                     </td>
                                     <td class="px-6 py-4">
                                         <div class="flex flex-wrap gap-1">
-                                            <span 
-                                                v-for="role in user.roles" 
+                                            <AppBadge
+                                                v-for="role in user.roles"
                                                 :key="role"
-                                                :class="getRoleBadgeColor(role)"
-                                                class="inline-flex px-2 py-1 text-xs font-medium rounded-full border capitalize"
+                                                :tone="role === 'admin' ? 'info' : 'neutral'"
+                                                class="capitalize"
                                             >
                                                 {{ role }}
-                                            </span>
+                                            </AppBadge>
                                             <span v-if="user.roles.length === 0" class="text-xs text-muted">
                                                 No roles
                                             </span>
@@ -239,6 +234,7 @@
 </template>
 
 <script setup>
+import AppBadge from '@/Components/AppBadge.vue';
 import { ref, computed, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -378,26 +374,11 @@ const toggleUserStatus = (user) => {
     router.patch(route('users.toggle-status', user.id));
 };
 
-const getStatusBadgeColor = (isActive) => {
-    return isActive 
-        ? 'bg-green-400/10 text-green-400 border-green-400/20' 
-        : 'bg-red-400/10 text-red-400 border-red-400/20';
-};
 
 const getStatusText = (isActive) => {
     return isActive ? 'Active' : 'Inactive';
 };
 
-const getRoleBadgeColor = (role) => {
-    const colors = {
-        'admin': 'bg-red-400/10 text-red-400 border-red-400/20',
-        'manager': 'bg-blue-400/10 text-blue-400 border-blue-400/20',
-        'user': 'bg-green-400/10 text-green-400 border-green-400/20',
-        'viewer': 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20'
-    };
-    // Any other role: a neutral badge on the theme's surface tokens.
-    return colors[role.toLowerCase()] || 'bg-(--surface-subtle) text-muted border-(--border-primary)';
-};
 </script>
 
 <style scoped>

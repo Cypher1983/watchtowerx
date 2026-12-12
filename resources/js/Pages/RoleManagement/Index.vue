@@ -123,12 +123,8 @@
                                             <div class="ml-4">
                                                 <div class="text-sm font-medium text-light flex items-center" :class="{ 'line-through': role.deleted_at }">
                                                     {{ role.name }}
-                                                    <span v-if="role.deleted_at" class="ml-2 inline-flex px-2 py-1 text-xs font-medium rounded-full bg-red-400/10 text-red-400 border border-red-400/20">
-                                                        Deleted
-                                                    </span>
-                                                    <span v-if="role.is_admin" class="ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-400/10 text-red-400 border border-red-400/20">
-                                                        Admin
-                                                    </span>
+                                                    <AppBadge v-if="role.deleted_at" tone="neutral" class="ml-2">Deleted</AppBadge>
+                                                    <AppBadge v-if="role.is_admin" tone="info" class="ml-2">Admin</AppBadge>
                                                 </div>
                                                 <div class="text-sm text-muted">{{ role.guard_name }} guard</div>
                                             </div>
@@ -292,6 +288,7 @@
 </template>
 
 <script setup>
+import AppBadge from '@/Components/AppBadge.vue';
 import { ref, computed, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
