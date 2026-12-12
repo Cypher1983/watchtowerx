@@ -22,7 +22,7 @@
                             <Link v-if="group.server" :href="route('servers.show', group.server.id)" class="group-row__name">{{ group.server.name }}</Link>
                             <span v-else class="group-row__name">No server</span>
                             <span class="group-row__meta">
-                                {{ group.items.length }} {{ group.items.length === 1 ? 'site' : 'sites' }}<template v-if="downIn(group)"> · <span class="text-red-400">{{ downIn(group) }} down</span></template>
+                                {{ sitesOn(group) }} {{ sitesOn(group) === 1 ? 'site' : 'sites' }}<template v-if="downIn(group)"> · <span class="text-red-400">{{ downIn(group) }} down</span></template>
                             </span>
                         </th>
                     </tr>
@@ -77,15 +77,27 @@
                         <!-- <td style="width:25% !important;">{{ system.notes }}</td> -->
                     </tr>
                     </template>
+                    <tr v-if="!shown.length && systems.length" class="all-healthy-row">
+                        <td colspan="7">All {{ systems.length }} {{ systems.length === 1 ? 'site is' : 'sites are' }} healthy.</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
+        <button
+            v-if="healthyCount"
+            type="button"
+            class="fold-toggle"
+            :aria-expanded="showHealthy"
+            @click="showHealthy = !showHealthy"
+        >
+            {{ showHealthy ? 'Hide healthy sites' : `Show ${healthyCount} healthy ${healthyCount === 1 ? 'site' : 'sites'}` }}
+        </button>
         <DailyStatusLegend />
     </div>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import DailyStatusStrip from '@/Components/Dashboard/DailyStatusStrip.vue';
@@ -114,10 +126,29 @@ const props = defineProps({
     }
 });
 
+// A site needs attention when it is down, its agent hasn't reported, a cron job
+// has a problem or it had incidents in the last day; the rest are folded away
+// until asked for, so the problems are the first rows.
+const needsAttention = (system) => system.status === 'Down'
+    || system.beacon_pending
+    || !!cronLine(system)
+    || (system.status_logs_count_24h || 0) > 0;
+
+const healthyCount = computed(() => props.systems.filter((system) => !needsAttention(system)).length);
+
+const SHOW_HEALTHY_KEY = 'watchtowerx.dashboard.showHealthy';
+const showHealthy = ref(localStorage.getItem(SHOW_HEALTHY_KEY) === '1');
+watch(showHealthy, (value) => localStorage.setItem(SHOW_HEALTHY_KEY, value ? '1' : '0'));
+
+const shown = computed(() => (showHealthy.value ? props.systems : props.systems.filter(needsAttention)));
+
 // Ungrouped, one block without a heading; each block keeps the page's order.
+// Grouped and folded, a server whose sites are all healthy drops out.
 const groups = computed(() => (props.grouped
-    ? groupByServer(props.systems, (system) => system.server)
-    : [{ key: 'all', server: null, items: props.systems }]));
+    ? groupByServer(shown.value, (system) => system.server)
+    : [{ key: 'all', server: null, items: shown.value }]));
+// All the server's sites, folded or not.
+const sitesOn = (group) => props.systems.filter((system) => (system.server?.id ?? null) === (group.server?.id ?? null)).length;
 const downIn = (group) => group.items.filter((system) => system.status === 'Down').length;
 
 const getStatusColor = (status) => {
@@ -149,6 +180,30 @@ const getErrorMessage = (errorCount) => {
 </script>
 
 <style scoped>
+.all-healthy-row td {
+    padding: 16px 12px;
+    color: var(--status-success);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.fold-toggle {
+    margin: 10px 0 4px;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    background: var(--btn-default-bg);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.fold-toggle:hover {
+    background: var(--bg-hover);
+}
+
 .group-row th {
     padding: 14px 12px 8px;
     text-align: left;
