@@ -655,7 +655,7 @@ const wallGroups = computed(() => (groupedByServer.value
 
 .ops-queue-caption {
     caption-side: top;
-    padding-bottom: 0.75rem;
+    padding: 0.75rem 1rem 0;
     color: var(--text-muted);
     font-size: 0.8125rem;
     text-align: left;
