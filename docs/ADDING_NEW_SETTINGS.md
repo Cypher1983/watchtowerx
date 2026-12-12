@@ -5,7 +5,7 @@ This guide explains how to easily add new toggle settings to the application usi
 ## Overview
 
 The settings system is designed to be highly extensible with minimal code changes. It uses:
-- A generic `ToggleButton` component
+- The `ToggleSwitch` component for each on/off setting
 - A dynamic configuration approach in the frontend
 - Generic toggle methods in the backend
 - A single Config model with all settings
@@ -152,7 +152,7 @@ router.patch(route('settings.toggle-generic', { field: 'your_new_setting' }))
 
 For non-boolean settings or more complex configurations, you can extend the system by:
 
-1. Creating new input components similar to `ToggleButton`
+1. Creating new input components similar to `ToggleSwitch`
 2. Adding new setting types to the configuration
 3. Extending the generic controller methods
 4. Adding validation and type checking

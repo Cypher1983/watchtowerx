@@ -6,7 +6,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import IndexToolbar from '@/Components/Index/IndexToolbar.vue';
 import EmptyState from '@/Components/Index/EmptyState.vue';
 import Checkbox from '@/Components/Checkbox.vue';
-import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+import { useConfirm } from '@/composables/useConfirm.js';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useResourceLevels } from '@/composables/useResourceLevels.js';
 import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
@@ -19,7 +19,6 @@ const props = defineProps({
 const can = computed(() => usePage().props.auth.user.can ?? {});
 const search = ref('');
 const showDeleted = ref(false);
-const serverToDelete = ref(null);
 
 // By the server's own environment, as on every page.
 const { env, matches: inEnvironment } = useEnvironmentFilter();
@@ -48,10 +47,15 @@ const specs = (server) => [
     server.disk_gb ? `${server.disk_gb} GB disk` : null,
 ].filter(Boolean).join(' · ') || '—';
 
-const deleteServer = () => {
-    router.delete(route('servers.destroy', serverToDelete.value.id), {
-        onFinish: () => { serverToDelete.value = null; },
+const { confirm } = useConfirm();
+
+const deleteServer = async (server) => {
+    const confirmed = await confirm({
+        title: 'Delete Server',
+        message: `Delete "${server.name}"? Its sites stay monitored and keep their history.`,
+        confirmText: 'Delete Server',
     });
+    if (confirmed) router.delete(route('servers.destroy', server.id));
 };
 
 const restoreServer = (server) => router.patch(route('servers.restore', server.id));
@@ -184,7 +188,7 @@ const flag = (server) => {
                         <div v-if="can.manageServers" class="server-card__actions">
                             <template v-if="!server.deleted_at">
                                 <Link :href="route('servers.edit', server.id)" class="text-primary hover:underline">Edit<span class="sr-only">{{ ` ${server.name}` }}</span></Link>
-                                <button type="button" class="text-red-400 hover:underline" @click="serverToDelete = server">Delete<span class="sr-only">{{ ` ${server.name}` }}</span></button>
+                                <button type="button" class="text-red-400 hover:underline" @click="deleteServer(server)">Delete<span class="sr-only">{{ ` ${server.name}` }}</span></button>
                             </template>
                             <button v-else type="button" class="text-primary hover:underline" @click="restoreServer(server)">Restore<span class="sr-only">{{ ` ${server.name}` }}</span></button>
                         </div>
@@ -205,18 +209,6 @@ const flag = (server) => {
                 </div>
             </div>
         </div>
-
-        <ConfirmationModal
-            :show="!!serverToDelete"
-            title="Delete Server"
-            :message="`Delete &quot;${serverToDelete?.name}&quot;? Its sites stay monitored and keep their history.`"
-            confirm-text="Delete Server"
-            cancel-text="Cancel"
-            type="danger"
-            @confirm="deleteServer"
-            @cancel="serverToDelete = null"
-            @close="serverToDelete = null"
-        />
     </AuthenticatedLayout>
 </template>
 

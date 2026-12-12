@@ -6,7 +6,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import IconButton from '@/Components/IconButton.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
-import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+import { useConfirm } from '@/composables/useConfirm.js';
 import IndexToolbar from '@/Components/Index/IndexToolbar.vue';
 import EmptyState from '@/Components/Index/EmptyState.vue';
 import Checkbox from '@/Components/Checkbox.vue';
@@ -14,19 +14,6 @@ import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 
 const { formatDateTime } = useDateTime();
-
-// Simple debounce function
-const debounce = (func, wait) => {
-    let timeout;
-    return function executedFunction(...args) {
-        const later = () => {
-            clearTimeout(timeout);
-            func(...args);
-        };
-        clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
-    };
-};
 
 const props = defineProps({
     isps: {
@@ -37,10 +24,6 @@ const props = defineProps({
 
 const search = ref('');
 const showDeleted = ref(false);
-const showDeleteModal = ref(false);
-const showForceDeleteModal = ref(false);
-const ispToDelete = ref(null);
-const ispToForceDelete = ref(null);
 
 const filteredIsps = computed(() => {
     let isps = props.isps;
@@ -66,44 +49,28 @@ const filteredIsps = computed(() => {
     );
 });
 
-const openDeleteModal = (isp) => {
-    ispToDelete.value = isp;
-    showDeleteModal.value = true;
-};
+const { confirm } = useConfirm();
 
-const closeDeleteModal = () => {
-    showDeleteModal.value = false;
-    ispToDelete.value = null;
-};
-
-const deleteIsp = () => {
-    if (ispToDelete.value) {
-        router.delete(route('isps.destroy', ispToDelete.value.id), {
-            onSuccess: () => closeDeleteModal(),
-        });
-    }
+const deleteIsp = async (isp) => {
+    const confirmed = await confirm({
+        title: 'Delete ISP',
+        message: `Delete "${isp.name}"? It can be restored later from the deleted ISPs.`,
+        confirmText: 'Delete ISP',
+    });
+    if (confirmed) router.delete(route('isps.destroy', isp.id));
 };
 
 const restoreIsp = (isp) => {
     router.patch(route('isps.restore', isp.id));
 };
 
-const openForceDeleteModal = (isp) => {
-    ispToForceDelete.value = isp;
-    showForceDeleteModal.value = true;
-};
-
-const closeForceDeleteModal = () => {
-    showForceDeleteModal.value = false;
-    ispToForceDelete.value = null;
-};
-
-const forceDeleteIsp = () => {
-    if (ispToForceDelete.value) {
-        router.delete(route('isps.force-delete', ispToForceDelete.value.id), {
-            onSuccess: () => closeForceDeleteModal(),
-        });
-    }
+const forceDeleteIsp = async (isp) => {
+    const confirmed = await confirm({
+        title: 'Force Delete ISP',
+        message: `Permanently delete "${isp.name}"? This cannot be undone and removes the ISP and all its data.`,
+        confirmText: 'Force Delete ISP',
+    });
+    if (confirmed) router.delete(route('isps.force-delete', isp.id));
 };
 
 const toggleActive = (isp) => {
@@ -281,7 +248,7 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
                                                 v-if="!isp.deleted_at"
                                                 :type="'danger'"
                                                 :title="'Delete ISP'"
-                                                @click="openDeleteModal(isp)"
+                                                @click="deleteIsp(isp)"
                                             >
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
@@ -292,7 +259,7 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
                                                 v-if="isp.deleted_at"
                                                 :type="'danger'"
                                                 :title="'Permanently Delete ISP'"
-                                                @click="openForceDeleteModal(isp)"
+                                                @click="forceDeleteIsp(isp)"
                                             >
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16M10 11v6M14 11v6" />
@@ -328,31 +295,7 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
             </div>
         </div>
 
-        <!-- Delete Confirmation Modal -->
-        <ConfirmationModal
-            :show="showDeleteModal"
-            title="Delete ISP"
-            :message="`Are you sure you want to delete &quot;${ispToDelete?.name}&quot;?`"
-            confirm-text="Delete ISP"
-            cancel-text="Cancel"
-            type="danger"
-            @confirm="deleteIsp"
-            @cancel="closeDeleteModal"
-            @close="closeDeleteModal"
-        />
 
-        <!-- Force Delete Confirmation Modal -->
-        <ConfirmationModal
-            :show="showForceDeleteModal"
-            title="Force Delete ISP"
-            :message="`Are you sure you want to force delete &quot;${ispToForceDelete?.name}&quot;? This action cannot be undone and will permanently remove the ISP and all its data.`"
-            confirm-text="Force Delete ISP"
-            cancel-text="Cancel"
-            type="danger"
-            @confirm="forceDeleteIsp"
-            @cancel="closeForceDeleteModal"
-            @close="closeForceDeleteModal"
-        />
     </AuthenticatedLayout>
 </template>
 

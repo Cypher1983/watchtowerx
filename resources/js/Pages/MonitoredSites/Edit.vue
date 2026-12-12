@@ -15,7 +15,6 @@ import FormSection from '@/Components/Form/FormSection.vue';
 import FormTabs from '@/Components/Form/FormTabs.vue';
 import FormActionsBar from '@/Components/Form/FormActionsBar.vue';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js';
-import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import { useConfirm } from '@/composables/useConfirm.js';
 import { useDateTime } from '@/composables/useDateTime.js';
 
@@ -168,10 +167,15 @@ const submit = () => {
 };
 
 // Regenerating invalidates the token the live BeaconX agent is using, so ask first.
-const showRegenerateTokenModal = ref(false);
 
-const regenerateToken = () => {
-    router.post(route('monitored-sites.regenerate-api-token', props.site.id));
+const regenerateToken = async () => {
+    const confirmed = await confirm({
+        title: 'Regenerate API Token',
+        message: 'The current token stops working immediately. The BeaconX agent will stop reporting until it is given the new token.',
+        confirmText: 'Regenerate Token',
+        type: 'warning',
+    });
+    if (confirmed) router.post(route('monitored-sites.regenerate-api-token', props.site.id));
 };
 
 const tokenDisplayCopied = ref(false);
@@ -663,7 +667,7 @@ async function destroyContact(contact) {
                                                 </svg>
                                                 {{ tokenDisplayCopied ? 'Copied!' : 'Copy' }}
                                             </SecondaryButton>
-                                            <SecondaryButton v-if="canRegenerateApiToken" @click="showRegenerateTokenModal = true" type="button">
+                                            <SecondaryButton v-if="canRegenerateApiToken" @click="regenerateToken" type="button">
                                                 <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                                                 </svg>
@@ -863,16 +867,6 @@ async function destroyContact(contact) {
             </div>
         </div>
 
-        <ConfirmationModal
-            :show="showRegenerateTokenModal"
-            title="Regenerate API Token"
-            message="The current token stops working immediately. The BeaconX agent will stop reporting until it is given the new token."
-            confirm-text="Regenerate Token"
-            cancel-text="Cancel"
-            type="warning"
-            @confirm="regenerateToken"
-            @close="showRegenerateTokenModal = false"
-        />
     </AuthenticatedLayout>
 </template>
 

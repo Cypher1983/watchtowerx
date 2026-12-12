@@ -7,7 +7,7 @@ import IconButton from '@/Components/IconButton.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
-import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+import { useConfirm } from '@/composables/useConfirm.js';
 import IndexToolbar from '@/Components/Index/IndexToolbar.vue';
 import StatusFilter from '@/Components/Index/StatusFilter.vue';
 import EmptyState from '@/Components/Index/EmptyState.vue';
@@ -24,19 +24,6 @@ import { useDateTime } from '@/composables/useDateTime.js';
 const { formatDateTime } = useDateTime();
 
 const { formatUptime, formatMissedBeacons } = useMonitoringFormatters();
-
-// Simple debounce function
-const debounce = (func, wait) => {
-    let timeout;
-    return function executedFunction(...args) {
-        const later = () => {
-            clearTimeout(timeout);
-            func(...args);
-        };
-        clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
-    };
-};
 
 const props = defineProps({
     sites: {
@@ -68,13 +55,7 @@ const matchesStatus = (site, value) => {
     return true;
 };
 const checkType = ref('all');
-const showDeleteModal = ref(false);
-const showForceDeleteModal = ref(false);
-const siteToDelete = ref(null);
-const siteToForceDelete = ref(null);
 const forceDeleteError = ref(null);
-
-// Monitoring method confirmation modals
 
 // Every filter except the status tab, so the tab counts follow the other filters.
 const sitesBeforeStatus = computed(() => {
@@ -142,50 +123,36 @@ watch(status, (statusValue) => {
     window.history.replaceState(window.history.state, '', url);
 });
 
-const openDeleteModal = (site) => {
-    siteToDelete.value = site;
-    showDeleteModal.value = true;
-};
+const { confirm } = useConfirm();
 
-const closeDeleteModal = () => {
-    showDeleteModal.value = false;
-    siteToDelete.value = null;
-};
-
-const deleteSite = () => {
-    if (siteToDelete.value) {
-        router.delete(route('monitored-sites.destroy', siteToDelete.value.id), {
-            onSuccess: () => closeDeleteModal(),
-        });
-    }
+const deleteSite = async (site) => {
+    const confirmed = await confirm({
+        title: 'Delete Monitored Site',
+        message: `Delete "${site.name}"? It can be restored later from the deleted sites.`,
+        confirmText: 'Delete Site',
+    });
+    if (confirmed) router.delete(route('monitored-sites.destroy', site.id));
 };
 
 const restoreSite = (site) => {
     router.patch(route('monitored-sites.restore', site.id));
 };
 
-const openForceDeleteModal = (site) => {
-    siteToForceDelete.value = site;
-    showForceDeleteModal.value = true;
-};
+const forceDeleteSite = async (site) => {
+    const confirmed = await confirm({
+        title: 'Force Delete Monitored Site',
+        message: `Permanently delete "${site.name}"? This cannot be undone. Sites with monitoring history are kept and cannot be permanently deleted.`,
+        confirmText: 'Force Delete Site',
+    });
+    if (!confirmed) return;
 
-const closeForceDeleteModal = () => {
-    showForceDeleteModal.value = false;
-    siteToForceDelete.value = null;
-};
-
-const forceDeleteSite = () => {
-    if (siteToForceDelete.value) {
-        forceDeleteError.value = null;
-        router.delete(route('monitored-sites.force-delete', siteToForceDelete.value.id), {
-            preserveScroll: true,
-            onSuccess: () => closeForceDeleteModal(),
-            onError: (errors) => {
-                forceDeleteError.value = errors.force_delete ?? 'Permanent delete failed.';
-                closeForceDeleteModal();
-            },
-        });
-    }
+    forceDeleteError.value = null;
+    router.delete(route('monitored-sites.force-delete', site.id), {
+        preserveScroll: true,
+        onError: (errors) => {
+            forceDeleteError.value = errors.force_delete ?? 'Permanent delete failed.';
+        },
+    });
 };
 
 const toggleActive = (site) => {
@@ -507,7 +474,7 @@ const getErrorTooltip = (site) => {
                                                 v-if="!site.deleted_at"
                                                 :type="'danger'" 
                                                 :title="'Delete Monitored Site'" 
-                                                @click="openDeleteModal(site)"
+                                                @click="deleteSite(site)"
                                             >
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
@@ -518,7 +485,7 @@ const getErrorTooltip = (site) => {
                                                 v-if="site.deleted_at"
                                                 :type="'danger'" 
                                                 :title="'Permanently Delete Monitored Site'" 
-                                                @click="openForceDeleteModal(site)"
+                                                @click="forceDeleteSite(site)"
                                             >
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16M10 11v6M14 11v6" />
@@ -557,31 +524,7 @@ const getErrorTooltip = (site) => {
             </div>
         </div>
 
-        <!-- Delete Confirmation Modal -->
-        <ConfirmationModal
-            :show="showDeleteModal"
-            title="Delete Monitored Site"
-            :message="`Are you sure you want to delete &quot;${siteToDelete?.name}&quot;?`"
-            confirm-text="Delete Site"
-            cancel-text="Cancel"
-            type="danger"
-            @confirm="deleteSite"
-            @cancel="closeDeleteModal"
-            @close="closeDeleteModal"
-        />
 
-        <!-- Force Delete Confirmation Modal -->
-        <ConfirmationModal
-            :show="showForceDeleteModal"
-            title="Force Delete Monitored Site"
-            :message="`Are you sure you want to force delete &quot;${siteToForceDelete?.name}&quot;? This action cannot be undone. Sites with monitoring history are kept and cannot be permanently deleted.`"
-            confirm-text="Force Delete Site"
-            cancel-text="Cancel"
-            type="danger"
-            @confirm="forceDeleteSite"
-            @cancel="closeForceDeleteModal"
-            @close="closeForceDeleteModal"
-        />
     </AuthenticatedLayout>
 </template>
 

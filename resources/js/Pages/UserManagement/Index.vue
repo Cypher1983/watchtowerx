@@ -228,19 +228,7 @@ import BulkActionBar from '@/Components/Index/BulkActionBar.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import { useConfirm } from '@/composables/useConfirm.js';
 import Pagination from '@/Components/Pagination.vue';
-// Simple debounce function
-const debounce = (func, wait) => {
-    let timeout;
-    return function executedFunction(...args) {
-        const later = () => {
-            clearTimeout(timeout);
-            func(...args);
-        };
-        clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
-    };
-};
-
+import { debounce } from '@/utils/debounce.js';
 const page = usePage();
 
 const props = defineProps({

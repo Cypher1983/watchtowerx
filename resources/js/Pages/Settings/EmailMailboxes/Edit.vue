@@ -15,7 +15,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import Modal from '@/Components/Modal.vue';
-import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+import { useConfirm } from '@/composables/useConfirm.js';
 import axios from 'axios';
 
 const props = defineProps({
@@ -70,8 +70,7 @@ const rules = ref(props.mailbox.routing_rules ?? []);
 
 const showRuleModal  = ref(false);
 const editingRule    = ref(null);   // null = new rule
-const ruleToDelete   = ref(null);
-const showRuleDelete = ref(false);
+const { confirm } = useConfirm();
 
 const BLANK_EXTRACTION = () => ({
     id:              null,
@@ -196,19 +195,15 @@ async function saveRule() {
     }
 }
 
-function openDeleteRule(rule) {
-    ruleToDelete.value = rule;
-    showRuleDelete.value = true;
-}
-function closeDeleteRule() {
-    showRuleDelete.value = false;
-    ruleToDelete.value = null;
-}
-function confirmDeleteRule() {
-    router.delete(
-        route('settings.email-mailboxes.rules.destroy', { emailMailbox: props.mailbox.id, rule: ruleToDelete.value.id }),
-        { onSuccess: closeDeleteRule },
-    );
+async function deleteRule(rule) {
+    const confirmed = await confirm({
+        title: 'Delete Routing Rule',
+        message: `Delete rule "${rule.name}" and all its field extractions?`,
+        confirmText: 'Delete Rule',
+    });
+    if (confirmed) {
+        router.delete(route('settings.email-mailboxes.rules.destroy', { emailMailbox: props.mailbox.id, rule: rule.id }));
+    }
 }
 
 function moveRule(index, direction) {
@@ -378,7 +373,7 @@ function moveRule(index, direction) {
                                     <button class="text-muted hover:text-yellow-400 transition-colors" title="Edit rule" aria-label="Edit rule" @click="openEditRule(rule)">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                                     </button>
-                                    <button class="text-muted hover:text-red-400 transition-colors" title="Delete rule" aria-label="Delete rule" @click="openDeleteRule(rule)">
+                                    <button class="text-muted hover:text-red-400 transition-colors" title="Delete rule" aria-label="Delete rule" @click="deleteRule(rule)">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                     </button>
                                 </div>
@@ -548,18 +543,6 @@ function moveRule(index, direction) {
             </div>
         </Modal>
 
-        <!-- Delete rule confirmation -->
-        <ConfirmationModal
-            :show="showRuleDelete"
-            title="Delete Routing Rule"
-            :message="`Delete rule &quot;${ruleToDelete?.name}&quot; and all its field extractions?`"
-            confirm-text="Delete Rule"
-            cancel-text="Cancel"
-            type="danger"
-            @confirm="confirmDeleteRule"
-            @cancel="closeDeleteRule"
-            @close="closeDeleteRule"
-        />
     </AuthenticatedLayout>
 </template>
 

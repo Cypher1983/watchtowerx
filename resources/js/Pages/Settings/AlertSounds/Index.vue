@@ -9,7 +9,7 @@ import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputError from '@/Components/InputError.vue';
 import Checkbox from '@/Components/Checkbox.vue';
-import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+import { useConfirm } from '@/composables/useConfirm.js';
 import { ALERT_SOUNDS, useAlertSounds } from '@/composables/useAlertSounds.js';
 import { useAppConfig } from '@/composables/useAppConfig.js';
 import { useDateTime } from '@/composables/useDateTime.js';
@@ -84,11 +84,18 @@ const saveEdit = (sound) => editForm.post(route('settings.alert-sounds.update', 
     onSuccess: () => { editing.value = null; },
 });
 
-const toDelete = ref(null);
-const confirmDelete = () => router.delete(route('settings.alert-sounds.destroy', toDelete.value.id), {
-    preserveScroll: true,
-    onFinish: () => { toDelete.value = null; },
-});
+const { confirm } = useConfirm();
+
+// Deleting says which events fall back to the built-in tone.
+const deleteSound = async (sound) => {
+    const events = usedBy(sound);
+    const confirmed = await confirm({
+        title: 'Delete sound',
+        message: `Delete “${sound.name}”?${events.length ? ` ${events.join(', ')} will play the built-in tone until you restore it.` : ''}`,
+        confirmText: 'Delete',
+    });
+    if (confirmed) router.delete(route('settings.alert-sounds.destroy', sound.id), { preserveScroll: true });
+};
 const restore = (sound) => router.patch(route('settings.alert-sounds.restore', sound.id), {}, { preserveScroll: true });
 // Events using a sound, by label, so deleting it says what falls back to the tone.
 const usedBy = (sound) => eventsForm.events.filter((event) => event.alert_sound_id === sound.id).map((event) => labelOf[event.event_key]);
@@ -232,7 +239,7 @@ const usedBy = (sound) => eventsForm.events.filter((event) => event.alert_sound_
                                             <template v-if="!sound.deleted_at">
                                                 <SecondaryButton type="button" @click="preview(null, { url: sound.url })">▶ Play<span class="sr-only"> {{ sound.name }}</span></SecondaryButton>
                                                 <SecondaryButton type="button" @click="startEdit(sound)">Edit<span class="sr-only"> {{ sound.name }}</span></SecondaryButton>
-                                                <SecondaryButton type="button" class="sounds-danger" @click="toDelete = sound">Delete<span class="sr-only"> {{ sound.name }}</span></SecondaryButton>
+                                                <SecondaryButton type="button" class="sounds-danger" @click="deleteSound(sound)">Delete<span class="sr-only"> {{ sound.name }}</span></SecondaryButton>
                                             </template>
                                             <SecondaryButton v-else type="button" @click="restore(sound)">Restore<span class="sr-only"> {{ sound.name }}</span></SecondaryButton>
                                         </div>
@@ -248,15 +255,6 @@ const usedBy = (sound) => eventsForm.events.filter((event) => event.alert_sound_
             </div>
         </SettingsShell>
 
-        <ConfirmationModal
-            :show="toDelete !== null"
-            title="Delete sound"
-            :message="toDelete ? `Delete “${toDelete.name}”?${usedBy(toDelete).length ? ` ${usedBy(toDelete).join(', ')} will play the built-in tone until you restore it.` : ''}` : ''"
-            confirm-text="Delete"
-            type="danger"
-            @confirm="confirmDelete"
-            @cancel="toDelete = null"
-        />
     </AuthenticatedLayout>
 </template>
 
