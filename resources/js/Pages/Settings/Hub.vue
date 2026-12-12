@@ -142,10 +142,9 @@
                                         <input id="resolv-api-key" v-model="resolvForm.resolv_api_key" type="password" autocomplete="new-password" maxlength="255" :placeholder="config?.resolv_api_key_set ? 'Saved key kept' : 'rsv_…'" class="timeout-input resolv-input mt-2" :disabled="resolvForm.processing">
                                         <InputError :message="resolvForm.errors.resolv_api_key" class="mt-1" />
                                     </div>
-                                    <div class="flex items-center gap-2">
-                                        <button type="submit" class="save-btn" :disabled="resolvForm.processing">{{ resolvForm.processing ? 'Saving...' : 'Save' }}</button>
+                                    <CardSaveBar :dirty="resolvForm.isDirty" :processing="resolvForm.processing" @discard="resolvForm.reset()">
                                         <button v-if="config?.resolv_api_key_set" type="button" class="save-btn" :disabled="resolvForm.processing" @click="clearResolvKey">Remove key</button>
-                                    </div>
+                                    </CardSaveBar>
                                 </form>
                             </div>
                         </div>
@@ -1201,7 +1200,10 @@ const resolvForm = useForm({
 const saveResolvConnection = () => {
     resolvForm.patch(route('settings.update-resolv'), {
         preserveScroll: true,
-        onSuccess: () => resolvForm.reset('resolv_api_key', 'clear_resolv_api_key'),
+        onSuccess: () => {
+            resolvForm.reset('resolv_api_key', 'clear_resolv_api_key');
+            resolvForm.defaults();
+        },
     });
 };
 
