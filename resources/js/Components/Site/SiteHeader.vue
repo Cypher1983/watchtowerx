@@ -8,7 +8,7 @@ import { useDownDuration } from '@/composables/useDownDuration.js';
 import { useOutageAcknowledge } from '@/composables/useOutageAcknowledge.js';
 import { useRunSiteCheck } from '@/composables/useRunSiteCheck.js';
 
-// The shared header of a site's pages (Overview, History & details): where you
+// The site page's header: where you
 // are, what state the site is in, and the outage with its Acknowledge button.
 const props = defineProps({
     site: { type: Object, required: true },

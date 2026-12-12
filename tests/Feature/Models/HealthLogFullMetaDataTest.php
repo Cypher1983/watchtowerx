@@ -47,12 +47,12 @@ it('returns meta_data unchanged for a row that was never slimmed', function () {
     expect($log->fullMetaData())->toEqual($this->payload);
 });
 
-it('shows agent facts from the snapshot on the site dashboard', function () {
+it('shows agent facts from the snapshot on the site page', function () {
     $this->seed(RolePermissionSeeder::class);
     $admin = tap(User::factory()->create())->assignRole('admin');
     slimHealthLog($this->system, $this->payload);
 
-    $this->actingAs($admin)->get(route('monitored-sites.dashboard', $this->system->id))
+    $this->actingAs($admin)->get(route('monitored-sites.show', $this->system))
         ->assertOk()
         ->assertInertia(function ($page) {
             $metrics = $page->toArray()['props']['systemMetrics'];

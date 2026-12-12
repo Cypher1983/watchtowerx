@@ -45,9 +45,9 @@ it('shows the summary first and loads the charts and health history after', func
     $this->seed(RolePermissionSeeder::class);
     $viewer = tap(User::factory()->create())->assignRole('viewer');
 
-    $this->actingAs($viewer)->get(route('monitored-sites.dashboard', $this->site->id))
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('MonitoredSites/MonitoredSiteDashboard')
-            ->has('summary')->has('allSystems')->missing('alerts')
+    $this->actingAs($viewer)->get(route('monitored-sites.show', $this->site))
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('MonitoredSites/Show')
+            ->has('site')->has('summary')->has('allSystems')->missing('alerts')
             ->missing('uptimeChartData')->missing('errorData')->missing('healthLogs')
             ->loadDeferredProps(['charts', 'health'], fn (AssertableInertia $reload) => $reload
                 ->has('uptimeChartData')->has('errorData')->has('healthLogs')));
@@ -64,10 +64,10 @@ it('builds neither the charts nor the site switcher for the 30-second refresh', 
     $incidents->shouldNotReceive('countOutagesPerDayForSystem');
     $this->instance(IncidentCountingService::class, $incidents);
 
-    $this->actingAs($viewer)->get(route('monitored-sites.dashboard', $this->site->id))
+    $this->actingAs($viewer)->get(route('monitored-sites.show', $this->site))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->reloadOnly(['systems', 'summary', 'healthLogs', 'systemMetrics', 'dateRange'], fn (AssertableInertia $reload) => $reload
-                ->has('summary')->has('healthLogs')->missing('allSystems')->missing('uptimeChartData')));
+            ->reloadOnly(['site', 'systems', 'summary', 'healthLogs', 'systemMetrics', 'dateRange'], fn (AssertableInertia $reload) => $reload
+                ->has('site')->has('summary')->has('healthLogs')->missing('allSystems')->missing('uptimeChartData')));
 });
 
 it('gives the site switcher only names and status', function () {
@@ -132,4 +132,16 @@ it('gives the site page the dashboard figures beside the site record, charts def
             ->missing('uptimeChartData')->missing('healthLogs')
             ->loadDeferredProps(['charts', 'health'], fn (AssertableInertia $reload) => $reload
                 ->has('uptimeChartData')->has('errorData')->has('healthLogs')));
+});
+
+it('sends the old dashboard address to the site page, keeping the range', function () {
+    $this->seed(RolePermissionSeeder::class);
+    $viewer = tap(User::factory()->create())->assignRole('viewer');
+
+    $this->actingAs($viewer)
+        ->get(route('monitored-sites.dashboard', ['system_id' => $this->site->id, 'start_date' => '2026-11-01', 'end_date' => '2026-11-10']))
+        ->assertRedirect(route('monitored-sites.show', ['monitoredSite' => $this->site->id, 'start_date' => '2026-11-01', 'end_date' => '2026-11-10']));
+
+    $this->actingAs($viewer)->get(route('monitored-sites.dashboard', $this->site->id))
+        ->assertRedirect(route('monitored-sites.show', $this->site));
 });

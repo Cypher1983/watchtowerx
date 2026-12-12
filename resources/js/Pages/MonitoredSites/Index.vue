@@ -344,7 +344,7 @@ const getErrorTooltip = (site) => {
                                         <div>
                                             <div class="text-sm font-medium text-light" :class="{ 'line-through': site.deleted_at }">
                                                 <span v-if="site.deleted_at">{{ site.name }}</span>
-                                                <Link v-else :href="route('monitored-sites.dashboard', site.id)" class="site-name-link">{{ site.name }}</Link>
+                                                <Link v-else :href="route('monitored-sites.show', site.id)" class="site-name-link">{{ site.name }}</Link>
                                                 <span v-if="site.deleted_at" class="ml-2 inline-flex px-2 py-1 text-xs font-medium rounded-full bg-[rgba(255,123,123,0.15)] text-(--status-error) border border-[rgba(255,123,123,0.3)]">
                                                     Deleted
                                                 </span>

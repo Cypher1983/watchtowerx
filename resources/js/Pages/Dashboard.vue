@@ -483,7 +483,7 @@ const selectMonitoredSite = (systemId) => {
     if (systemId === 'all') {
         router.visit(route('dashboard'));
     } else if (systemId) {
-        router.visit(route('monitored-sites.dashboard', systemId));
+        router.visit(route('monitored-sites.show', systemId));
     }
 };
 </script>
@@ -537,7 +537,7 @@ const selectMonitoredSite = (systemId) => {
                             >
                                 {{ acknowledging.has(system.id) ? 'Acknowledging…' : 'Acknowledge' }}<span class="sr-only">{{ ` ${system.name}` }}</span>
                             </button>
-                            <Link :href="route('monitored-sites.dashboard', system.id)" class="down-banner__open">
+                            <Link :href="route('monitored-sites.show', system.id)" class="down-banner__open">
                                 Open site<span class="sr-only">{{ ` ${system.name}` }}</span>
                             </Link>
                         </li>

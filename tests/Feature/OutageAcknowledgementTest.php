@@ -73,7 +73,7 @@ it('does not carry an acknowledgement over to the next outage', function () {
     expect($site->refresh()->isOutageAcknowledged())->toBeFalse();
 });
 
-it('tells both site pages who acknowledged the outage', function () {
+it('tells the site page who acknowledged the outage', function () {
     $admin = tap(User::factory()->create(['name' => 'Sam Admin']))->assignRole('admin');
     $site = acknowledgeableDownSite();
     $site->acknowledgeOutage($admin);
@@ -81,10 +81,7 @@ it('tells both site pages who acknowledged the outage', function () {
     $this->actingAs($admin)->get(route('monitored-sites.show', $site))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('site.outage_acknowledged', true)
-            ->where('site.outage_acknowledged_by_name', 'Sam Admin'));
-
-    $this->actingAs($admin)->get(route('monitored-sites.dashboard', $site->id))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('site.outage_acknowledged_by_name', 'Sam Admin')
             ->where('systems.0.outage_acknowledged', true)
             ->where('systems.0.outage_acknowledged_by_name', 'Sam Admin'));
 });

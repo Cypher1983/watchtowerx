@@ -54,18 +54,16 @@ class MonitoredSitesController extends Controller
         private readonly UrlMonitorService $urlMonitor,
     ) {}
 
-    public function dashboard(DashboardRangeRequest $request, $system_id = null): Response
+    /**
+     * The old site dashboard URL, still linked from mail and bookmarks: the
+     * site page now holds the dashboard, so send it there with its range.
+     */
+    public function dashboard(DashboardRangeRequest $request, int $system_id): RedirectResponse
     {
-        $this->authorize('viewAny', MonitoredSystem::class);
-
-        // Capture current time once for consistency across calculations
-        $now = Carbon::now();
-
-        // Validated and capped range; defaults to the last 30 days, and today ends now.
-        $endDate = $request->endDate($now);
-        $startDate = $request->startDate($endDate);
-
-        return Inertia::render('MonitoredSites/MonitoredSiteDashboard', $this->siteDashboard->props((int) $system_id, $startDate, $endDate, $now));
+        return redirect()->route('monitored-sites.show', [
+            'monitoredSite' => $system_id,
+            ...array_filter($request->only(['start_date', 'end_date'])),
+        ]);
     }
 
     /**
