@@ -105,6 +105,7 @@ const handleCancel = () => {
 
 <style scoped>
 .bg-dark-card {
-    background: linear-gradient(180deg, #071021 0%, #071829 100%);
+    /* Opaque, so the page behind never shows through; follows the theme. */
+    background: var(--bg-solid);
 }
 </style>
