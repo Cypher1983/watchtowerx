@@ -216,6 +216,7 @@ import Pagination from '@/Components/Pagination.vue';
 import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
 import { useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
+import { debounce } from '@/utils/debounce.js';
 
 const { getEnvBadgeColor } = useMonitoringFormatters();
 
@@ -223,18 +224,6 @@ const { getEnvBadgeColor } = useMonitoringFormatters();
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const trendDayLabel = (i, n) => new Date(Date.now() - (n - 1 - i) * MS_PER_DAY)
     .toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-
-const debounce = (func, wait) => {
-    let timeout;
-    return function executedFunction(...args) {
-        const later = () => {
-            clearTimeout(timeout);
-            func(...args);
-        };
-        clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
-    };
-};
 
 const page = usePage();
 
