@@ -98,67 +98,36 @@ class SettingsController extends Controller
     }
 
     /**
-     * Update URL monitor timeout setting.
+     * Save the Monitoring card: the alerts channel, the URL check timeout, the
+     * beacon silence threshold and the resource alert levels, all or none.
      */
-    public function updateUrlMonitorTimeout(Request $request): RedirectResponse
+    public function updateMonitoringDefaults(Request $request): RedirectResponse
     {
         Gate::authorize('update-system-settings');
 
         $validated = $request->validate([
-            'url_monitor_timeout_seconds' => 'required|integer|min:1|max:120',
+            'monitoring_telegram_config_id' => ['nullable', 'integer', Rule::exists('telegram_configs', 'id')->where('is_active', true)],
+            'url_monitor_timeout_seconds' => ['required', 'integer', 'min:1', 'max:120'],
+            'beacon_silence_threshold_minutes' => ['required', 'integer', 'min:1', 'max:60'],
+            'resource_alert_thresholds' => ['required', 'array', 'min:1', 'max:10'],
+            'resource_alert_thresholds.*' => ['integer', 'min:1', 'max:99'],
         ]);
 
-        $success = ConfigService::set('url_monitor_timeout_seconds', (int) $validated['url_monitor_timeout_seconds']);
-
-        if (! $success) {
-            return redirect()->back()->withErrors(['url_monitor_timeout_seconds' => 'Failed to update URL monitor timeout.']);
-        }
-
-        return redirect()->back()->with('success', 'URL monitor timeout updated.');
-    }
-
-    /**
-     * Update global resource alert thresholds.
-     */
-    public function updateResourceAlertThresholds(Request $request): RedirectResponse
-    {
-        Gate::authorize('update-system-settings');
-
-        $validated = $request->validate([
-            'resource_alert_thresholds' => 'required|array|min:1|max:10',
-            'resource_alert_thresholds.*' => 'integer|min:1|max:99',
-        ]);
-
-        $thresholds = array_values(array_unique($validated['resource_alert_thresholds']));
+        $thresholds = array_values(array_unique(array_map('intval', $validated['resource_alert_thresholds'])));
         sort($thresholds);
 
-        $success = ConfigService::set('resource_alert_thresholds', $thresholds);
-
-        if (! $success) {
-            return redirect()->back()->withErrors(['resource_alert_thresholds' => 'Failed to update thresholds.']);
-        }
-
-        return redirect()->back()->with('success', 'Resource alert thresholds updated.');
-    }
-
-    /**
-     * Update global beacon silence threshold.
-     */
-    public function updateBeaconSilenceThreshold(Request $request): RedirectResponse
-    {
-        Gate::authorize('update-system-settings');
-
-        $validated = $request->validate([
-            'beacon_silence_threshold_minutes' => 'required|integer|min:1|max:60',
+        $success = ConfigService::setMany([
+            'monitoring_telegram_config_id' => $validated['monitoring_telegram_config_id'] ?? null,
+            'url_monitor_timeout_seconds' => (int) $validated['url_monitor_timeout_seconds'],
+            'beacon_silence_threshold_minutes' => (int) $validated['beacon_silence_threshold_minutes'],
+            'resource_alert_thresholds' => $thresholds,
         ]);
 
-        $success = ConfigService::set('beacon_silence_threshold_minutes', (int) $validated['beacon_silence_threshold_minutes']);
-
         if (! $success) {
-            return redirect()->back()->withErrors(['beacon_silence_threshold_minutes' => 'Failed to update beacon silence threshold.']);
+            return redirect()->back()->withErrors(['monitoring' => 'Failed to update the monitoring settings.']);
         }
 
-        return redirect()->back()->with('success', 'Beacon silence threshold updated.');
+        return redirect()->back()->with('success', 'Monitoring settings updated.');
     }
 
     /**
@@ -178,26 +147,6 @@ class SettingsController extends Controller
         AlertPolicy::clearCache();
 
         return redirect()->back()->with('success', "{$environment->value} alerts updated.");
-    }
-
-    /**
-     * Choose the Telegram channel for site and server alerts (null: none).
-     */
-    public function updateMonitoringTelegramChannel(Request $request): RedirectResponse
-    {
-        Gate::authorize('update-system-settings');
-
-        $validated = $request->validate([
-            'monitoring_telegram_config_id' => ['nullable', 'integer', Rule::exists('telegram_configs', 'id')->where('is_active', true)],
-        ]);
-
-        $success = ConfigService::set('monitoring_telegram_config_id', $validated['monitoring_telegram_config_id'] ?? null);
-
-        if (! $success) {
-            return redirect()->back()->withErrors(['monitoring_telegram_config_id' => 'Failed to update the monitoring alerts channel.']);
-        }
-
-        return redirect()->back()->with('success', 'Monitoring alerts channel updated.');
     }
 
     /**

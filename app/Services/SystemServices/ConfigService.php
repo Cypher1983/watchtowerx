@@ -109,6 +109,29 @@ class ConfigService
     }
 
     /**
+     * Update several configuration values in one write, so a settings card
+     * saves all its fields or none of them.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public static function setMany(array $values): bool
+    {
+        $config = Config::getInstance();
+
+        if ($values === [] || array_diff(array_keys($values), $config->getFillable()) !== []) {
+            return false;
+        }
+
+        $success = $config->update($values);
+
+        if ($success) {
+            self::clearCache();
+        }
+
+        return $success;
+    }
+
+    /**
      * Toggle a boolean configuration value
      */
     public static function toggle(string $key): bool

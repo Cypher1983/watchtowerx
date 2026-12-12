@@ -20,6 +20,17 @@ function channel(string $name, bool $active = true): TelegramConfig
     return TelegramConfig::create(['name' => $name, 'bot_token' => '123:abc', 'chat_id' => '-100', 'is_active' => $active]);
 }
 
+// The Monitoring card saves all its fields together; only the channel changes here.
+function monitoringCard(?int $channelId): array
+{
+    return [
+        'monitoring_telegram_config_id' => $channelId,
+        'url_monitor_timeout_seconds' => 15,
+        'beacon_silence_threshold_minutes' => 5,
+        'resource_alert_thresholds' => [50, 75, 90],
+    ];
+}
+
 beforeEach(function () {
     $this->server = channel('Server');
     ConfigService::set('monitoring_telegram_config_id', $this->server->id);
@@ -68,14 +79,14 @@ it('lets admins choose the monitoring alerts channel, active channels only', fun
     $support = channel('General Support');
     $retired = channel('Watchtower Testing', active: false);
 
-    $this->actingAs($admin)->patch(route('settings.update-monitoring-telegram-channel'), ['monitoring_telegram_config_id' => $support->id])
+    $this->actingAs($admin)->patch(route('settings.update-monitoring'), monitoringCard($support->id))
         ->assertSessionHasNoErrors();
     expect(ConfigService::get('monitoring_telegram_config_id'))->toBe($support->id);
 
-    $this->actingAs($admin)->patch(route('settings.update-monitoring-telegram-channel'), ['monitoring_telegram_config_id' => $retired->id])
+    $this->actingAs($admin)->patch(route('settings.update-monitoring'), monitoringCard($retired->id))
         ->assertSessionHasErrors('monitoring_telegram_config_id');
 
-    $this->actingAs($admin)->patch(route('settings.update-monitoring-telegram-channel'), ['monitoring_telegram_config_id' => null])
+    $this->actingAs($admin)->patch(route('settings.update-monitoring'), monitoringCard(null))
         ->assertSessionHasNoErrors();
     expect(ConfigService::get('monitoring_telegram_config_id'))->toBeNull();
 });
@@ -84,7 +95,7 @@ it('keeps the monitoring alerts channel for admins only', function () {
     $this->seed(RolePermissionSeeder::class);
     $manager = tap(User::factory()->create())->assignRole('manager');
 
-    $this->actingAs($manager)->patch(route('settings.update-monitoring-telegram-channel'), ['monitoring_telegram_config_id' => null])
+    $this->actingAs($manager)->patch(route('settings.update-monitoring'), monitoringCard(null))
         ->assertForbidden();
     expect(ConfigService::get('monitoring_telegram_config_id'))->toBe($this->server->id);
 });

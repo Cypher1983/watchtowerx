@@ -40,12 +40,20 @@ it('requires update system settings to change settings', function () {
     $viewer = tap(User::factory()->create())->assignRole('viewer');
 
     $this->actingAs($viewer)
-        ->patch(route('settings.update-beacon-silence-threshold'), ['beacon_silence_threshold_minutes' => 7])
+        ->patch(route('settings.update-monitoring'), [
+            'url_monitor_timeout_seconds' => 15,
+            'beacon_silence_threshold_minutes' => 7,
+            'resource_alert_thresholds' => [50, 75, 90],
+        ])
         ->assertForbidden();
 
     $admin = tap(User::factory()->create())->assignRole('admin');
 
     $this->actingAs($admin)
-        ->patch(route('settings.update-beacon-silence-threshold'), ['beacon_silence_threshold_minutes' => 7])
+        ->patch(route('settings.update-monitoring'), [
+            'url_monitor_timeout_seconds' => 15,
+            'beacon_silence_threshold_minutes' => 7,
+            'resource_alert_thresholds' => [50, 75, 90],
+        ])
         ->assertRedirect();
 });
