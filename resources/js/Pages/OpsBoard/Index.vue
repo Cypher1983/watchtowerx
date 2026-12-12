@@ -131,6 +131,25 @@ onUnmounted(() => clearInterval(timer));
 
 // ── Ticket queue ─────────────────────────────────────────────────────────────
 
+// Presets of the filters for the usual questions. Counts come from Resolv's
+// totals, which cover every application, so they only show without one picked.
+const QUEUE_PRESETS = [
+    { key: 'open', label: 'Open and pending', filters: { status: 'open,pending', priority: '', sla: '' } },
+    { key: 'breached', label: 'SLA breached', filters: { status: 'open,pending', priority: '', sla: 'breached' } },
+    { key: 'at-risk', label: 'SLA at risk', filters: { status: 'open,pending', priority: '', sla: 'at-risk' } },
+    { key: 'urgent', label: 'Urgent', filters: { status: 'open,pending', priority: 'urgent', sla: '' } },
+];
+const presetCount = (key) => {
+    const totals = props.board.totals;
+    if (!totals || filters.application) return null;
+    return { open: totals.open + totals.pending, breached: totals.sla_breached, 'at-risk': totals.sla_at_risk }[key] ?? null;
+};
+const isPreset = (preset) => Object.entries(preset.filters).every(([key, value]) => filters[key] === value);
+const applyPreset = (preset) => {
+    Object.assign(filters, preset.filters);
+    applyFilters();
+};
+
 // Breached or overdue first, then due soon, then the rest; oldest first in each.
 const SLA_RANK = { critical: 0, warn: 1 };
 const slaRank = (ticket) => SLA_RANK[slaState(ticket)?.tone] ?? 2;
@@ -391,6 +410,21 @@ const wallGroups = computed(() => (groupedByServer.value
 
                     <template #tickets>
                     <div class="space-y-4">
+                    <div role="group" aria-label="Show tickets" class="ops-presets">
+                        <button
+                            v-for="preset in QUEUE_PRESETS"
+                            :key="preset.key"
+                            type="button"
+                            class="ops-preset"
+                            :class="{ 'ops-preset--current': isPreset(preset) }"
+                            :aria-pressed="isPreset(preset)"
+                            @click="applyPreset(preset)"
+                        >
+                            {{ preset.label }}
+                            <span v-if="presetCount(preset.key) !== null" class="ops-preset__count">{{ presetCount(preset.key) }}</span>
+                        </button>
+                    </div>
+
                     <form class="ops-filters" @submit.prevent="applyFilters">
                         <label>
                             <span>Status</span>
@@ -549,6 +583,48 @@ const wallGroups = computed(() => (groupedByServer.value
     margin-top: 0.25rem;
     color: var(--text-muted);
     font-size: 0.75rem;
+}
+
+.ops-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.ops-preset {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--border-primary);
+    border-radius: 999px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.ops-preset:hover {
+    color: var(--text-primary);
+    border-color: var(--text-muted);
+}
+
+.ops-preset:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
+}
+
+.ops-preset--current {
+    border-color: var(--text-accent);
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.ops-preset__count {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
 }
 
 .ops-queue-caption {
