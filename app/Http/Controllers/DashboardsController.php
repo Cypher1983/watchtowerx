@@ -15,6 +15,7 @@ use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
 use App\Services\Packages\VulnerablePackageService;
+use App\Services\ServerSpecService;
 use App\Services\SystemServices\TimezoneService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -43,6 +44,7 @@ class DashboardsController extends Controller
         private readonly DashboardAnalyticsService $analytics,
         private readonly DailyStatusService $dailyStatus,
         private readonly VulnerablePackageService $vulnerablePackages,
+        private readonly ServerSpecService $serverSpecs,
     ) {}
 
     public function recentalerts(Request $request): Response
@@ -145,6 +147,9 @@ class DashboardsController extends Controller
                 'count',
                 $this->vulnerablePackages->forSystems($loadSystems()->pluck('id')->all()),
             ), 'charts'),
+            // The listed sites' servers with security updates or a reboot waiting, for
+            // "Also waiting"; with the charts, as the server page's lookup is not free.
+            'osUpdates' => Inertia::defer(fn () => $this->serversWaitingForUpdates($loadSystems()), 'charts'),
             'summary' => fn () => $this->summary($loadSystems(), $startDate, $endDate, $environment),
             'dateRange' => [
                 'start_date' => $startDate->format('Y-m-d'),
@@ -212,6 +217,32 @@ class DashboardsController extends Controller
         return $systems
             ->sort(fn (MonitoredSystem $a, MonitoredSystem $b) => $this->dashboardSortKey($a) <=> $this->dashboardSortKey($b))
             ->values();
+    }
+
+    /**
+     * The servers of these systems whose newest BeaconX report has security
+     * updates pending or a reboot required, by name.
+     *
+     * @param  Collection<int, MonitoredSystem>  $systems
+     * @return list<array{id: int, name: string, security: ?int, pending: ?int, reboot_required: ?bool}>
+     */
+    private function serversWaitingForUpdates(Collection $systems): array
+    {
+        $servers = $systems->pluck('server')->filter()->unique('id')->keyBy('id');
+        $updates = $this->serverSpecs->reportedOsUpdatesForServers($servers->keys()->all());
+
+        return collect($updates)
+            ->filter(fn (array $report): bool => ($report['security'] ?? 0) > 0 || $report['reboot_required'] === true)
+            ->map(fn (array $report, int $serverId): array => [
+                'id' => $serverId,
+                'name' => (string) $servers->get($serverId)?->name,
+                'security' => $report['security'],
+                'pending' => $report['pending'],
+                'reboot_required' => $report['reboot_required'],
+            ])
+            ->sortBy('name')
+            ->values()
+            ->all();
     }
 
     /**

@@ -85,34 +85,72 @@ class ServerSpecService
      */
     public function reportedOsUpdates(Server $server): ?array
     {
-        $latest = null;
+        return $this->reportedOsUpdatesForServers([$server->id])[$server->id] ?? null;
+    }
 
-        foreach ($this->reportingSystems($server) as $system) {
-            $snapshot = $system->agentSnapshots()
-                ->where('last_seen_at', '>=', now()->subDays(self::REPORT_MAX_AGE_DAYS))
-                ->latest('last_seen_at')
-                ->first();
-            $updates = $snapshot?->facts['os_updates'] ?? null;
+    /**
+     * reportedOsUpdates() for many servers at once, with one query for the
+     * recent snapshots of all their reporting sites. Each site counts with its
+     * newest snapshot; each server takes the newest of those that reports
+     * updates. Servers without one are left out.
+     *
+     * @param  list<int>  $serverIds
+     * @return array<int, array{reboot_required: ?bool, pending: ?int, security: ?int, checked_at: ?string, reported_at: string, system: string}>
+     */
+    public function reportedOsUpdatesForServers(array $serverIds): array
+    {
+        if ($serverIds === []) {
+            return [];
+        }
 
-            if (is_array($updates) && ($latest === null || $snapshot->last_seen_at->greaterThan($latest['snapshot']->last_seen_at))) {
-                $latest = ['snapshot' => $snapshot, 'updates' => $updates, 'system' => $system->name];
+        $systems = MonitoredSystem::whereIn('server_id', $serverIds)
+            ->where('is_active', true)
+            ->where('enable_beaconx_monitoring', true)
+            ->get(['id', 'server_id', 'name'])
+            ->keyBy('id');
+
+        if ($systems->isEmpty()) {
+            return [];
+        }
+
+        // Newest first, so the first snapshot of a site is its newest and the
+        // first one with updates for a server is the server's newest report.
+        $newestPerSite = MonitoredSystemAgentSnapshot::whereIn('monitored_system_id', $systems->keys())
+            ->where('last_seen_at', '>=', now()->subDays(self::REPORT_MAX_AGE_DAYS))
+            ->orderByDesc('last_seen_at')
+            ->orderByDesc('id')
+            ->get(['id', 'monitored_system_id', 'facts', 'last_seen_at'])
+            ->unique('monitored_system_id');
+
+        $result = [];
+
+        foreach ($newestPerSite as $snapshot) {
+            $updates = $snapshot->facts['os_updates'] ?? null;
+            $system = $systems->get($snapshot->monitored_system_id);
+
+            if (is_array($updates) && ! isset($result[$system->server_id])) {
+                $result[$system->server_id] = $this->osUpdatesFrom($updates, $snapshot, $system->name);
             }
         }
 
-        if ($latest === null) {
-            return null;
-        }
+        return $result;
+    }
 
-        $updates = $latest['updates'];
-
-        // Stored without nulls (HealthLogPayloadSplitter), so each is optional.
+    /**
+     * One report's updates; stored without nulls (HealthLogPayloadSplitter), so each is optional.
+     *
+     * @param  array<string, mixed>  $updates
+     * @return array{reboot_required: ?bool, pending: ?int, security: ?int, checked_at: ?string, reported_at: string, system: string}
+     */
+    private function osUpdatesFrom(array $updates, MonitoredSystemAgentSnapshot $snapshot, string $system): array
+    {
         return [
             'reboot_required' => is_bool($updates['reboot_required'] ?? null) ? $updates['reboot_required'] : null,
             'pending' => is_int($updates['pending'] ?? null) ? $updates['pending'] : null,
             'security' => is_int($updates['security'] ?? null) ? $updates['security'] : null,
             'checked_at' => is_string($updates['checked_at'] ?? null) ? $updates['checked_at'] : null,
-            'reported_at' => $latest['snapshot']->last_seen_at->toIso8601String(),
-            'system' => $latest['system'],
+            'reported_at' => $snapshot->last_seen_at->toIso8601String(),
+            'system' => $system,
         ];
     }
 
