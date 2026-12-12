@@ -252,17 +252,17 @@ a.group-row__name:hover {
 }
 
 .table-container::-webkit-scrollbar-thumb {
-    background: var(--text-accent, color-mix(in srgb, var(--text-accent) 30%, transparent));
+    background: var(--text-accent);
     border-radius: 3px;
 }
 
 .table-container::-webkit-scrollbar-thumb:hover {
-    background: var(--text-accent, color-mix(in srgb, var(--text-accent) 50%, transparent));
+    background: var(--text-accent);
 }
 
 .dashboard-link {
     display: inline-flex;
-    color: var(--text-accent, rgb(110, 231, 183));
+    color: var(--text-accent);
     opacity: 0.7;
     transition: opacity 0.2s ease;
 }
