@@ -27,9 +27,6 @@ defineExpose({ focus: () => input.value.focus() });
 
 <style scoped>
 
-.bg-dark-card {
-    background: var(--bg-card);
-}
 
 .placeholder-muted::placeholder {
     color: var(--text-secondary);

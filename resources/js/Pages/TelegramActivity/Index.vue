@@ -175,9 +175,6 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
 
 <style scoped>
 
-.bg-dark-card {
-    background: var(--bg-card);
-}
 
 .bg-primary {
     background: var(--primary);

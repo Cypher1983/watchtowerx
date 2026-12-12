@@ -152,9 +152,3 @@ const toggleRole = (roleName) => {
     </AuthenticatedLayout>
 </template>
 
-<style scoped>
-
-.bg-dark-card {
-    background: var(--bg-card);
-}
-</style>

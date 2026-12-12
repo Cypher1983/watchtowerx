@@ -127,9 +127,3 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
     </AuthenticatedLayout>
 </template>
 
-<style scoped>
-
-.bg-dark-card {
-    background: var(--bg-card);
-}
-</style>

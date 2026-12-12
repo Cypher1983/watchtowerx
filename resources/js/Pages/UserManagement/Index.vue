@@ -405,9 +405,6 @@ const getRoleBadgeColor = (role) => {
 
 <style scoped>
 
-.bg-dark-card {
-    background: var(--bg-card);
-}
 
 .bg-muted {
     background: var(--bg-card);

@@ -653,7 +653,4 @@ const getErrorTooltip = (site) => {
     min-width: 11rem;
 }
 
-.bg-dark-card {
-    background: var(--bg-card);
-}
 </style>

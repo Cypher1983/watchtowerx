@@ -350,8 +350,3 @@ const submit = () => {
     </AuthenticatedLayout>
 </template>
 
-<style scoped>
-.bg-dark-card {
-    background: #0b1220;
-}
-</style>
