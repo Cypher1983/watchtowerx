@@ -197,12 +197,11 @@
                                         </ul>
                                         <p class="text-xs text-muted">All read-only. A missing permission hides that column instead of failing the sync.</p>
                                     </div>
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <button type="submit" class="save-btn" :disabled="githubForm.processing">{{ githubForm.processing ? 'Saving...' : 'Save' }}</button>
+                                    <CardSaveBar :dirty="githubForm.isDirty" :processing="githubForm.processing" @discard="discardGitHubChanges">
                                         <button v-if="config?.github_private_key_set" type="button" class="save-btn" :disabled="githubForm.processing" @click="clearGitHubKey">Remove key</button>
                                         <button type="button" class="save-btn" :disabled="githubTest.running" @click="testGitHubConnection">{{ githubTest.running ? 'Testing...' : 'Test connection' }}</button>
                                         <span v-if="githubTest.message" class="text-sm" :class="githubTest.ok ? 'github-test--ok' : 'github-test--error'" role="status">{{ githubTest.message }}</span>
-                                    </div>
+                                    </CardSaveBar>
                                 </form>
                             </div>
                         </div>
@@ -1243,9 +1242,16 @@ const saveGitHubConnection = () => {
         preserveScroll: true,
         onSuccess: () => {
             githubForm.reset('github_private_key', 'clear_github_private_key');
+            githubForm.defaults();
             githubKeyInput.value++;
         },
     });
+};
+
+// Back to the saved values; the file input only empties by remounting.
+const discardGitHubChanges = () => {
+    githubForm.reset();
+    githubKeyInput.value++;
 };
 
 const clearGitHubKey = async () => {
