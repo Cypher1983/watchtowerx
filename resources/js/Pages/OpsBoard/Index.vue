@@ -150,6 +150,19 @@ const applyPreset = (preset) => {
     applyFilters();
 };
 
+// The tiles lead to what they count: down systems to Incidents, tickets to
+// the queue with the matching chip on. Breached comes before at risk.
+const showPreset = (key) => {
+    activeTab.value = 'tickets';
+    filters.application = '';
+    applyPreset(QUEUE_PRESETS.find((preset) => preset.key === key));
+};
+const KPI_ACTIONS = {
+    down: { label: 'Show incidents', run: () => { activeTab.value = 'incidents'; } },
+    sla: { label: 'Show tickets', run: () => showPreset(props.board.totals?.sla_breached ? 'breached' : 'at-risk') },
+    open: { label: 'Show tickets', run: () => showPreset('open') },
+};
+
 // Breached or overdue first, then due soon, then the rest; oldest first in each.
 const SLA_RANK = { critical: 0, warn: 1 };
 const slaRank = (ticket) => SLA_RANK[slaState(ticket)?.tone] ?? 2;
@@ -304,6 +317,9 @@ const wallGroups = computed(() => (groupedByServer.value
                             <dt class="ops-kpi__label">{{ kpi.label }}</dt>
                             <dd class="ops-kpi__value">{{ kpi.value }}</dd>
                             <dd v-if="kpi.detail" class="ops-kpi__detail">{{ kpi.detail }}</dd>
+                            <dd v-if="KPI_ACTIONS[kpi.key]" class="ops-kpi__action">
+                                <button type="button" class="ops-kpi__button" @click="KPI_ACTIONS[kpi.key].run()">{{ KPI_ACTIONS[kpi.key].label }}</button>
+                            </dd>
                         </div>
                     </dl>
 
@@ -686,6 +702,45 @@ const wallGroups = computed(() => (groupedByServer.value
     margin: 0;
     color: var(--text-secondary);
     font-size: 0.75rem;
+}
+
+/* The button's click area covers the whole tile. */
+.ops-kpi:has(.ops-kpi__button) {
+    position: relative;
+}
+
+.ops-kpi:has(.ops-kpi__button):hover {
+    border-color: var(--text-muted);
+}
+
+.ops-kpi__action {
+    margin: 0.25rem 0 0;
+}
+
+.ops-kpi__button {
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--text-accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ops-kpi__button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+}
+
+.ops-kpi__button:focus-visible {
+    outline: none;
+}
+
+.ops-kpi__button:focus-visible::after {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
 }
 
 .ops-kpi--critical .ops-kpi__value { color: var(--status-error); }
