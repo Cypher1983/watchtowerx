@@ -177,14 +177,6 @@ const { resolvedTheme } = useTheme();
     color: var(--status-success);
 }
 
-:deep(.auth-content) .text-gray-600 {
-    color: var(--text-secondary) !important;
-}
-
-:deep(.auth-content) .text-green-600 {
-    color: var(--text-accent) !important;
-}
-
 /* Responsive adjustments */
 @media (max-width: 480px) {
     .auth-card {

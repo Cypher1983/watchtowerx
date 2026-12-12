@@ -25,14 +25,14 @@ const verificationLinkSent = computed(
     <GuestLayout heading="Check your inbox">
         <Head title="Email Verification" />
 
-        <div class="mb-4 text-sm text-gray-600">
+        <div class="mb-4 text-sm text-muted">
             Thanks for signing up! Before getting started, could you verify your
             email address by clicking on the link we just emailed to you? If you
             didn't receive the email, we will gladly send you another.
         </div>
 
         <div
-            class="mb-4 text-sm font-medium text-green-600"
+            class="mb-4 text-sm font-medium text-theme-accent"
             v-if="verificationLinkSent"
         >
             A new verification link has been sent to the email address you
@@ -52,7 +52,7 @@ const verificationLinkSent = computed(
                     :href="route('logout')"
                     method="post"
                     as="button"
-                    class="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                    class="rounded-md text-sm text-muted underline hover:text-light focus:outline-hidden focus-visible:ring-2 focus-visible:ring-(--text-accent)"
                     >Log Out</Link
                 >
             </div>
