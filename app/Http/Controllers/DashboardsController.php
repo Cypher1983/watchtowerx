@@ -30,7 +30,10 @@ class DashboardsController extends Controller
 
     private const RANK_PENDING = 1;
 
-    private const RANK_HEALTHY = 2;
+    /** Up, but with cron jobs that failed, were interrupted or are overdue. */
+    private const RANK_CRON_PROBLEM = 2;
+
+    private const RANK_HEALTHY = 3;
 
     /** How many alerts the Overview's "Recent events" card lists. */
     private const RECENT_EVENTS = 6;
@@ -203,8 +206,8 @@ class DashboardsController extends Controller
             $system->missed_beacons_30d = $missedBeaconsBySystem[$system->id] ?? 0;
         }
 
-        // What needs attention now comes first: down, then agent pending, then the
-        // healthy ones by recent incidents. Sorting by incidents alone ranked a site
+        // What needs attention now comes first: down, then agent pending, then cron
+        // problems, then the healthy ones by recent incidents. Sorting by incidents alone ranked a site
         // that has been down for days (no new transitions) among the healthy ones.
         return $systems
             ->sort(fn (MonitoredSystem $a, MonitoredSystem $b) => $this->dashboardSortKey($a) <=> $this->dashboardSortKey($b))
@@ -221,6 +224,7 @@ class DashboardsController extends Controller
         $rank = match (true) {
             $system->status === 'Down' => self::RANK_DOWN,
             $system->beacon_pending => self::RANK_PENDING,
+            $system->getAttribute('cron')['problems'] !== [] => self::RANK_CRON_PROBLEM,
             default => self::RANK_HEALTHY,
         };
 

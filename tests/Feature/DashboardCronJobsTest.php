@@ -64,3 +64,19 @@ it('gives a system without cron problems an empty list', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('systems.0.cron.problems', []));
 });
+
+it('lists systems with cron problems after the agent-pending ones, before the healthy ones', function () {
+    ($this->site)('Alpha');
+    $shop = ($this->site)('Shop');
+    ($this->job)($shop, 'backup', ['status' => 'failed']);
+    MonitoredSystem::factory()->create([
+        'name' => 'Zulu', 'env_type' => 'Production', 'is_active' => true,
+        'status' => 'Down', 'is_online' => false, 'http_online' => false, 'enable_beaconx_monitoring' => false,
+    ]);
+
+    $this->actingAs($this->admin)->get(route('dashboard'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('systems.0.name', 'Zulu')
+            ->where('systems.1.name', 'Shop')
+            ->where('systems.2.name', 'Alpha'));
+});
