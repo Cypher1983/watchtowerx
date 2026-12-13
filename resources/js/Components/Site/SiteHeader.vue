@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import OutageTicketActions from '@/Components/Resolv/OutageTicketActions.vue';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
@@ -50,6 +50,18 @@ const canManageTicket = computed(() => isDown.value
     && page.props.auth?.user?.can?.manageResolvTickets === true
     && !!props.site.open_ticket?.reference_id);
 
+// Open ticket: for an alerted outage with no Resolv ticket (site.can_open_ticket).
+// The server queues it; the page reloads with the ticket "Opening…".
+const openingTicket = ref(false);
+const openTicket = () => {
+    if (openingTicket.value) return;
+    openingTicket.value = true;
+    router.post(route('monitored-sites.resolv-ticket.open', props.site.id), {}, {
+        preserveScroll: true,
+        onFinish: () => { openingTicket.value = false; },
+    });
+};
+
 // Each only when the site has one and the user may open where it leads.
 const can = computed(() => page.props.auth?.user?.can ?? {});
 const related = computed(() => {
@@ -65,8 +77,10 @@ const related = computed(() => {
         links.push({ key: 'ticket', label: 'Ticket', text: ticket.reference_id ?? 'Open in Resolv', href: ticket.ticket_url, external: true });
     } else if (ticket?.status === 'failed') {
         links.push({ key: 'ticket', label: 'Ticket', text: 'Failed to open', action: () => emit('show-tickets'), tone: 'error' });
-    } else if (ticket?.status === 'pending') {
+    } else if (ticket?.status === 'pending' || openingTicket.value) {
         links.push({ key: 'ticket', label: 'Ticket', text: 'Opening…' });
+    } else if (!ticket && props.site.can_open_ticket) {
+        links.push({ key: 'ticket', label: 'Ticket', text: 'Open ticket', action: openTicket });
     }
     if (props.site.github_repository && can.value.viewRepos) {
         links.push({ key: 'repo', label: 'Repo', text: props.site.github_repository.full_name, href: route('repos.index', { site: props.site.id }) });

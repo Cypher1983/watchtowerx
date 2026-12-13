@@ -21,6 +21,7 @@ use App\Services\MonitoredSystemServices\OutageAcknowledgementService;
 use App\Services\MonitoredSystemServices\SiteDashboardService;
 use App\Services\MonitoredSystemServices\UrlMonitorService;
 use App\Services\Resolv\OutageTicketHistoryService;
+use App\Services\Resolv\ResolvOutageService;
 use App\Services\SystemServices\CsvExporter;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -58,6 +59,7 @@ class MonitoredSitesController extends Controller
         private readonly UrlMonitorService $urlMonitor,
         private readonly OutageTicketHistoryService $outageTickets,
         private readonly MaintenanceScheduleService $maintenanceSchedules,
+        private readonly ResolvOutageService $resolvOutages,
     ) {}
 
     /**
@@ -233,7 +235,9 @@ class MonitoredSitesController extends Controller
         return Inertia::render('MonitoredSites/Show', [
             ...$this->siteDashboard->props($monitoredSite->id, $startDate, $endDate, $now),
             // With the acknowledgement fields for the site header.
-            'site' => fn (): MonitoredSystem => $this->siteRecord($monitoredSite)->withOutageAcknowledgement(),
+            'site' => fn (): MonitoredSystem => $this->siteRecord($monitoredSite)->withOutageAcknowledgement()
+                // Open ticket in the header: an alerted outage with no Resolv ticket yet.
+                ->setAttribute('can_open_ticket', $canEdit && $this->resolvOutages->canOpenFor($monitoredSite)),
             'siteContacts' => fn (): array => $this->siteContacts($monitoredSite, $canEdit),
             'outageTickets' => fn (): array => $this->outageTickets->forSite($monitoredSite, $canEdit),
             'canEditSite' => $canEdit,
