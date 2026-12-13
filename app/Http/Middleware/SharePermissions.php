@@ -57,6 +57,7 @@ class SharePermissions
                     'manageAlertSounds' => $gate->allows('manage', \App\Models\AlertSound::class),
                     'viewRepos' => $gate->allows('view-repos'),
                     'viewSecurityAlerts' => $gate->allows('view-security-alerts'),
+                    'viewAuditLog' => $gate->allows('view-audit-log'),
                 ]
             ]);
         }

@@ -4,13 +4,26 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Config extends Model
 {
+    use Audited;
     use HasFactory;
+
+    /**
+     * The one settings row is created on first use, not by anyone's choice:
+     * only its changes are recorded.
+     *
+     * @return list<string>
+     */
+    public function auditEvents(): array
+    {
+        return ['updated'];
+    }
 
     protected $fillable = [
         'send_monitored_site_email',

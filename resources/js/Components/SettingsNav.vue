@@ -69,6 +69,7 @@ const groups = computed(() => {
             items: [
                 { key: 'users', label: 'Users', href: route('users.index'), current: route().current('users.*'), allowed: can.manageUsers },
                 { key: 'roles', label: 'Roles', href: route('roles.index'), current: route().current('roles.*'), allowed: can.manageRoles },
+                { key: 'audit-log', label: 'Audit log', href: route('audit-log.index'), current: route().current('audit-log.*'), allowed: can.viewAuditLog },
             ],
         },
     ]
