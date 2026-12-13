@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateUserRequest;
 use App\Mail\WelcomeEmail;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Audit\AuditLogger;
 use App\Services\SystemServices\CsvExporter;
 use App\Services\SystemServices\TimezoneService;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +24,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class UserManagementController extends Controller
 {
+    public function __construct(
+        private readonly AuditLogger $audit,
+    ) {}
+
     /**
      * Display a listing of users.
      */
@@ -113,6 +118,7 @@ class UserManagementController extends Controller
         // Assign roles if provided
         if (!empty($validated['roles'])) {
             $user->assignRole($validated['roles']);
+            $this->audit->recordList($user, 'roles', [], $validated['roles']);
         }
 
         // Send welcome email with generated password
@@ -205,7 +211,9 @@ class UserManagementController extends Controller
 
         // Update roles if user has permission to manage roles
         if ($syncRoles) {
+            $before = $user->getRoleNames();
             $user->syncRoles($validated['roles']);
+            $this->audit->recordList($user, 'roles', $before, $validated['roles']);
         }
 
         return redirect()->route('users.index')
@@ -252,7 +260,9 @@ class UserManagementController extends Controller
         $this->authorize('assignRoles', [$user, $validated['roles'] ?? []]);
 
         // Sync user roles
+        $before = $user->getRoleNames();
         $user->syncRoles($validated['roles'] ?? []);
+        $this->audit->recordList($user, 'roles', $before, $validated['roles'] ?? []);
 
         return back()->with('message', 'User roles updated successfully.');
     }

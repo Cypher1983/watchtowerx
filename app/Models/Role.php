@@ -10,6 +10,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 use Spatie\Permission\Models\Role as SpatieRole;
 
+/**
+ * Spatie's create() builds the role through static::query(), so it returns this class.
+ *
+ * @method static static create(array<string, mixed> $attributes = [])
+ */
 class Role extends SpatieRole
 {
     use Audited;

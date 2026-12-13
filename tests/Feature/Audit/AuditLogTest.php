@@ -85,3 +85,32 @@ it('records a settings change made through ConfigService', function () {
         ->subject_type->toBe('Config')
         ->changes->toHaveKey('send_monitored_site_email');
 });
+
+it('records the net change to a role\'s permissions', function () {
+    $role = Role::findByName('viewer');
+    $before = $role->permissions->pluck('name')->sort()->values()->all();
+    $after = [...array_slice($before, 1), 'view audit log'];
+
+    $this->actingAs($this->admin)
+        ->patch(route('roles.update-permissions', $role->id), ['permissions' => $after])
+        ->assertSessionHasNoErrors();
+
+    $entry = AuditLog::where('subject_type', 'Role')->sole();
+    expect($entry->subject_label)->toBe('viewer')
+        ->and($entry->changes['permissions']['old'])->toBe($before)
+        ->and($entry->changes['permissions']['new'])->toBe(collect($after)->sort()->values()->all());
+});
+
+it('records a user\'s roles changing, and nothing when they stay the same', function () {
+    $user = tap(User::factory()->create(['name' => 'Ben']))->assignRole('viewer');
+    AuditLog::query()->delete();
+
+    $this->actingAs($this->admin)->patch(route('users.update-roles', $user->id), ['roles' => ['viewer']]);
+    expect(AuditLog::count())->toBe(0);
+
+    $this->actingAs($this->admin)->patch(route('users.update-roles', $user->id), ['roles' => ['manager']]);
+
+    expect(AuditLog::sole())
+        ->subject_label->toBe('Ben')
+        ->changes->toEqual(['roles' => ['old' => ['viewer'], 'new' => ['manager']]]);
+});

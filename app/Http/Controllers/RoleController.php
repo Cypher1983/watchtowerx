@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreRoleRequest;
 use App\Http\Requests\UpdateRoleRequest;
 use App\Models\Role;
+use App\Services\Audit\AuditLogger;
 use App\Services\SystemServices\CsvExporter;
 use App\Services\SystemServices\TimezoneService;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +20,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RoleController extends Controller
 {
+    public function __construct(
+        private readonly AuditLogger $audit,
+    ) {}
+
     /**
      * Display a listing of roles.
      */
@@ -110,6 +115,7 @@ class RoleController extends Controller
         // Assign permissions if provided
         if (!empty($validated['permissions'])) {
             $role->givePermissionTo($validated['permissions']);
+            $this->audit->recordList($role, 'permissions', [], $validated['permissions']);
         }
 
         return redirect()->route('roles.index')
@@ -219,6 +225,7 @@ class RoleController extends Controller
             if ($requested !== $current) {
                 $this->authorize('grantPermissions', [$role, $validated['permissions']]);
                 $role->syncPermissions($validated['permissions']);
+                $this->audit->recordList($role, 'permissions', $current, $requested);
             }
         }
 
@@ -342,7 +349,9 @@ class RoleController extends Controller
 
         $this->authorize('grantPermissions', [$role, $validated['permissions'] ?? []]);
 
+        $before = $role->permissions->pluck('name');
         $role->syncPermissions($validated['permissions'] ?? []);
+        $this->audit->recordList($role, 'permissions', $before, $validated['permissions'] ?? []);
 
         return back()->with('message', 'Role permissions updated successfully.');
     }
