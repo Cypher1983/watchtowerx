@@ -9,6 +9,7 @@ use App\Http\Controllers\IspController;
 use App\Http\Controllers\IspOutageEmailController;
 use App\Http\Controllers\MaintenanceSchedulesController;
 use App\Http\Controllers\MonitoredSitesController;
+use App\Http\Controllers\OpenResolvOutageTicketController;
 use App\Http\Controllers\OpsBoardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfileDailyDigestController;
@@ -56,6 +57,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/telegram-activity/{telegramActivity}', [DashboardsController::class, 'showtelegramactivity'])->name('telegram-activity.show');
     Route::post('/telegram-activity/{telegramActivity}/resend', ResendTelegramActivityController::class)->middleware('throttle:10,1')->name('telegram-activity.resend');
     Route::post('/resolv-outage-tickets/{resolvOutageTicket}/retry', RetryResolvOutageTicketController::class)->middleware('throttle:10,1')->name('resolv-outage-tickets.retry');
+    Route::post('/monitored-sites/{monitoredSite}/resolv-ticket', OpenResolvOutageTicketController::class)->middleware('throttle:10,1')->name('monitored-sites.resolv-ticket.open');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

@@ -38,15 +38,68 @@ class ResolvOutageService
             return null;
         }
 
-        $downAt = $system->last_downtime_at ?? now();
-        $shared = $this->sharedOutage($system, $downAt);
+        $ticket = $this->createTicket($system);
+        $this->queueTicket($ticket);
 
-        $ticket = $system->resolvOutageTickets()->create([
-            'grouped_into_id' => $shared?->id,
+        return $ticket;
+    }
+
+    /**
+     * Whether someone may open a ticket by hand for the system's outage: one
+     * the monitor alerted over HTTP, so its recovery will be posted, with no
+     * ticket yet (e.g. it began while the integration was off or before the
+     * site was linked to Resolv). A ticket that failed has Retry instead.
+     */
+    public function canOpenFor(MonitoredSystem $system): bool
+    {
+        return is_feature_enabled('resolv_integration')
+            && filled($system->resolv_application_slug)
+            && $system->is_active
+            && $system->http_online === false
+            && $system->last_alert_sent_at !== null
+            && ! $system->resolvOutageTickets()->ongoing()->exists();
+    }
+
+    /**
+     * Opens a ticket by hand for the system's outage, the way its first down
+     * alert would have: a ticket of its own, or a note on a neighbour's.
+     * The system's row is locked while it checks, so two clicks open one
+     * ticket. Null when it cannot be opened (see canOpenFor()).
+     */
+    public function openFor(MonitoredSystem $system): ?ResolvOutageTicket
+    {
+        if (! $this->canOpenFor($system)) {
+            return null;
+        }
+
+        $ticket = DB::transaction(function () use ($system): ?ResolvOutageTicket {
+            MonitoredSystem::query()->whereKey($system->id)->lockForUpdate()->first();
+
+            return $system->resolvOutageTickets()->ongoing()->exists() ? null : $this->createTicket($system);
+        });
+
+        if ($ticket !== null) {
+            $this->queueTicket($ticket);
+        }
+
+        return $ticket;
+    }
+
+    private function createTicket(MonitoredSystem $system): ResolvOutageTicket
+    {
+        $downAt = $system->last_downtime_at ?? now();
+
+        return $system->resolvOutageTickets()->create([
+            'grouped_into_id' => $this->sharedOutage($system, $downAt)?->id,
             'application_slug' => $system->resolv_application_slug,
             'status' => ResolvOutageTicket::STATUS_PENDING,
             'down_at' => $downAt,
         ]);
+    }
+
+    private function queueTicket(ResolvOutageTicket $ticket): void
+    {
+        $shared = $ticket->groupedInto;
 
         if ($shared === null) {
             OpenResolvOutageTicketJob::dispatch($ticket);
@@ -54,8 +107,6 @@ class ResolvOutageService
             PostResolvGroupedOutageJob::dispatch($ticket);
         }
         // Otherwise the shared ticket is still opening; its job notes this outage once it is open.
-
-        return $ticket;
     }
 
     /**
