@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import SignalBadges from '@/Components/SignalBadges.vue';
+import OutageTicketActions from '@/Components/Resolv/OutageTicketActions.vue';
 import { useMonitoringFormatters } from '@/composables/useMonitoringFormatters.js';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDownDuration } from '@/composables/useDownDuration.js';
@@ -41,6 +42,13 @@ const status = computed(() => {
     return { label: 'Up', tone: 'up' };
 });
 const isDown = computed(() => status.value.tone === 'down');
+
+// The outage's Resolv ticket, to assign or re-prioritise, for those who may
+// change tickets. Resolv is only asked once the section is opened.
+const managingTicket = ref(false);
+const canManageTicket = computed(() => isDown.value
+    && page.props.auth?.user?.can?.manageResolvTickets === true
+    && !!props.site.open_ticket?.reference_id);
 
 // Each only when the site has one and the user may open where it leads.
 const can = computed(() => page.props.auth?.user?.can ?? {});
@@ -115,6 +123,19 @@ const related = computed(() => {
                     >
                         {{ acknowledging.has(site.id) ? 'Acknowledging…' : 'Acknowledge' }}
                     </button>
+                    <button
+                        v-if="canManageTicket"
+                        type="button"
+                        class="site-header__ticket-toggle"
+                        :aria-expanded="managingTicket"
+                        aria-controls="site-header-ticket"
+                        @click="managingTicket = !managingTicket"
+                    >
+                        {{ managingTicket ? 'Hide ticket' : 'Manage ticket' }}
+                    </button>
+                </div>
+                <div v-if="canManageTicket && managingTicket" id="site-header-ticket" class="site-header__ticket">
+                    <OutageTicketActions :reference="site.open_ticket.reference_id" :url="site.open_ticket.ticket_url" />
                 </div>
             </div>
 
@@ -291,6 +312,32 @@ const related = computed(() => {
     font: inherit;
     font-size: 0.8125rem;
     font-weight: 600;
+}
+
+.site-header__ticket-toggle {
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.site-header__ticket-toggle:hover {
+    border-color: var(--text-accent);
+}
+
+.site-header__ticket-toggle:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
+}
+
+.site-header__ticket {
+    max-width: 36rem;
 }
 
 .site-header__ack:disabled {
