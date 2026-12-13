@@ -12,6 +12,7 @@ use App\Models\ScheduledTask;
 use App\Services\GitHub\GitHubClient;
 use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\SystemServices\ConfigService;
+use App\Services\SystemServices\SelfHealthService;
 use App\Services\SystemServices\TelegramConfigService;
 use App\Services\SystemServices\ThemeService;
 use Closure;
@@ -52,6 +53,8 @@ class SettingsController extends Controller
             'mailer' => $mailer,
             'mailerHost' => config("mail.mailers.{$mailer}.host", 'n/a'),
             'telegramConfigs' => TelegramConfigService::getForFrontend(),
+            // WatchTowerX's own scheduler and queue (System health card).
+            'selfHealth' => app(SelfHealthService::class)->report(),
             // Telegram, email and TV sound per environment (Alerts by environment).
             'environmentAlertPolicies' => app(AlertPolicy::class)->all(),
             'tasks' => ScheduledTask::withTrashed()->orderBy('task_name')->get(),
