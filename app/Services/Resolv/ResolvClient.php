@@ -103,6 +103,19 @@ class ResolvClient
     }
 
     /**
+     * PATCH /tickets/{reference}: acting_as (the Resolv staff member's email)
+     * with any of status (open|pending|resolved), priority and assignee (an
+     * email, or null to unassign). Needs the key's tickets:manage scope and a
+     * Resolv that has the endpoint (resolv PR #63); an older one answers 405.
+     *
+     * @param  array<string, mixed>  $changes
+     */
+    public function updateTicket(string $reference, array $changes): ResolvResponse
+    {
+        return $this->send('PATCH', '/tickets/'.rawurlencode($reference), $changes, self::WRITE_TIMEOUT_SECONDS);
+    }
+
+    /**
      * @param  array<string, mixed>  $payload  query string for GET, JSON body otherwise
      */
     private function send(string $method, string $path, array $payload = [], int $timeout = self::READ_TIMEOUT_SECONDS): ResolvResponse
