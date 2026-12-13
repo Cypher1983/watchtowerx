@@ -91,11 +91,24 @@ const applications = computed(() => [...new Set(systems.value.map((system) => sy
 
 const githubFor = (system) => props.github?.systems?.[system.id] ?? null;
 
-const applyFilters = () => {
+// New filters start again at the first page of tickets.
+const applyFilters = (toPage = 1) => {
     const query = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
     if (env.value !== DEFAULT_ENV) query.env = env.value;
+    if (toPage > 1) query.page = toPage;
     router.get(route('ops-board.index'), query, { preserveState: true, preserveScroll: true, replace: true });
 };
+
+// ── Ticket pages ─────────────────────────────────────────────────────────────
+
+const page = computed(() => props.board.page ?? 1);
+const lastPage = computed(() => props.board.last_page ?? 1);
+// "101–200 of 437": the tickets on this page, counted across all of them.
+const pageRange = computed(() => {
+    const first = (page.value - 1) * (props.board.per_page ?? props.board.tickets.length) + 1;
+    return `${first}–${first + props.board.tickets.length - 1} of ${props.board.total}`;
+});
+const goToPage = (target) => applyFilters(Math.min(Math.max(target, 1), lastPage.value));
 
 // A tile leads to its tickets; clicking the selected tile again clears the
 // filter and stays on the wall.
@@ -448,30 +461,30 @@ const wallGroups = computed(() => (groupedByServer.value
                         </button>
                     </div>
 
-                    <form class="ops-filters" @submit.prevent="applyFilters">
+                    <form class="ops-filters" @submit.prevent="applyFilters()">
                         <label>
                             <span>Status</span>
-                            <select v-model="filters.status" @change="applyFilters">
+                            <select v-model="filters.status" @change="applyFilters()">
                                 <option v-for="option in STATUS_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
                             </select>
                         </label>
                         <label>
                             <span>Priority</span>
-                            <select v-model="filters.priority" @change="applyFilters">
+                            <select v-model="filters.priority" @change="applyFilters()">
                                 <option value="">Any</option>
                                 <option v-for="priority in PRIORITY_OPTIONS" :key="priority" :value="priority">{{ priority }}</option>
                             </select>
                         </label>
                         <label>
                             <span>Application</span>
-                            <select v-model="filters.application" @change="applyFilters">
+                            <select v-model="filters.application" @change="applyFilters()">
                                 <option value="">All</option>
                                 <option v-for="application in applications" :key="application" :value="application">{{ application }}</option>
                             </select>
                         </label>
                         <label>
                             <span>SLA</span>
-                            <select v-model="filters.sla" @change="applyFilters">
+                            <select v-model="filters.sla" @change="applyFilters()">
                                 <option value="">Any</option>
                                 <option value="at-risk">At risk</option>
                                 <option value="breached">Breached</option>
@@ -522,9 +535,13 @@ const wallGroups = computed(() => (groupedByServer.value
                                 </tr>
                             </tbody>
                         </table>
-                        <p v-if="board.total > board.tickets.length" class="ops-more">
-                            Showing {{ board.tickets.length }} of {{ board.total }} tickets. Narrow the filters to see the rest.
-                        </p>
+                        <nav v-if="lastPage > 1" class="ops-pager" aria-label="Ticket pages">
+                            <button type="button" class="ops-pager__button" :disabled="page <= 1" @click="goToPage(page - 1)">Previous</button>
+                            <span class="ops-pager__status" aria-live="polite">
+                                Page {{ page }} of {{ lastPage }}<template v-if="board.tickets.length"> · tickets {{ pageRange }}</template>
+                            </span>
+                            <button type="button" class="ops-pager__button" :disabled="page >= lastPage" @click="goToPage(page + 1)">Next</button>
+                        </nav>
                     </div>
                     </div>
                     </template>
@@ -993,11 +1010,44 @@ const wallGroups = computed(() => (groupedByServer.value
 .ops-pill--low { color: var(--text-secondary); }
 
 .ops-empty,
-.ops-more {
-    padding: 1.5rem 1rem;
-    color: var(--text-muted);
-    text-align: center;
+.ops-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem 1rem;
+    padding: 1rem;
+    color: var(--text-secondary);
     font-size: 0.875rem;
+}
+
+.ops-pager__status {
+    font-variant-numeric: tabular-nums;
+}
+
+.ops-pager__button {
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--border-primary);
+    border-radius: 6px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font: inherit;
+    cursor: pointer;
+}
+
+.ops-pager__button:hover:not(:disabled) {
+    border-color: var(--text-accent);
+}
+
+.ops-pager__button:disabled {
+    color: var(--text-muted);
+    cursor: default;
+}
+
+.ops-pager__button:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
 }
 
 .ops-subject {
