@@ -11,6 +11,7 @@ use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
 use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\MonitoredSystemServices\SiteAlertMessage;
+use App\Services\MonitoredSystemServices\TelegramIncidentThread;
 use App\Services\ScreenshotService;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
@@ -41,6 +42,7 @@ class SendSiteDownAlertJob implements ShouldQueue
         ScreenshotService $screenshots,
         AlertChannelResolver $channels,
         SiteAlertMessage $messages,
+        TelegramIncidentThread $threads,
     ): void {
         // The model is re-fetched when the job runs; after queue delay the site may
         // already be back up (or deactivated), and a "down" alert would be false.
@@ -61,11 +63,23 @@ class SendSiteDownAlertJob implements ShouldQueue
         }
 
         $lastError = $this->site->errors()->latest('occurred_at')->first();
-        $message = $messages->down($this->site, $this->isReminder, $lastError);
-
         $telegramConfigName = $channels->nameFor($this->site);
 
-        $result = $telegram->sendMessageByConfig($telegramConfigName, app(AlertPolicy::class)->tagged($this->site, $message, $telegram));
+        // A reminder replies to the outage's post when there is one; otherwise
+        // the alert goes out whole and becomes the post.
+        $post = $this->isReminder ? $threads->openPost($this->site, $telegramConfigName) : null;
+
+        if ($post !== null) {
+            $result = $telegram->sendMessageByConfig(
+                $telegramConfigName,
+                app(AlertPolicy::class)->tagged($this->site, $messages->reminderReply($this->site, $lastError), $telegram),
+                replyTo: $post->telegram_message_id,
+            );
+        } else {
+            $message = $messages->down($this->site, $this->isReminder, $lastError);
+            $result = $telegram->sendMessageByConfig($telegramConfigName, app(AlertPolicy::class)->tagged($this->site, $message, $telegram));
+            $threads->start($this->site, $telegramConfigName, $result);
+        }
 
         $delivered = $result['success'];
 

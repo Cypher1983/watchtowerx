@@ -86,6 +86,22 @@ class SiteAlertMessage
         return implode("\n", $lines);
     }
 
+    /**
+     * A reminder as a reply to the outage's post: the post already says what
+     * and where, so only how long, and the cause in case it changed.
+     */
+    public function reminderReply(MonitoredSystem $site, ?Error $lastError): string
+    {
+        $downFor = $this->downFor($site);
+        $lines = ['⏰ *'.$this->escape('Still DOWN'.($downFor === null ? '' : ' · '.$downFor)).'*'];
+
+        if ($lastError?->error_message) {
+            $lines[] = '*Cause:* '.$this->escape($lastError->error_message);
+        }
+
+        return implode("\n", $lines);
+    }
+
     public function up(MonitoredSystem $site, float $responseTime, int $statusCode): string
     {
         $downFor = $this->downFor($site);
