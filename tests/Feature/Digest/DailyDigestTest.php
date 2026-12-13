@@ -2,15 +2,22 @@
 
 declare(strict_types=1);
 
+use App\Jobs\SendDailyDigestJob;
 use App\Mail\DailyDigest;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
 use App\Models\MonitoredSystemStatusLog;
+use App\Models\TelegramConfig;
 use App\Models\User;
 use App\Services\Digest\DailyDigestMessage;
 use App\Services\Digest\DailyDigestService;
+use App\Services\SystemServices\ConfigService;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
@@ -161,4 +168,63 @@ it('says all is quiet in the email when there is nothing to report', function ()
     $mail->assertHasSubject('Daily digest: all quiet');
     $mail->assertSeeInHtml('All quiet');
     $mail->assertDontSeeInHtml('Down now');
+});
+
+/** @return list<ClientRequest> */
+function digestTelegramMessages(): array
+{
+    return Http::recorded()->map(fn ($pair) => $pair[0])
+        ->filter(fn (ClientRequest $request) => str_ends_with($request->url(), '/sendMessage'))
+        ->values()->all();
+}
+
+function digestSetUpChannels(): void
+{
+    test()->seed(RolePermissionSeeder::class);
+    ConfigService::set('send_monitored_site_notifications', true);
+    ConfigService::set('send_monitored_site_email', true);
+    ConfigService::set('telegram_disabled', false);
+    Mail::fake();
+    Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 900]])]);
+    $monitoring = TelegramConfig::create(['name' => 'Monitoring', 'bot_token' => '123:token', 'chat_id' => '-100', 'is_active' => true]);
+    ConfigService::set('monitoring_telegram_config_id', $monitoring->id);
+}
+
+it('sends the digest to the monitoring channel without a sound', function () {
+    digestSetUpChannels();
+    digestSite(['name' => 'Portal']);
+
+    SendDailyDigestJob::dispatchSync();
+
+    $messages = digestTelegramMessages();
+    expect($messages)->toHaveCount(1)
+        ->and($messages[0]['chat_id'])->toBe('-100')
+        ->and($messages[0]['text'])->toContain('Daily digest')->toContain('All quiet')
+        ->and($messages[0]['disable_notification'])->toBeTrue();
+});
+
+it('emails the active users who asked for the digest and may see the sites', function () {
+    digestSetUpChannels();
+    digestSite(['name' => 'Portal']);
+    tap(User::factory()->create(['email' => 'ann@example.com', 'daily_digest' => true]))->assignRole('manager');
+    tap(User::factory()->create(['email' => 'bob@example.com', 'daily_digest' => false]))->assignRole('manager');
+    tap(User::factory()->create(['email' => 'cat@example.com', 'daily_digest' => true, 'is_active' => false]))->assignRole('manager');
+    User::factory()->create(['email' => 'dan@example.com', 'daily_digest' => true]);
+
+    SendDailyDigestJob::dispatchSync();
+
+    Mail::assertSent(DailyDigest::class, 1);
+    Mail::assertSent(DailyDigest::class, fn (DailyDigest $mail) => $mail->hasTo('ann@example.com'));
+});
+
+it('sends nothing on a channel whose notifications are off', function () {
+    digestSetUpChannels();
+    ConfigService::set('send_monitored_site_notifications', false);
+    ConfigService::set('send_monitored_site_email', false);
+    tap(User::factory()->create(['email' => 'ann@example.com', 'daily_digest' => true]))->assignRole('manager');
+
+    SendDailyDigestJob::dispatchSync();
+
+    expect(digestTelegramMessages())->toBe([]);
+    Mail::assertNothingSent();
 });
