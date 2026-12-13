@@ -216,6 +216,10 @@ Models that people edit use the `Audited` trait (`app/Models/Concerns`): sites, 
 
 `digest:send` (scheduler allowlist; a migration schedules it daily at 07:00) queues `SendDailyDigestJob`. `DailyDigestService::build()` gathers, for active systems: the sites down now (longest first, with who acknowledged), outages that started in the last 24 hours per site (`IncidentCountingService`), certificates and domains expiring within 30 days or lapsed (`ExpiryCheckService::daysLeft()`), and cron jobs `withProblem()`. `DailyDigestMessage` writes it for Telegram (each section cut to `MAX_ITEMS` lines, one "All quiet" line when there is no news), sent to the monitoring channel without a sound under `send_monitored_site_notifications`; the `DailyDigest` mail lists everything, sent under `send_monitored_site_email` to active users who turned on Profile › Daily digest (`users.daily_digest`, `ProfileDailyDigestController`) and have `viewAny` on sites.
 
+### Security findings
+
+`security:evaluate` (scheduler allowlist; a migration schedules it hourly at :15) has `SecurityFindingService` run every `FindingSource` tagged `SecurityFindingService::SOURCE_TAG` (listed in `AppServiceProvider::SECURITY_FINDING_SOURCES`). Each source looks at the whole fleet and returns every `FindingData` it sees: a site or server (`subject_type` `site`/`server`, a morph map in `AppServiceProvider`), a fingerprint, a severity (`SecurityFinding::SEVERITIES`, low to critical), a title, a recommendation and details. `security_findings` keeps one row per subject, source and fingerprint: a new one opens, one seen again is refreshed, one a source no longer returns gets `resolved_at`, and one that comes back reopens (`reopened_count`, `alerted_at` cleared). Rows are history and never deleted. A source that throws is skipped, so its findings stay as they were rather than resolving.
+
 ### Scheduler
 
 Tasks are stored in `scheduled_tasks` (with cron expression + JSON options). `routes/console.php` loads them dynamically. Do not add `Schedule::command()` for tasks that users should manage via the UI.

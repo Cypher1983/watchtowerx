@@ -6,9 +6,16 @@ namespace App\Providers;
 
 use App\Models\EmailMailbox;
 use App\Models\EmailRoutingRule;
+use App\Models\MonitoredSystem;
+use App\Models\Role;
+use App\Models\SecurityFinding;
+use App\Models\Server;
 use App\Policies\EmailMailboxPolicy;
 use App\Policies\EmailRoutingRulePolicy;
+use App\Services\Security\FindingSource;
+use App\Services\Security\SecurityFindingService;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -30,11 +37,18 @@ class AppServiceProvider extends ServiceProvider
     private const SITE_CHECKS_PER_MINUTE = 10;
 
     /**
+     * The sources security:evaluate runs, in order.
+     *
+     * @var list<class-string<FindingSource>>
+     */
+    private const SECURITY_FINDING_SOURCES = [];
+
+    /**
      * Register any application services.
      */
     public function register(): void
     {
-        //
+        $this->app->tag(self::SECURITY_FINDING_SOURCES, SecurityFindingService::SOURCE_TAG);
     }
 
     /**
@@ -43,6 +57,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+
+        // Short, stable subject_type values for security_findings, not class names.
+        Relation::morphMap([
+            SecurityFinding::SUBJECT_SITE => MonitoredSystem::class,
+            SecurityFinding::SUBJECT_SERVER => Server::class,
+        ]);
 
         // Rolling back or refreshing would run old down() methods that drop history
         // tables (e.g. health_logs), so these commands must never run in production.
@@ -82,7 +102,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Use our custom Role model with Spatie Permission
-        config(['permission.models.role' => \App\Models\Role::class]);
+        config(['permission.models.role' => Role::class]);
 
         Gate::policy(EmailMailbox::class, EmailMailboxPolicy::class);
         Gate::policy(EmailRoutingRule::class, EmailRoutingRulePolicy::class);
