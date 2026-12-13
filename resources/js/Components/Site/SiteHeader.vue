@@ -15,6 +15,9 @@ const props = defineProps({
     site: { type: Object, required: true },
 });
 
+// Asks the page to open its Outage tickets tab, from a ticket that failed.
+const emit = defineEmits(['show-tickets']);
+
 const page = usePage();
 const { getEnvBadgeColor } = useMonitoringFormatters();
 const { formatDateTime, formatTime } = useDateTime();
@@ -49,8 +52,13 @@ const related = computed(() => {
     if (props.site.isp && can.value.viewIsps) {
         links.push({ key: 'isp', label: 'ISP', text: props.site.isp.name, href: route('isps.show', props.site.isp.id) });
     }
-    if (props.site.open_ticket?.ticket_url) {
-        links.push({ key: 'ticket', label: 'Ticket', text: props.site.open_ticket.reference_id ?? 'Open in Resolv', href: props.site.open_ticket.ticket_url, external: true });
+    const ticket = props.site.open_ticket;
+    if (ticket?.ticket_url) {
+        links.push({ key: 'ticket', label: 'Ticket', text: ticket.reference_id ?? 'Open in Resolv', href: ticket.ticket_url, external: true });
+    } else if (ticket?.status === 'failed') {
+        links.push({ key: 'ticket', label: 'Ticket', text: 'Failed to open', action: () => emit('show-tickets'), tone: 'error' });
+    } else if (ticket?.status === 'pending') {
+        links.push({ key: 'ticket', label: 'Ticket', text: 'Opening…' });
     }
     if (props.site.github_repository && can.value.viewRepos) {
         links.push({ key: 'repo', label: 'Repo', text: props.site.github_repository.full_name, href: route('repos.index', { site: props.site.id }) });
@@ -86,7 +94,9 @@ const related = computed(() => {
                     <li v-for="link in related" :key="link.key">
                         <span class="site-header__related-label">{{ link.label }}</span>
                         <a v-if="link.external" :href="link.href" target="_blank" rel="noopener noreferrer">{{ link.text }}<span class="sr-only"> (opens in a new tab)</span></a>
-                        <Link v-else :href="link.href">{{ link.text }}</Link>
+                        <button v-else-if="link.action" type="button" class="site-header__related-action" :class="`site-header__related-action--${link.tone}`" @click="link.action">{{ link.text }}</button>
+                        <Link v-else-if="link.href" :href="link.href">{{ link.text }}</Link>
+                        <span v-else class="site-header__related-text">{{ link.text }}</span>
                     </li>
                 </ul>
 
@@ -230,6 +240,32 @@ const related = computed(() => {
 
 .site-header__related a:hover {
     text-decoration: underline;
+}
+
+.site-header__related-text {
+    color: var(--text-primary);
+}
+
+.site-header__related-action {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-accent);
+    font: inherit;
+    cursor: pointer;
+}
+
+.site-header__related-action--error {
+    color: var(--status-error);
+}
+
+.site-header__related-action:hover {
+    text-decoration: underline;
+}
+
+.site-header__related-action:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
 }
 
 .site-header__outage {

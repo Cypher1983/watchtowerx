@@ -274,10 +274,11 @@ class MonitoredSitesController extends Controller
         $missedBeacons = $this->incidentCounting->countMissedBeaconsForSystemsBulk([$monitoredSite->id], now()->subDays(30), now());
         $monitoredSite->missed_beacons_30d = $missedBeacons[$monitoredSite->id] ?? 0;
 
-        // The Resolv ticket of the outage under way, for the header's link.
+        // The Resolv ticket of the outage under way, for the header: a link
+        // once it is open, else whether it is still opening or failed.
         $monitoredSite->setAttribute('open_ticket', $monitoredSite->resolvOutageTickets()->ongoing()
-            ->whereNotNull('ticket_url')->latest('id')
-            ->first(['reference_id', 'ticket_url'])?->only(['reference_id', 'ticket_url']));
+            ->latest('id')
+            ->first(['reference_id', 'ticket_url', 'status'])?->only(['reference_id', 'ticket_url', 'status']));
 
         return $monitoredSite;
     }

@@ -48,10 +48,10 @@ it('gives the site header its server, ISP, repository and open outage ticket', f
             ->where('site.server.name', 'web-01')
             ->where('site.isp.id', $site->isp_id)
             ->where('site.github_repository.full_name', 'example-org/shop')
-            ->where('site.open_ticket', ['reference_id' => 'TCK-2', 'ticket_url' => 'https://resolv.example.test/t/2']));
+            ->where('site.open_ticket', ['reference_id' => 'TCK-2', 'ticket_url' => 'https://resolv.example.test/t/2', 'status' => 'opened']));
 });
 
-it('leaves the links out when the site has none of them', function () {
+it('leaves the links out when the site has none of them, and says a ticket is still opening', function () {
     $site = MonitoredSystem::factory()->create(['server_id' => null, 'isp_id' => null]);
     ResolvOutageTicket::create([
         'monitored_system_id' => $site->id,
@@ -65,5 +65,5 @@ it('leaves the links out when the site has none of them', function () {
             ->where('site.server', null)
             ->where('site.isp', null)
             ->where('site.github_repository', null)
-            ->where('site.open_ticket', null));
+            ->where('site.open_ticket', ['reference_id' => null, 'ticket_url' => null, 'status' => 'pending']));
 });

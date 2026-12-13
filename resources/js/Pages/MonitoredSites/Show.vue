@@ -423,7 +423,7 @@ const formatDate = (dateString) => {
     <AuthenticatedLayout>
         <template #header>
             <!-- Breadcrumb, status, outage, Run check and Edit. -->
-            <SiteHeader v-if="site" :site="site">
+            <SiteHeader v-if="site" :site="site" @show-tickets="activeTab = 'tickets'">
                 <template #meta>
                     <div v-if="refreshFailed" class="dashboard-meta dashboard-meta--stale" role="status">
                         Refresh failed, showing data from {{ lastUpdated }}

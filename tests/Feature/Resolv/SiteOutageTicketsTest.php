@@ -46,7 +46,8 @@ it('lists the site\'s outage tickets newest first, with what became of each', fu
             ->where('outageTickets.1.state', 'grouped')
             ->where('outageTickets.1.grouped_into', ['site' => 'Web', 'reference_id' => 'TKT-7', 'ticket_url' => 'https://resolv.example/t/7'])
             ->where('outageTickets.1.needs_attention', false)
-            ->where('outageTickets.1.retry', null));
+            ->where('outageTickets.1.retry', null)
+            ->where('site.open_ticket.status', 'failed'));
 });
 
 it('offers Retry only to those who may change the site, while the integration is on', function () {
