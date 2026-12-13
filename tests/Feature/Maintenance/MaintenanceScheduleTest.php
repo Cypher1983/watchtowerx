@@ -84,3 +84,8 @@ it('ignores paused schedules and paused sites', function () {
 
     $this->artisan('maintenance:apply')->expectsOutputToContain('0 maintenance windows opened');
 });
+
+it('is an allowed scheduled command that runs every minute', function () {
+    expect(ScheduledTask::ALLOWED_COMMANDS)->toContain('maintenance:apply')
+        ->and(ScheduledTask::where('command', 'maintenance:apply')->value('cron_expression'))->toBe('* * * * *');
+});
