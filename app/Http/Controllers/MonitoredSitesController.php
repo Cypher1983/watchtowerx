@@ -17,6 +17,7 @@ use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
 use App\Services\MonitoredSystemServices\MaintenanceScheduleService;
+use App\Services\MonitoredSystemServices\OutageAcknowledgementService;
 use App\Services\MonitoredSystemServices\SiteDashboardService;
 use App\Services\MonitoredSystemServices\UrlMonitorService;
 use App\Services\Resolv\OutageTicketHistoryService;
@@ -518,7 +519,7 @@ class MonitoredSitesController extends Controller
     /**
      * "I'm on it": acknowledge the site's current outage.
      */
-    public function acknowledgeOutage(Request $request, MonitoredSystem $monitoredSite): RedirectResponse
+    public function acknowledgeOutage(Request $request, MonitoredSystem $monitoredSite, OutageAcknowledgementService $acknowledgements): RedirectResponse
     {
         $this->authorize('acknowledgeOutage', $monitoredSite);
 
@@ -526,7 +527,7 @@ class MonitoredSitesController extends Controller
             return back()->with('error', "{$monitoredSite->name} is not down, so there is nothing to acknowledge.");
         }
 
-        $monitoredSite->acknowledgeOutage($request->user());
+        $acknowledgements->acknowledge($monitoredSite, $request->user());
 
         return back()->with('success', "Outage on {$monitoredSite->name} acknowledged.");
     }

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Resolv;
 
 use App\Jobs\OpenResolvOutageTicketJob;
+use App\Jobs\PostResolvAcknowledgementEventJob;
 use App\Jobs\PostResolvGroupedOutageJob;
 use App\Jobs\PostResolvRecoveryEventJob;
 use App\Models\MonitoredSystem;
 use App\Models\ResolvOutageTicket;
+use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -105,6 +107,26 @@ class ResolvOutageService
         if ($ticket->status === ResolvOutageTicket::STATUS_OPENED && is_feature_enabled('resolv_integration')) {
             PostResolvRecoveryEventJob::dispatch($ticket);
         }
+    }
+
+    /**
+     * Called when someone acknowledges the outage in WatchTowerX: notes it on
+     * the outage's ticket once that is open. A ticket still opening, or one
+     * that failed, gets no note; the acknowledgement stays in WatchTowerX.
+     */
+    public function outageAcknowledged(MonitoredSystem $system, User $user): void
+    {
+        if (! is_feature_enabled('resolv_integration')) {
+            return;
+        }
+
+        $ticket = $system->resolvOutageTickets()->ongoing()->latest('id')->first();
+
+        if ($ticket?->status !== ResolvOutageTicket::STATUS_OPENED || $ticket->reference_id === null) {
+            return;
+        }
+
+        PostResolvAcknowledgementEventJob::dispatch($ticket, $user->name, now());
     }
 
     /**

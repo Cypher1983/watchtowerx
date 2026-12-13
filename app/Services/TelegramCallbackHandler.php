@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\MonitoredSystem;
 use App\Models\User;
 use App\Services\MonitoredSystemServices\MaintenanceWindowService;
+use App\Services\MonitoredSystemServices\OutageAcknowledgementService;
 use App\Services\SystemServices\TelegramConfigService;
 use App\Services\SystemServices\TimezoneService;
 use Illuminate\Support\Facades\Gate;
@@ -25,6 +26,7 @@ class TelegramCallbackHandler
         private readonly TelegramService $telegram,
         private readonly TelegramAlertButtons $buttons,
         private readonly MaintenanceWindowService $maintenance,
+        private readonly OutageAcknowledgementService $acknowledgements,
     ) {}
 
     /**
@@ -94,7 +96,7 @@ class TelegramCallbackHandler
             return ['answer' => "Already acknowledged by {$by}.", 'reply' => null];
         }
 
-        $system->acknowledgeOutage($user);
+        $this->acknowledgements->acknowledge($system, $user);
 
         return [
             'answer' => 'Acknowledged.',
