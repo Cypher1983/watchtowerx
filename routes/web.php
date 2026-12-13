@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AlertContactsController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardsController;
 use App\Http\Controllers\EmailTestController;
 use App\Http\Controllers\ErrorsController;
@@ -164,6 +165,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/roles/{role}/force-delete', [RoleController::class, 'forceDelete'])->name('roles.force-delete');
     Route::get('/roles/statistics', [RoleController::class, 'statistics'])->name('roles.statistics');
     Route::get('/roles/search', [RoleController::class, 'search'])->name('roles.search');
+    Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
     Route::resource('roles', RoleController::class);
 
     // User Management routes (admin only)

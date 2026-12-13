@@ -114,3 +114,30 @@ it('records a user\'s roles changing, and nothing when they stay the same', func
         ->subject_label->toBe('Ben')
         ->changes->toEqual(['roles' => ['old' => ['viewer'], 'new' => ['manager']]]);
 });
+
+it('shows the log to those with the permission, filtered', function () {
+    $this->actingAs($this->admin);
+    MonitoredSystem::factory()->create(['name' => 'Portal', 'isp_id' => null]);
+    Server::factory()->create(['name' => 'web-01']);
+
+    $this->get(route('audit-log.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('AuditLog/Index')
+            ->has('entries.data', 2)
+            ->where('types', ['MonitoredSystem', 'Server'])
+            ->where('people.0.name', 'Ada Admin'));
+
+    $this->get(route('audit-log.index', ['type' => 'Server']))
+        ->assertInertia(fn (Assert $page) => $page->has('entries.data', 1)->where('entries.data.0.subject_label', 'web-01'));
+
+    $this->get(route('audit-log.index', ['q' => 'Port']))
+        ->assertInertia(fn (Assert $page) => $page->has('entries.data', 1)->where('entries.data.0.subject_label', 'Portal'));
+});
+
+it('keeps the log from those without the permission', function () {
+    $viewer = tap(User::factory()->create())->assignRole('viewer');
+
+    $this->actingAs($viewer)->get(route('audit-log.index'))->assertForbidden();
+    expect($viewer->can('view-audit-log'))->toBeFalse()
+        ->and($this->admin->can('view-audit-log'))->toBeTrue();
+});
