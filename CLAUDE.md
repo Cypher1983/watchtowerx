@@ -190,6 +190,10 @@ The bot answers `/status` (counts, sites down longest first, maintenance), `/dow
 
 `self-health:beat` runs every minute (scheduled in `routes/console.php`, a system task, not a `scheduled_tasks` row). It records the scheduler's beat, queues `RecordQueueHeartbeatJob` (unique; records the queue's beat and pings `HEARTBEAT_PING_URL`, an outside dead-man check, https only), and `SelfHealthService::checkQueue()` sends the monitoring channel one Telegram alert, directly and not queued, when the queue beat is over `STALE_MINUTES` old, and one when it is back. Beats live in the cache. `GET /api/health/self` answers 200 or 503 with states only, for an outside uptime monitor; Settings › General shows the System health card.
 
+### Certificate and domain expiry
+
+`expiry:check` (scheduler allowlist; a migration schedules it daily at 06:30) runs `ExpiryCheckService` over the active sites. For an https URL, `CertificateFetcher` reads the certificate from an address `PublicAddressGuard` resolves right before connecting (SNI from the host, chain not verified, so an expired certificate still has a date); `DomainExpiryFetcher` asks RDAP (`rdap.org`, fixed host) for the registered domain's expiration, once per domain per run. Results land in the `ssl_*` and `domain_*` columns of `monitored_systems`; a failed lookup keeps the last date and records `*_error`. A warning goes out once per threshold (30, 14 and 7 days, then on expiry), remembered in `ssl_alerted_days`/`domain_alerted_days` and cleared when a renewal moves the date beyond 30 days. `SendExpiryAlertJob` records an `Alert` (Critical at 7 days or less) and sends Telegram through `AlertPolicy` and the channel resolver, unless a maintenance window suppresses alerts. The Sites list shows `ExpiryBadges.vue` within 30 days; the site page's Details tab has a Certificate and domain section.
+
 ### Scheduler
 
 Tasks are stored in `scheduled_tasks` (with cron expression + JSON options). `routes/console.php` loads them dynamically. Do not add `Schedule::command()` for tasks that users should manage via the UI.

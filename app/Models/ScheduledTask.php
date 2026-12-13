@@ -36,6 +36,7 @@ class ScheduledTask extends Model
         'github:sync',
         'releases:sync',
         'advisories:sync',
+        'expiry:check',
     ];
 
     protected $casts = [
