@@ -40,6 +40,7 @@ class ScheduledTask extends Model
         'advisories:sync',
         'expiry:check',
         'alerts:escalate',
+        'maintenance:apply',
     ];
 
     protected $casts = [
