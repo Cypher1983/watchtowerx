@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
+import { expiryState, expiryToneClass } from '@/utils/expiry.js';
 
 // How a site is set up: what it is, how it is monitored, and its BeaconX agent.
 defineProps({
@@ -19,6 +20,12 @@ const getStatusColor = (status) => {
         default:        return 'text-muted bg-(--surface-subtle) border-(--border-primary)';
     }
 };
+
+// The daily expiry check's findings for the certificate and the domain.
+const expiryRows = (site) => [
+    { key: 'ssl', label: 'TLS certificate', date: site.ssl_expires_at, error: site.ssl_error, checked: site.ssl_checked_at, extra: site.ssl_issuer ? `Issued by ${site.ssl_issuer}` : null },
+    { key: 'domain', label: 'Domain registration', date: site.domain_expires_at, error: site.domain_error, checked: site.domain_checked_at, extra: null },
+].map((row) => ({ ...row, state: expiryState(row.date) }));
 
 const dbTypeLabels = {
     mysql:   'MySQL',
@@ -126,6 +133,28 @@ const dbTypeLabels = {
                         <dt class="text-xs text-muted">Last Downtime</dt>
                         <dd class="mt-0.5 text-light">{{ formatDate(site.last_downtime_at) }}</dd>
                     </div>
+                </div>
+            </dl>
+        </section>
+
+        <section aria-labelledby="site-details-expiry">
+            <h2 id="site-details-expiry" class="site-details__heading">Certificate and domain</h2>
+            <dl class="space-y-4 text-sm">
+                <div v-for="row in expiryRows(site)" :key="row.key">
+                    <dt class="text-xs text-muted">{{ row.label }}</dt>
+                    <dd class="mt-0.5 text-light">
+                        <template v-if="row.state">
+                            {{ row.state.days < 0 ? 'Expired' : 'Expires' }} {{ formatDate(row.date) }}
+                            <span class="ml-1 inline-flex px-2 py-0.5 text-xs font-medium rounded-full border" :class="expiryToneClass[row.state.tone]">
+                                {{ row.state.days < 0 ? 'expired' : row.state.text + ' left' }}
+                            </span>
+                        </template>
+                        <span v-else-if="!row.checked" class="text-muted">Not checked yet</span>
+                        <span v-else class="text-muted">Unknown</span>
+                        <p v-if="row.extra" class="text-xs text-muted mt-0.5">{{ row.extra }}</p>
+                        <p v-if="row.error" class="text-xs text-yellow-400 mt-0.5 break-words">Last check: {{ row.error }}</p>
+                        <p v-if="row.checked" class="text-xs text-muted mt-0.5">Checked {{ formatDate(row.checked) }}</p>
+                    </dd>
                 </div>
             </dl>
         </section>
