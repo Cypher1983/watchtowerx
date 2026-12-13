@@ -6,14 +6,20 @@ namespace App\Services\MonitoredSystemServices;
 
 use App\Models\MonitoredSystem;
 use App\Models\TelegramIncidentPost;
+use App\Services\TelegramService;
 use Illuminate\Support\Facades\DB;
 
 /**
- * One Telegram thread per site outage: the down alert is the post and
- * reminders reply to it.
+ * One Telegram thread per site outage: the down alert is the post, reminders
+ * reply to it and the recovery replies to it and edits it to say recovered.
  */
 class TelegramIncidentThread
 {
+    public function __construct(
+        private readonly TelegramService $telegram,
+        private readonly SiteAlertMessage $messages,
+    ) {}
+
     /**
      * The post of the site's current outage in this channel. A post from an
      * earlier outage (its recovery never reached Telegram) is not it.
@@ -54,5 +60,25 @@ class TelegramIncidentThread
                 'down_at' => $site->last_downtime_at ?? now(),
             ]);
         });
+    }
+
+    /**
+     * Closes the post and edits its title to say the site recovered. The close
+     * is a conditional update, so two workers edit it once.
+     */
+    public function recover(TelegramIncidentPost $post, MonitoredSystem $site): void
+    {
+        $claimed = TelegramIncidentPost::query()->whereKey($post->id)->open()->update(['closed_at' => now()]);
+        $original = $post->activity?->message_text;
+
+        if ($claimed === 0 || $original === null) {
+            return;
+        }
+
+        $this->telegram->editMessageTextByConfig(
+            $post->channel,
+            $post->telegram_message_id,
+            $this->messages->recovered($original, $site, $post->down_at),
+        );
     }
 }

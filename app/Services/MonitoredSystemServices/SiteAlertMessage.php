@@ -102,6 +102,30 @@ class SiteAlertMessage
         return implode("\n", $lines);
     }
 
+    /**
+     * The outage's post once the site is back: its title line becomes
+     * "✅ Customer portal recovered · down 30 min"; the rest stays as sent.
+     *
+     * @param  string  $original  the post's text as sent (MarkdownV2)
+     */
+    public function recovered(string $original, MonitoredSystem $site, ?CarbonInterface $downAt): string
+    {
+        $downAt ??= $site->last_downtime_at;
+        $state = $site->is_online ? 'recovered' : 'answers again';
+        $title = '✅ *'.$this->escape($this->title($site->name, $state, $downAt === null ? null : 'down '.$this->ago($downAt))).'*';
+
+        $lines = explode("\n", $original);
+        foreach ($lines as $i => $line) {
+            if (str_starts_with($line, '🚨 ') || str_starts_with($line, '⏰ ')) {
+                $lines[$i] = $title;
+
+                return implode("\n", $lines);
+            }
+        }
+
+        return $title."\n".$original;
+    }
+
     public function up(MonitoredSystem $site, float $responseTime, int $statusCode): string
     {
         $downFor = $this->downFor($site);

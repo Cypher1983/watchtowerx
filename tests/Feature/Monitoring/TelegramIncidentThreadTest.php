@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Jobs\SendSiteDownAlertJob;
+use App\Jobs\SendSiteUpAlertJob;
 use App\Models\MonitoredSystem;
 use App\Models\TelegramActivity;
 use App\Models\TelegramConfig;
@@ -82,6 +83,38 @@ it('sends a reminder whole, as the new post, when the outage has no post', funct
         ->and($sent->data())->not->toHaveKey('reply_parameters')
         ->and(TelegramIncidentPost::open()->sole()->telegram_message_id)->toBe(501)
         ->and(TelegramIncidentPost::where('telegram_message_id', 400)->value('closed_at'))->not->toBeNull();
+});
+
+it('answers the outage post on recovery and edits it to say recovered', function () {
+    downAlert($this->site);
+    $original = TelegramActivity::sole()->message_text;
+    $this->site->update(['http_online' => true, 'is_online' => true, 'status' => 'Up']);
+
+    app()->call([new SendSiteUpAlertJob($this->site, 300.0, 200, []), 'handle']);
+
+    [, $up, $edit] = telegramRequests();
+    expect($up['text'])->toStartWith('✅ *Customer portal is back UP · down 30 min*')
+        ->and($up['reply_parameters']['message_id'])->toBe(501)
+        ->and($edit->url())->toEndWith('/editMessageText')
+        ->and($edit['message_id'])->toBe(501)
+        ->and($edit['text'])->toBe(implode("\n", [
+            '✅ *Customer portal recovered · down 30 min*',
+            ...array_slice(explode("\n", $original), 1),
+        ]))
+        ->and(TelegramIncidentPost::sole()->closed_at)->not->toBeNull()
+        ->and(TelegramActivity::latest('id')->first())
+        ->kind->toBe(TelegramActivity::KIND_EDIT)
+        ->telegram_message_id->toBe(501);
+});
+
+it('edits the post once however often the recovery runs', function () {
+    downAlert($this->site);
+    $this->site->update(['http_online' => true, 'is_online' => true, 'status' => 'Up']);
+
+    app()->call([new SendSiteUpAlertJob($this->site, 300.0, 200, []), 'handle']);
+    app()->call([new SendSiteUpAlertJob($this->site, 300.0, 200, []), 'handle']);
+
+    expect(collect(telegramRequests())->filter(fn (Request $request) => str_ends_with($request->url(), '/editMessageText')))->toHaveCount(1);
 });
 
 it('counts outage posts as history that a permanent delete must keep', function () {
