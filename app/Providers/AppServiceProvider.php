@@ -12,6 +12,8 @@ use App\Models\SecurityFinding;
 use App\Models\Server;
 use App\Policies\EmailMailboxPolicy;
 use App\Policies\EmailRoutingRulePolicy;
+use App\Services\Security\FindingSource;
+use App\Services\Security\SecurityFindingService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
@@ -35,11 +37,18 @@ class AppServiceProvider extends ServiceProvider
     private const SITE_CHECKS_PER_MINUTE = 10;
 
     /**
+     * The sources security:evaluate runs, in order.
+     *
+     * @var list<class-string<FindingSource>>
+     */
+    private const SECURITY_FINDING_SOURCES = [];
+
+    /**
      * Register any application services.
      */
     public function register(): void
     {
-        //
+        $this->app->tag(self::SECURITY_FINDING_SOURCES, SecurityFindingService::SOURCE_TAG);
     }
 
     /**
