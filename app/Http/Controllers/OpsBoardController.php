@@ -76,11 +76,13 @@ class OpsBoardController extends Controller
 
     /**
      * JSON for the ticket detail panel. Resolv being down is a 502, not a 500:
-     * the panel shows the reason and keeps its Open in Resolv link.
+     * the panel shows the reason and keeps its Open in Resolv link. Those who
+     * may change tickets may read them too: the site page and the alert panel
+     * load the outage ticket's state for their actions.
      */
     public function ticket(string $reference): JsonResponse
     {
-        Gate::authorize('view-ops-board');
+        abort_unless(Gate::any(['view-ops-board', 'manage-resolv-tickets']), 403);
 
         $response = $this->board->ticket($reference);
 

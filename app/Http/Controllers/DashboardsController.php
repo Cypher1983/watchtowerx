@@ -10,6 +10,7 @@ use App\Models\Alert;
 use App\Models\EmailProcessing;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
+use App\Models\ResolvOutageTicket;
 use App\Models\TelegramActivity;
 use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\MonitoredSystemServices\DashboardAnalyticsService;
@@ -60,9 +61,36 @@ class DashboardsController extends Controller
             ->whereHas('system', fn ($query) => $query->inEnvironment($environment))
             ->latest()->take(self::RECENT_ALERTS)->get();
 
+        if (Gate::allows('manage-resolv-tickets')) {
+            $this->withOpenTickets($alerts);
+        }
+
         return Inertia::render('RecentAlerts', [
             'alerts' => $alerts,
         ]);
+    }
+
+    /**
+     * Gives each alert's site its open outage ticket (reference and link) or
+     * null, for the alert panel's ticket actions. One query for all the sites.
+     *
+     * @param  Collection<int, Alert>  $alerts
+     */
+    private function withOpenTickets(Collection $alerts): void
+    {
+        $tickets = ResolvOutageTicket::ongoing()
+            ->where('status', ResolvOutageTicket::STATUS_OPENED)
+            ->whereNotNull('reference_id')
+            ->whereIn('monitored_system_id', $alerts->pluck('system.id')->filter()->unique())
+            ->latest('id')
+            ->get(['monitored_system_id', 'reference_id', 'ticket_url'])
+            ->unique('monitored_system_id')
+            ->keyBy('monitored_system_id');
+
+        $alerts->each(fn (Alert $alert) => $alert->system?->setAttribute(
+            'open_ticket',
+            $tickets->get($alert->system->id)?->only(['reference_id', 'ticket_url']),
+        ));
     }
 
     public function telegramactivity(Request $request): Response

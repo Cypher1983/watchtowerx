@@ -110,6 +110,12 @@
                     </template>
                 </dl>
 
+                <!-- The site's open outage ticket; only sent to those who may change tickets. -->
+                <section v-if="selected.system?.open_ticket" aria-labelledby="alert-panel-ticket">
+                    <h3 id="alert-panel-ticket" class="side-panel-section">Resolv ticket</h3>
+                    <OutageTicketActions :reference="selected.system.open_ticket.reference_id" :url="selected.system.open_ticket.ticket_url" />
+                </section>
+
                 <section v-if="siteAlerts.length" aria-labelledby="alert-panel-others">
                     <h3 id="alert-panel-others" class="side-panel-section">Other alerts for this site</h3>
                     <ol class="alert-panel__others">
@@ -141,6 +147,7 @@ import AlertsTabs from '@/Components/AlertsTabs.vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import SidePanel from '@/Components/SidePanel.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
+import OutageTicketActions from '@/Components/Resolv/OutageTicketActions.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
 import { useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
