@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Jobs\SendServerDownAlertJob;
+use App\Jobs\SendServerUpAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
 use App\Models\MonitoredSystem;
 use App\Models\Server;
@@ -86,4 +87,18 @@ it('ticks each site in the shared post as it recovers, and the title when the la
         ->and($blogLines[1])->toStartWith('✅ [Shop](')
         ->and($blogLines[2])->toStartWith('✅ [Blog](')
         ->and(TelegramIncidentPost::open()->count())->toBe(0);
+});
+
+it('answers the shared post once when the sites come back together', function () {
+    $checks = $this->sites->mapWithKeys(fn ($site) => [$site->id => ['response_time' => 120.0, 'status_code' => 200]])->all();
+    $this->sites->each(fn (MonitoredSystem $site) => backUp($site));
+
+    app()->call([new SendServerUpAlertJob($this->sites, $checks, [], 'web-01'), 'handle']);
+
+    [$up, $edit] = sentAfterTheAlert();
+    expect(sentAfterTheAlert())->toHaveCount(2)
+        ->and($up['text'])->toStartWith('✅ *web\-01: both sites back UP')
+        ->and($up['reply_parameters']['message_id'])->toBe(501)
+        ->and($edit->url())->toEndWith('/editMessageText')
+        ->and(explode("\n", $edit['text'])[0])->toBe('✅ *web\-01: all sites recovered · down 30 min*');
 });
