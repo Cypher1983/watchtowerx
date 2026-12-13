@@ -9,6 +9,7 @@ use App\Http\Controllers\IspOutageEmailController;
 use App\Http\Controllers\MonitoredSitesController;
 use App\Http\Controllers\OpsBoardController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfileOnCallController;
 use App\Http\Controllers\ProfileTelegramController;
 use App\Http\Controllers\ReposController;
 use App\Http\Controllers\ResendTelegramActivityController;
@@ -58,6 +59,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::post('/profile/telegram', [ProfileTelegramController::class, 'store'])->middleware('throttle:10,1')->name('profile.telegram.store');
     Route::delete('/profile/telegram', [ProfileTelegramController::class, 'destroy'])->name('profile.telegram.destroy');
+    Route::patch('/profile/on-call', [ProfileOnCallController::class, 'update'])->name('profile.on-call.update');
 
     // Alert Contacts — global (Settings) and site-level
     Route::get('/settings/contacts', [AlertContactsController::class, 'index'])->name('settings.contacts.index');
