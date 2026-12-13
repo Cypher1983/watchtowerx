@@ -55,9 +55,10 @@ class TelegramService
      * @param  int|null  $resendOf  the log row this send repeats
      * @param  int|null  $replyTo  the Telegram message id this one answers
      * @param  array<string, mixed>|null  $replyMarkup  e.g. an inline_keyboard of buttons
+     * @param  bool  $silent  delivered without a notification sound (quiet hours)
      * @return array<string, mixed>
      */
-    public function sendMessage(string $botToken, string $chatId, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false, ?string $channel = null, ?int $resendOf = null, ?int $replyTo = null, ?array $replyMarkup = null): array
+    public function sendMessage(string $botToken, string $chatId, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false, ?string $channel = null, ?int $resendOf = null, ?int $replyTo = null, ?array $replyMarkup = null, bool $silent = false): array
     {
         $log = [
             'message_text' => $message,
@@ -95,6 +96,9 @@ class TelegramService
             }
             if ($replyMarkup !== null) {
                 $payload['reply_markup'] = $replyMarkup;
+            }
+            if ($silent) {
+                $payload['disable_notification'] = true;
             }
             $response = $this->telegram(self::TIMEOUT_SECONDS)
                 ->post("https://api.telegram.org/bot{$botToken}/sendMessage", $payload);
@@ -144,7 +148,7 @@ class TelegramService
      * @param  string|null  $configName  null when no channel is configured (e.g. AlertChannelResolver found none)
      * @param  array<string, mixed>|null  $replyMarkup  e.g. an inline_keyboard of buttons
      */
-    public function sendMessageByConfig(?string $configName, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false, ?int $resendOf = null, ?int $replyTo = null, ?array $replyMarkup = null): array
+    public function sendMessageByConfig(?string $configName, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false, ?int $resendOf = null, ?int $replyTo = null, ?array $replyMarkup = null, bool $silent = false): array
     {
         $log = [
             'message_text' => $message,
@@ -181,7 +185,7 @@ class TelegramService
             ];
         }
 
-        return $this->sendMessage($botToken, $chatId, $message, $parseMode, $disableLinkPreview, $configName, $resendOf, $replyTo, $replyMarkup);
+        return $this->sendMessage($botToken, $chatId, $message, $parseMode, $disableLinkPreview, $configName, $resendOf, $replyTo, $replyMarkup, $silent);
     }
 
     /**
@@ -335,7 +339,7 @@ class TelegramService
      * @param  int|null  $replyTo  the Telegram message id the photo answers
      * @return array<string, mixed>
      */
-    public function sendPhotoFile(string $botToken, string $chatId, string $filePath, ?string $channel = null, ?string $caption = null, ?int $replyTo = null): array
+    public function sendPhotoFile(string $botToken, string $chatId, string $filePath, ?string $channel = null, ?string $caption = null, ?int $replyTo = null, bool $silent = false): array
     {
         $log = [
             'message_text' => $caption ?? self::PHOTO_LOG_TEXT,
@@ -355,7 +359,7 @@ class TelegramService
         try {
             $response = $this->telegram(self::PHOTO_TIMEOUT_SECONDS)
                 ->attach('photo', file_get_contents($filePath), 'screenshot.png')
-                ->post("https://api.telegram.org/bot{$botToken}/sendPhoto", $this->photoFields($chatId, $caption, $replyTo));
+                ->post("https://api.telegram.org/bot{$botToken}/sendPhoto", $this->photoFields($chatId, $caption, $replyTo, $silent));
 
             if ($response->successful()) {
                 $this->logActivity($log + [
@@ -382,7 +386,7 @@ class TelegramService
      *
      * @return array<string, string>
      */
-    private function photoFields(string $chatId, ?string $caption, ?int $replyTo): array
+    private function photoFields(string $chatId, ?string $caption, ?int $replyTo, bool $silent): array
     {
         $fields = ['chat_id' => $chatId];
 
@@ -393,6 +397,10 @@ class TelegramService
 
         if ($replyTo !== null) {
             $fields['reply_parameters'] = (string) json_encode($this->replyParameters($replyTo));
+        }
+
+        if ($silent) {
+            $fields['disable_notification'] = 'true';
         }
 
         return $fields;
@@ -471,7 +479,7 @@ class TelegramService
      * @param  int|null  $replyTo  the Telegram message id the photo answers
      * @return array<string, mixed>
      */
-    public function sendPhotoByConfig(?string $configName, string $filePath, ?string $caption = null, ?int $replyTo = null): array
+    public function sendPhotoByConfig(?string $configName, string $filePath, ?string $caption = null, ?int $replyTo = null, bool $silent = false): array
     {
         if ($configName === null) {
             return ['success' => false, 'error' => 'No Telegram channel configured'];
@@ -484,7 +492,7 @@ class TelegramService
             return ['success' => false, 'error' => 'Telegram configuration missing'];
         }
 
-        return $this->sendPhotoFile($botToken, $chatId, $filePath, $configName, $caption, $replyTo);
+        return $this->sendPhotoFile($botToken, $chatId, $filePath, $configName, $caption, $replyTo, $silent);
     }
 
     /**
