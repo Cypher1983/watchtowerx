@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 use App\Jobs\RecordQueueHeartbeatJob;
 use App\Models\TelegramConfig;
+use App\Models\User;
 use App\Services\SystemServices\ConfigService;
 use App\Services\SystemServices\SelfHealthService;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
@@ -113,4 +116,17 @@ it('does not alert about a queue that never ran', function () {
     $this->artisan('self-health:beat');
 
     expect(telegramTexts())->toBe([]);
+});
+
+it('shows the System health card to admins', function () {
+    $this->seed(RolePermissionSeeder::class);
+    $admin = tap(User::factory()->create())->assignRole('admin');
+    $this->artisan('self-health:beat');
+
+    $this->actingAs($admin)->get(route('settings.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('selfHealth.ok', true)
+            ->where('selfHealth.ping_configured', false)
+            ->has('selfHealth.pending_jobs')
+            ->has('selfHealth.failed_jobs'));
 });

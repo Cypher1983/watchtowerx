@@ -20,6 +20,8 @@
                 <!-- ── General Tab ─────────────────────────────────────── -->
                 <div v-show="activeTab === 'general'">
                     <div class="space-y-6">
+                        <SelfHealthCard :health="selfHealth" />
+
                         <!-- Monitoring -->
                         <form class="settings-card" @submit.prevent="saveMonitoring">
                             <h4 class="settings-card-title">Monitoring</h4>
@@ -1034,6 +1036,7 @@ import IconButton from '@/Components/IconButton.vue';
 import MultiSelectCombobox from '@/Components/MultiSelectCombobox.vue';
 import SettingsNav from '@/Components/SettingsNav.vue';
 import EnvironmentAlertPolicies from '@/Components/Settings/EnvironmentAlertPolicies.vue';
+import SelfHealthCard from '@/Components/Settings/SelfHealthCard.vue';
 import CardSaveBar from '@/Components/Settings/CardSaveBar.vue';
 import { useAppConfig } from '@/composables/useAppConfig.js';
 import { useConfirm } from '@/composables/useConfirm.js';
@@ -1049,6 +1052,7 @@ const props = defineProps({
     mailerHost:      { type: String,  default: '' },
     telegramConfigs: { type: Array,   default: () => [] },
     environmentAlertPolicies: { type: Array, default: () => [] },
+    selfHealth: { type: Object, required: true },
     tasks:           { type: Array,   default: () => [] },
     allowedCommands: { type: Array,   default: () => [] },
     taskOutput:      { type: String,  default: null },
