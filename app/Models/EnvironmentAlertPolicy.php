@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Environment;
+use App\Models\Concerns\Audited;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -17,6 +18,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class EnvironmentAlertPolicy extends Model
 {
+    use Audited;
+
     /** The channels a policy switches, as its columns. */
     public const CHANNELS = ['telegram', 'email', 'sound'];
 

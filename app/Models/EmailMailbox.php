@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Crypt;
 
 class EmailMailbox extends Model
 {
+    use Audited;
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
@@ -26,6 +28,16 @@ class EmailMailbox extends Model
         'is_active',
         'last_checked_at',
     ];
+
+    /**
+     * The monitor's own state: left out of the audit log.
+     *
+     * @return list<string>
+     */
+    public function auditIgnored(): array
+    {
+        return ['last_checked_at'];
+    }
 
     protected $casts = [
         'port' => 'integer',

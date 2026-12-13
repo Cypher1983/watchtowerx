@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Environment;
+use App\Models\Concerns\Audited;
 use App\Services\MonitoredSystemServices\UptimeCalculatorService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,6 +20,7 @@ use Illuminate\Support\Str;
 
 class MonitoredSystem extends Model
 {
+    use Audited;
     use HasFactory, SoftDeletes;
 
     /** Used when neither the system nor the global config sets a beacon silence threshold. */
@@ -126,6 +128,23 @@ class MonitoredSystem extends Model
         'domain_alerted_days' => 'integer',
         'escalated_at' => 'datetime',
     ];
+
+    /**
+     * The monitor's own state, not changes anyone made: left out of the audit log.
+     *
+     * @return list<string>
+     */
+    public function auditIgnored(): array
+    {
+        return [
+            'status', 'is_online', 'http_online', 'beacon_online', 'uptime_30d', 'last_error',
+            'last_checked_at', 'last_downtime_at', 'last_alert_sent_at', 'last_beacon_at',
+            'consecutive_failures', 'response_times', 'resolved_ip', 'reported_hostname',
+            'composer_content_hash', 'packages_reported_at', 'escalated_at',
+            'ssl_expires_at', 'ssl_issuer', 'ssl_error', 'ssl_checked_at', 'ssl_alerted_days',
+            'domain_expires_at', 'domain_error', 'domain_checked_at', 'domain_alerted_days',
+        ];
+    }
 
     /** @return HasMany<Alert, $this> */
     public function alerts(): HasMany
