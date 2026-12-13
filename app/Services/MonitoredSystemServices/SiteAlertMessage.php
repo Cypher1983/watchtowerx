@@ -86,6 +86,46 @@ class SiteAlertMessage
         return implode("\n", $lines);
     }
 
+    /**
+     * A reminder as a reply to the outage's post: the post already says what
+     * and where, so only how long, and the cause in case it changed.
+     */
+    public function reminderReply(MonitoredSystem $site, ?Error $lastError): string
+    {
+        $downFor = $this->downFor($site);
+        $lines = ['⏰ *'.$this->escape('Still DOWN'.($downFor === null ? '' : ' · '.$downFor)).'*'];
+
+        if ($lastError?->error_message) {
+            $lines[] = '*Cause:* '.$this->escape($lastError->error_message);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * The outage's post once the site is back: its title line becomes
+     * "✅ Customer portal recovered · down 30 min"; the rest stays as sent.
+     *
+     * @param  string  $original  the post's text as sent (MarkdownV2)
+     */
+    public function recovered(string $original, MonitoredSystem $site, ?CarbonInterface $downAt): string
+    {
+        $downAt ??= $site->last_downtime_at;
+        $state = $site->is_online ? 'recovered' : 'answers again';
+        $title = '✅ *'.$this->escape($this->title($site->name, $state, $downAt === null ? null : 'down '.$this->ago($downAt))).'*';
+
+        $lines = explode("\n", $original);
+        foreach ($lines as $i => $line) {
+            if (str_starts_with($line, '🚨 ') || str_starts_with($line, '⏰ ')) {
+                $lines[$i] = $title;
+
+                return implode("\n", $lines);
+            }
+        }
+
+        return $title."\n".$original;
+    }
+
     public function up(MonitoredSystem $site, float $responseTime, int $statusCode): string
     {
         $downFor = $this->downFor($site);

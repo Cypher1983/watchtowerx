@@ -103,6 +103,30 @@ it('sends a photo with a caption, as a reply, and logs the caption as its text',
         ->parse_mode->toBe('MarkdownV2');
 });
 
+it('sends a message as a reply', function () {
+    Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 9]])]);
+
+    $this->telegram->sendMessageByConfig('ops', 'Still DOWN', replyTo: 41);
+
+    Http::assertSent(fn (Request $request) => $request['reply_parameters'] === ['message_id' => 41, 'allow_sending_without_reply' => true]);
+});
+
+it('logs an edit of an earlier message, held while Telegram is paused', function () {
+    Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => true])]);
+
+    $this->telegram->editMessageTextByConfig('ops', 41, 'Shop recovered');
+    ConfigService::set('telegram_disabled', true);
+    $this->telegram->editMessageTextByConfig('ops', 41, 'Shop recovered');
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/editMessageText')
+        && $request['message_id'] === 41 && $request['text'] === 'Shop recovered');
+    expect(TelegramActivity::orderBy('id')->get(['kind', 'status', 'telegram_message_id'])->toArray())->toBe([
+        ['kind' => 'edit', 'status' => 'sent', 'telegram_message_id' => 41],
+        ['kind' => 'edit', 'status' => 'held', 'telegram_message_id' => 41],
+    ]);
+});
+
 it('keeps only the start of a long error', function () {
     Http::fake(['api.telegram.org/*' => Http::response(str_repeat('x', 5000), 400)]);
 

@@ -11,6 +11,7 @@ use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
 use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\MonitoredSystemServices\SiteAlertMessage;
+use App\Services\MonitoredSystemServices\TelegramIncidentThread;
 use App\Services\ScreenshotService;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
@@ -37,7 +38,7 @@ class SendSiteUpAlertJob implements ShouldQueue
         private readonly array $recipients,
     ) {}
 
-    public function handle(TelegramService $telegram, ScreenshotService $screenshots, AlertChannelResolver $channels, SiteAlertMessage $messages): void
+    public function handle(TelegramService $telegram, ScreenshotService $screenshots, AlertChannelResolver $channels, SiteAlertMessage $messages, TelegramIncidentThread $threads): void
     {
         $this->sendAlertEmail($this->recipients, new SiteUpAlert($this->site), $this->site);
 
@@ -53,12 +54,20 @@ class SendSiteUpAlertJob implements ShouldQueue
         // The site answers again, so its screenshot comes quickly: one post, the
         // photo carrying the alert as its caption. Without one (or with a caption
         // too long for Telegram) the alert goes as text.
+        // The recovery answers the outage's post, and the post is edited to say so.
+        $post = $threads->openPost($this->site, $telegramConfigName);
+        $replyTo = $post?->telegram_message_id;
+
         $screenshotPath = $screenshots->capture($this->site->url);
         $asCaption = $screenshotPath !== null && mb_strlen($message) <= TelegramService::MAX_CAPTION_LENGTH;
 
         $result = $asCaption
-            ? $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath, caption: $message)
-            : $telegram->sendMessageByConfig($telegramConfigName, $message);
+            ? $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath, caption: $message, replyTo: $replyTo)
+            : $telegram->sendMessageByConfig($telegramConfigName, $message, replyTo: $replyTo);
+
+        if ($post !== null) {
+            $threads->recover($post, $this->site);
+        }
 
         $delivered = $result['success'];
 

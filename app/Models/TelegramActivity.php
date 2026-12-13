@@ -28,6 +28,9 @@ class TelegramActivity extends Model
 
     public const KIND_PHOTO = 'photo';
 
+    /** An earlier message's text changed, e.g. an outage post marked recovered. */
+    public const KIND_EDIT = 'edit';
+
     /** Telegram's errors can be long HTML pages; the log keeps the start. */
     public const MAX_ERROR_LENGTH = 1000;
 
