@@ -131,7 +131,8 @@ class SettingsController extends Controller
     }
 
     /**
-     * Switch one environment's alert channels: Telegram, email and the TV's sounds.
+     * Switch one environment's alert channels (Telegram, email and the TV's
+     * sounds) and pick the Telegram channel its alerts go to.
      */
     public function updateEnvironmentAlertPolicy(Request $request, Environment $environment): RedirectResponse
     {
@@ -141,6 +142,8 @@ class SettingsController extends Controller
             'telegram' => ['required', 'boolean'],
             'email' => ['required', 'boolean'],
             'sound' => ['required', 'boolean'],
+            // Left out by the switches; sent by the channel picker. Null: the monitoring alerts channel.
+            'telegram_config_id' => ['sometimes', 'nullable', 'integer', Rule::exists('telegram_configs', 'id')->where('is_active', true)],
         ]);
 
         EnvironmentAlertPolicy::updateOrCreate(['environment' => $environment], $validated);

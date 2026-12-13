@@ -17,14 +17,15 @@ use Illuminate\Support\Facades\Cache;
  */
 class AlertPolicy
 {
-    private const CACHE_KEY = 'environment_alert_policies';
+    /** Versioned: the cached shape gained telegram_config_id. */
+    private const CACHE_KEY = 'environment_alert_policies.v2';
 
     private const CACHE_SECONDS = 3600;
 
     /** Used when an environment has no row: production loud, the rest quieter. */
     private const FALLBACK = [
-        'production' => ['telegram' => true, 'email' => true, 'sound' => true],
-        'other' => ['telegram' => false, 'email' => true, 'sound' => false],
+        'production' => ['telegram' => true, 'email' => true, 'sound' => true, 'telegram_config_id' => null],
+        'other' => ['telegram' => false, 'email' => true, 'sound' => false, 'telegram_config_id' => null],
     ];
 
     public function telegram(MonitoredSystem $system): bool
@@ -74,7 +75,7 @@ class AlertPolicy
     /**
      * The policies as Settings shows them, one per environment in enum order.
      *
-     * @return list<array{environment: string, telegram: bool, email: bool, sound: bool}>
+     * @return list<array{environment: string, telegram: bool, email: bool, sound: bool, telegram_config_id: ?int}>
      */
     public function all(): array
     {
@@ -82,6 +83,15 @@ class AlertPolicy
             'environment' => $environment->value,
             ...$this->channels($environment),
         ], Environment::cases());
+    }
+
+    /**
+     * The Telegram channel chosen for a system's environment (Production for
+     * none), or null to use the monitoring alerts channel.
+     */
+    public function telegramConfigIdFor(MonitoredSystem $system): ?int
+    {
+        return $this->channels($system->environment() ?? Environment::Production)['telegram_config_id'];
     }
 
     public static function clearCache(): void
@@ -95,13 +105,13 @@ class AlertPolicy
     }
 
     /**
-     * @return array{telegram: bool, email: bool, sound: bool}
+     * @return array{telegram: bool, email: bool, sound: bool, telegram_config_id: ?int}
      */
     private function channels(Environment $environment): array
     {
         $stored = Cache::remember(self::CACHE_KEY, self::CACHE_SECONDS, fn (): array => EnvironmentAlertPolicy::query()
             ->get()
-            ->mapWithKeys(fn (EnvironmentAlertPolicy $policy) => [$policy->environment->value => $policy->only(EnvironmentAlertPolicy::CHANNELS)])
+            ->mapWithKeys(fn (EnvironmentAlertPolicy $policy) => [$policy->environment->value => $policy->only([...EnvironmentAlertPolicy::CHANNELS, 'telegram_config_id'])])
             ->all());
 
         return $stored[$environment->value] ?? self::FALLBACK[$environment->isProduction() ? 'production' : 'other'];
