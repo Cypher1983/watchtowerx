@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\MonitoredSystem;
+use App\Models\MonitoredSystemCronJob;
+use App\Models\MonitoredSystemStatusLog;
+use App\Models\User;
+use App\Services\Digest\DailyDigestService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->travelTo('2026-12-13 07:00:00');
+});
+
+function digestSite(array $attributes = []): MonitoredSystem
+{
+    return MonitoredSystem::factory()->create(array_merge([
+        'is_active' => true, 'is_online' => true, 'http_online' => true, 'status' => 'Up', 'isp_id' => null,
+        'ssl_expires_at' => null, 'domain_expires_at' => null,
+    ], $attributes));
+}
+
+function digestOutage(MonitoredSystem $site, string $downAt): void
+{
+    $down = Carbon::parse($downAt);
+    MonitoredSystemStatusLog::create(['monitored_system_id' => $site->id, 'status' => 'Up', 'checked_at' => $down->copy()->subMinute(), 'source' => 'http']);
+    MonitoredSystemStatusLog::create(['monitored_system_id' => $site->id, 'status' => 'Down', 'checked_at' => $down, 'source' => 'http']);
+    MonitoredSystemStatusLog::create(['monitored_system_id' => $site->id, 'status' => 'Up', 'checked_at' => $down->copy()->addMinutes(5), 'source' => 'http']);
+}
+
+it('counts the outages of the last 24 hours per site, most first', function () {
+    $portal = digestSite(['name' => 'Customer portal']);
+    $shop = digestSite(['name' => 'Shop']);
+    digestSite(['name' => 'Quiet site']);
+    digestOutage($shop, '2026-12-12 09:00:00');
+    digestOutage($shop, '2026-12-12 15:00:00');
+    digestOutage($portal, '2026-12-13 02:00:00');
+    digestOutage($portal, '2026-12-12 06:00:00'); // before the period
+
+    $digest = app(DailyDigestService::class)->build();
+
+    expect($digest['sites'])->toBe(3)
+        ->and($digest['outage_total'])->toBe(3)
+        ->and($digest['outages'])->toBe([
+            ['id' => $shop->id, 'name' => 'Shop', 'count' => 2],
+            ['id' => $portal->id, 'name' => 'Customer portal', 'count' => 1],
+        ])
+        ->and($digest['from']->toDateTimeString())->toBe('2026-12-12 07:00:00');
+});
+
+it('lists the sites down now, longest first, with who acknowledged them', function () {
+    $ann = User::factory()->create(['name' => 'Ann Smith']);
+    digestSite(['name' => 'Recent', 'is_online' => false, 'last_downtime_at' => '2026-12-13 06:30:00']);
+    digestSite(['name' => 'Old', 'is_online' => false, 'last_downtime_at' => '2026-12-12 22:00:00',
+        'outage_acknowledged_at' => '2026-12-12 22:10:00', 'outage_acknowledged_by' => $ann->id]);
+    digestSite(['name' => 'Paused', 'is_active' => false, 'is_online' => false]);
+
+    $down = app(DailyDigestService::class)->build()['down'];
+
+    expect(array_column($down, 'name'))->toBe(['Old', 'Recent'])
+        ->and($down[0]['acknowledged_by'])->toBe('Ann Smith')
+        ->and($down[1]['acknowledged_by'])->toBeNull();
+});
+
+it('lists certificates and domains expiring within 30 days, soonest first', function () {
+    digestSite(['name' => 'Portal', 'ssl_expires_at' => '2026-12-20 12:00:00', 'domain_expires_at' => '2027-06-01 00:00:00']);
+    digestSite(['name' => 'Shop', 'domain_expires_at' => '2026-12-10 00:00:00']);
+    digestSite(['name' => 'Far', 'ssl_expires_at' => '2027-02-01 00:00:00']);
+    digestSite(['name' => 'Paused', 'is_active' => false, 'ssl_expires_at' => '2026-12-14 00:00:00']);
+
+    $expiring = app(DailyDigestService::class)->build()['expiring'];
+
+    expect(array_map(fn (array $e) => [$e['name'], $e['kind'], $e['days']], $expiring))->toBe([
+        ['Shop', 'domain', -4],
+        ['Portal', 'ssl', 7],
+    ]);
+});
+
+it('lists the cron jobs that need attention on active systems', function () {
+    $portal = digestSite(['name' => 'Portal']);
+    $paused = digestSite(['name' => 'Paused', 'is_active' => false]);
+    MonitoredSystemCronJob::create(['monitored_system_id' => $portal->id, 'name' => 'backup', 'status' => 'failed', 'last_reported_at' => now()]);
+    MonitoredSystemCronJob::create(['monitored_system_id' => $portal->id, 'name' => 'reports', 'status' => 'success', 'overdue' => true, 'last_reported_at' => now()]);
+    MonitoredSystemCronJob::create(['monitored_system_id' => $portal->id, 'name' => 'cleanup', 'status' => 'success', 'last_reported_at' => now()]);
+    MonitoredSystemCronJob::create(['monitored_system_id' => $paused->id, 'name' => 'backup', 'status' => 'failed', 'last_reported_at' => now()]);
+
+    expect(app(DailyDigestService::class)->build()['cron'])->toBe([
+        ['system_id' => $portal->id, 'system' => 'Portal', 'name' => 'backup', 'problem' => 'failed'],
+        ['system_id' => $portal->id, 'system' => 'Portal', 'name' => 'reports', 'problem' => 'overdue'],
+    ]);
+});
