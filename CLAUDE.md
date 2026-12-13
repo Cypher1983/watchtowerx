@@ -167,6 +167,8 @@ A single site's outage is one Telegram thread: `TelegramIncidentThread::start()`
 
 Users link their Telegram account from the profile (`TelegramLinkForm.vue`, `ProfileTelegramController`). `TelegramLinkService::startUrl()` caches a one-time token for 15 minutes and returns `https://t.me/<bot>?start=<token>` for the active channel connected last (bot name from `getMe`, cached). `/start <token>` makes `complete()` store the sender's `telegram_user_id` and `telegram_username` on the user (taking the account off anyone else; inactive users are not linked). The Telegram user id is what later buttons and commands use to know who acts.
 
+A site's down alert (the full one, not a reminder reply) carries 👀 Acknowledge and 🔕 Mute 1 h buttons (`TelegramAlertButtons`, callback data `ack:<id>` / `mute:<id>`) when its channel's webhook is connected. `TelegramCallbackHandler` acts as the active user whose `telegram_user_id` pressed it, through the same policies as the web (`acknowledgeOutage`; `update` for the one-hour maintenance window via `MaintenanceWindowService`), answers on the button, and replies under the alert with who did what. The recovery edit drops the buttons.
+
 ### Inertia + Vue Patterns
 
 - Controllers always return `Inertia::render('PageComponent', [...props])` — never `view()` on auth routes.

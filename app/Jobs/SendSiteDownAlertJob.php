@@ -13,6 +13,7 @@ use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\MonitoredSystemServices\SiteAlertMessage;
 use App\Services\MonitoredSystemServices\TelegramIncidentThread;
 use App\Services\ScreenshotService;
+use App\Services\TelegramAlertButtons;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -43,6 +44,7 @@ class SendSiteDownAlertJob implements ShouldQueue
         AlertChannelResolver $channels,
         SiteAlertMessage $messages,
         TelegramIncidentThread $threads,
+        TelegramAlertButtons $buttons,
     ): void {
         // The model is re-fetched when the job runs; after queue delay the site may
         // already be back up (or deactivated), and a "down" alert would be false.
@@ -77,7 +79,11 @@ class SendSiteDownAlertJob implements ShouldQueue
             );
         } else {
             $message = $messages->down($this->site, $this->isReminder, $lastError);
-            $result = $telegram->sendMessageByConfig($telegramConfigName, app(AlertPolicy::class)->tagged($this->site, $message, $telegram));
+            $result = $telegram->sendMessageByConfig(
+                $telegramConfigName,
+                app(AlertPolicy::class)->tagged($this->site, $message, $telegram),
+                replyMarkup: $buttons->forSite($this->site, $telegramConfigName),
+            );
             $threads->start($this->site, $telegramConfigName, $result);
         }
 

@@ -97,7 +97,6 @@ it('ignores group messages and other text', function () {
         'update_id' => 8,
         'message' => ['message_id' => 4, 'chat' => ['id' => -100, 'type' => 'group'], 'text' => '/start'],
     ]);
-    HandleTelegramUpdateJob::dispatchSync('support', ['update_id' => 9, 'callback_query' => ['id' => 'x']]);
 
     Http::assertNothingSent();
 });
