@@ -74,7 +74,7 @@
                         </form>
 
 
-                        <EnvironmentAlertPolicies :policies="environmentAlertPolicies" />
+                        <EnvironmentAlertPolicies :policies="environmentAlertPolicies" :channels="activeTelegramChannels" />
                     </div>
                 </div>
 

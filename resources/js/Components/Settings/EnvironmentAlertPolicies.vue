@@ -3,9 +3,11 @@ import { reactive, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 
-// Telegram, email and TV sound per environment, as AlertPolicy::all() gives them.
+// Telegram, email and TV sound per environment, as AlertPolicy::all() gives
+// them, and the Telegram channel each environment's alerts go to.
 const props = defineProps({
     policies: { type: Array, required: true },
+    channels: { type: Array, default: () => [] },
 });
 
 const CHANNELS = [
@@ -35,6 +37,22 @@ const toggle = (environment, channel) => {
         onFinish: () => { saving[environment] = false; },
     });
 };
+
+// Null keeps the monitoring alerts channel; a site's own channel still wins.
+const pickChannel = (environment, value) => {
+    if (saving[environment]) return;
+    const previous = { ...local[environment] };
+    local[environment].telegram_config_id = value;
+    saving[environment] = true;
+
+    const { telegram, email, sound } = local[environment];
+    router.patch(route('settings.update-environment-alert-policy', environment), { telegram, email, sound, telegram_config_id: value }, {
+        preserveState: true,
+        preserveScroll: true,
+        onError: () => { local[environment] = previous; },
+        onFinish: () => { saving[environment] = false; },
+    });
+};
 </script>
 
 <template>
@@ -42,6 +60,7 @@ const toggle = (environment, channel) => {
         <h4 class="settings-card-title">Alerts by environment</h4>
         <p class="settings-card-desc">
             Where each environment's alerts go, while Telegram and email notifications are on overall.
+            The Telegram channel applies to sites without a channel of their own.
             Every alert is still listed on the Alerts page.
         </p>
         <table class="policy-table">
@@ -49,6 +68,7 @@ const toggle = (environment, channel) => {
                 <tr>
                     <th scope="col">Environment</th>
                     <th v-for="channel in CHANNELS" :key="channel.key" scope="col">{{ channel.label }}</th>
+                    <th scope="col">Telegram channel</th>
                 </tr>
             </thead>
             <tbody>
@@ -61,6 +81,18 @@ const toggle = (environment, channel) => {
                             :disabled="Boolean(saving[policy.environment])"
                             @toggle="toggle(policy.environment, channel.key)"
                         />
+                    </td>
+                    <td>
+                        <select
+                            class="channel-pick"
+                            :aria-label="`${policy.environment} Telegram channel`"
+                            :value="local[policy.environment]?.telegram_config_id ?? ''"
+                            :disabled="Boolean(saving[policy.environment]) || !local[policy.environment]?.telegram"
+                            @change="pickChannel(policy.environment, $event.target.value === '' ? null : Number($event.target.value))"
+                        >
+                            <option value="">Monitoring alerts channel</option>
+                            <option v-for="channel in props.channels" :key="channel.id" :value="channel.id">{{ channel.name }}</option>
+                        </select>
                     </td>
                 </tr>
             </tbody>
@@ -93,6 +125,20 @@ const toggle = (environment, channel) => {
 .policy-table tbody th {
     color: var(--text-primary);
     font-weight: 500;
+}
+
+.channel-pick {
+    max-width: 14rem;
+    padding: 0.35rem 0.5rem;
+    border-radius: 6px;
+    border: 1px solid var(--btn-default-border);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font-size: 0.8125rem;
+}
+
+.channel-pick:disabled {
+    opacity: 0.5;
 }
 
 .policy-table tbody tr:last-child th,

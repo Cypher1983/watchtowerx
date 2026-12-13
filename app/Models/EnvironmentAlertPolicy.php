@@ -8,8 +8,9 @@ use App\Enums\Environment;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Which alert channels one environment uses. One fixed row per environment,
- * created by its migration and only ever updated.
+ * Which alert channels one environment uses, and the Telegram channel its
+ * alerts go to (null: the monitoring alerts channel). One fixed row per
+ * environment, created by its migration and only ever updated.
  */
 class EnvironmentAlertPolicy extends Model
 {
@@ -21,6 +22,7 @@ class EnvironmentAlertPolicy extends Model
         'telegram',
         'email',
         'sound',
+        'telegram_config_id',
     ];
 
     protected $casts = [
@@ -28,5 +30,6 @@ class EnvironmentAlertPolicy extends Model
         'telegram' => 'boolean',
         'email' => 'boolean',
         'sound' => 'boolean',
+        'telegram_config_id' => 'integer',
     ];
 }
