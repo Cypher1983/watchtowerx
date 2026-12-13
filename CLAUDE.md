@@ -139,6 +139,10 @@ The Outage tickets tab (`SiteOutageTickets.vue`, prop `outageTickets` from `Outa
 
 Ctrl K (⌘K) or the header's Search button opens `SearchPalette.vue`, mounted once in `AuthenticatedLayout`. It asks `GET /search?q=` (`SearchController`, throttled) for `GlobalSearchService` results: sites (name or URL), servers (name, hostname or address), ISPs (name or code) and repos (full name), at most `MAX_PER_TYPE` each, each type only for users with its `viewAny` (repos: `view-repos`); sites and servers with something down come first. An empty term returns the sites down now. The palette adds the nav pages the user may open, matched in the browser, and ignores a response for anything but the term typed now.
 
+### Ops Board tickets
+
+`OpsBoardService::board($filters, $page)` reads one page of Resolv tickets (`PER_PAGE` 100, `?page=` up to `MAX_PAGE`), each page cached for 30 s under its own key; it returns `page`, `last_page` (from `meta.total`) and `per_page` for the Tickets tab's pager. A filter change goes back to page 1. Tiles, totals and outage-ticket matching don't depend on the page: outage tickets are matched against the first page of open and pending tickets. Each tile's `counts.oldest_open_at` (from `/applications/summary`) shows as "oldest 3 d" on the wall and TV tiles (`utils/shortAge.js`).
+
 ### Ops Board TV
 
 `/ops-board?tv=1` renders `TvBoard.vue`. Once nothing has changed (no system down, no tile worse by `tileTone()` than at the last reload, no new timeline event, no click or key) for `ops_board_idle_minutes` (Settings › Ops Board; null = off), `useBoardIdle` covers it with `ops_board_idle_url` in an iframe (default `ConfigService::DEFAULT_OPS_BOARD_IDLE_URL`, https://clockie.app/). Standing problems (a breached SLA, a stale agent) don't keep it up; it wakes the moment a system goes down, a tile gets worse or a new event arrives; systems and events in quiet environments neither keep it up nor wake it. The board keeps polling underneath, and `appConfig` reloads with it, so Settings changes reach open screens.
