@@ -38,14 +38,16 @@ class OpsBoardController extends Controller
             'priority' => ['nullable', Rule::in(OpsBoardService::PRIORITY_FILTERS)],
             'application' => ['nullable', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
             'sla' => ['nullable', Rule::in(OpsBoardService::SLA_FILTERS)],
+            // The page of the Tickets tab.
+            'page' => ['nullable', 'integer', 'min:1', 'max:'.OpsBoardService::MAX_PAGE],
             // The full-screen wallboard for a screen on the support floor.
             'tv' => ['nullable', 'boolean'],
         ]);
-        $filters = Arr::except($validated, 'tv');
+        $filters = Arr::except($validated, ['tv', 'page']);
         // The board itself is filtered in the browser; the 30-day figures are measured here.
         $environment = Environment::fromQuery($request->query('env'));
 
-        $board = $this->board->board($filters);
+        $board = $this->board->board($filters, (int) ($validated['page'] ?? 1));
 
         $tv = (bool) ($validated['tv'] ?? false);
 
