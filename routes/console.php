@@ -36,6 +36,10 @@ Artisan::command('inspire', function () {
 // Schedule::command('monitor:urls')->everyMinute()->withoutOverlapping()->runInBackground();
 // Schedule::command('app:check-heartbeats')->everyMinute()->withoutOverlapping()->runInBackground();
 
+// WatchTowerX's own heartbeat: a system task, not one users manage, so it is
+// scheduled here rather than from scheduled_tasks (see SelfHealthService).
+Schedule::command('self-health:beat')->everyMinute()->withoutOverlapping();
+
 if (Schema::hasTable('scheduled_tasks')) {
     $tasks = ScheduledTask::where('is_enabled', true)->get();
 

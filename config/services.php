@@ -35,6 +35,12 @@ return [
         ],
     ],
 
+    // An outside dead-man check (e.g. healthchecks.io) pinged every minute by a
+    // queued job, so it alerts when the server, scheduler or queue stops.
+    'heartbeat' => [
+        'ping_url' => env('HEARTBEAT_PING_URL'),
+    ],
+
     'browserless' => [
         'token' => env('BROWSERLESS_TOKEN'),
         'endpoint' => env('BROWSERLESS_ENDPOINT', 'wss://chrome.browserless.io'),
