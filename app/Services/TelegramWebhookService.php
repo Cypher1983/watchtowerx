@@ -45,7 +45,7 @@ class TelegramWebhookService
     /**
      * Telegram only calls HTTPS URLs, so a plain-HTTP APP_URL is refused here
      * rather than by Telegram. A connected channel is stamped, so profile
-     * linking knows which bot listens.
+     * linking knows which bot listens, and its bot lists our commands.
      *
      * @return array{success: bool, error?: string}
      */
@@ -61,6 +61,8 @@ class TelegramWebhookService
 
         if ($result['success']) {
             $config->update(['webhook_connected_at' => now()]);
+            // Only the menu: commands work without it, so a failure here is not one.
+            $this->telegram->setMyCommands($config->bot_token, TelegramCommandHandler::COMMANDS);
         }
 
         return $result;

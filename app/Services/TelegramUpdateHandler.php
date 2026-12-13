@@ -8,9 +8,9 @@ use App\Services\SystemServices\TelegramConfigService;
 
 /**
  * Acts on one update Telegram sent a channel's bot: a pressed alert button,
- * or /start in a private chat (with a token from a profile it links that
- * Telegram account, without one it points to the profile). Everything else
- * is ignored.
+ * a chat command (TelegramCommandHandler), or /start in a private chat (with
+ * a token from a profile it links that Telegram account, without one it
+ * points to the profile). Everything else is ignored.
  */
 class TelegramUpdateHandler
 {
@@ -22,6 +22,7 @@ class TelegramUpdateHandler
         private readonly TelegramService $telegram,
         private readonly TelegramLinkService $links,
         private readonly TelegramCallbackHandler $callbacks,
+        private readonly TelegramCommandHandler $commands,
     ) {}
 
     /**
@@ -36,16 +37,10 @@ class TelegramUpdateHandler
         }
 
         $message = $update['message'] ?? null;
+        $chatId = is_array($message) ? ($message['chat']['id'] ?? null) : null;
+        $text = is_array($message) ? ($message['text'] ?? null) : null;
 
-        if (! is_array($message) || ($message['chat']['type'] ?? null) !== self::PRIVATE_CHAT) {
-            return;
-        }
-
-        $chatId = $message['chat']['id'] ?? null;
-        $text = $message['text'] ?? null;
-        $payload = is_string($text) ? $this->startPayload($text) : null;
-
-        if (! is_int($chatId) || $payload === null) {
+        if (! is_int($chatId) || ! is_string($text)) {
             return;
         }
 
@@ -55,9 +50,25 @@ class TelegramUpdateHandler
             return;
         }
 
-        $reply = $payload === '' ? $this->welcome() : $this->link($payload, $message['from'] ?? null);
+        $payload = $this->startPayload($text);
 
-        $this->telegram->sendMessage($botToken, (string) $chatId, $reply, 'MarkdownV2', true, $configName);
+        if ($payload !== null) {
+            // Linking happens in a private chat only: a token posted in a group is
+            // seen by everyone there.
+            if (($message['chat']['type'] ?? null) === self::PRIVATE_CHAT) {
+                $reply = $payload === '' ? $this->welcome() : $this->link($payload, $message['from'] ?? null);
+                $this->telegram->sendMessage($botToken, (string) $chatId, $reply, 'MarkdownV2', true, $configName);
+            }
+
+            return;
+        }
+
+        $reply = $this->commands->reply($configName, $message);
+
+        if ($reply !== null) {
+            $messageId = $message['message_id'] ?? null;
+            $this->telegram->sendMessage($botToken, (string) $chatId, $reply, 'MarkdownV2', true, $configName, null, is_int($messageId) ? $messageId : null);
+        }
     }
 
     /**

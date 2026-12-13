@@ -52,7 +52,7 @@ class TelegramLinkService
     public function startUrl(User $user): ?string
     {
         $bot = $this->linkBot();
-        $username = $bot ? $this->botUsername($bot) : null;
+        $username = $bot ? $this->botUsernameFor($bot) : null;
 
         if ($username === null) {
             return null;
@@ -113,9 +113,10 @@ class TelegramLinkService
     }
 
     /**
-     * Cached per token, so a new token asks Telegram again.
+     * The bot's @username without the @, cached per token, so a new token
+     * asks Telegram again.
      */
-    private function botUsername(TelegramConfig $bot): ?string
+    public function botUsernameFor(TelegramConfig $bot): ?string
     {
         $key = self::BOT_NAME_KEY.hash('sha256', $bot->bot_token);
         $cached = Cache::get($key);
