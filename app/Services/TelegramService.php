@@ -50,9 +50,10 @@ class TelegramService
      *
      * @param  string|null  $channel  the Telegram config it went to, for the log and a later resend
      * @param  int|null  $resendOf  the log row this send repeats
+     * @param  int|null  $replyTo  the Telegram message id this one answers
      * @return array<string, mixed>
      */
-    public function sendMessage(string $botToken, string $chatId, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false, ?string $channel = null, ?int $resendOf = null): array
+    public function sendMessage(string $botToken, string $chatId, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false, ?string $channel = null, ?int $resendOf = null, ?int $replyTo = null): array
     {
         $log = [
             'message_text' => $message,
@@ -84,6 +85,9 @@ class TelegramService
             ];
             if ($disableLinkPreview) {
                 $payload['link_preview_options'] = ['is_disabled' => true];
+            }
+            if ($replyTo !== null) {
+                $payload['reply_parameters'] = $this->replyParameters($replyTo);
             }
             $response = $this->telegram(self::TIMEOUT_SECONDS)
                 ->post("https://api.telegram.org/bot{$botToken}/sendMessage", $payload);
@@ -132,7 +136,7 @@ class TelegramService
      *
      * @param  string|null  $configName  null when no channel is configured (e.g. AlertChannelResolver found none)
      */
-    public function sendMessageByConfig(?string $configName, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false, ?int $resendOf = null): array
+    public function sendMessageByConfig(?string $configName, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false, ?int $resendOf = null, ?int $replyTo = null): array
     {
         $log = [
             'message_text' => $message,
@@ -169,7 +173,64 @@ class TelegramService
             ];
         }
 
-        return $this->sendMessage($botToken, $chatId, $message, $parseMode, $disableLinkPreview, $configName, $resendOf);
+        return $this->sendMessage($botToken, $chatId, $message, $parseMode, $disableLinkPreview, $configName, $resendOf, $replyTo);
+    }
+
+    /**
+     * Change the text of a message sent earlier, logged as an edit of that
+     * message: sent, failed or held while Telegram is paused.
+     *
+     * @return array<string, mixed>
+     */
+    public function editMessageTextByConfig(string $configName, int $messageId, string $text, string $parseMode = 'MarkdownV2'): array
+    {
+        $log = [
+            'message_text' => $text,
+            'channel' => $configName,
+            'kind' => TelegramActivity::KIND_EDIT,
+            'parse_mode' => $parseMode,
+            'telegram_message_id' => $messageId,
+        ];
+
+        if (ConfigService::get('telegram_disabled', false)) {
+            $this->logActivity($log + ['status' => TelegramActivity::STATUS_HELD, 'error' => self::PAUSED]);
+
+            return ['success' => false, 'disabled' => true, 'message' => 'Telegram messaging is disabled'];
+        }
+
+        $botToken = TelegramConfigService::getToken($configName);
+        $chatId = TelegramConfigService::getChatId($configName);
+
+        if (empty($botToken) || empty($chatId)) {
+            $this->logActivity($log + ['status' => TelegramActivity::STATUS_FAILED, 'error' => 'Bot token or chat ID not configured']);
+
+            return ['success' => false, 'error' => 'Telegram configuration missing'];
+        }
+
+        try {
+            $response = $this->telegram(self::TIMEOUT_SECONDS)
+                ->post("https://api.telegram.org/bot{$botToken}/editMessageText", [
+                    'chat_id' => $chatId,
+                    'message_id' => $messageId,
+                    'text' => $text,
+                    'parse_mode' => $parseMode,
+                ]);
+
+            if ($response->successful()) {
+                $this->logActivity($log + ['status' => TelegramActivity::STATUS_SENT]);
+
+                return ['success' => true, 'response' => $response->json()];
+            }
+
+            $this->logActivity($log + ['status' => TelegramActivity::STATUS_FAILED, 'error' => $response->body()]);
+
+            return ['success' => false, 'error' => $response->body()];
+        } catch (\Exception $e) {
+            $error = $this->redactToken($e->getMessage(), $botToken);
+            $this->logActivity($log + ['status' => TelegramActivity::STATUS_FAILED, 'error' => $error]);
+
+            return ['success' => false, 'error' => $error];
+        }
     }
 
     /**
@@ -236,11 +297,20 @@ class TelegramService
         }
 
         if ($replyTo !== null) {
-            // Still sent if the message it answers was deleted.
-            $fields['reply_parameters'] = (string) json_encode(['message_id' => $replyTo, 'allow_sending_without_reply' => true]);
+            $fields['reply_parameters'] = (string) json_encode($this->replyParameters($replyTo));
         }
 
         return $fields;
+    }
+
+    /**
+     * A reply that is still sent if the message it answers was deleted.
+     *
+     * @return array{message_id: int, allow_sending_without_reply: true}
+     */
+    private function replyParameters(int $messageId): array
+    {
+        return ['message_id' => $messageId, 'allow_sending_without_reply' => true];
     }
 
     /**
