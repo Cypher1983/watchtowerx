@@ -453,6 +453,7 @@
                                             <td class="px-4 py-3">
                                                 <p class="text-sm font-medium text-light">{{ cfg.name }}</p>
                                                 <p v-if="cfg.description" class="text-xs text-muted mt-0.5">{{ cfg.description }}</p>
+                                                <p v-if="cfg._webhookNote" class="text-xs mt-0.5" :class="cfg._webhookOk ? 'text-green-400' : 'text-red-400'" role="status">{{ cfg._webhookNote }}</p>
                                             </td>
                                             <td class="px-4 py-3 text-sm text-muted">{{ cfg.chat_id }}</td>
                                             <td class="px-4 py-3">
@@ -460,6 +461,9 @@
                                             </td>
                                             <td class="px-4 py-3 text-right">
                                                 <div class="flex items-center justify-end gap-1">
+                                                    <IconButton v-if="$page.props.auth.user.can?.manageTelegramSettings" type="primary" :title="cfg.is_active ? 'Connect webhook' : 'Turn the channel on to connect its webhook'" :disabled="!cfg.is_active || cfg._connecting" @click="connectTelegramWebhook(cfg)">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
+                                                    </IconButton>
                                                     <IconButton v-if="$page.props.auth.user.can?.manageTelegramSettings" type="warning" title="Edit" @click="openEditForm(cfg)">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                                                     </IconButton>
@@ -1444,6 +1448,22 @@ const toggleTelegramConfig = async (cfg) => {
         cfg.is_active = !newValue;
     } finally {
         cfg._toggling = false;
+    }
+};
+
+// Points the bot at our webhook so it can answer people who message it.
+const connectTelegramWebhook = async (cfg) => {
+    cfg._connecting = true;
+    cfg._webhookNote = '';
+    try {
+        const { data } = await axios.post(route('api.settings.telegram-configs.webhook'), { name: cfg.name });
+        cfg._webhookOk = true;
+        cfg._webhookNote = data.message ?? 'Webhook connected';
+    } catch (error) {
+        cfg._webhookOk = false;
+        cfg._webhookNote = error.response?.data?.error ?? error.response?.data?.message ?? 'Could not connect the webhook';
+    } finally {
+        cfg._connecting = false;
     }
 };
 

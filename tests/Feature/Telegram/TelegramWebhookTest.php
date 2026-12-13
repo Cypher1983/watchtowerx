@@ -5,11 +5,14 @@ declare(strict_types=1);
 use App\Jobs\HandleTelegramUpdateJob;
 use App\Models\TelegramActivity;
 use App\Models\TelegramConfig;
+use App\Models\User;
 use App\Services\TelegramWebhookService;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\URL;
 
 uses(RefreshDatabase::class);
 
@@ -97,4 +100,61 @@ it('ignores group messages and other text', function () {
     HandleTelegramUpdateJob::dispatchSync('support', ['update_id' => 9, 'callback_query' => ['id' => 'x']]);
 
     Http::assertNothingSent();
+});
+
+describe('connecting the webhook from Settings', function () {
+    beforeEach(function () {
+        $this->seed(RolePermissionSeeder::class);
+        $this->admin = tap(User::factory()->create())->assignRole('admin');
+    });
+
+    it('calls setWebhook with our URL, the secret and the updates we handle', function () {
+        URL::forceRootUrl('https://watch.example.com');
+        URL::forceScheme('https');
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => true])]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('api.settings.telegram-configs.webhook'), ['name' => 'support'])
+            ->assertOk()
+            ->assertJson(['message' => "Webhook connected for 'support'"]);
+
+        Http::assertSent(fn (ClientRequest $request) => str_ends_with($request->url(), '/bot123:abc/setWebhook')
+            && $request['url'] === 'https://watch.example.com/telegram/webhook/support'
+            && $request['secret_token'] === $this->secret
+            && $request['allowed_updates'] === ['message', 'callback_query']);
+    });
+
+    it('refuses a plain-HTTP site address without calling Telegram', function () {
+        URL::forceRootUrl('http://watch.test');
+        Http::fake();
+
+        $this->actingAs($this->admin)
+            ->postJson(route('api.settings.telegram-configs.webhook'), ['name' => 'support'])
+            ->assertStatus(422)
+            ->assertJsonPath('error', fn (string $error) => str_contains($error, 'HTTPS'));
+
+        Http::assertNothingSent();
+    });
+
+    it('passes on what Telegram says when it refuses', function () {
+        URL::forceRootUrl('https://watch.example.com');
+        URL::forceScheme('https');
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => false, 'description' => 'Unauthorized'], 401)]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('api.settings.telegram-configs.webhook'), ['name' => 'support'])
+            ->assertStatus(422)
+            ->assertJson(['error' => 'Unauthorized']);
+    });
+
+    it('is for people who may change Telegram settings', function () {
+        $viewer = User::factory()->create();
+        Http::fake();
+
+        $this->actingAs($viewer)
+            ->postJson(route('api.settings.telegram-configs.webhook'), ['name' => 'support'])
+            ->assertForbidden();
+
+        Http::assertNothingSent();
+    });
 });

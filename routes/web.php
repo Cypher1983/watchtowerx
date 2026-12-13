@@ -111,6 +111,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/api/settings/telegram-configs', [TelegramSettingsController::class, 'updateConfig'])->name('api.settings.telegram-configs.update');
     Route::patch('/api/settings/telegram-configs/toggle', [TelegramSettingsController::class, 'toggleConfig'])->name('api.settings.telegram-configs.toggle');
     Route::delete('/api/settings/telegram-configs', [TelegramSettingsController::class, 'deleteConfig'])->name('api.settings.telegram-configs.delete');
+    Route::post('/api/settings/telegram-configs/webhook', [TelegramSettingsController::class, 'connectWebhook'])->name('api.settings.telegram-configs.webhook');
 
     // Monitored Sites routes
     Route::resource('monitored-sites', MonitoredSitesController::class)->parameters([
