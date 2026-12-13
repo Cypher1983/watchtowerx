@@ -11,6 +11,19 @@ Route::get('/health', function () {
     return response()->json(['status' => 'ok', 'timestamp' => now()]);
 });
 
+// For an outside uptime monitor: 200 while the scheduler and the queue beat,
+// 503 when either is stale. Only states, no counts.
+Route::get('/health/self', function (App\Services\SystemServices\SelfHealthService $health) {
+    $report = $health->report();
+    $state = fn (bool $ok): string => $ok ? 'ok' : 'stale';
+
+    return response()->json([
+        'status' => $state($report['ok']),
+        'scheduler' => $state($report['scheduler']['ok']),
+        'queue' => $state($report['queue']['ok']),
+    ], $report['ok'] ? 200 : 503);
+})->middleware('throttle:60,1')->name('health.self');
+
 // Protected API routes (require authentication)
 Route::middleware(['auth:sanctum'])->group(function () {
     // User information

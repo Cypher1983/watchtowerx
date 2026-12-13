@@ -68,6 +68,14 @@ it('reports healthy while both beat, and stale after five minutes', function () 
         ->queue->ok->toBeFalse();
 });
 
+it('answers the uptime monitor with 200 or 503 and no counts', function () {
+    $this->getJson(route('health.self'))->assertStatus(503)->assertExactJson(['status' => 'stale', 'scheduler' => 'stale', 'queue' => 'stale']);
+
+    $this->artisan('self-health:beat');
+
+    $this->getJson(route('health.self'))->assertOk()->assertExactJson(['status' => 'ok', 'scheduler' => 'ok', 'queue' => 'ok']);
+});
+
 it('pings the outside dead-man check from the queue, https only', function () {
     config(['services.heartbeat.ping_url' => 'https://hc-ping.example.com/abc']);
     RecordQueueHeartbeatJob::dispatchSync();
