@@ -41,6 +41,9 @@ class TelegramService
 
     private const HTTP_SERVER_ERROR = 500;
 
+    /** The longest photo caption Telegram takes. */
+    public const MAX_CAPTION_LENGTH = 1024;
+
     /**
      * Send a message and log it: sent (with Telegram's message id), failed
      * (with the error) or held while Telegram is paused in Settings.
@@ -172,11 +175,18 @@ class TelegramService
     /**
      * Send a screenshot and log it like a message (the file itself is not kept).
      *
+     * @param  string|null  $caption  MarkdownV2 text under the photo, at most MAX_CAPTION_LENGTH
+     * @param  int|null  $replyTo  the Telegram message id the photo answers
      * @return array<string, mixed>
      */
-    public function sendPhotoFile(string $botToken, string $chatId, string $filePath, ?string $channel = null): array
+    public function sendPhotoFile(string $botToken, string $chatId, string $filePath, ?string $channel = null, ?string $caption = null, ?int $replyTo = null): array
     {
-        $log = ['message_text' => self::PHOTO_LOG_TEXT, 'channel' => $channel, 'kind' => TelegramActivity::KIND_PHOTO];
+        $log = [
+            'message_text' => $caption ?? self::PHOTO_LOG_TEXT,
+            'channel' => $channel,
+            'kind' => TelegramActivity::KIND_PHOTO,
+            'parse_mode' => $caption === null ? null : 'MarkdownV2',
+        ];
 
         // Same kill-switch as text messages: disabling Telegram must silence screenshots too.
         if (ConfigService::get('telegram_disabled', false)) {
@@ -189,9 +199,7 @@ class TelegramService
         try {
             $response = $this->telegram(self::PHOTO_TIMEOUT_SECONDS)
                 ->attach('photo', file_get_contents($filePath), 'screenshot.png')
-                ->post("https://api.telegram.org/bot{$botToken}/sendPhoto", [
-                    'chat_id' => $chatId,
-                ]);
+                ->post("https://api.telegram.org/bot{$botToken}/sendPhoto", $this->photoFields($chatId, $caption, $replyTo));
 
             if ($response->successful()) {
                 $this->logActivity($log + [
@@ -211,6 +219,28 @@ class TelegramService
 
             return ['success' => false, 'error' => $error];
         }
+    }
+
+    /**
+     * The form fields of a sendPhoto upload; nested values go as JSON.
+     *
+     * @return array<string, string>
+     */
+    private function photoFields(string $chatId, ?string $caption, ?int $replyTo): array
+    {
+        $fields = ['chat_id' => $chatId];
+
+        if ($caption !== null) {
+            $fields['caption'] = $caption;
+            $fields['parse_mode'] = 'MarkdownV2';
+        }
+
+        if ($replyTo !== null) {
+            // Still sent if the message it answers was deleted.
+            $fields['reply_parameters'] = (string) json_encode(['message_id' => $replyTo, 'allow_sending_without_reply' => true]);
+        }
+
+        return $fields;
     }
 
     /**
@@ -271,7 +301,12 @@ class TelegramService
         return $botToken === '' ? $text : str_replace($botToken, '[bot-token]', $text);
     }
 
-    public function sendPhotoByConfig(?string $configName, string $filePath): array
+    /**
+     * @param  string|null  $caption  MarkdownV2 text under the photo, at most MAX_CAPTION_LENGTH
+     * @param  int|null  $replyTo  the Telegram message id the photo answers
+     * @return array<string, mixed>
+     */
+    public function sendPhotoByConfig(?string $configName, string $filePath, ?string $caption = null, ?int $replyTo = null): array
     {
         if ($configName === null) {
             return ['success' => false, 'error' => 'No Telegram channel configured'];
@@ -284,7 +319,7 @@ class TelegramService
             return ['success' => false, 'error' => 'Telegram configuration missing'];
         }
 
-        return $this->sendPhotoFile($botToken, $chatId, $filePath, $configName);
+        return $this->sendPhotoFile($botToken, $chatId, $filePath, $configName, $caption, $replyTo);
     }
 
     /**
