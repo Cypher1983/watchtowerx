@@ -12,6 +12,7 @@ import FormTabs from '@/Components/Form/FormTabs.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
 import SidePanel from '@/Components/SidePanel.vue';
 import AppTabs from '@/Components/AppTabs.vue';
+import ResolvTicketActions from '@/Components/Resolv/ResolvTicketActions.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useDownDuration } from '@/composables/useDownDuration.js';
 import { useSystemHealth } from '@/composables/useSystemHealth.js';
@@ -222,34 +223,11 @@ const closeTicket = () => {
     selected.value = null;
 };
 
-// ── Ticket actions ───────────────────────────────────────────────────────────
-// Resolv acts as the signed-in user's email. Closing stays in Resolv: it
-// emails the requester.
+// ── Ticket actions (ResolvTicketActions) ─────────────────────────────────────
 
-const ACTION_STATUSES = ['open', 'pending', 'resolved'];
-const savingAction = ref(false);
-const actionError = ref(null);
-// Re-renders the selects after a refusal, so they show the ticket as it is again.
-const actionControlsKey = ref(0);
-watch(selected, (ticket, previous) => {
-    if (ticket?.reference_id !== previous?.reference_id) actionError.value = null;
-});
-
-const changeTicket = async (changes) => {
-    const ticket = selected.value;
-    if (!ticket || savingAction.value) return;
-    savingAction.value = true;
-    actionError.value = null;
-    try {
-        const { data } = await axios.patch(route('ops-board.ticket.update', ticket.reference_id), changes);
-        if (selected.value?.reference_id === ticket.reference_id) selected.value = { ...selected.value, ...data.data };
-        router.reload({ only: ['board'], preserveScroll: true });
-    } catch (error) {
-        actionError.value = error.response?.data?.message ?? 'Resolv could not be reached.';
-        actionControlsKey.value++;
-    } finally {
-        savingAction.value = false;
-    }
+const ticketChanged = (ticket) => {
+    if (selected.value?.reference_id === ticket.reference_id) selected.value = { ...selected.value, ...ticket };
+    router.reload({ only: ['board'], preserveScroll: true });
 };
 
 const AUTHOR_LABELS = { agent: 'Agent', customer: 'Customer', guest: 'Guest', integration: 'WatchTowerX' };
@@ -604,29 +582,7 @@ const wallGroups = computed(() => (groupedByServer.value
             <template v-if="selected">
                 <a v-if="selected.url" :href="selected.url" target="_blank" rel="noopener noreferrer" class="ops-open-link">Open in Resolv ↗</a>
 
-                <section v-if="can.manageResolvTickets" class="ops-actions" aria-label="Ticket actions">
-                    <div class="ops-actions__row">
-                        <button type="button" class="ops-pager__button" :disabled="savingAction" @click="changeTicket({ assignee: 'me' })">Assign to me</button>
-                        <button v-if="selected.assignee" type="button" class="ops-pager__button" :disabled="savingAction" @click="changeTicket({ assignee: null })">Unassign</button>
-                    </div>
-                    <div :key="actionControlsKey" class="ops-filters">
-                        <label>
-                            <span>Status</span>
-                            <select :value="selected.status" :disabled="savingAction" @change="changeTicket({ status: $event.target.value })">
-                                <option v-if="!ACTION_STATUSES.includes(selected.status)" :value="selected.status" disabled>{{ selected.status }}</option>
-                                <option v-for="status in ACTION_STATUSES" :key="status" :value="status">{{ status }}</option>
-                            </select>
-                        </label>
-                        <label>
-                            <span>Priority</span>
-                            <select :value="selected.priority" :disabled="savingAction" @change="changeTicket({ priority: $event.target.value })">
-                                <option v-for="priority in PRIORITY_OPTIONS" :key="priority" :value="priority">{{ priority }}</option>
-                            </select>
-                        </label>
-                    </div>
-                    <p v-if="savingAction" class="text-muted text-sm" role="status">Saving in Resolv…</p>
-                    <p v-else-if="actionError" class="ops-banner" role="alert">{{ actionError }}</p>
-                </section>
+                <ResolvTicketActions v-if="can.manageResolvTickets" :ticket="selected" @changed="ticketChanged" />
 
                 <p v-if="loadingDetail" class="text-muted text-sm" role="status">Loading the ticket…</p>
                 <p v-else-if="detailError" class="ops-banner" role="alert">{{ detailError }}</p>
@@ -1147,21 +1103,6 @@ const wallGroups = computed(() => (groupedByServer.value
 }
 
 .ops-open-link:hover { text-decoration: underline; }
-
-.ops-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 0.875rem;
-    border: 1px solid var(--border-primary);
-    border-radius: 10px;
-}
-
-.ops-actions__row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
 
 .ops-body {
     margin: 0;
