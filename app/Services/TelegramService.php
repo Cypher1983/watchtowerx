@@ -234,6 +234,33 @@ class TelegramService
     }
 
     /**
+     * Point the bot's updates at a URL of ours. Telegram sends the secret back
+     * in X-Telegram-Bot-Api-Secret-Token with every update.
+     *
+     * @param  list<string>  $allowedUpdates
+     * @return array{success: bool, error?: string}
+     */
+    public function setWebhook(string $botToken, string $url, string $secret, array $allowedUpdates): array
+    {
+        try {
+            $response = $this->telegram(self::TIMEOUT_SECONDS)
+                ->post("https://api.telegram.org/bot{$botToken}/setWebhook", [
+                    'url' => $url,
+                    'secret_token' => $secret,
+                    'allowed_updates' => $allowedUpdates,
+                ]);
+
+            if ($response->successful() && $response->json('ok') === true) {
+                return ['success' => true];
+            }
+
+            return ['success' => false, 'error' => (string) ($response->json('description') ?? $response->body())];
+        } catch (\Exception $e) {
+            return ['success' => false, 'error' => $this->redactToken($e->getMessage(), $botToken)];
+        }
+    }
+
+    /**
      * Send a screenshot and log it like a message (the file itself is not kept).
      *
      * @param  string|null  $caption  MarkdownV2 text under the photo, at most MAX_CAPTION_LENGTH

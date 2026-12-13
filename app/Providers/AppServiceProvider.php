@@ -20,6 +20,9 @@ class AppServiceProvider extends ServiceProvider
 {
     private const BEACON_REPORTS_PER_MINUTE = 60;
 
+    /** A busy group sends a few updates a second at most; Telegram retries what we refuse. */
+    private const TELEGRAM_UPDATES_PER_MINUTE = 300;
+
     /** "Run check now": one check per site this often, per user. */
     private const SITE_CHECK_COOLDOWN_SECONDS = 30;
 
@@ -53,6 +56,14 @@ class AppServiceProvider extends ServiceProvider
             return $token
                 ? Limit::perMinute(self::BEACON_REPORTS_PER_MINUTE)->by('beacon:'.hash('sha256', $token))
                 : Limit::perMinute(self::BEACON_REPORTS_PER_MINUTE)->by('beacon-ip:'.$request->ip());
+        });
+
+        // Updates for one bot: enough for a busy chat, not for a flood of forged posts.
+        RateLimiter::for('telegram-webhook', function (Request $request): Limit {
+            $config = $request->route('telegramConfig');
+            $key = is_object($config) ? $config->getKey() : (string) $config;
+
+            return Limit::perMinute(self::TELEGRAM_UPDATES_PER_MINUTE)->by('telegram-webhook:'.$key);
         });
 
         // On-demand HTTP checks hit real sites: one per site per cooldown, and a

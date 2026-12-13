@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use App\Services\SystemServices\TelegramConfigService;
 use App\Models\TelegramConfig;
+use App\Services\TelegramWebhookService;
 use Illuminate\Support\Facades\Gate;
 
 class TelegramSettingsController extends Controller
@@ -121,6 +122,30 @@ class TelegramSettingsController extends Controller
 
         $status = $validated['is_active'] ? 'enabled' : 'disabled';
         return response()->json(['message' => "Telegram configuration '{$validated['name']}' {$status}"]);
+    }
+
+    /**
+     * Point the channel's bot at our webhook, so it can answer people who
+     * message it.
+     */
+    public function connectWebhook(Request $request, TelegramWebhookService $webhooks): JsonResponse
+    {
+        $validated = $request->validate(['name' => 'required|string']);
+
+        $telegramConfig = TelegramConfig::where('name', $validated['name'])->firstOrFail();
+        Gate::authorize('update', $telegramConfig);
+
+        if (! $telegramConfig->is_active) {
+            return response()->json(['error' => 'Turn the channel on before connecting its webhook.'], 422);
+        }
+
+        $result = $webhooks->connect($telegramConfig);
+
+        if (! $result['success']) {
+            return response()->json(['error' => $result['error'] ?? 'Telegram refused the webhook.'], 422);
+        }
+
+        return response()->json(['message' => "Webhook connected for '{$telegramConfig->name}'"]);
     }
 
     /**
