@@ -38,11 +38,12 @@ const settingsHref = computed(() => {
     if (can.manageUsers) return route('users.index');
     if (can.manageRoles) return route('roles.index');
     if (can.manageAlertSounds) return route('settings.alert-sounds.index');
+    if (can.viewAuditLog) return route('audit-log.index');
 
     return null;
 });
 
-const onSettingsPage = () => route().current('settings.*') || route().current('users.*') || route().current('roles.*');
+const onSettingsPage = () => route().current('settings.*') || route().current('users.*') || route().current('roles.*') || route().current('audit-log.*');
 
 const onAlertsPage = () => route().current('recent-alerts') || route().current('telegram-activity*') || route().current('errors.*');
 </script>

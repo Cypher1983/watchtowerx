@@ -44,6 +44,7 @@ const pages = computed(() => {
         { title: 'Settings', href: route('settings.index'), show: can.viewSystemSettings },
         { title: 'Users', href: route('users.index'), show: can.manageUsers },
         { title: 'Roles', href: route('roles.index'), show: can.manageRoles },
+        { title: 'Audit log', href: route('audit-log.index'), show: can.viewAuditLog },
         { title: 'Profile', href: route('profile.edit'), show: true },
     ].filter((p) => p.show);
 });
