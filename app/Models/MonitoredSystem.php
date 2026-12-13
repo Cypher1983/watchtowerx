@@ -79,6 +79,15 @@ class MonitoredSystem extends Model
         'beacon_online',
         'resolv_application_slug',
         'github_repository_id',
+        'ssl_expires_at',
+        'ssl_issuer',
+        'ssl_error',
+        'ssl_checked_at',
+        'ssl_alerted_days',
+        'domain_expires_at',
+        'domain_error',
+        'domain_checked_at',
+        'domain_alerted_days',
     ];
 
     protected $casts = [
@@ -108,6 +117,12 @@ class MonitoredSystem extends Model
         'http_online' => 'boolean',
         'beacon_online' => 'boolean',
         'packages_reported_at' => 'datetime',
+        'ssl_expires_at' => 'datetime',
+        'ssl_checked_at' => 'datetime',
+        'ssl_alerted_days' => 'integer',
+        'domain_expires_at' => 'datetime',
+        'domain_checked_at' => 'datetime',
+        'domain_alerted_days' => 'integer',
     ];
 
     /** @return HasMany<Alert, $this> */
