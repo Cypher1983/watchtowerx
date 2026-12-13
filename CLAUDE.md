@@ -155,6 +155,10 @@ A deploy pipeline mutes a system's alerts with `POST /api/v1/systems/{system}/ma
 
 `TelegramService` logs every send to `telegram_activity`, messages and screenshots alike: `status` is `sent` (with Telegram's `telegram_message_id`), `failed` (with `error`, the bot token redacted, cut to `MAX_ERROR_LENGTH`) or `held` (Telegram paused in Settings), with the `channel` (the `telegram_configs` name), `parse_mode` and `disable_link_preview` it was sent with. Rows are history and never deleted. The Telegram activity page filters by status and counts the failed and held ones. Its Resend (`POST /telegram-activity/{id}/resend`, policy `resend`: view Telegram activity plus update Telegram settings) queues `ResendTelegramMessageJob`, which sends the stored text to the same channel and logs it with `resend_of_id`. `TelegramActivity::canBeResent()` allows only messages not sent, with a channel, and not already delivered by a resend, so a resend goes out once however often it is pressed. Screenshots are not kept and cannot be resent.
 
+### Site alert messages
+
+`SiteAlertMessage` writes the Telegram text of a site's down, reminder and up alerts (`SendSiteDownAlertJob`, `SendSiteUpAlertJob`): a first line that says it all ("Customer portal is DOWN · 30 min", "… is still DOWN", "… is back UP · down 30 min"), then the URL, the last error as the cause, server and ISP when set, exact times in the app's timezone ("13 Dec 14:02 SAST"), a hint by error type (`HINTS`) and links to the site page, the open Resolv ticket and the Email ISP link. A down alert goes out at once and its screenshot follows as a reply to it (a down site often keeps the screenshot waiting until it times out); an up alert's screenshot carries the alert as its caption, one post, unless the text is longer than `TelegramService::MAX_CAPTION_LENGTH`. A captioned photo is logged with its caption as the text.
+
 ### Inertia + Vue Patterns
 
 - Controllers always return `Inertia::render('PageComponent', [...props])` — never `view()` on auth routes.

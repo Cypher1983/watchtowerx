@@ -7,6 +7,7 @@ use App\Models\TelegramConfig;
 use App\Services\SystemServices\ConfigService;
 use App\Services\TelegramService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 
@@ -82,6 +83,24 @@ it('logs screenshots as photos, held while Telegram is paused', function () {
         ['kind' => 'photo', 'channel' => 'ops', 'status' => 'sent', 'telegram_message_id' => 7],
         ['kind' => 'photo', 'channel' => 'ops', 'status' => 'held', 'telegram_message_id' => null],
     ]);
+});
+
+it('sends a photo with a caption, as a reply, and logs the caption as its text', function () {
+    Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 8]])]);
+
+    $this->telegram->sendPhotoByConfig('ops', __FILE__, caption: '✅ *Shop is back UP*', replyTo: 41);
+
+    Http::assertSent(function (Request $request) {
+        $fields = collect($request->data())->pluck('contents', 'name');
+
+        return $fields['caption'] === '✅ *Shop is back UP*'
+            && $fields['parse_mode'] === 'MarkdownV2'
+            && $fields['reply_parameters'] === '{"message_id":41,"allow_sending_without_reply":true}';
+    });
+    expect(TelegramActivity::sole())
+        ->kind->toBe('photo')
+        ->message_text->toBe('✅ *Shop is back UP*')
+        ->parse_mode->toBe('MarkdownV2');
 });
 
 it('keeps only the start of a long error', function () {
