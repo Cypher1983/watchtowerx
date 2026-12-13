@@ -121,6 +121,18 @@ class ResolvOutageTicket extends Model
     }
 
     /**
+     * The reference the Resolv ticket was opened with, which every event on it
+     * must carry (Resolv answers 409 otherwise): the shared outage's for an
+     * outage that joined another's ticket, else its own.
+     */
+    public function ticketExternalRef(): string
+    {
+        return $this->isGrouped() && $this->groupedInto !== null
+            ? $this->groupedInto->externalRef()
+            : $this->externalRef();
+    }
+
+    /**
      * @param  Builder<ResolvOutageTicket>  $query
      * @return Builder<ResolvOutageTicket>
      */

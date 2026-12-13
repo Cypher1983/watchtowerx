@@ -43,7 +43,7 @@ class PostResolvRecoveryEventJob implements ShouldQueue
             'type' => 'recovered',
             'body' => $this->body(),
             'internal' => true,
-            'external_ref' => $this->ticket->externalRef(),
+            'external_ref' => $this->ticket->ticketExternalRef(),
             'occurred_at' => $this->ticket->recovered_at->toIso8601String(),
         ]);
 

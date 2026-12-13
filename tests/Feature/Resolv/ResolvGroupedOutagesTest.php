@@ -133,7 +133,8 @@ it('posts an internal note on the shared ticket and takes its reference', functi
         ->ticket_url->toBe('https://resolv.example/tickets/412');
     Http::assertSent(fn (Request $request) => $request['type'] === 'update'
         && $request['internal'] === true
-        && $request['external_ref'] === "wtx-outage-{$second->id}"
+        // Resolv answers 409 unless the reference is the one the ticket was opened with (#227).
+        && $request['external_ref'] === "wtx-outage-{$first->id}"
         && str_starts_with($request['body'], 'Also down: Mail relay, on the same server as Payments API, since'));
     Queue::assertNotPushed(PostResolvRecoveryEventJob::class);
 });
