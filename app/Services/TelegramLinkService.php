@@ -93,6 +93,20 @@ class TelegramLinkService
         return $user;
     }
 
+    /**
+     * What the profile shows about the user's link.
+     *
+     * @return array{linked: bool, username: ?string, linked_at: ?string}
+     */
+    public function profileState(User $user): array
+    {
+        return [
+            'linked' => $user->telegram_user_id !== null,
+            'username' => $user->telegram_username,
+            'linked_at' => $user->telegram_linked_at?->toIso8601String(),
+        ];
+    }
+
     public function unlink(User $user): void
     {
         $user->update(['telegram_user_id' => null, 'telegram_username' => null, 'telegram_linked_at' => null]);

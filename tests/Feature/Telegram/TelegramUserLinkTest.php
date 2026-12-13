@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Jobs\HandleTelegramUpdateJob;
 use App\Models\TelegramConfig;
 use App\Models\User;
-use App\Services\TelegramLinkService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
@@ -28,7 +27,7 @@ beforeEach(function () {
 
 function linkUrlFor(User $user): string
 {
-    return app(TelegramLinkService::class)->startUrl($user);
+    return test()->actingAs($user)->postJson(route('profile.telegram.store'))->assertOk()->json('url');
 }
 
 function pressStart(string $text, int $fromId = 777, ?string $username = 'ann_s'): void
@@ -105,6 +104,24 @@ it('does not link a user who was deactivated meanwhile', function () {
     expect($this->user->fresh()->telegram_user_id)->toBeNull();
 });
 
+it('unlinks from the profile', function () {
+    $this->user->update(['telegram_user_id' => 777, 'telegram_username' => 'ann_s', 'telegram_linked_at' => now()]);
+
+    $this->actingAs($this->user)->from(route('profile.edit'))
+        ->delete(route('profile.telegram.destroy'))
+        ->assertRedirect(route('profile.edit'));
+
+    expect($this->user->fresh()->telegram_user_id)->toBeNull();
+});
+
+it('says so when no bot listens yet', function () {
+    $this->bot->update(['webhook_connected_at' => null]);
+
+    $this->actingAs($this->user)->postJson(route('profile.telegram.store'))
+        ->assertStatus(422)
+        ->assertJsonPath('error', fn (string $error) => str_contains($error, 'connect a channel'));
+});
+
 it('uses the active channel connected last', function () {
     TelegramConfig::create([
         'name' => 'ops', 'bot_token' => '456:def', 'chat_id' => '-200',
@@ -112,4 +129,17 @@ it('uses the active channel connected last', function () {
     ]);
 
     expect(linkUrlFor($this->user))->toStartWith('https://t.me/OpsBot?start=');
+});
+
+it('shows the link on the profile page', function () {
+    $this->user->update(['telegram_user_id' => 777, 'telegram_username' => 'ann_s', 'telegram_linked_at' => now()]);
+
+    $this->actingAs($this->user)->get(route('profile.edit'))
+        ->assertInertia(fn ($page) => $page
+            ->where('telegram.linked', true)
+            ->where('telegram.username', 'ann_s'));
+});
+
+it('is only for signed-in users', function () {
+    $this->postJson(route('profile.telegram.store'))->assertUnauthorized();
 });

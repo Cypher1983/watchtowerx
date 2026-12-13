@@ -5,6 +5,7 @@ import DeleteUserForm from './Partials/DeleteUserForm.vue';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
 import ThemePreferenceForm from './Partials/ThemePreferenceForm.vue';
+import TelegramLinkForm from './Partials/TelegramLinkForm.vue';
 import { Head } from '@inertiajs/vue3';
 
 defineProps({
@@ -13,6 +14,10 @@ defineProps({
     },
     status: {
         type: String,
+    },
+    telegram: {
+        type: Object,
+        required: true,
     },
 });
 </script>
@@ -34,6 +39,7 @@ defineProps({
                     </div>
                 </div>
                 <ThemePreferenceForm />
+                <TelegramLinkForm :telegram="telegram" />
                 <div class="w-full">
                     <DeleteUserForm class="w-full" />
                 </div>
