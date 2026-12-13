@@ -18,6 +18,7 @@ use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
 use App\Services\MonitoredSystemServices\SiteDashboardService;
 use App\Services\MonitoredSystemServices\UrlMonitorService;
+use App\Services\Resolv\OutageTicketHistoryService;
 use App\Services\SystemServices\CsvExporter;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -53,6 +54,7 @@ class MonitoredSitesController extends Controller
         private readonly AlertContactService $contactService,
         private readonly DailyStatusService $dailyStatus,
         private readonly UrlMonitorService $urlMonitor,
+        private readonly OutageTicketHistoryService $outageTickets,
     ) {}
 
     /**
@@ -230,6 +232,7 @@ class MonitoredSitesController extends Controller
             // With the acknowledgement fields for the site header.
             'site' => fn (): MonitoredSystem => $this->siteRecord($monitoredSite)->withOutageAcknowledgement(),
             'siteContacts' => fn (): array => $this->siteContacts($monitoredSite, $canEdit),
+            'outageTickets' => fn (): array => $this->outageTickets->forSite($monitoredSite, $canEdit),
             'canEditSite' => $canEdit,
         ]);
     }
