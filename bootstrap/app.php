@@ -12,6 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         then: function (): void {
             \Illuminate\Support\Facades\Route::group([], __DIR__.'/../routes/beacon.php');
+            \Illuminate\Support\Facades\Route::group([], __DIR__.'/../routes/telegram.php');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
