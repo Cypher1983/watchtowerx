@@ -14,6 +14,7 @@ use App\Models\TelegramConfig;
 use App\Services\MonitoredSystemServices\SiteAlertMessage;
 use App\Services\ScreenshotService;
 use App\Services\SystemServices\ConfigService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -95,6 +96,42 @@ it('says when the site answers again but its system is still down', function () 
     expect($this->messages->up($this->site, 300, 200))
         ->toStartWith('✅ *Customer portal answers again · down 30 min*')
         ->toContain('_This signal recovered, but the system is still down: Down \(beacon silent\)\._');
+});
+
+it('lists each site of a server outage on its own line, under one title', function () {
+    $shop = MonitoredSystem::factory()->create([
+        'name' => 'Shop', 'server_id' => $this->site->server_id, 'is_active' => true, 'http_online' => false, 'is_online' => false,
+        'last_downtime_at' => '2026-12-13 14:20:00', 'last_error' => 'HTTP 502',
+    ]);
+    $this->site->update(['last_error' => 'Connection timed out']);
+
+    $lines = explode("\n", $this->messages->serverDown(new Collection([$this->site, $shop]), 0, 'web-01', false));
+
+    expect($lines)->toBe([
+        '🚨 *web\\-01: both sites DOWN · 30 min*',
+        '• [Customer portal]('.route('monitored-sites.show', $this->site).') · Connection timed out',
+        '• [Shop]('.route('monitored-sites.show', $shop).') · HTTP 502',
+        '*Down since:* 13 Dec 14:02 SAST',
+        '[Open web\\-01]('.route('servers.show', $this->site->server_id).')',
+    ]);
+    expect($this->messages->serverDown(new Collection([$this->site, $shop]), 1, 'web-01', true))
+        ->toStartWith('⏰ *web\\-01: 2 sites still DOWN, 1 still up · 30 min*');
+});
+
+it('lists each site of a server recovery with its check, and the sites still down', function () {
+    $shop = MonitoredSystem::factory()->create(['name' => 'Shop', 'server_id' => null, 'is_active' => true, 'http_online' => true, 'is_online' => true]);
+    $this->site->update(['http_online' => true, 'is_online' => true, 'server_id' => null]);
+    $checks = [$this->site->id => ['response_time' => 412.0, 'status_code' => 200], $shop->id => ['response_time' => 98.6, 'status_code' => 200]];
+
+    $lines = explode("\n", $this->messages->serverUp(new Collection([$this->site->fresh(), $shop]), $checks, collect(['Wiki']), '203.0.113.7'));
+
+    expect($lines)->toBe([
+        '✅ *203\\.0\\.113\\.7: 2 sites back UP, 1 still down · down 30 min*',
+        '• [Customer portal]('.route('monitored-sites.show', $this->site).') · HTTP 200 in 412 ms',
+        '• [Shop]('.route('monitored-sites.show', $shop).') · HTTP 200 in 99 ms',
+        '*Still down:* Wiki',
+        '*Down:* 13 Dec 14:02 SAST → 14:32 SAST',
+    ]);
 });
 
 it('writes durations short', function (int $minutes, string $expected) {
