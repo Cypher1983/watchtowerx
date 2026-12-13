@@ -37,6 +37,7 @@ class ScheduledTask extends Model
         'releases:sync',
         'advisories:sync',
         'expiry:check',
+        'alerts:escalate',
     ];
 
     protected $casts = [
