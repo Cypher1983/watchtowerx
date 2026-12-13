@@ -2,13 +2,22 @@
 
 declare(strict_types=1);
 
+use App\Jobs\SendSiteDownAlertJob;
+use App\Jobs\SendSiteUpAlertJob;
 use App\Models\Error;
 use App\Models\Isp;
 use App\Models\MonitoredSystem;
 use App\Models\ResolvOutageTicket;
 use App\Models\Server;
+use App\Models\TelegramActivity;
+use App\Models\TelegramConfig;
 use App\Services\MonitoredSystemServices\SiteAlertMessage;
+use App\Services\ScreenshotService;
+use App\Services\SystemServices\ConfigService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
@@ -98,3 +107,45 @@ it('writes durations short', function (int $minutes, string $expected) {
     [1440, '1 d'],
     [1620, '1 d 3 h'],
 ]);
+
+describe('screenshots', function () {
+    beforeEach(function () {
+        ConfigService::set('send_monitored_site_notifications', true);
+        ConfigService::set('telegram_disabled', false);
+        $channel = TelegramConfig::create(['name' => 'Ops', 'bot_token' => '123:token', 'chat_id' => '-100', 'is_active' => true]);
+        $this->site->update(['telegram_config_id' => $channel->id]);
+        Mail::fake();
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 901]])]);
+        $this->mock(ScreenshotService::class, fn ($mock) => $mock->shouldReceive('capture')->andReturnUsing(function () {
+            $path = tempnam(sys_get_temp_dir(), 'shot');
+            file_put_contents($path, 'png');
+
+            return $path;
+        }));
+    });
+
+    it('sends a recovery as one post: the screenshot with the alert as its caption', function () {
+        $this->site->update(['http_online' => true, 'is_online' => true, 'status' => 'Up']);
+
+        app()->call([new SendSiteUpAlertJob($this->site, 412.0, 200, []), 'handle']);
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/sendPhoto')
+            && collect($request->data())->contains(fn ($part) => $part['name'] === 'caption' && str_starts_with($part['contents'], '✅ *Customer portal is back UP')));
+        expect(TelegramActivity::sole())
+            ->kind->toBe(TelegramActivity::KIND_PHOTO)
+            ->message_text->toStartWith('✅ *Customer portal is back UP');
+    });
+
+    it('sends a down alert at once and its screenshot as a reply to it', function () {
+        app()->call([new SendSiteDownAlertJob($this->site, false, []), 'handle']);
+
+        $sent = Http::recorded()->map(fn ($pair) => $pair[0]);
+        expect($sent)->toHaveCount(2)
+            ->and($sent[0]->url())->toEndWith('/sendMessage')
+            ->and($sent[0]['text'])->toStartWith('🚨 *Customer portal is DOWN')
+            ->and($sent[1]->url())->toEndWith('/sendPhoto')
+            ->and(collect($sent[1]->data())->firstWhere('name', 'reply_parameters')['contents'])
+            ->toBe('{"message_id":901,"allow_sending_without_reply":true}');
+    });
+});

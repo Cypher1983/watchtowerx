@@ -47,11 +47,18 @@ class SendSiteUpAlertJob implements ShouldQueue
             return;
         }
 
-        $message = $messages->up($this->site, $this->responseTime, $this->statusCode);
-
+        $message = app(AlertPolicy::class)->tagged($this->site, $messages->up($this->site, $this->responseTime, $this->statusCode), $telegram);
         $telegramConfigName = $channels->nameFor($this->site);
 
-        $result = $telegram->sendMessageByConfig($telegramConfigName, app(AlertPolicy::class)->tagged($this->site, $message, $telegram));
+        // The site answers again, so its screenshot comes quickly: one post, the
+        // photo carrying the alert as its caption. Without one (or with a caption
+        // too long for Telegram) the alert goes as text.
+        $screenshotPath = $screenshots->capture($this->site->url);
+        $asCaption = $screenshotPath !== null && mb_strlen($message) <= TelegramService::MAX_CAPTION_LENGTH;
+
+        $result = $asCaption
+            ? $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath, caption: $message)
+            : $telegram->sendMessageByConfig($telegramConfigName, $message);
 
         $delivered = $result['success'];
 
@@ -64,10 +71,10 @@ class SendSiteUpAlertJob implements ShouldQueue
 
         $this->recordAlert($delivered);
 
-        $screenshotPath = $screenshots->capture($this->site->url);
-
-        if ($screenshotPath) {
-            $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath);
+        if ($screenshotPath !== null) {
+            if (! $asCaption) {
+                $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath);
+            }
             @unlink($screenshotPath);
         }
     }

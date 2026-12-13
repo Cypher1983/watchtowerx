@@ -80,8 +80,11 @@ class SendSiteDownAlertJob implements ShouldQueue
 
         $screenshotPath = $screenshots->capture($this->site->url);
 
+        // Sent after the alert rather than under it: a down site often keeps the
+        // screenshot waiting until it times out, and the alert must not wait.
         if ($screenshotPath) {
-            $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath);
+            $replyTo = $result['response']['result']['message_id'] ?? null;
+            $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath, replyTo: is_int($replyTo) ? $replyTo : null);
             @unlink($screenshotPath);
         }
     }
