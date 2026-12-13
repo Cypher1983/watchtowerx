@@ -7,6 +7,7 @@ use App\Http\Controllers\EmailTestController;
 use App\Http\Controllers\ErrorsController;
 use App\Http\Controllers\IspController;
 use App\Http\Controllers\IspOutageEmailController;
+use App\Http\Controllers\MaintenanceSchedulesController;
 use App\Http\Controllers\MonitoredSitesController;
 use App\Http\Controllers\OpsBoardController;
 use App\Http\Controllers\ProfileController;
@@ -128,6 +129,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/monitored-sites/{monitoredSite}/toggle-beaconx-monitoring', [MonitoredSitesController::class, 'toggleBeaconXMonitoring'])->name('monitored-sites.toggle-beaconx-monitoring');
     Route::post('/monitored-sites/{monitoredSite}/check', [MonitoredSitesController::class, 'runCheck'])->middleware('throttle:site-check')->name('monitored-sites.check');
     Route::post('/monitored-sites/{monitoredSite}/acknowledge', [MonitoredSitesController::class, 'acknowledgeOutage'])->name('monitored-sites.acknowledge');
+    Route::post('/monitored-sites/{monitoredSite}/maintenance-schedules', [MaintenanceSchedulesController::class, 'store'])->name('monitored-sites.maintenance-schedules.store');
+    Route::patch('/monitored-sites/{monitoredSite}/maintenance-schedules/{schedule}/toggle', [MaintenanceSchedulesController::class, 'toggle'])->name('monitored-sites.maintenance-schedules.toggle');
+    Route::delete('/monitored-sites/{monitoredSite}/maintenance-schedules/{schedule}', [MaintenanceSchedulesController::class, 'destroy'])->name('monitored-sites.maintenance-schedules.destroy');
     Route::post('/monitored-sites/{monitoredSite}/regenerate-api-token', [MonitoredSitesController::class, 'regenerateApiToken'])->name('monitored-sites.regenerate-api-token');
     Route::patch('/monitored-sites/{monitoredSiteId}/restore', [MonitoredSitesController::class, 'restore'])->name('monitored-sites.restore');
     Route::delete('/monitored-sites/{monitoredSiteId}/force-delete', [MonitoredSitesController::class, 'forceDelete'])->name('monitored-sites.force-delete');

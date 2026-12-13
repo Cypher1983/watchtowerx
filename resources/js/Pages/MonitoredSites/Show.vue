@@ -5,6 +5,7 @@ import SiteHeader from '@/Components/Site/SiteHeader.vue';
 import SiteChecks from '@/Components/Site/SiteChecks.vue';
 import SiteContacts from '@/Components/Site/SiteContacts.vue';
 import SiteDetails from '@/Components/Site/SiteDetails.vue';
+import MaintenanceSchedules from '@/Components/Site/MaintenanceSchedules.vue';
 import SiteOutageTickets from '@/Components/Site/SiteOutageTickets.vue';
 import AppTabs from '@/Components/AppTabs.vue';
 import SiteSummaryCards from '@/Components/Dashboard/SiteSummaryCards.vue';
@@ -38,6 +39,7 @@ const props = defineProps({
     // The site's own alert contacts; emails only for those who may edit the site.
     siteContacts: { type: Array, default: () => [] },
     canEditSite: { type: Boolean, default: false },
+    maintenanceSchedules: { type: Array, default: () => [] },
     // Resolv outage tickets, newest first (OutageTicketHistoryService).
     outageTickets: { type: Array, default: () => [] },
 });
@@ -737,6 +739,7 @@ const formatDate = (dateString) => {
                 <template #details>
                     <div class="site-tab-card">
                         <SiteDetails v-if="props.site" :site="props.site" />
+                        <MaintenanceSchedules v-if="props.site" :site-id="props.site.id" :schedules="maintenanceSchedules" :can-edit="canEditSite" />
                     </div>
                 </template>
             </AppTabs>
