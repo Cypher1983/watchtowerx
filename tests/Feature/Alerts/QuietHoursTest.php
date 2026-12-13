@@ -7,9 +7,11 @@ use App\Jobs\SendSiteUpAlertJob;
 use App\Models\EnvironmentAlertPolicy;
 use App\Models\MonitoredSystem;
 use App\Models\TelegramConfig;
+use App\Models\User;
 use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\ScreenshotService;
 use App\Services\SystemServices\ConfigService;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -99,4 +101,42 @@ it('sends the recovery quietly in quiet hours, with a sound outside them', funct
     app()->call([new SendSiteUpAlertJob($this->site->fresh(), 120, 200, []), 'handle']);
 
     expect(silentFlags())->toBe([true, false]);
+});
+
+describe('setting quiet hours', function () {
+    beforeEach(function () {
+        $this->seed(RolePermissionSeeder::class);
+        $this->admin = tap(User::factory()->create())->assignRole('admin');
+    });
+
+    function saveQuiet(array $times)
+    {
+        return test()->actingAs(test()->admin)->patch(route('settings.update-environment-alert-policy', 'Production'), [
+            'telegram' => true, 'email' => true, 'sound' => true, ...$times,
+        ]);
+    }
+
+    it('saves both times and shows them in Settings', function () {
+        saveQuiet(['quiet_from' => '22:00', 'quiet_until' => '06:00'])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin)->get(route('settings.index'))
+            ->assertInertia(fn ($page) => $page
+                ->where('environmentAlertPolicies.0.quiet_from', '22:00')
+                ->where('environmentAlertPolicies.0.quiet_until', '06:00'));
+    });
+
+    it('needs both times or neither, and two different ones', function () {
+        saveQuiet(['quiet_from' => '22:00', 'quiet_until' => null])->assertSessionHasErrors('quiet_until');
+        saveQuiet(['quiet_from' => '22:00', 'quiet_until' => '22:00'])->assertSessionHasErrors('quiet_until');
+        saveQuiet(['quiet_from' => '25:00', 'quiet_until' => '06:00'])->assertSessionHasErrors('quiet_from');
+    });
+
+    it('clears them, and leaves them alone when only the switches change', function () {
+        saveQuiet(['quiet_from' => '22:00', 'quiet_until' => '06:00']);
+        saveQuiet([]);
+        expect(EnvironmentAlertPolicy::where('environment', 'Production')->sole()->quiet_from)->toStartWith('22:00');
+
+        saveQuiet(['quiet_from' => null, 'quiet_until' => null])->assertSessionHasNoErrors();
+        expect(EnvironmentAlertPolicy::where('environment', 'Production')->sole()->quiet_from)->toBeNull();
+    });
 });

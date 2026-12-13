@@ -38,6 +38,26 @@ const toggle = (environment, channel) => {
     });
 };
 
+// Quiet hours: Telegram alerts arrive without a sound, except a first down
+// alert. Saved once both times are set, or both cleared.
+const quietErrors = reactive({});
+const saveQuiet = (environment) => {
+    const policy = local[environment];
+    const from = policy.quiet_from || null;
+    const until = policy.quiet_until || null;
+    if (saving[environment] || (from === null) !== (until === null)) return;
+
+    saving[environment] = true;
+    quietErrors[environment] = '';
+    const { telegram, email, sound } = policy;
+    router.patch(route('settings.update-environment-alert-policy', environment), { telegram, email, sound, quiet_from: from, quiet_until: until }, {
+        preserveState: true,
+        preserveScroll: true,
+        onError: (errors) => { quietErrors[environment] = errors.quiet_until || errors.quiet_from || 'Could not save the quiet hours.'; },
+        onFinish: () => { saving[environment] = false; },
+    });
+};
+
 // Null keeps the monitoring alerts channel; a site's own channel still wins.
 const pickChannel = (environment, value) => {
     if (saving[environment]) return;
@@ -61,6 +81,7 @@ const pickChannel = (environment, value) => {
         <p class="settings-card-desc">
             Where each environment's alerts go, while Telegram and email notifications are on overall.
             The Telegram channel applies to sites without a channel of their own.
+            During quiet hours Telegram alerts arrive without a sound, except a site's or server's first down alert.
             Every alert is still listed on the Alerts page.
         </p>
         <table class="policy-table">
@@ -69,6 +90,7 @@ const pickChannel = (environment, value) => {
                     <th scope="col">Environment</th>
                     <th v-for="channel in CHANNELS" :key="channel.key" scope="col">{{ channel.label }}</th>
                     <th scope="col">Telegram channel</th>
+                    <th scope="col">Quiet hours</th>
                 </tr>
             </thead>
             <tbody>
@@ -93,6 +115,28 @@ const pickChannel = (environment, value) => {
                             <option value="">Monitoring alerts channel</option>
                             <option v-for="channel in props.channels" :key="channel.id" :value="channel.id">{{ channel.name }}</option>
                         </select>
+                    </td>
+                    <td>
+                        <div class="quiet-hours">
+                            <input
+                                v-model="local[policy.environment].quiet_from"
+                                type="time"
+                                class="channel-pick"
+                                :aria-label="`${policy.environment} quiet from`"
+                                :disabled="Boolean(saving[policy.environment])"
+                                @change="saveQuiet(policy.environment)"
+                            >
+                            <span class="text-muted">to</span>
+                            <input
+                                v-model="local[policy.environment].quiet_until"
+                                type="time"
+                                class="channel-pick"
+                                :aria-label="`${policy.environment} quiet until`"
+                                :disabled="Boolean(saving[policy.environment])"
+                                @change="saveQuiet(policy.environment)"
+                            >
+                        </div>
+                        <p v-if="quietErrors[policy.environment]" class="text-xs text-red-400 mt-1" role="alert">{{ quietErrors[policy.environment] }}</p>
                     </td>
                 </tr>
             </tbody>
@@ -135,6 +179,12 @@ const pickChannel = (environment, value) => {
     background: var(--bg-card);
     color: var(--text-primary);
     font-size: 0.8125rem;
+}
+
+.quiet-hours {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
 }
 
 .channel-pick:disabled {
