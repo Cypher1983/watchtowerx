@@ -169,6 +169,8 @@ Users link their Telegram account from the profile (`TelegramLinkForm.vue`, `Pro
 
 A site's down alert (the full one, not a reminder reply) carries 👀 Acknowledge and 🔕 Mute 1 h buttons (`TelegramAlertButtons`, callback data `ack:<id>` / `mute:<id>`) when its channel's webhook is connected. `TelegramCallbackHandler` acts as the active user whose `telegram_user_id` pressed it, through the same policies as the web (`acknowledgeOutage`; `update` for the one-hour maintenance window via `MaintenanceWindowService`), answers on the button, and replies under the alert with who did what. The recovery edit drops the buttons.
 
+The bot answers `/status` (counts, sites down longest first, maintenance), `/down` (every site down with its cause and who acknowledged) and `/help` in private chats and groups (`TelegramCommandHandler::COMMANDS`; `/cmd@OtherBot` is ignored). Senders must be linked and active with `viewAny` on sites; `/help` needs neither. Connecting a webhook also calls `setMyCommands`, so the commands show in Telegram's menu. `/start <token>` is only taken in a private chat.
+
 ### Inertia + Vue Patterns
 
 - Controllers always return `Inertia::render('PageComponent', [...props])` — never `view()` on auth routes.
