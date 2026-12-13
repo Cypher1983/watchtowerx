@@ -10,6 +10,7 @@ use App\Jobs\PostResolvRecoveryEventJob;
 use App\Models\MonitoredSystem;
 use App\Models\ResolvOutageTicket;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Turns WatchTowerX outages into Resolv tickets: one ticket per outage, opened
@@ -104,5 +105,85 @@ class ResolvOutageService
         if ($ticket->status === ResolvOutageTicket::STATUS_OPENED && is_feature_enabled('resolv_integration')) {
             PostResolvRecoveryEventJob::dispatch($ticket);
         }
+    }
+
+    /**
+     * Queues again the step that failed for an outage: opening its ticket,
+     * noting it on the ticket it joined, or posting its recovery. The ticket is
+     * claimed with a conditional update first, so pressing Retry twice queues
+     * one job. False when there is nothing to retry or the integration is off.
+     */
+    public function retry(ResolvOutageTicket $ticket): bool
+    {
+        if (! is_feature_enabled('resolv_integration')) {
+            return false;
+        }
+
+        return match ($ticket->retryAction()) {
+            ResolvOutageTicket::RETRY_OPEN => $this->retryOpen($ticket),
+            ResolvOutageTicket::RETRY_GROUP_NOTE => $this->retryGroupNote($ticket),
+            ResolvOutageTicket::RETRY_RECOVERY => $this->retryRecovery($ticket),
+            default => false,
+        };
+    }
+
+    private function retryOpen(ResolvOutageTicket $ticket): bool
+    {
+        $claimed = DB::transaction(function () use ($ticket): bool {
+            if (! $this->claim($ticket, ['status' => ResolvOutageTicket::STATUS_FAILED], ['status' => ResolvOutageTicket::STATUS_PENDING, 'last_error' => null])) {
+                return false;
+            }
+
+            // Outages that gave up with it are noted on it once it opens.
+            $ticket->groupMembers()
+                ->where('status', ResolvOutageTicket::STATUS_FAILED)
+                ->update(['status' => ResolvOutageTicket::STATUS_PENDING, 'last_error' => null]);
+
+            return true;
+        });
+
+        if ($claimed) {
+            OpenResolvOutageTicketJob::dispatch($ticket->refresh());
+        }
+
+        return $claimed;
+    }
+
+    private function retryGroupNote(ResolvOutageTicket $ticket): bool
+    {
+        if (! $this->claim($ticket, ['status' => ResolvOutageTicket::STATUS_FAILED], ['status' => ResolvOutageTicket::STATUS_PENDING, 'last_error' => null])) {
+            return false;
+        }
+
+        PostResolvGroupedOutageJob::dispatch($ticket->refresh());
+
+        return true;
+    }
+
+    private function retryRecovery(ResolvOutageTicket $ticket): bool
+    {
+        if (! $this->claim($ticket, ['recovery_posted_at' => null], ['recovery_error' => null], 'recovery_error')) {
+            return false;
+        }
+
+        PostResolvRecoveryEventJob::dispatch($ticket->refresh());
+
+        return true;
+    }
+
+    /**
+     * Updates the ticket only while it is still in the state the retry was
+     * offered for; true when this call made the change.
+     *
+     * @param  array<string, mixed>  $while
+     * @param  array<string, mixed>  $changes
+     */
+    private function claim(ResolvOutageTicket $ticket, array $while, array $changes, ?string $notNull = null): bool
+    {
+        return ResolvOutageTicket::query()
+            ->whereKey($ticket->id)
+            ->where($while)
+            ->when($notNull, fn ($query, string $column) => $query->whereNotNull($column))
+            ->update($changes) === 1;
     }
 }

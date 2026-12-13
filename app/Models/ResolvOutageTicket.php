@@ -23,6 +23,15 @@ class ResolvOutageTicket extends Model
 
     public const SOURCE = 'watchtowerx';
 
+    /** Retry opens the ticket again. */
+    public const RETRY_OPEN = 'open';
+
+    /** Retry notes the outage on the ticket it joined again. */
+    public const RETRY_GROUP_NOTE = 'group_note';
+
+    /** Retry posts the recovery event again. */
+    public const RETRY_RECOVERY = 'recovery';
+
     protected $fillable = [
         'monitored_system_id',
         'grouped_into_id',
@@ -78,6 +87,29 @@ class ResolvOutageTicket extends Model
     public function isGrouped(): bool
     {
         return $this->grouped_into_id !== null;
+    }
+
+    /**
+     * What Retry would do for this outage, or null when nothing failed or a
+     * retry cannot help: an outage that joined a ticket which itself failed to
+     * open waits for that ticket, whose retry brings it along.
+     */
+    public function retryAction(): ?string
+    {
+        if ($this->status === self::STATUS_FAILED) {
+            if (! $this->isGrouped()) {
+                return self::RETRY_OPEN;
+            }
+
+            return $this->groupedInto?->status === self::STATUS_OPENED ? self::RETRY_GROUP_NOTE : null;
+        }
+
+        if ($this->status === self::STATUS_OPENED && $this->recovered_at !== null
+            && $this->recovery_posted_at === null && $this->recovery_error !== null) {
+            return self::RETRY_RECOVERY;
+        }
+
+        return null;
     }
 
     /**

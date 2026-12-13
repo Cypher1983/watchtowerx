@@ -5,6 +5,7 @@ import SiteHeader from '@/Components/Site/SiteHeader.vue';
 import SiteChecks from '@/Components/Site/SiteChecks.vue';
 import SiteContacts from '@/Components/Site/SiteContacts.vue';
 import SiteDetails from '@/Components/Site/SiteDetails.vue';
+import SiteOutageTickets from '@/Components/Site/SiteOutageTickets.vue';
 import AppTabs from '@/Components/AppTabs.vue';
 import SiteSummaryCards from '@/Components/Dashboard/SiteSummaryCards.vue';
 import Chart from '@/Components/Dashboard/Chart.vue';
@@ -37,6 +38,8 @@ const props = defineProps({
     // The site's own alert contacts; emails only for those who may edit the site.
     siteContacts: { type: Array, default: () => [] },
     canEditSite: { type: Boolean, default: false },
+    // Resolv outage tickets, newest first (OutageTicketHistoryService).
+    outageTickets: { type: Array, default: () => [] },
 });
 const site = computed(() => props.site ?? props.systems?.[0] ?? null);
 
@@ -46,9 +49,14 @@ const activeTab = ref('overview');
 const siteTabs = computed(() => {
     const cronProblems = (props.cronJobs ?? []).filter((job) => job.problem).length;
     const vulnerable = props.packageAdvisories?.vulnerable?.length ?? 0;
+    const ticketProblems = props.outageTickets.filter((ticket) => ticket.needs_attention).length;
     return [
         { key: 'overview', label: 'Overview' },
         { key: 'checks', label: 'Checks and history' },
+        // Only for sites linked to Resolv, or that were.
+        ...(site.value?.resolv_application_slug || props.outageTickets.length
+            ? [{ key: 'tickets', label: 'Outage tickets', count: ticketProblems, countTone: 'error', countLabel: 'need attention' }]
+            : []),
         { key: 'cron', label: 'Cron jobs', count: cronProblems, countTone: 'warning', countLabel: 'need attention' },
         { key: 'packages', label: 'Packages', count: vulnerable, countTone: 'error', countLabel: 'vulnerable' },
         { key: 'contacts', label: 'Contacts', count: props.siteContacts.length, countTone: 'neutral', countLabel: 'contacts' },
@@ -415,7 +423,7 @@ const formatDate = (dateString) => {
     <AuthenticatedLayout>
         <template #header>
             <!-- Breadcrumb, status, outage, Run check and Edit. -->
-            <SiteHeader v-if="site" :site="site">
+            <SiteHeader v-if="site" :site="site" @show-tickets="activeTab = 'tickets'">
                 <template #meta>
                     <div v-if="refreshFailed" class="dashboard-meta dashboard-meta--stale" role="status">
                         Refresh failed, showing data from {{ lastUpdated }}
@@ -698,6 +706,12 @@ const formatDate = (dateString) => {
                 <template #checks>
                     <div class="site-tab-card">
                         <SiteChecks v-if="props.site" :site="props.site" />
+                    </div>
+                </template>
+
+                <template #tickets>
+                    <div class="site-tab-card">
+                        <SiteOutageTickets :tickets="outageTickets" :linked="!!site?.resolv_application_slug" />
                     </div>
                 </template>
 

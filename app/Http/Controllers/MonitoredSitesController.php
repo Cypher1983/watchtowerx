@@ -18,6 +18,7 @@ use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
 use App\Services\MonitoredSystemServices\SiteDashboardService;
 use App\Services\MonitoredSystemServices\UrlMonitorService;
+use App\Services\Resolv\OutageTicketHistoryService;
 use App\Services\SystemServices\CsvExporter;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -53,6 +54,7 @@ class MonitoredSitesController extends Controller
         private readonly AlertContactService $contactService,
         private readonly DailyStatusService $dailyStatus,
         private readonly UrlMonitorService $urlMonitor,
+        private readonly OutageTicketHistoryService $outageTickets,
     ) {}
 
     /**
@@ -230,6 +232,7 @@ class MonitoredSitesController extends Controller
             // With the acknowledgement fields for the site header.
             'site' => fn (): MonitoredSystem => $this->siteRecord($monitoredSite)->withOutageAcknowledgement(),
             'siteContacts' => fn (): array => $this->siteContacts($monitoredSite, $canEdit),
+            'outageTickets' => fn (): array => $this->outageTickets->forSite($monitoredSite, $canEdit),
             'canEditSite' => $canEdit,
         ]);
     }
@@ -271,10 +274,11 @@ class MonitoredSitesController extends Controller
         $missedBeacons = $this->incidentCounting->countMissedBeaconsForSystemsBulk([$monitoredSite->id], now()->subDays(30), now());
         $monitoredSite->missed_beacons_30d = $missedBeacons[$monitoredSite->id] ?? 0;
 
-        // The Resolv ticket of the outage under way, for the header's link.
+        // The Resolv ticket of the outage under way, for the header: a link
+        // once it is open, else whether it is still opening or failed.
         $monitoredSite->setAttribute('open_ticket', $monitoredSite->resolvOutageTickets()->ongoing()
-            ->whereNotNull('ticket_url')->latest('id')
-            ->first(['reference_id', 'ticket_url'])?->only(['reference_id', 'ticket_url']));
+            ->latest('id')
+            ->first(['reference_id', 'ticket_url', 'status'])?->only(['reference_id', 'ticket_url', 'status']));
 
         return $monitoredSite;
     }
