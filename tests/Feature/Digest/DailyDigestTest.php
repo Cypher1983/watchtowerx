@@ -6,6 +6,7 @@ use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
 use App\Models\MonitoredSystemStatusLog;
 use App\Models\User;
+use App\Services\Digest\DailyDigestMessage;
 use App\Services\Digest\DailyDigestService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -92,4 +93,45 @@ it('lists the cron jobs that need attention on active systems', function () {
         ['system_id' => $portal->id, 'system' => 'Portal', 'name' => 'backup', 'problem' => 'failed'],
         ['system_id' => $portal->id, 'system' => 'Portal', 'name' => 'reports', 'problem' => 'overdue'],
     ]);
+});
+
+it('writes the digest as one Telegram message with a section per kind of news', function () {
+    $ann = User::factory()->create(['name' => 'Ann Smith']);
+    $portal = digestSite(['name' => 'Customer portal', 'is_online' => false, 'last_downtime_at' => '2026-12-13 04:30:00',
+        'outage_acknowledged_at' => '2026-12-13 04:40:00', 'outage_acknowledged_by' => $ann->id]);
+    $shop = digestSite(['name' => 'Shop (EU)', 'domain_expires_at' => '2026-12-20 12:00:00']);
+    digestOutage($shop, '2026-12-12 09:00:00');
+    MonitoredSystemCronJob::create(['monitored_system_id' => $portal->id, 'name' => 'backup', 'status' => 'failed', 'last_reported_at' => now()]);
+
+    $text = app(DailyDigestMessage::class)->telegram(app(DailyDigestService::class)->build());
+
+    expect($text)
+        ->toContain('*Daily digest* · Sun 13 Dec')
+        ->toContain('🔴 *Down now* \(1\)')
+        ->toContain('[Customer portal](http://localhost/monitored-sites/'.$portal->id.') · down 2 h 30 min · 👀 Ann Smith')
+        ->toContain('📉 *Outages, last 24 h*: 1 on 1 site')
+        ->toContain('[Shop \(EU\)](http://localhost/monitored-sites/'.$shop->id.') × 1')
+        ->toContain('Shop \(EU\) domain expires in 7 days')
+        ->toContain('Customer portal: backup failed')
+        ->toContain('2 sites monitored · [Open the dashboard](http://localhost/dashboard)')
+        ->not->toContain('All quiet');
+});
+
+it('says all is quiet when there is nothing to report', function () {
+    digestSite(['name' => 'Portal']);
+
+    $text = app(DailyDigestMessage::class)->telegram(app(DailyDigestService::class)->build());
+
+    expect($text)->toContain('All quiet')->not->toContain('Down now')->not->toContain('Outages');
+});
+
+it('cuts a long section to ten lines', function () {
+    foreach (range(1, 12) as $i) {
+        digestSite(['name' => sprintf('Site %02d', $i), 'is_online' => false, 'last_downtime_at' => now()->subMinutes($i)]);
+    }
+
+    $text = app(DailyDigestMessage::class)->telegram(app(DailyDigestService::class)->build());
+
+    expect($text)->toContain('Site 12')->toContain('Site 03')->not->toContain('Site 02')
+        ->toContain('…and 2 more');
 });
