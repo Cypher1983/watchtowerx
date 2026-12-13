@@ -146,6 +146,12 @@ class MonitoredSystem extends Model
         ];
     }
 
+    /** @return HasMany<MaintenanceSchedule, $this> */
+    public function maintenanceSchedules(): HasMany
+    {
+        return $this->hasMany(MaintenanceSchedule::class, 'monitored_system_id');
+    }
+
     /** @return HasMany<Alert, $this> */
     public function alerts(): HasMany
     {
