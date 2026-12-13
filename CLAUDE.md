@@ -186,6 +186,10 @@ The bot answers `/status` (counts, sites down longest first, maintenance), `/dow
 - One item's details over a list open in `Components/SidePanel.vue` (a slide-over with `useDialogFocus`; `.side-panel-section` and `.side-panel-facts` for its contents), not on a separate page. The Alerts tabs use it; days are grouped with `utils/groupByDay.js`, and stored Telegram messages (MarkdownV2) are shown through `utils/telegramText.js`.
 - Chart.js charts use dynamic imports and `maintainAspectRatio: false`.
 
+### Self-monitoring
+
+`self-health:beat` runs every minute (scheduled in `routes/console.php`, a system task, not a `scheduled_tasks` row). It records the scheduler's beat, queues `RecordQueueHeartbeatJob` (unique; records the queue's beat and pings `HEARTBEAT_PING_URL`, an outside dead-man check, https only), and `SelfHealthService::checkQueue()` sends the monitoring channel one Telegram alert, directly and not queued, when the queue beat is over `STALE_MINUTES` old, and one when it is back. Beats live in the cache. `GET /api/health/self` answers 200 or 503 with states only, for an outside uptime monitor; Settings › General shows the System health card.
+
 ### Scheduler
 
 Tasks are stored in `scheduled_tasks` (with cron expression + JSON options). `routes/console.php` loads them dynamically. Do not add `Schedule::command()` for tasks that users should manage via the UI.
