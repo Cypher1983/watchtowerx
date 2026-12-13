@@ -41,6 +41,9 @@ class TelegramService
 
     private const HTTP_SERVER_ERROR = 500;
 
+    /** Telegram cuts a button press's notice at 200 characters. */
+    private const MAX_CALLBACK_ANSWER_LENGTH = 200;
+
     /** The longest photo caption Telegram takes. */
     public const MAX_CAPTION_LENGTH = 1024;
 
@@ -51,9 +54,10 @@ class TelegramService
      * @param  string|null  $channel  the Telegram config it went to, for the log and a later resend
      * @param  int|null  $resendOf  the log row this send repeats
      * @param  int|null  $replyTo  the Telegram message id this one answers
+     * @param  array<string, mixed>|null  $replyMarkup  e.g. an inline_keyboard of buttons
      * @return array<string, mixed>
      */
-    public function sendMessage(string $botToken, string $chatId, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false, ?string $channel = null, ?int $resendOf = null, ?int $replyTo = null): array
+    public function sendMessage(string $botToken, string $chatId, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false, ?string $channel = null, ?int $resendOf = null, ?int $replyTo = null, ?array $replyMarkup = null): array
     {
         $log = [
             'message_text' => $message,
@@ -88,6 +92,9 @@ class TelegramService
             }
             if ($replyTo !== null) {
                 $payload['reply_parameters'] = $this->replyParameters($replyTo);
+            }
+            if ($replyMarkup !== null) {
+                $payload['reply_markup'] = $replyMarkup;
             }
             $response = $this->telegram(self::TIMEOUT_SECONDS)
                 ->post("https://api.telegram.org/bot{$botToken}/sendMessage", $payload);
@@ -135,8 +142,9 @@ class TelegramService
      * Send a message using a specific configuration
      *
      * @param  string|null  $configName  null when no channel is configured (e.g. AlertChannelResolver found none)
+     * @param  array<string, mixed>|null  $replyMarkup  e.g. an inline_keyboard of buttons
      */
-    public function sendMessageByConfig(?string $configName, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false, ?int $resendOf = null, ?int $replyTo = null): array
+    public function sendMessageByConfig(?string $configName, string $message, string $parseMode = 'MarkdownV2', bool $disableLinkPreview = false, ?int $resendOf = null, ?int $replyTo = null, ?array $replyMarkup = null): array
     {
         $log = [
             'message_text' => $message,
@@ -173,7 +181,7 @@ class TelegramService
             ];
         }
 
-        return $this->sendMessage($botToken, $chatId, $message, $parseMode, $disableLinkPreview, $configName, $resendOf, $replyTo);
+        return $this->sendMessage($botToken, $chatId, $message, $parseMode, $disableLinkPreview, $configName, $resendOf, $replyTo, $replyMarkup);
     }
 
     /**
@@ -257,6 +265,26 @@ class TelegramService
             return ['success' => false, 'error' => (string) ($response->json('description') ?? $response->body())];
         } catch (\Exception $e) {
             return ['success' => false, 'error' => $this->redactToken($e->getMessage(), $botToken)];
+        }
+    }
+
+    /**
+     * Ends the spinner on a pressed button, with a short notice (a pop-up the
+     * user must close when $showAlert). Not logged: it is not a message.
+     */
+    public function answerCallbackQuery(string $botToken, string $callbackQueryId, string $text, bool $showAlert = false): bool
+    {
+        try {
+            return $this->telegram(self::TIMEOUT_SECONDS)
+                ->post("https://api.telegram.org/bot{$botToken}/answerCallbackQuery", [
+                    'callback_query_id' => $callbackQueryId,
+                    'text' => mb_substr($text, 0, self::MAX_CALLBACK_ANSWER_LENGTH),
+                    'show_alert' => $showAlert,
+                ])->successful();
+        } catch (\Exception $e) {
+            Log::warning('Could not answer a Telegram button press: '.$this->redactToken($e->getMessage(), $botToken));
+
+            return false;
         }
     }
 
