@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Jobs\HandleTelegramUpdateJob;
+use App\Jobs\SendSiteDownAlertJob;
 use App\Models\MonitoredSystem;
 use App\Models\TelegramConfig;
 use App\Models\User;
+use App\Services\ScreenshotService;
 use App\Services\SystemServices\ConfigService;
 use App\Services\TelegramAlertButtons;
 use Database\Seeders\RolePermissionSeeder;
@@ -23,6 +25,7 @@ beforeEach(function () {
     ConfigService::set('send_monitored_site_notifications', true);
     ConfigService::set('telegram_disabled', false);
     Mail::fake();
+    $this->mock(ScreenshotService::class, fn ($mock) => $mock->shouldReceive('capture')->andReturn(null));
     Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 501]])]);
 
     $this->channel = TelegramConfig::create([
@@ -57,6 +60,23 @@ function sentTo(string $method): array
         ->filter(fn (ClientRequest $request) => str_ends_with($request->url(), '/'.$method))
         ->values()->all();
 }
+
+it('puts Acknowledge and Mute buttons under a down alert', function () {
+    app()->call([new SendSiteDownAlertJob($this->site, false, []), 'handle']);
+
+    expect(sentTo('sendMessage')[0]['reply_markup'])->toBe(['inline_keyboard' => [[
+        ['text' => '👀 Acknowledge', 'callback_data' => 'ack:'.$this->site->id],
+        ['text' => '🔕 Mute 1 h', 'callback_data' => 'mute:'.$this->site->id],
+    ]]]);
+});
+
+it('sends no buttons on a channel whose webhook is not connected', function () {
+    $this->channel->update(['webhook_connected_at' => null]);
+
+    app()->call([new SendSiteDownAlertJob($this->site, false, []), 'handle']);
+
+    expect(sentTo('sendMessage')[0]->data())->not->toHaveKey('reply_markup');
+});
 
 it('acknowledges the outage for the linked user and says who in the chat', function () {
     press('ack:'.$this->site->id);
