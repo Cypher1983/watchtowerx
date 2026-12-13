@@ -10,7 +10,7 @@ use App\Models\Alert;
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
 use App\Services\MonitoredSystemServices\AlertPolicy;
-use App\Services\SystemServices\TimezoneService;
+use App\Services\MonitoredSystemServices\SiteAlertMessage;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -18,7 +18,6 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -48,7 +47,7 @@ class SendServerUpAlertJob implements ShouldQueue
         private readonly string $serverLabel,
     ) {}
 
-    public function handle(TelegramService $telegram, AlertChannelResolver $channels): void
+    public function handle(TelegramService $telegram, AlertChannelResolver $channels, SiteAlertMessage $messages): void
     {
         // Re-fetched when the job runs: a site may have gone down again meanwhile.
         $up = $this->sites->filter(fn (MonitoredSystem $site) => $site->http_online === true && $site->is_active)->values();
@@ -83,7 +82,7 @@ class SendServerUpAlertJob implements ShouldQueue
         // The sites share an environment: alerts are grouped by it.
         if (app(AlertPolicy::class)->telegram($up->first())) {
             $configName = $channels->nameFor($up->first());
-            $result = $telegram->sendMessageByConfig($configName, app(AlertPolicy::class)->tagged($up->first(), $this->message($telegram, $up, $stillDown), $telegram));
+            $result = $telegram->sendMessageByConfig($configName, app(AlertPolicy::class)->tagged($up->first(), $messages->serverUp($up, $this->checks, $stillDown, $this->serverLabel), $telegram));
             $delivered = $result['success'];
 
             if (! $delivered) {
@@ -115,35 +114,5 @@ class SendServerUpAlertJob implements ShouldQueue
     private function check(MonitoredSystem $site): array
     {
         return $this->checks[$site->id] ?? ['response_time' => 0.0, 'status_code' => 200];
-    }
-
-    /**
-     * @param  Collection<int, MonitoredSystem>  $up
-     * @param  SupportCollection<int, string>  $stillDown  names of the server's other sites still down
-     */
-    private function message(TelegramService $telegram, Collection $up, SupportCollection $stillDown): string
-    {
-        $e = fn (?string $value) => $telegram->escapeMarkdownV2((string) $value);
-
-        $lines = $up->map(function (MonitoredSystem $site) use ($e) {
-            $check = $this->check($site);
-            $line = '• *'.$e($site->name).'* — '.$e($site->url)
-                .' '.$e('('.round($check['response_time']).' ms, HTTP '.$check['status_code'].')');
-
-            // HTTP recovered, but another signal (e.g. a silent beacon) may still be down.
-            return $site->is_online ? $line : $line."\n   _".$e('Still '.$site->overallStatusSummary()).'_';
-        });
-
-        $fully = $stillDown->isEmpty();
-        $title = $fully ? '✅ *Server Back Online*' : '✅ *Sites Back Online*';
-        $summary = $fully
-            ? "All sites on {$this->serverLabel} are back online"
-            : "{$up->count()} sites on {$this->serverLabel} are back online";
-
-        return ">──────────────────────\n>{$title}\n>──────────────────────\n\n"
-            .'*'.$e($summary).'*'."\n\n"
-            .$lines->implode("\n")."\n\n"
-            .($fully ? '' : '⚠️ *Still down*: '.$e($stillDown->implode(', '))."\n\n")
-            .'*Checked*: '.$e(TimezoneService::formatForTelegram(now()));
     }
 }

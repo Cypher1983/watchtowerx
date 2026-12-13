@@ -62,8 +62,8 @@ it('lists the sites still up, notes any other signal still down, and records eac
 
     $this->partialMock(TelegramService::class, fn ($mock) => $mock
         ->shouldReceive('sendMessageByConfig')->once()
-        ->withArgs(fn ($config, $message) => str_contains($message, 'Server Back Online')
-            && str_contains($message, 'Shop') && str_contains($message, '120 ms, HTTP 200')
+        ->withArgs(fn ($config, $message) => str_contains($message, 'web\\-01: both sites back UP')
+            && str_contains($message, 'Shop') && str_contains($message, 'HTTP 200 in 120 ms')
             && str_contains($message, 'Blog') && str_contains($message, 'beacon silent')
             && ! str_contains($message, 'Wiki'))
         ->andReturn(['success' => true]));

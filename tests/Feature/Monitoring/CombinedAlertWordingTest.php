@@ -83,7 +83,7 @@ it('calls it a server recovery when every site on the server is back', function 
 
     $message = telegramMessageOf(upJob($sites));
 
-    expect($message)->toContain('Server Back Online')->toContain('All sites on web\\-01 are back online')
+    expect($message)->toStartWith('✅ *web\\-01: both sites back UP')
         ->not->toContain('Still down');
 });
 
@@ -94,8 +94,7 @@ it('calls it a sites recovery and lists the sites still down when the server has
 
     $message = telegramMessageOf(upJob($sites));
 
-    expect($message)->toContain('Sites Back Online')->not->toContain('Server Back Online')
-        ->toContain('2 sites on web\\-01 are back online')
-        ->toContain('Still down*: Wiki')
+    expect($message)->toStartWith('✅ *web\\-01: 2 sites back UP, 1 still down')
+        ->toContain('*Still down:* Wiki')
         ->and(Alert::where('system_id', $sites->first()->id)->value('message'))->toContain('1 still down');
 });
