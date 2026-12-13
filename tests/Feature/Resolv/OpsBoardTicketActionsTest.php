@@ -129,6 +129,20 @@ it('is admin-only until an admin grants the permission to a role', function () {
     $this->actingAs($manager->fresh())->patchJson(route('ops-board.ticket.update', 'TKT-00412'), ['status' => 'pending'])->assertOk();
 });
 
+it('lets those who may change tickets read one without the Ops Board', function () {
+    Http::fake(['resolv.example/api/v1/tickets/TKT-00412' => Http::response(['data' => $this->updated])]);
+    $manager = tap(User::factory()->create())->assignRole('manager');
+
+    $this->actingAs($manager)->getJson(route('ops-board.ticket', 'TKT-00412'))->assertForbidden();
+
+    Role::findByName('manager')->givePermissionTo(Permission::ManageResolvTickets->value);
+
+    $this->actingAs($manager->fresh())->get(route('ops-board.index'))->assertForbidden();
+    $this->actingAs($manager->fresh())->getJson(route('ops-board.ticket', 'TKT-00412'))
+        ->assertOk()
+        ->assertJsonPath('data.assignee.name', 'Jane');
+});
+
 it('turns Resolv refusals into messages a person can act on', function (mixed $resolv, int $status, string $message) {
     Http::fake(['resolv.example/api/v1/tickets/TKT-00412' => $resolv]);
 
