@@ -269,6 +269,29 @@ class TelegramService
     }
 
     /**
+     * The commands Telegram lists in the bot's menu.
+     *
+     * @param  array<string, string>  $commands  command (without the /) => description
+     */
+    public function setMyCommands(string $botToken, array $commands): bool
+    {
+        $list = [];
+        foreach ($commands as $command => $description) {
+            $list[] = ['command' => $command, 'description' => $description];
+        }
+
+        try {
+            return $this->telegram(self::TIMEOUT_SECONDS)
+                ->post("https://api.telegram.org/bot{$botToken}/setMyCommands", ['commands' => $list])
+                ->successful();
+        } catch (\Exception $e) {
+            Log::warning('Could not set the Telegram bot commands: '.$this->redactToken($e->getMessage(), $botToken));
+
+            return false;
+        }
+    }
+
+    /**
      * Ends the spinner on a pressed button, with a short notice (a pop-up the
      * user must close when $showAlert). Not logged: it is not a message.
      */

@@ -122,6 +122,8 @@ describe('connecting the webhook from Settings', function () {
             && $request['secret_token'] === $this->secret
             && $request['allowed_updates'] === ['message', 'callback_query']);
         expect($this->config->fresh()->webhook_connected_at)->not->toBeNull();
+        Http::assertSent(fn (ClientRequest $request) => str_ends_with($request->url(), '/bot123:abc/setMyCommands')
+            && collect($request['commands'])->pluck('command')->all() === ['status', 'down', 'help']);
     });
 
     it('refuses a plain-HTTP site address without calling Telegram', function () {
