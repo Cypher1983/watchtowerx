@@ -126,6 +126,55 @@ class SiteAlertMessage
         return $title."\n".$original;
     }
 
+    /**
+     * A reminder for several sites as a reply to their shared post.
+     *
+     * @param  Collection<int, MonitoredSystem>  $down
+     */
+    public function serverReminderReply(Collection $down, string $serverLabel): string
+    {
+        $since = $this->earliestDowntime($down);
+
+        return '⏰ *'.$this->escape($this->title($serverLabel.':', $down->count().' sites still DOWN', $since === null ? null : $this->ago($since))).'*';
+    }
+
+    /**
+     * A shared post with this site's line ticked: "✅ [Shop](…) · HTTP 502".
+     *
+     * @param  string  $text  the post's text as it stands (MarkdownV2)
+     */
+    public function tickRecovered(string $text, MonitoredSystem $site): string
+    {
+        $line = '• ['.$this->escape($site->name).'](';
+
+        return implode("\n", array_map(
+            fn (string $each): string => str_starts_with($each, $line) ? '✅ '.substr($each, strlen('• ')) : $each,
+            explode("\n", $text),
+        ));
+    }
+
+    /**
+     * A shared post once its last site is back: the title becomes
+     * "✅ web-01: all sites recovered · down 30 min".
+     *
+     * @param  string  $text  the post's text as it stands (MarkdownV2)
+     */
+    public function allRecovered(string $text, ?CarbonInterface $downAt): string
+    {
+        $state = $this->escape('all sites recovered'.($downAt === null ? '' : ' · down '.$this->ago($downAt)));
+        $lines = explode("\n", $text);
+
+        foreach ($lines as $i => $line) {
+            if (preg_match('/^(?:🚨|⏰) \*(.+?): /u', $line, $match) === 1) {
+                $lines[$i] = '✅ *'.$match[1].': '.$state.'*';
+
+                return implode("\n", $lines);
+            }
+        }
+
+        return '✅ *'.$state.'*'."\n".$text;
+    }
+
     public function up(MonitoredSystem $site, float $responseTime, int $statusCode): string
     {
         $downFor = $this->downFor($site);
