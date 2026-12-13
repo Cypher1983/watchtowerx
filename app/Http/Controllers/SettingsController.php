@@ -132,7 +132,7 @@ class SettingsController extends Controller
 
     /**
      * Switch one environment's alert channels (Telegram, email and the TV's
-     * sounds) and pick the Telegram channel its alerts go to.
+     * sounds), pick the Telegram channel its alerts go to, and set its quiet hours.
      */
     public function updateEnvironmentAlertPolicy(Request $request, Environment $environment): RedirectResponse
     {
@@ -144,6 +144,9 @@ class SettingsController extends Controller
             'sound' => ['required', 'boolean'],
             // Left out by the switches; sent by the channel picker. Null: the monitoring alerts channel.
             'telegram_config_id' => ['sometimes', 'nullable', 'integer', Rule::exists('telegram_configs', 'id')->where('is_active', true)],
+            // Quiet hours: both times or neither, in the app's timezone; may cross midnight.
+            'quiet_from' => ['sometimes', 'nullable', 'date_format:H:i', 'required_with:quiet_until'],
+            'quiet_until' => ['sometimes', 'nullable', 'date_format:H:i', 'required_with:quiet_from', 'different:quiet_from'],
         ]);
 
         EnvironmentAlertPolicy::updateOrCreate(['environment' => $environment], $validated);

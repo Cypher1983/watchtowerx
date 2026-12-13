@@ -89,7 +89,13 @@ class SendServerDownAlertJob implements ShouldQueue
                 ? $messages->serverReminderReply($down, $this->serverLabel)
                 : $messages->serverDown($down, $stillUp, $this->serverLabel, $this->isReminder);
 
-            $result = $telegram->sendMessageByConfig($configName, app(AlertPolicy::class)->tagged($down->first(), $text, $telegram), replyTo: $replyTo);
+            // A first down alert rings even in quiet hours; reminders do not.
+            $result = $telegram->sendMessageByConfig(
+                $configName,
+                app(AlertPolicy::class)->tagged($down->first(), $text, $telegram),
+                replyTo: $replyTo,
+                silent: app(AlertPolicy::class)->silent($down->first(), critical: ! $this->isReminder),
+            );
             $delivered = $result['success'];
 
             if ($replyTo === null) {

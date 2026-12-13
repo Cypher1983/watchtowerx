@@ -103,7 +103,7 @@ class SendBeaconSilentAlertJob implements ShouldQueue
 
         $telegramConfigName = $channels->nameFor($this->server);
 
-        $result = $telegram->sendMessageByConfig($telegramConfigName, app(AlertPolicy::class)->tagged($this->server, $message, $telegram));
+        $result = $telegram->sendMessageByConfig($telegramConfigName, app(AlertPolicy::class)->tagged($this->server, $message, $telegram), silent: app(AlertPolicy::class)->silent($this->server));
 
         $delivered = $result['success'];
 

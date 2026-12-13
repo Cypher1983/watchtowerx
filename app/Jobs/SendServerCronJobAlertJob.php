@@ -162,7 +162,7 @@ class SendServerCronJobAlertJob implements ShouldBeUniqueUntilProcessing, Should
             $tagFor = $systems[$groupProblems->merge($groupRecovered)->first()->monitored_system_id];
             $channel = explode('|', $group, 2)[0];
 
-            $result = $telegram->sendMessageByConfig($channel === '' ? null : $channel, $policy->tagged($tagFor, $message, $telegram));
+            $result = $telegram->sendMessageByConfig($channel === '' ? null : $channel, $policy->tagged($tagFor, $message, $telegram), silent: $policy->silent($tagFor));
 
             if (! $result['success']) {
                 Log::error('SendServerCronJobAlertJob: Telegram send failed', [

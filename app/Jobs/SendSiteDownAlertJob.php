@@ -70,12 +70,16 @@ class SendSiteDownAlertJob implements ShouldQueue
         // A reminder replies to the outage's post when there is one; otherwise
         // the alert goes out whole and becomes the post.
         $post = $this->isReminder ? $threads->openPost($this->site, $telegramConfigName) : null;
+        // The first down alert rings even in quiet hours; reminders and the
+        // screenshot do not.
+        $silent = app(AlertPolicy::class)->silent($this->site);
 
         if ($post !== null) {
             $result = $telegram->sendMessageByConfig(
                 $telegramConfigName,
                 app(AlertPolicy::class)->tagged($this->site, $messages->reminderReply($this->site, $lastError), $telegram),
                 replyTo: $post->telegram_message_id,
+                silent: $silent,
             );
         } else {
             $message = $messages->down($this->site, $this->isReminder, $lastError);
@@ -83,6 +87,7 @@ class SendSiteDownAlertJob implements ShouldQueue
                 $telegramConfigName,
                 app(AlertPolicy::class)->tagged($this->site, $message, $telegram),
                 replyMarkup: $buttons->forSite($this->site, $telegramConfigName),
+                silent: app(AlertPolicy::class)->silent($this->site, critical: ! $this->isReminder),
             );
             $threads->start($this->site, $telegramConfigName, $result);
         }
@@ -104,7 +109,7 @@ class SendSiteDownAlertJob implements ShouldQueue
         // screenshot waiting until it times out, and the alert must not wait.
         if ($screenshotPath) {
             $replyTo = $result['response']['result']['message_id'] ?? null;
-            $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath, replyTo: is_int($replyTo) ? $replyTo : null);
+            $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath, replyTo: is_int($replyTo) ? $replyTo : null, silent: $silent);
             @unlink($screenshotPath);
         }
     }

@@ -143,7 +143,7 @@ class SendCronJobAlertJob implements ShouldQueue
 
         $message .= '*Reported At*: '.$telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now()));
 
-        $result = $telegram->sendMessageByConfig($channels->nameFor($this->server), app(AlertPolicy::class)->tagged($this->server, $message, $telegram));
+        $result = $telegram->sendMessageByConfig($channels->nameFor($this->server), app(AlertPolicy::class)->tagged($this->server, $message, $telegram), silent: app(AlertPolicy::class)->silent($this->server));
 
         if (! $result['success']) {
             Log::error('SendCronJobAlertJob: Telegram send failed', [

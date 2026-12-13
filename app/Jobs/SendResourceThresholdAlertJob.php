@@ -179,7 +179,7 @@ class SendResourceThresholdAlertJob implements ShouldQueue
             '*Reported At*: '.$telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now()));
 
         $configName = $channels->nameFor($this->server);
-        $result = $telegram->sendMessageByConfig($configName, app(AlertPolicy::class)->tagged($this->server, $message, $telegram));
+        $result = $telegram->sendMessageByConfig($configName, app(AlertPolicy::class)->tagged($this->server, $message, $telegram), silent: app(AlertPolicy::class)->silent($this->server));
 
         if (! $result['success']) {
             Log::error('SendResourceThresholdAlertJob: Telegram send failed', [
