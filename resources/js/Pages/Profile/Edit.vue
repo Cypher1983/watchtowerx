@@ -7,6 +7,7 @@ import UpdateProfileInformationForm from './Partials/UpdateProfileInformationFor
 import ThemePreferenceForm from './Partials/ThemePreferenceForm.vue';
 import TelegramLinkForm from './Partials/TelegramLinkForm.vue';
 import OnCallForm from './Partials/OnCallForm.vue';
+import DailyDigestForm from './Partials/DailyDigestForm.vue';
 import { Head } from '@inertiajs/vue3';
 
 defineProps({
@@ -42,6 +43,7 @@ defineProps({
                 <ThemePreferenceForm />
                 <TelegramLinkForm :telegram="telegram" />
                 <OnCallForm :telegram-linked="telegram.linked" />
+                <DailyDigestForm />
                 <div class="w-full">
                     <DeleteUserForm class="w-full" />
                 </div>
