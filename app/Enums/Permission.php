@@ -97,6 +97,8 @@ enum Permission: string
 
     case ViewSecurityAlerts = 'view security alerts';
 
+    case ViewAuditLog = 'view audit log';
+
     /**
      * @return list<string>
      */

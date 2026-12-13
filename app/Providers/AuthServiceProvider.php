@@ -59,6 +59,7 @@ class AuthServiceProvider extends ServiceProvider
         Gate::define('view-ops-board', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewOpsBoard->value));
         Gate::define('view-repos', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewRepos->value));
         Gate::define('view-security-alerts', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewSecurityAlerts->value));
+        Gate::define('view-audit-log', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewAuditLog->value));
         Gate::define('view-dashboard', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewDashboard->value));
     }
 }
