@@ -16,6 +16,7 @@ use App\Models\TelegramConfig;
 use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
+use App\Services\MonitoredSystemServices\MaintenanceScheduleService;
 use App\Services\MonitoredSystemServices\SiteDashboardService;
 use App\Services\MonitoredSystemServices\UrlMonitorService;
 use App\Services\Resolv\OutageTicketHistoryService;
@@ -55,6 +56,7 @@ class MonitoredSitesController extends Controller
         private readonly DailyStatusService $dailyStatus,
         private readonly UrlMonitorService $urlMonitor,
         private readonly OutageTicketHistoryService $outageTickets,
+        private readonly MaintenanceScheduleService $maintenanceSchedules,
     ) {}
 
     /**
@@ -234,6 +236,7 @@ class MonitoredSitesController extends Controller
             'siteContacts' => fn (): array => $this->siteContacts($monitoredSite, $canEdit),
             'outageTickets' => fn (): array => $this->outageTickets->forSite($monitoredSite, $canEdit),
             'canEditSite' => $canEdit,
+            'maintenanceSchedules' => fn (): array => $this->maintenanceSchedules->forSite($monitoredSite),
         ]);
     }
 

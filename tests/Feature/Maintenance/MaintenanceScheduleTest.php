@@ -136,6 +136,17 @@ it('does not touch another site\'s window through this site', function () {
         ->assertNotFound();
 });
 
+it('shows the windows on the site page', function () {
+    weekly($this->site, [0], '02:00:00', 60);
+    weekly($this->site, [3], '04:00:00', 30, ['is_active' => false]);
+
+    $this->actingAs($this->manager)->get(route('monitored-sites.show', $this->site))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('maintenanceSchedules.0.summary', 'Sun 02:00 for 60 min')
+            ->where('maintenanceSchedules.0.open_now', true)
+            ->where('maintenanceSchedules.1.next_start', null));
+});
+
 it('is an allowed scheduled command that runs every minute', function () {
     expect(ScheduledTask::ALLOWED_COMMANDS)->toContain('maintenance:apply')
         ->and(ScheduledTask::where('command', 'maintenance:apply')->value('cron_expression'))->toBe('* * * * *');
