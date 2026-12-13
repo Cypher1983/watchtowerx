@@ -44,7 +44,8 @@ class TelegramWebhookService
 
     /**
      * Telegram only calls HTTPS URLs, so a plain-HTTP APP_URL is refused here
-     * rather than by Telegram.
+     * rather than by Telegram. A connected channel is stamped, so profile
+     * linking knows which bot listens.
      *
      * @return array{success: bool, error?: string}
      */
@@ -56,6 +57,12 @@ class TelegramWebhookService
             return ['success' => false, 'error' => 'Telegram only calls HTTPS addresses: set APP_URL to the https:// address of this site.'];
         }
 
-        return $this->telegram->setWebhook($config->bot_token, $url, $this->secretFor($config), self::ALLOWED_UPDATES);
+        $result = $this->telegram->setWebhook($config->bot_token, $url, $this->secretFor($config), self::ALLOWED_UPDATES);
+
+        if ($result['success']) {
+            $config->update(['webhook_connected_at' => now()]);
+        }
+
+        return $result;
     }
 }

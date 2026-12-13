@@ -103,6 +103,7 @@ class TelegramConfigService
                 'chat_id' => $config->chat_id,
                 'description' => $config->description,
                 'is_active' => $config->is_active,
+                'webhook_connected_at' => $config->webhook_connected_at?->toIso8601String(),
                 'bot_token_masked' => $config->bot_token ? '••••••••••••••••' : null,
             ];
         })->toArray();

@@ -454,6 +454,7 @@
                                                 <p class="text-sm font-medium text-light">{{ cfg.name }}</p>
                                                 <p v-if="cfg.description" class="text-xs text-muted mt-0.5">{{ cfg.description }}</p>
                                                 <p v-if="cfg._webhookNote" class="text-xs mt-0.5" :class="cfg._webhookOk ? 'text-green-400' : 'text-red-400'" role="status">{{ cfg._webhookNote }}</p>
+                                                <p v-else-if="cfg.webhook_connected_at" class="text-xs text-muted mt-0.5">Webhook connected · {{ formatDateTime(cfg.webhook_connected_at) }}</p>
                                             </td>
                                             <td class="px-4 py-3 text-sm text-muted">{{ cfg.chat_id }}</td>
                                             <td class="px-4 py-3">
@@ -1458,6 +1459,7 @@ const connectTelegramWebhook = async (cfg) => {
     try {
         const { data } = await axios.post(route('api.settings.telegram-configs.webhook'), { name: cfg.name });
         cfg._webhookOk = true;
+        cfg.webhook_connected_at = new Date().toISOString();
         cfg._webhookNote = data.message ?? 'Webhook connected';
     } catch (error) {
         cfg._webhookOk = false;
