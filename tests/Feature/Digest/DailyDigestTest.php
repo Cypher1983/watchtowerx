@@ -7,6 +7,7 @@ use App\Mail\DailyDigest;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
 use App\Models\MonitoredSystemStatusLog;
+use App\Models\ScheduledTask;
 use App\Models\TelegramConfig;
 use App\Models\User;
 use App\Services\Digest\DailyDigestMessage;
@@ -18,6 +19,7 @@ use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 
 uses(RefreshDatabase::class);
 
@@ -227,4 +229,16 @@ it('sends nothing on a channel whose notifications are off', function () {
 
     expect(digestTelegramMessages())->toBe([]);
     Mail::assertNothingSent();
+});
+
+it('queues the digest from the digest:send command, an allowed scheduled task', function () {
+    Queue::fake();
+
+    $this->artisan('digest:send')->expectsOutputToContain('Daily digest queued')->assertSuccessful();
+
+    Queue::assertPushed(SendDailyDigestJob::class);
+    expect(ScheduledTask::isAllowedCommand('digest:send'))->toBeTrue()
+        ->and(ScheduledTask::where('command', 'digest:send')->sole())
+        ->cron_expression->toBe('0 7 * * *')
+        ->is_enabled->toBeTrue();
 });
