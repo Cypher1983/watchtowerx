@@ -6,10 +6,14 @@ namespace App\Providers;
 
 use App\Models\EmailMailbox;
 use App\Models\EmailRoutingRule;
+use App\Models\MonitoredSystem;
 use App\Models\Role;
+use App\Models\SecurityFinding;
+use App\Models\Server;
 use App\Policies\EmailMailboxPolicy;
 use App\Policies\EmailRoutingRulePolicy;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -44,6 +48,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+
+        // Short, stable subject_type values for security_findings, not class names.
+        Relation::morphMap([
+            SecurityFinding::SUBJECT_SITE => MonitoredSystem::class,
+            SecurityFinding::SUBJECT_SERVER => Server::class,
+        ]);
 
         // Rolling back or refreshing would run old down() methods that drop history
         // tables (e.g. health_logs), so these commands must never run in production.
