@@ -16,10 +16,12 @@ class TelegramConfig extends Model
         'chat_id',
         'description',
         'is_active',
+        'webhook_connected_at',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'webhook_connected_at' => 'datetime',
     ];
 
     /**

@@ -122,6 +122,7 @@ describe('connecting the webhook from Settings', function () {
             && $request['url'] === 'https://watch.example.com/telegram/webhook/support'
             && $request['secret_token'] === $this->secret
             && $request['allowed_updates'] === ['message', 'callback_query']);
+        expect($this->config->fresh()->webhook_connected_at)->not->toBeNull();
     });
 
     it('refuses a plain-HTTP site address without calling Telegram', function () {

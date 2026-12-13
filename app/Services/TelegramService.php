@@ -261,6 +261,23 @@ class TelegramService
     }
 
     /**
+     * The bot's @username, without the @, or null when Telegram can't say.
+     */
+    public function getBotUsername(string $botToken): ?string
+    {
+        try {
+            $response = $this->telegram(self::TIMEOUT_SECONDS)->get("https://api.telegram.org/bot{$botToken}/getMe");
+            $username = $response->json('result.username');
+
+            return $response->successful() && is_string($username) && $username !== '' ? $username : null;
+        } catch (\Exception $e) {
+            Log::warning('Could not ask Telegram for the bot name: '.$this->redactToken($e->getMessage(), $botToken));
+
+            return null;
+        }
+    }
+
+    /**
      * Send a screenshot and log it like a message (the file itself is not kept).
      *
      * @param  string|null  $caption  MarkdownV2 text under the photo, at most MAX_CAPTION_LENGTH
