@@ -31,7 +31,10 @@ class ResolvTicketActionService
     /** Resolv's 403 for an acting_as that is not staff, as opposed to a key without the scope. */
     private const ACTING_AS_REFUSED = 'acting_as';
 
-    public function __construct(private readonly ResolvClient $resolv) {}
+    public function __construct(
+        private readonly ResolvClient $resolv,
+        private readonly OpsBoardService $board,
+    ) {}
 
     /**
      * @param  array{status?: string, priority?: string, assign?: bool}  $changes
@@ -49,6 +52,7 @@ class ResolvTicketActionService
         $response = $this->resolv->updateTicket($reference, $payload);
 
         if ($response->ok) {
+            $this->board->forgetFreshTickets();
             $ticket = $response->data();
 
             return ['ok' => true, 'status' => self::HTTP_OK, 'ticket' => is_array($ticket) ? $ticket : null, 'message' => null];
