@@ -242,3 +242,17 @@ it('queues the digest from the digest:send command, an allowed scheduled task', 
         ->cron_expression->toBe('0 7 * * *')
         ->is_enabled->toBeTrue();
 });
+
+it('lets users subscribe to the digest email from their profile', function () {
+    $ann = User::factory()->create();
+
+    $this->actingAs($ann)->from(route('profile.edit'))
+        ->patch(route('profile.daily-digest.update'), ['daily_digest' => true])
+        ->assertRedirect(route('profile.edit'));
+    expect($ann->fresh()->daily_digest)->toBeTrue();
+
+    $this->actingAs($ann)->patch(route('profile.daily-digest.update'), ['daily_digest' => false]);
+    expect($ann->fresh()->daily_digest)->toBeFalse();
+
+    $this->actingAs($ann)->patch(route('profile.daily-digest.update'), [])->assertSessionHasErrors('daily_digest');
+});
