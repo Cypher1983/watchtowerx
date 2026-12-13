@@ -40,6 +40,9 @@ class OpsBoardService
 
     private const UNREACHABLE_KEY = 'ops_board:unreachable_since';
 
+    /** Bumped when a ticket changes from here, so cached boards are read afresh. */
+    private const GENERATION_KEY = 'ops_board:generation';
+
     private const FEEDBACK_LIMIT = 10;
 
     private const FEEDBACK_CACHE_PREFIX = 'ops_board:feedback:';
@@ -159,8 +162,27 @@ class OpsBoardService
     {
         // Page 1 keeps the key it had before paging, so its cached copies stay valid.
         $key = self::CACHE_PREFIX.md5((string) json_encode($filters)).($page === 1 ? '' : ':page:'.$page);
+        // Only the fresh copy follows the generation: the last good copy outlives a change.
+        $fresh = $key.':fresh'.$this->generationSuffix();
 
-        return Cache::remember($key.':fresh', self::CACHE_SECONDS, fn (): array => $this->fetch($key, $filters, $page));
+        return Cache::remember($fresh, self::CACHE_SECONDS, fn (): array => $this->fetch($key, $filters, $page));
+    }
+
+    /**
+     * After WatchTowerX changes a ticket, every filter's board reads Resolv
+     * again instead of showing the ticket as it was for up to CACHE_SECONDS.
+     */
+    public function forgetFreshTickets(): void
+    {
+        Cache::add(self::GENERATION_KEY, 0, self::LAST_GOOD_SECONDS);
+        Cache::increment(self::GENERATION_KEY);
+    }
+
+    private function generationSuffix(): string
+    {
+        $generation = (int) Cache::get(self::GENERATION_KEY, 0);
+
+        return $generation === 0 ? '' : ':gen:'.$generation;
     }
 
     /**

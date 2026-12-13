@@ -79,6 +79,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/ops-board/tickets/{reference}', [OpsBoardController::class, 'ticket'])
         ->where('reference', '[A-Za-z0-9-]{1,40}')
         ->name('ops-board.ticket');
+    Route::patch('/ops-board/tickets/{reference}', [OpsBoardController::class, 'updateTicket'])
+        ->where('reference', '[A-Za-z0-9-]{1,40}')
+        ->middleware('throttle:30,1')
+        ->name('ops-board.ticket.update');
 
     // Repos: the GitHub organisation's repositories, builds, deploys and pull requests.
     Route::get('/repos', [ReposController::class, 'index'])->name('repos.index');

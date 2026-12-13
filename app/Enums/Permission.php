@@ -90,6 +90,7 @@ enum Permission: string
     case ViewSystemSettings = 'view system settings';
 
     case ViewOpsBoard = 'view ops board';
+    case ManageResolvTickets = 'manage resolv tickets';
 
     case ManageAlertSounds = 'manage alert sounds';
 

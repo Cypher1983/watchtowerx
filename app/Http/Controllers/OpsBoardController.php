@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\Environment;
+use App\Http\Requests\ResolvTicketActionRequest;
 use App\Services\AlertSoundService;
 use App\Services\GitHub\DeployContextService;
 use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\Resolv\OpsBoardService;
 use App\Services\Resolv\OpsBoardStatsService;
 use App\Services\Resolv\OpsBoardTimelineService;
+use App\Services\Resolv\ResolvTicketActionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -27,6 +29,7 @@ class OpsBoardController extends Controller
         private readonly OpsBoardStatsService $stats,
         private readonly OpsBoardTimelineService $timeline,
         private readonly AlertSoundService $sounds,
+        private readonly ResolvTicketActionService $ticketActions,
     ) {}
 
     public function index(Request $request): Response
@@ -88,5 +91,21 @@ class OpsBoardController extends Controller
         }
 
         return response()->json(['data' => $response->data()]);
+    }
+
+    /**
+     * Assign a ticket to the signed-in user or to nobody, or change its status
+     * or priority, in Resolv. JSON for the ticket panel: the ticket as the
+     * board lists it, or the reason Resolv refused.
+     */
+    public function updateTicket(ResolvTicketActionRequest $request, string $reference): JsonResponse
+    {
+        $result = $this->ticketActions->update($request->user(), $reference, $request->changes());
+
+        if (! $result['ok']) {
+            return response()->json(['message' => $result['message']], $result['status']);
+        }
+
+        return response()->json(['data' => $result['ticket']]);
     }
 }

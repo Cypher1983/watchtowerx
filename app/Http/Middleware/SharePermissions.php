@@ -54,6 +54,7 @@ class SharePermissions
                     'viewSystemSettings' => $user->checkPermissionTo(Permission::ViewSystemSettings->value),
                     'updateSystemSettings' => $user->checkPermissionTo(Permission::UpdateSystemSettings->value),
                     'viewOpsBoard' => $gate->allows('view-ops-board'),
+                    'manageResolvTickets' => $gate->allows('manage-resolv-tickets'),
                     'manageAlertSounds' => $gate->allows('manage', \App\Models\AlertSound::class),
                     'viewRepos' => $gate->allows('view-repos'),
                     'viewSecurityAlerts' => $gate->allows('view-security-alerts'),
