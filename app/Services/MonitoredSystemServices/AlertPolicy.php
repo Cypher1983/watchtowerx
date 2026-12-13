@@ -7,6 +7,7 @@ namespace App\Services\MonitoredSystemServices;
 use App\Enums\Environment;
 use App\Models\EnvironmentAlertPolicy;
 use App\Models\MonitoredSystem;
+use App\Services\SystemServices\TimezoneService;
 use App\Services\TelegramService;
 use Illuminate\Support\Facades\Cache;
 
@@ -17,15 +18,17 @@ use Illuminate\Support\Facades\Cache;
  */
 class AlertPolicy
 {
-    /** Versioned: the cached shape gained telegram_config_id. */
-    private const CACHE_KEY = 'environment_alert_policies.v2';
+    /** Versioned: the cached shape gained telegram_config_id, then quiet hours. */
+    private const CACHE_KEY = 'environment_alert_policies.v3';
+
+    private const TIME_FORMAT = 'H:i';
 
     private const CACHE_SECONDS = 3600;
 
     /** Used when an environment has no row: production loud, the rest quieter. */
     private const FALLBACK = [
-        'production' => ['telegram' => true, 'email' => true, 'sound' => true, 'telegram_config_id' => null],
-        'other' => ['telegram' => false, 'email' => true, 'sound' => false, 'telegram_config_id' => null],
+        'production' => ['telegram' => true, 'email' => true, 'sound' => true, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null],
+        'other' => ['telegram' => false, 'email' => true, 'sound' => false, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null],
     ];
 
     public function telegram(MonitoredSystem $system): bool
@@ -75,14 +78,20 @@ class AlertPolicy
     /**
      * The policies as Settings shows them, one per environment in enum order.
      *
-     * @return list<array{environment: string, telegram: bool, email: bool, sound: bool, telegram_config_id: ?int}>
+     * @return list<array{environment: string, telegram: bool, email: bool, sound: bool, telegram_config_id: ?int, quiet_from: ?string, quiet_until: ?string}>
      */
     public function all(): array
     {
-        return array_map(fn (Environment $environment) => [
-            'environment' => $environment->value,
-            ...$this->channels($environment),
-        ], Environment::cases());
+        return array_map(function (Environment $environment): array {
+            $policy = $this->channels($environment);
+
+            return [
+                'environment' => $environment->value,
+                ...$policy,
+                'quiet_from' => $this->hhmm($policy['quiet_from']),
+                'quiet_until' => $this->hhmm($policy['quiet_until']),
+            ];
+        }, Environment::cases());
     }
 
     /**
@@ -92,6 +101,33 @@ class AlertPolicy
     public function telegramConfigIdFor(MonitoredSystem $system): ?int
     {
         return $this->channels($system->environment() ?? Environment::Production)['telegram_config_id'];
+    }
+
+    /**
+     * Whether a Telegram alert about this system goes out without a sound: in
+     * its environment's quiet hours, unless it is critical (a first down
+     * alert). Nothing is held back; it only does not ring.
+     */
+    public function silent(MonitoredSystem $system, bool $critical = false): bool
+    {
+        if ($critical) {
+            return false;
+        }
+
+        $policy = $this->channels($system->environment() ?? Environment::Production);
+        $from = $this->hhmm($policy['quiet_from']);
+        $until = $this->hhmm($policy['quiet_until']);
+
+        if ($from === null || $until === null || $from === $until) {
+            return false;
+        }
+
+        $now = (string) TimezoneService::toAppTimezone(now(), self::TIME_FORMAT);
+
+        // 22:00–06:00 crosses midnight: quiet after the start or before the end.
+        return $from < $until
+            ? $now >= $from && $now < $until
+            : $now >= $from || $now < $until;
     }
 
     public static function clearCache(): void
@@ -105,15 +141,21 @@ class AlertPolicy
     }
 
     /**
-     * @return array{telegram: bool, email: bool, sound: bool, telegram_config_id: ?int}
+     * @return array{telegram: bool, email: bool, sound: bool, telegram_config_id: ?int, quiet_from: ?string, quiet_until: ?string}
      */
     private function channels(Environment $environment): array
     {
         $stored = Cache::remember(self::CACHE_KEY, self::CACHE_SECONDS, fn (): array => EnvironmentAlertPolicy::query()
             ->get()
-            ->mapWithKeys(fn (EnvironmentAlertPolicy $policy) => [$policy->environment->value => $policy->only([...EnvironmentAlertPolicy::CHANNELS, 'telegram_config_id'])])
+            ->mapWithKeys(fn (EnvironmentAlertPolicy $policy) => [$policy->environment->value => $policy->only([...EnvironmentAlertPolicy::CHANNELS, 'telegram_config_id', 'quiet_from', 'quiet_until'])])
             ->all());
 
         return $stored[$environment->value] ?? self::FALLBACK[$environment->isProduction() ? 'production' : 'other'];
+    }
+
+    /** "22:00:00" (as MySQL keeps a TIME) → "22:00". */
+    private function hhmm(?string $time): ?string
+    {
+        return $time === null ? null : substr($time, 0, 5);
     }
 }

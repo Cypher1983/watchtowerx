@@ -58,12 +58,13 @@ class SendSiteUpAlertJob implements ShouldQueue
         $post = $threads->openPost($this->site, $telegramConfigName);
         $replyTo = $post?->telegram_message_id;
 
+        $silent = app(AlertPolicy::class)->silent($this->site);
         $screenshotPath = $screenshots->capture($this->site->url);
         $asCaption = $screenshotPath !== null && mb_strlen($message) <= TelegramService::MAX_CAPTION_LENGTH;
 
         $result = $asCaption
-            ? $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath, caption: $message, replyTo: $replyTo)
-            : $telegram->sendMessageByConfig($telegramConfigName, $message, replyTo: $replyTo);
+            ? $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath, caption: $message, replyTo: $replyTo, silent: $silent)
+            : $telegram->sendMessageByConfig($telegramConfigName, $message, replyTo: $replyTo, silent: $silent);
 
         if ($post !== null) {
             $threads->recover($post, $this->site);
@@ -82,7 +83,7 @@ class SendSiteUpAlertJob implements ShouldQueue
 
         if ($screenshotPath !== null) {
             if (! $asCaption) {
-                $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath);
+                $telegram->sendPhotoByConfig($telegramConfigName, $screenshotPath, silent: $silent);
             }
             @unlink($screenshotPath);
         }

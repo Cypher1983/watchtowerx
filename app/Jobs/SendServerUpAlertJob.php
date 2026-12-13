@@ -96,6 +96,7 @@ class SendServerUpAlertJob implements ShouldQueue
                 $configName,
                 app(AlertPolicy::class)->tagged($up->first(), $messages->serverUp($up, $this->checks, $stillDown, $this->serverLabel), $telegram),
                 replyTo: $threads->sharedPostId($up, $configName),
+                silent: app(AlertPolicy::class)->silent($up->first()),
             );
             $delivered = $result['success'];
 

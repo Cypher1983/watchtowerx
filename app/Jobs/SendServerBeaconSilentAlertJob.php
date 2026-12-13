@@ -84,7 +84,7 @@ class SendServerBeaconSilentAlertJob implements ShouldQueue
 
         // The apps share an environment: alerts are grouped by it.
         if (app(AlertPolicy::class)->telegram($silent->first())) {
-            $result = $telegram->sendMessageByConfig($channels->nameFor($silent->first()), app(AlertPolicy::class)->tagged($silent->first(), $this->message($telegram, $silent, $stillReporting), $telegram));
+            $result = $telegram->sendMessageByConfig($channels->nameFor($silent->first()), app(AlertPolicy::class)->tagged($silent->first(), $this->message($telegram, $silent, $stillReporting), $telegram), silent: app(AlertPolicy::class)->silent($silent->first()));
             $delivered = $result['success'];
 
             if (! $delivered) {
