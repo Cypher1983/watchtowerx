@@ -78,3 +78,31 @@ it('pings the outside dead-man check from the queue, https only', function () {
     RecordQueueHeartbeatJob::dispatchSync();
     Http::assertNothingSent();
 });
+
+it('alerts once when the queue stops and once when it runs again', function () {
+    health()->recordQueue();
+    Queue::fake(); // the worker is down: heartbeat jobs pile up unrun
+
+    $this->travel(SelfHealthService::STALE_MINUTES + 1)->minutes();
+    $this->artisan('self-health:beat');
+    $this->travel(1)->minutes();
+    $this->artisan('self-health:beat');
+
+    expect(telegramTexts())->toHaveCount(1)
+        ->and(telegramTexts()[0])->toContain('the queue has stopped');
+
+    health()->recordQueue(); // the worker is back
+    $this->artisan('self-health:beat');
+    $this->artisan('self-health:beat');
+
+    expect(telegramTexts())->toHaveCount(2)
+        ->and(telegramTexts()[1])->toContain('the queue is running again');
+});
+
+it('does not alert about a queue that never ran', function () {
+    Queue::fake();
+
+    $this->artisan('self-health:beat');
+
+    expect(telegramTexts())->toBe([]);
+});
