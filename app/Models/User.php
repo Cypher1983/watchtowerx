@@ -20,6 +20,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @method bool hasPermissionTo(string|\Spatie\Permission\Contracts\Permission $permission, string $guard = null)
  * @method bool hasAnyPermission(string|array|\Spatie\Permission\Contracts\Permission $permissions, string $guard = null)
  * @method \Illuminate\Database\Eloquent\Model assignRole(string|array|\Spatie\Permission\Contracts\Role $roles)
+ *
+ * @property \Illuminate\Support\Carbon|null $telegram_linked_at
  */
 class User extends Authenticatable
 {
@@ -37,6 +39,9 @@ class User extends Authenticatable
         'password',
         'is_active',
         'theme_preference',
+        'telegram_user_id',
+        'telegram_username',
+        'telegram_linked_at',
     ];
 
     /**
@@ -60,6 +65,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'telegram_user_id' => 'integer',
+            'telegram_linked_at' => 'datetime',
         ];
     }
 
