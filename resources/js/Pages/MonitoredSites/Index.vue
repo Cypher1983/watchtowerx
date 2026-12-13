@@ -14,6 +14,7 @@ import EmptyState from '@/Components/Index/EmptyState.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 import SignalBadges from '@/Components/SignalBadges.vue';
+import ExpiryBadges from '@/Components/Site/ExpiryBadges.vue';
 import DailyStatusStrip from '@/Components/Dashboard/DailyStatusStrip.vue';
 import DailyStatusLegend from '@/Components/Dashboard/DailyStatusLegend.vue';
 import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
@@ -354,6 +355,7 @@ const getErrorTooltip = (site) => {
                                             </a>
                                             <div v-if="site.isp" class="text-xs text-muted mt-1">Hosted with <strong>{{ site.isp.name }}</strong></div>
                                             <div class="text-xs text-muted mt-1">Last Checked: {{ formatDate(site.last_checked_at) }}</div>
+                                            <ExpiryBadges v-if="!site.deleted_at" class="mt-1" :site="site" />
                                         </div>
                                     </td>
                                     <td class="px-6 py-4">
