@@ -76,7 +76,7 @@
                         </form>
 
 
-                        <EnvironmentAlertPolicies :policies="environmentAlertPolicies" :channels="activeTelegramChannels" />
+                        <EnvironmentAlertPolicies :policies="environmentAlertPolicies" :channels="activeTelegramChannels" :on-call="onCallUsers" />
                     </div>
                 </div>
 
@@ -1052,6 +1052,7 @@ const props = defineProps({
     mailerHost:      { type: String,  default: '' },
     telegramConfigs: { type: Array,   default: () => [] },
     environmentAlertPolicies: { type: Array, default: () => [] },
+    onCallUsers: { type: Array, default: () => [] },
     selfHealth: { type: Object, required: true },
     tasks:           { type: Array,   default: () => [] },
     allowedCommands: { type: Array,   default: () => [] },

@@ -161,6 +161,35 @@ it('lets people put themselves on call from their profile', function () {
     $this->actingAs($this->ann)->patch(route('profile.on-call.update'), [])->assertSessionHasErrors('on_call');
 });
 
+it('saves an environment escalation time within limits', function () {
+    $admin = tap(User::factory()->create())->assignRole('admin');
+    $switches = ['telegram' => true, 'email' => true, 'sound' => false];
+
+    $this->actingAs($admin)
+        ->patch(route('settings.update-environment-alert-policy', 'Staging'), [...$switches, 'escalate_after_minutes' => 20])
+        ->assertSessionHasNoErrors();
+    expect(EnvironmentAlertPolicy::where('environment', 'Staging')->sole()->escalate_after_minutes)->toBe(20);
+
+    $this->actingAs($admin)
+        ->patch(route('settings.update-environment-alert-policy', 'Staging'), [...$switches, 'escalate_after_minutes' => 0])
+        ->assertSessionHasErrors('escalate_after_minutes');
+    $this->actingAs($admin)
+        ->patch(route('settings.update-environment-alert-policy', 'Staging'), [...$switches, 'escalate_after_minutes' => 1441])
+        ->assertSessionHasErrors('escalate_after_minutes');
+
+    $this->actingAs($admin)
+        ->patch(route('settings.update-environment-alert-policy', 'Staging'), [...$switches, 'escalate_after_minutes' => null])
+        ->assertSessionHasNoErrors();
+    expect(EnvironmentAlertPolicy::where('environment', 'Staging')->sole()->escalate_after_minutes)->toBeNull();
+});
+
+it('shows who is on call in Settings', function () {
+    $admin = tap(User::factory()->create())->assignRole('admin');
+
+    $this->actingAs($admin)->get(route('settings.index'))
+        ->assertInertia(fn ($page) => $page->where('onCallUsers', ['Ann Smith']));
+});
+
 it('is an allowed scheduled command that runs every minute', function () {
     expect(ScheduledTask::ALLOWED_COMMANDS)->toContain('alerts:escalate')
         ->and(ScheduledTask::where('command', 'alerts:escalate')->value('cron_expression'))->toBe('* * * * *');
