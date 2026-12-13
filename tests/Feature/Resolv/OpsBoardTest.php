@@ -160,3 +160,43 @@ it('is admin-only until an admin grants the permission to a role', function () {
     $this->actingAs($this->admin)->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewOpsBoard', true));
 });
+
+it('pages the ticket list past the first 100, counting pages from the total', function () {
+    Http::fake([
+        'resolv.example/api/v1/tickets?*' => Http::response(['data' => [$this->ticket], 'meta' => ['total' => 437]]),
+        'resolv.example/api/v1/applications/summary' => Http::response(['data' => []]),
+    ]);
+
+    $this->actingAs($this->admin)->get(route('ops-board.index', ['status' => 'open', 'page' => 3]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('board.page', 3)
+            ->where('board.last_page', 5)
+            ->where('board.per_page', 100)
+            ->where('board.total', 437));
+
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), '/tickets?')
+        && $request['status'] === 'open' && (int) $request['page'] === 3 && (int) $request['per_page'] === 100);
+    // Outage tickets still match the first page of open and pending tickets.
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), '/tickets?')
+        && $request['status'] === 'open,pending' && (int) $request['page'] === 1);
+});
+
+it('starts at the first page and refuses a page out of range', function () {
+    ($this->fakeResolv)();
+
+    $this->actingAs($this->admin)->get(route('ops-board.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('board.page', 1)->where('board.last_page', 1));
+
+    foreach ([0, 1001, 'two'] as $bad) {
+        $this->actingAs($this->admin)->get(route('ops-board.index', ['page' => $bad]))->assertSessionHasErrors('page');
+    }
+});
+
+it('shows the oldest open ticket\'s time on its system', function () {
+    ($this->fakeResolv)();
+    MonitoredSystem::factory()->create(['name' => 'Payments API', 'is_active' => true, 'resolv_application_slug' => 'payments-api']);
+
+    $this->actingAs($this->admin)->get(route('ops-board.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('board.systems.0.counts.oldest_open_at', '2026-12-01T14:02:00+02:00'));
+});

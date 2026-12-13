@@ -10,6 +10,7 @@ import { useNewTimelineEvents } from '@/composables/useNewTimelineEvents.js';
 import { useOutageReminder } from '@/composables/useOutageReminder.js';
 import { useAppConfig } from '@/composables/useAppConfig.js';
 import { useBoardIdle } from '@/composables/useBoardIdle.js';
+import { shortAge } from '@/utils/shortAge.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
@@ -146,12 +147,14 @@ const testSound = (key) => preview(key, { url: settingOf(key).url ?? null, volum
 // How an up system is doing, worded as on the wall.
 const stateOf = (system) => healthLine(system) ?? { text: 'Up', tone: 'muted' };
 
-// The outage ticket, else open and pending tickets.
+// The outage ticket, else open and pending tickets with the oldest one's age.
 const ticketsOf = (system) => {
     const outage = outageTicketLabel(system);
     if (outage) return outage;
     const open = system.counts ? system.counts.open + system.counts.pending : 0;
-    return open ? `${open} open` : null;
+    if (!open) return null;
+    const oldest = shortAge(system.counts.oldest_open_at, now.value);
+    return oldest ? `${open} open · oldest ${oldest}` : `${open} open`;
 };
 </script>
 

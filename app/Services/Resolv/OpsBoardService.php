@@ -30,7 +30,11 @@ class OpsBoardService
 
     private const LAST_GOOD_SECONDS = 86400;
 
-    private const PER_PAGE = 100;
+    /** Tickets per page of the Tickets tab, the most Resolv returns at once. */
+    public const PER_PAGE = 100;
+
+    /** The furthest page the board asks for: past it, narrow the filters. */
+    public const MAX_PAGE = 1000;
 
     private const CACHE_PREFIX = 'ops_board:';
 
@@ -46,11 +50,13 @@ class OpsBoardService
 
     /**
      * @param  array{status?: ?string, priority?: ?string, application?: ?string, sla?: ?string}  $filters
+     * @param  int  $page  the page of the ticket list; tiles and totals do not depend on it
      * @return array<string, mixed>
      */
-    public function board(array $filters): array
+    public function board(array $filters, int $page = 1): array
     {
         $filters = $this->normalise($filters);
+        $page = max(1, min($page, self::MAX_PAGE));
 
         if (! $this->resolv->isEnabled()) {
             return [
@@ -58,6 +64,9 @@ class OpsBoardService
                 'filters' => $filters,
                 'tickets' => [],
                 'total' => 0,
+                'page' => 1,
+                'last_page' => 1,
+                'per_page' => self::PER_PAGE,
                 'systems' => $this->systems([]),
                 'totals' => null,
                 'fetched_at' => null,
@@ -66,16 +75,19 @@ class OpsBoardService
             ];
         }
 
-        $result = $this->cached($filters);
+        $result = $this->cached($filters, $page);
 
-        // Outage tickets are matched against every open ticket, not the filtered list.
+        // Outage tickets are matched against the first page of open tickets, not the filtered list.
         $default = $this->normalise([]);
-        $open = $filters === $default ? $result : $this->cached($default);
+        $open = $filters === $default && $page === 1 ? $result : $this->cached($default, 1);
 
         return [
             'enabled' => true,
             'filters' => $filters,
             ...Arr::except($result, 'summary'),
+            'page' => $page,
+            'last_page' => max(1, (int) ceil($result['total'] / self::PER_PAGE)),
+            'per_page' => self::PER_PAGE,
             'systems' => $this->systems($result['summary'], $open['tickets']),
             'totals' => $this->totals($result['summary']),
         ];
@@ -137,26 +149,27 @@ class OpsBoardService
     }
 
     /**
-     * The tickets and summary for these filters, read from Resolv at most once
-     * every CACHE_SECONDS.
+     * One page of tickets and the summary for these filters, read from Resolv
+     * at most once every CACHE_SECONDS.
      *
      * @param  array{status: string, priority: ?string, application: ?string, sla: ?string}  $filters
      * @return array<string, mixed>
      */
-    private function cached(array $filters): array
+    private function cached(array $filters, int $page): array
     {
-        $key = self::CACHE_PREFIX.md5((string) json_encode($filters));
+        // Page 1 keeps the key it had before paging, so its cached copies stay valid.
+        $key = self::CACHE_PREFIX.md5((string) json_encode($filters)).($page === 1 ? '' : ':page:'.$page);
 
-        return Cache::remember($key.':fresh', self::CACHE_SECONDS, fn (): array => $this->fetch($key, $filters));
+        return Cache::remember($key.':fresh', self::CACHE_SECONDS, fn (): array => $this->fetch($key, $filters, $page));
     }
 
     /**
      * @param  array<string, ?string>  $filters
      * @return array<string, mixed>
      */
-    private function fetch(string $key, array $filters): array
+    private function fetch(string $key, array $filters, int $page): array
     {
-        $tickets = $this->resolv->tickets([...array_filter($filters), 'per_page' => self::PER_PAGE]);
+        $tickets = $this->resolv->tickets([...array_filter($filters), 'per_page' => self::PER_PAGE, 'page' => $page]);
         $summary = $tickets->ok ? $this->resolv->applicationsSummary() : $tickets;
 
         if ($tickets->ok && $summary->ok) {
