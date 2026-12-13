@@ -88,6 +88,7 @@ class MonitoredSystem extends Model
         'domain_error',
         'domain_checked_at',
         'domain_alerted_days',
+        'escalated_at',
     ];
 
     protected $casts = [
@@ -123,6 +124,7 @@ class MonitoredSystem extends Model
         'domain_expires_at' => 'datetime',
         'domain_checked_at' => 'datetime',
         'domain_alerted_days' => 'integer',
+        'escalated_at' => 'datetime',
     ];
 
     /** @return HasMany<Alert, $this> */
@@ -255,6 +257,16 @@ class MonitoredSystem extends Model
         return $this->is_online === false
             && $this->outage_acknowledged_at !== null
             && ($this->last_downtime_at === null || $this->outage_acknowledged_at->greaterThanOrEqualTo($this->last_downtime_at));
+    }
+
+    /**
+     * Whether the current outage was already escalated to the people on call: an
+     * escalation older than the outage belongs to a previous one.
+     */
+    public function isOutageEscalated(): bool
+    {
+        return $this->escalated_at !== null
+            && ($this->last_downtime_at === null || $this->escalated_at->greaterThanOrEqualTo($this->last_downtime_at));
     }
 
     /**
