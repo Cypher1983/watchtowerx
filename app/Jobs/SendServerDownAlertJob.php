@@ -10,7 +10,7 @@ use App\Models\Alert;
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
 use App\Services\MonitoredSystemServices\AlertPolicy;
-use App\Services\SystemServices\TimezoneService;
+use App\Services\MonitoredSystemServices\SiteAlertMessage;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -46,7 +46,7 @@ class SendServerDownAlertJob implements ShouldQueue
         private readonly string $serverLabel,
     ) {}
 
-    public function handle(TelegramService $telegram, AlertChannelResolver $channels): void
+    public function handle(TelegramService $telegram, AlertChannelResolver $channels, SiteAlertMessage $messages): void
     {
         // Re-fetched when the job runs: a site may have recovered or been deactivated
         // while the job waited in the queue.
@@ -80,7 +80,7 @@ class SendServerDownAlertJob implements ShouldQueue
         // The sites share an environment: alerts are grouped by it.
         if (app(AlertPolicy::class)->telegram($down->first())) {
             $configName = $channels->nameFor($down->first());
-            $result = $telegram->sendMessageByConfig($configName, app(AlertPolicy::class)->tagged($down->first(), $this->message($telegram, $down, $stillUp), $telegram));
+            $result = $telegram->sendMessageByConfig($configName, app(AlertPolicy::class)->tagged($down->first(), $messages->serverDown($down, $stillUp, $this->serverLabel, $this->isReminder), $telegram));
             $delivered = $result['success'];
 
             if (! $delivered) {
@@ -104,28 +104,5 @@ class SendServerDownAlertJob implements ShouldQueue
                     .($delivered === false ? ' [Telegram delivery failed]' : ''),
             ]);
         }
-    }
-
-    /**
-     * @param  Collection<int, MonitoredSystem>  $down
-     * @param  int  $stillUp  other sites on the server that are still responding
-     */
-    private function message(TelegramService $telegram, Collection $down, int $stillUp): string
-    {
-        $subject = $stillUp === 0 ? 'Server' : 'Sites';
-        $title = $this->isReminder ? "⏰ *{$subject} Still Down Reminder*" : "🚨 *{$subject} Down Alert*";
-        $summary = $stillUp === 0
-            ? "All sites on {$this->serverLabel} are down"
-            : "{$down->count()} sites on {$this->serverLabel} are down, {$stillUp} still up";
-        $e = fn (?string $value) => $telegram->escapeMarkdownV2((string) $value);
-
-        $lines = $down->map(fn (MonitoredSystem $site) => '• *'.$e($site->name).'* — '.$e($site->url)
-            .($site->last_error ? "\n   _".$e($site->last_error).'_' : ''));
-
-        return ">──────────────────────\n>{$title}\n>──────────────────────\n\n"
-            .'*'.$e($summary).'*'."\n\n"
-            .$lines->implode("\n")."\n\n"
-            .'*Checked*: '.$e(TimezoneService::formatForTelegram(now()))."\n\n"
-            .'_'.$e($stillUp === 0 ? 'Please investigate this server as soon as possible.' : 'Please investigate these sites as soon as possible.').'_';
     }
 }

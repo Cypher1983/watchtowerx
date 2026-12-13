@@ -80,7 +80,7 @@ it('sends one Telegram message listing the sites still down, with an email and h
 
     $this->partialMock(TelegramService::class, fn ($mock) => $mock
         ->shouldReceive('sendMessageByConfig')->once()
-        ->withArgs(fn ($config, $message) => str_contains($message, 'Server Down Alert')
+        ->withArgs(fn ($config, $message) => str_contains($message, 'web\\-01: both sites DOWN')
             && str_contains($message, 'Shop') && str_contains($message, 'Blog')
             && str_contains($message, 'HTTP 502') && ! str_contains($message, 'Wiki'))
         ->andReturn(['success' => true]));

@@ -62,7 +62,7 @@ it('calls it a server outage when every site on the server is down', function ()
 
     $message = telegramMessageOf(downJob($sites));
 
-    expect($message)->toContain('Server Down Alert')->toContain('All sites on web\\-01 are down')
+    expect($message)->toStartWith('🚨 *web\\-01: both sites DOWN')
         ->and(Alert::where('system_id', $sites->first()->id)->value('message'))->toContain('all sites on web-01 down');
 });
 
@@ -73,8 +73,7 @@ it('calls it a sites outage when other sites on the server are still up', functi
 
     $message = telegramMessageOf(downJob($sites));
 
-    expect($message)->toContain('Sites Down Alert')->not->toContain('Server Down')
-        ->toContain('2 sites on web\\-01 are down, 1 still up')
+    expect($message)->toStartWith('🚨 *web\\-01: 2 sites DOWN, 1 still up')
         ->and(Alert::where('system_id', $sites->first()->id)->value('message'))->toContain('1 still up');
 });
 
