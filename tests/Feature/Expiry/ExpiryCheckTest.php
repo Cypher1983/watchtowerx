@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Jobs\SendExpiryAlertJob;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
+use App\Models\ScheduledTask;
 use App\Models\TelegramConfig;
 use App\Services\Expiry\CertificateFetcher;
 use App\Services\Expiry\DomainExpiryFetcher;
@@ -187,6 +188,11 @@ it('stays quiet during a maintenance window that suppresses alerts', function ()
     $this->artisan('expiry:check');
 
     expect(expiryTelegramTexts())->toBe([]);
+});
+
+it('is an allowed scheduled command, scheduled daily', function () {
+    expect(ScheduledTask::ALLOWED_COMMANDS)->toContain('expiry:check')
+        ->and(ScheduledTask::where('command', 'expiry:check')->value('cron_expression'))->toBe('30 6 * * *');
 });
 
 it('escapes the site name in the Telegram message', function () {
