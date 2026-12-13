@@ -192,3 +192,11 @@ it('starts at the first page and refuses a page out of range', function () {
     }
 });
 
+it('shows the oldest open ticket\'s time on its system', function () {
+    ($this->fakeResolv)();
+    MonitoredSystem::factory()->create(['name' => 'Payments API', 'is_active' => true, 'resolv_application_slug' => 'payments-api']);
+
+    $this->actingAs($this->admin)->get(route('ops-board.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('board.systems.0.counts.oldest_open_at', '2026-12-01T14:02:00+02:00'));
+});

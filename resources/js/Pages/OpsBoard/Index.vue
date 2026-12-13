@@ -19,6 +19,7 @@ import EnvironmentFilter from '@/Components/EnvironmentFilter.vue';
 import { DEFAULT_ENV, useEnvironmentFilter } from '@/composables/useEnvironmentFilter.js';
 import GroupByServerToggle from '@/Components/GroupByServerToggle.vue';
 import { useGroupByServer } from '@/composables/useGroupByServer.js';
+import { shortAge } from '@/utils/shortAge.js';
 
 const props = defineProps({
     board: { type: Object, required: true },
@@ -404,6 +405,10 @@ const wallGroups = computed(() => (groupedByServer.value
                                     <span v-if="system.counts.urgent" class="text-critical">{{ system.counts.urgent }} urgent</span>
                                     <span v-if="system.counts.sla_breached" class="text-critical">{{ system.counts.sla_breached }} breached</span>
                                     <span v-if="system.counts.sla_at_risk" class="text-warn">{{ system.counts.sla_at_risk }} at risk</span>
+                                    <span
+                                        v-if="system.counts.oldest_open_at"
+                                        :title="`The oldest open ticket was opened ${formatDateTime(system.counts.oldest_open_at)}`"
+                                    >oldest {{ shortAge(system.counts.oldest_open_at) }}</span>
                                 </span>
                                 <span v-else class="ops-system__counts text-muted" title="Not found in Resolv">N/A<span class="sr-only"> (not found in Resolv)</span></span>
                             </button>
