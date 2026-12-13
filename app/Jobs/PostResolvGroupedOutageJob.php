@@ -47,7 +47,7 @@ class PostResolvGroupedOutageJob implements ShouldQueue
             'type' => 'update',
             'body' => $this->body($shared),
             'internal' => true,
-            'external_ref' => $this->ticket->externalRef(),
+            'external_ref' => $this->ticket->ticketExternalRef(),
             'occurred_at' => $this->ticket->down_at->toIso8601String(),
         ]);
 
