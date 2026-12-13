@@ -7,10 +7,10 @@ namespace App\Services;
 use App\Services\SystemServices\TelegramConfigService;
 
 /**
- * Acts on one update Telegram sent a channel's bot. For now the bot only
- * answers /start in a private chat: with a token from a profile it links
- * that Telegram account, without one it points to the profile. Everything
- * else is ignored.
+ * Acts on one update Telegram sent a channel's bot: a pressed alert button,
+ * or /start in a private chat (with a token from a profile it links that
+ * Telegram account, without one it points to the profile). Everything else
+ * is ignored.
  */
 class TelegramUpdateHandler
 {
@@ -21,6 +21,7 @@ class TelegramUpdateHandler
     public function __construct(
         private readonly TelegramService $telegram,
         private readonly TelegramLinkService $links,
+        private readonly TelegramCallbackHandler $callbacks,
     ) {}
 
     /**
@@ -28,6 +29,12 @@ class TelegramUpdateHandler
      */
     public function handle(string $configName, array $update): void
     {
+        if (is_array($update['callback_query'] ?? null)) {
+            $this->callbacks->handle($configName, $update['callback_query']);
+
+            return;
+        }
+
         $message = $update['message'] ?? null;
 
         if (! is_array($message) || ($message['chat']['type'] ?? null) !== self::PRIVATE_CHAT) {
