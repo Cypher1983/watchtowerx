@@ -139,6 +139,25 @@ it('posts an internal note on the shared ticket and takes its reference', functi
     Queue::assertNotPushed(PostResolvRecoveryEventJob::class);
 });
 
+it('posts a grouped outage\'s recovery with the shared ticket\'s reference, and its own outage\'s with its own', function () {
+    Queue::fake();
+    $first = ($this->confirm)(($this->down)('Payments API', 3));
+    $first->update(['status' => ResolvOutageTicket::STATUS_OPENED, 'reference_id' => 'TKT-00412']);
+    $second = ($this->confirm)(($this->down)('Mail relay', 2));
+    expect($second->grouped_into_id)->toBe($first->id);
+    $second->update(['status' => ResolvOutageTicket::STATUS_OPENED, 'reference_id' => 'TKT-00412', 'recovered_at' => now()]);
+    $first->update(['recovered_at' => now()]);
+    Http::fake(['resolv.example/api/v1/tickets/TKT-00412/events' => Http::response(['created_at' => now()->toIso8601String()], 201)]);
+
+    (new PostResolvRecoveryEventJob($second->fresh()))->handle(app(ResolvClient::class));
+    (new PostResolvRecoveryEventJob($first->fresh()))->handle(app(ResolvClient::class));
+
+    $refs = collect(Http::recorded())->map(fn (array $pair) => $pair[0]['external_ref'])->all();
+    expect($refs)->toBe(["wtx-outage-{$first->id}", "wtx-outage-{$first->id}"])
+        ->and($second->fresh()->recovery_posted_at)->not->toBeNull()
+        ->and($first->fresh()->recovery_posted_at)->not->toBeNull();
+});
+
 it('notes the recovery too when the system came back before the note went in', function () {
     Queue::fake();
     $first = ($this->confirm)(($this->down)('Payments API', 3));
