@@ -11,6 +11,7 @@ use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
 use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\MonitoredSystemServices\SiteAlertMessage;
+use App\Services\MonitoredSystemServices\TelegramIncidentThread;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -46,7 +47,7 @@ class SendServerDownAlertJob implements ShouldQueue
         private readonly string $serverLabel,
     ) {}
 
-    public function handle(TelegramService $telegram, AlertChannelResolver $channels, SiteAlertMessage $messages): void
+    public function handle(TelegramService $telegram, AlertChannelResolver $channels, SiteAlertMessage $messages, TelegramIncidentThread $threads): void
     {
         // Re-fetched when the job runs: a site may have recovered or been deactivated
         // while the job waited in the queue.
@@ -80,8 +81,20 @@ class SendServerDownAlertJob implements ShouldQueue
         // The sites share an environment: alerts are grouped by it.
         if (app(AlertPolicy::class)->telegram($down->first())) {
             $configName = $channels->nameFor($down->first());
-            $result = $telegram->sendMessageByConfig($configName, app(AlertPolicy::class)->tagged($down->first(), $messages->serverDown($down, $stillUp, $this->serverLabel, $this->isReminder), $telegram));
+
+            // A reminder replies to the sites' shared post when they have one;
+            // otherwise the alert goes out whole and becomes the post of each.
+            $replyTo = $this->isReminder ? $threads->sharedPostId($down, $configName) : null;
+            $text = $replyTo !== null
+                ? $messages->serverReminderReply($down, $this->serverLabel)
+                : $messages->serverDown($down, $stillUp, $this->serverLabel, $this->isReminder);
+
+            $result = $telegram->sendMessageByConfig($configName, app(AlertPolicy::class)->tagged($down->first(), $text, $telegram), replyTo: $replyTo);
             $delivered = $result['success'];
+
+            if ($replyTo === null) {
+                $threads->startAll($down, $configName, $result);
+            }
 
             if (! $delivered) {
                 Log::error('SendServerDownAlertJob: Telegram send failed', [
