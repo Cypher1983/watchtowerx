@@ -112,7 +112,7 @@ it('puts an Email ISP link in the Telegram down alert only when the ISP can be e
 
     app()->call([new SendSiteDownAlertJob(downSiteOn($isp), false, []), 'handle']);
 
-    $linkStart = '[📧 Email Fibre Co about this outage]('.URL::to('/isp-outage-email/');
+    $linkStart = '[📧 Email Fibre Co]('.URL::to('/isp-outage-email/');
 
     $expectLink
         ? expect($sent)->toContain($linkStart)

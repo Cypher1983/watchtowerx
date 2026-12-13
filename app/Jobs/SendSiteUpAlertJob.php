@@ -10,8 +10,8 @@ use App\Models\Alert;
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
 use App\Services\MonitoredSystemServices\AlertPolicy;
+use App\Services\MonitoredSystemServices\SiteAlertMessage;
 use App\Services\ScreenshotService;
-use App\Services\SystemServices\TimezoneService;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -37,7 +37,7 @@ class SendSiteUpAlertJob implements ShouldQueue
         private readonly array $recipients,
     ) {}
 
-    public function handle(TelegramService $telegram, ScreenshotService $screenshots, AlertChannelResolver $channels): void
+    public function handle(TelegramService $telegram, ScreenshotService $screenshots, AlertChannelResolver $channels, SiteAlertMessage $messages): void
     {
         $this->sendAlertEmail($this->recipients, new SiteUpAlert($this->site), $this->site);
 
@@ -47,18 +47,7 @@ class SendSiteUpAlertJob implements ShouldQueue
             return;
         }
 
-        $message = ">──────────────────────\n>✅ *Site Back Online*\n>──────────────────────\n\n".
-            "*Site Details:*\n".
-            '*Site Name*: '.$telegram->escapeMarkdownV2($this->site->name)."\n".
-            '*URL*: '.$telegram->escapeMarkdownV2($this->site->url)."\n".
-            '*ISP*: '.$telegram->escapeMarkdownV2($this->site->isp?->name ?? 'N/A')."\n".
-            '*Checked At*: '.$telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now()))."\n".
-            '*Response Time*: '.$telegram->escapeMarkdownV2((string) round($this->responseTime, 2))." ms\n".
-            '*Status Code*: '.$telegram->escapeMarkdownV2((string) $this->statusCode)."\n".
-            '*Overall Status*: '.$telegram->escapeMarkdownV2($this->site->overallStatusSummary())."\n\n".
-            ($this->site->is_online
-                ? '_No further action required\\._'
-                : '_This signal recovered, but the system is still down\\._');
+        $message = $messages->up($this->site, $this->responseTime, $this->statusCode);
 
         $telegramConfigName = $channels->nameFor($this->site);
 
