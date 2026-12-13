@@ -312,6 +312,16 @@ class MonitoredSystem extends Model
     }
 
     /**
+     * The Telegram posts of this system's outage alerts.
+     *
+     * @return HasMany<TelegramIncidentPost, $this>
+     */
+    public function telegramIncidentPosts(): HasMany
+    {
+        return $this->hasMany(TelegramIncidentPost::class);
+    }
+
+    /**
      * The GitHub repository this system is built from, if linked.
      *
      * @return BelongsTo<GitHubRepository, $this>
@@ -451,6 +461,7 @@ class MonitoredSystem extends Model
             'alerts' => $this->alerts()->count(),
             'active-state changes' => $this->activeLogs()->count(),
             'Resolv outage tickets' => $this->resolvOutageTickets()->count(),
+            'Telegram incident posts' => $this->telegramIncidentPosts()->count(),
             'package records' => $this->packages()->count(),
         ]);
     }
