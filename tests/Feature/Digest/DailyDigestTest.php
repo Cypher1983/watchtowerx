@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Mail\DailyDigest;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
 use App\Models\MonitoredSystemStatusLog;
@@ -134,4 +135,30 @@ it('cuts a long section to ten lines', function () {
 
     expect($text)->toContain('Site 12')->toContain('Site 03')->not->toContain('Site 02')
         ->toContain('…and 2 more');
+});
+
+it('renders the digest email with every section and a headline subject', function () {
+    $portal = digestSite(['name' => 'Customer portal', 'is_online' => false, 'last_downtime_at' => '2026-12-13 06:00:00']);
+    $shop = digestSite(['name' => 'Shop', 'ssl_expires_at' => '2026-12-14 12:00:00']);
+    digestOutage($shop, '2026-12-12 09:00:00');
+    digestOutage($shop, '2026-12-12 10:00:00');
+    MonitoredSystemCronJob::create(['monitored_system_id' => $portal->id, 'name' => 'backup', 'status' => 'success', 'overdue' => true, 'last_reported_at' => now()]);
+
+    $mail = new DailyDigest(app(DailyDigestService::class)->build());
+
+    $mail->assertHasSubject('Daily digest: 1 down now, 2 outages in 24 h, 1 expiring soon, 1 cron job needing attention');
+    $mail->assertSeeInOrderInHtml(['Down now (1)', 'Customer portal', 'down 1 h · not acknowledged',
+        'Outages in the last 24 hours (1)', 'Shop', '2 outages',
+        'Certificates and domains expiring soon (1)', 'Certificate expires tomorrow',
+        'Cron jobs needing attention (1)', 'backup overdue', '2 sites monitored']);
+});
+
+it('says all is quiet in the email when there is nothing to report', function () {
+    digestSite(['name' => 'Portal']);
+
+    $mail = new DailyDigest(app(DailyDigestService::class)->build());
+
+    $mail->assertHasSubject('Daily digest: all quiet');
+    $mail->assertSeeInHtml('All quiet');
+    $mail->assertDontSeeInHtml('Down now');
 });
