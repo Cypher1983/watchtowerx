@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Models\EmailMailbox;
 use App\Models\EmailRoutingRule;
+use App\Models\Role;
 use App\Policies\EmailMailboxPolicy;
 use App\Policies\EmailRoutingRulePolicy;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -82,7 +83,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Use our custom Role model with Spatie Permission
-        config(['permission.models.role' => \App\Models\Role::class]);
+        config(['permission.models.role' => Role::class]);
 
         Gate::policy(EmailMailbox::class, EmailMailboxPolicy::class);
         Gate::policy(EmailRoutingRule::class, EmailRoutingRulePolicy::class);
