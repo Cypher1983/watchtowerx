@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\Cache;
  */
 class AlertPolicy
 {
-    /** Versioned: the cached shape gained telegram_config_id, then quiet hours. */
-    private const CACHE_KEY = 'environment_alert_policies.v3';
+    /** Versioned: the cached shape gained telegram_config_id, quiet hours, then escalation. */
+    private const CACHE_KEY = 'environment_alert_policies.v4';
 
     private const TIME_FORMAT = 'H:i';
 
@@ -27,8 +27,8 @@ class AlertPolicy
 
     /** Used when an environment has no row: production loud, the rest quieter. */
     private const FALLBACK = [
-        'production' => ['telegram' => true, 'email' => true, 'sound' => true, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null],
-        'other' => ['telegram' => false, 'email' => true, 'sound' => false, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null],
+        'production' => ['telegram' => true, 'email' => true, 'sound' => true, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null, 'escalate_after_minutes' => null],
+        'other' => ['telegram' => false, 'email' => true, 'sound' => false, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null, 'escalate_after_minutes' => null],
     ];
 
     public function telegram(MonitoredSystem $system): bool
@@ -78,7 +78,7 @@ class AlertPolicy
     /**
      * The policies as Settings shows them, one per environment in enum order.
      *
-     * @return list<array{environment: string, telegram: bool, email: bool, sound: bool, telegram_config_id: ?int, quiet_from: ?string, quiet_until: ?string}>
+     * @return list<array{environment: string, telegram: bool, email: bool, sound: bool, telegram_config_id: ?int, quiet_from: ?string, quiet_until: ?string, escalate_after_minutes: ?int}>
      */
     public function all(): array
     {
@@ -101,6 +101,16 @@ class AlertPolicy
     public function telegramConfigIdFor(MonitoredSystem $system): ?int
     {
         return $this->channels($system->environment() ?? Environment::Production)['telegram_config_id'];
+    }
+
+    /**
+     * How many minutes an outage of this system may go unacknowledged before
+     * the people on call are paged (its environment's, Production for none);
+     * null: never.
+     */
+    public function escalateAfterMinutes(MonitoredSystem $system): ?int
+    {
+        return $this->channels($system->environment() ?? Environment::Production)['escalate_after_minutes'];
     }
 
     /**
@@ -141,13 +151,13 @@ class AlertPolicy
     }
 
     /**
-     * @return array{telegram: bool, email: bool, sound: bool, telegram_config_id: ?int, quiet_from: ?string, quiet_until: ?string}
+     * @return array{telegram: bool, email: bool, sound: bool, telegram_config_id: ?int, quiet_from: ?string, quiet_until: ?string, escalate_after_minutes: ?int}
      */
     private function channels(Environment $environment): array
     {
         $stored = Cache::remember(self::CACHE_KEY, self::CACHE_SECONDS, fn (): array => EnvironmentAlertPolicy::query()
             ->get()
-            ->mapWithKeys(fn (EnvironmentAlertPolicy $policy) => [$policy->environment->value => $policy->only([...EnvironmentAlertPolicy::CHANNELS, 'telegram_config_id', 'quiet_from', 'quiet_until'])])
+            ->mapWithKeys(fn (EnvironmentAlertPolicy $policy) => [$policy->environment->value => $policy->only([...EnvironmentAlertPolicy::CHANNELS, 'telegram_config_id', 'quiet_from', 'quiet_until', 'escalate_after_minutes'])])
             ->all());
 
         return $stored[$environment->value] ?? self::FALLBACK[$environment->isProduction() ? 'production' : 'other'];

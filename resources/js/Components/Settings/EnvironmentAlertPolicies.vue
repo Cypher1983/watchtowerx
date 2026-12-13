@@ -8,6 +8,8 @@ import ToggleSwitch from '@/Components/ToggleSwitch.vue';
 const props = defineProps({
     policies: { type: Array, required: true },
     channels: { type: Array, default: () => [] },
+    // Names of the users escalations page now.
+    onCall: { type: Array, default: () => [] },
 });
 
 const CHANNELS = [
@@ -58,6 +60,26 @@ const saveQuiet = (environment) => {
     });
 };
 
+// Escalation: minutes an outage may go unacknowledged before the people on
+// call are paged. Blank: never.
+const escalationErrors = reactive({});
+const saveEscalation = (environment) => {
+    if (saving[environment]) return;
+    const policy = local[environment];
+    const raw = policy.escalate_after_minutes;
+    const minutes = raw === '' || raw === null || raw === undefined ? null : Number(raw);
+
+    saving[environment] = true;
+    escalationErrors[environment] = '';
+    const { telegram, email, sound } = policy;
+    router.patch(route('settings.update-environment-alert-policy', environment), { telegram, email, sound, escalate_after_minutes: minutes }, {
+        preserveState: true,
+        preserveScroll: true,
+        onError: (errors) => { escalationErrors[environment] = errors.escalate_after_minutes || 'Could not save the escalation.'; },
+        onFinish: () => { saving[environment] = false; },
+    });
+};
+
 // Null keeps the monitoring alerts channel; a site's own channel still wins.
 const pickChannel = (environment, value) => {
     if (saving[environment]) return;
@@ -83,6 +105,12 @@ const pickChannel = (environment, value) => {
             The Telegram channel applies to sites without a channel of their own.
             During quiet hours Telegram alerts arrive without a sound, except a site's or server's first down alert.
             Every alert is still listed on the Alerts page.
+            An outage nobody acknowledges within an environment's escalation time pages the people on call,
+            by Telegram (when linked) and email.
+        </p>
+        <p class="settings-card-desc">
+            On call now: <strong v-if="onCall.length">{{ onCall.join(', ') }}</strong><span v-else>nobody</span>.
+            People turn it on or off on their Profile page.
         </p>
         <table class="policy-table">
             <thead>
@@ -91,6 +119,7 @@ const pickChannel = (environment, value) => {
                     <th v-for="channel in CHANNELS" :key="channel.key" scope="col">{{ channel.label }}</th>
                     <th scope="col">Telegram channel</th>
                     <th scope="col">Quiet hours</th>
+                    <th scope="col">Escalate after</th>
                 </tr>
             </thead>
             <tbody>
@@ -137,6 +166,23 @@ const pickChannel = (environment, value) => {
                             >
                         </div>
                         <p v-if="quietErrors[policy.environment]" class="text-xs text-red-400 mt-1" role="alert">{{ quietErrors[policy.environment] }}</p>
+                    </td>
+                    <td>
+                        <div class="quiet-hours">
+                            <input
+                                v-model="local[policy.environment].escalate_after_minutes"
+                                type="number"
+                                min="1"
+                                max="1440"
+                                placeholder="Never"
+                                class="channel-pick escalation-minutes"
+                                :aria-label="`${policy.environment} escalate after minutes`"
+                                :disabled="Boolean(saving[policy.environment])"
+                                @change="saveEscalation(policy.environment)"
+                            >
+                            <span class="text-muted">min</span>
+                        </div>
+                        <p v-if="escalationErrors[policy.environment]" class="text-xs text-red-400 mt-1" role="alert">{{ escalationErrors[policy.environment] }}</p>
                     </td>
                 </tr>
             </tbody>
@@ -185,6 +231,10 @@ const pickChannel = (environment, value) => {
     display: flex;
     align-items: center;
     gap: 0.375rem;
+}
+
+.escalation-minutes {
+    width: 5.5rem;
 }
 
 .channel-pick:disabled {

@@ -10,7 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Which alert channels one environment uses, and the Telegram channel its
  * alerts go to (null: the monitoring alerts channel), and its quiet hours
- * ("HH:MM:SS" wall-clock times, both null for none). One fixed row per
+ * ("HH:MM:SS" wall-clock times, both null for none), and how long an outage
+ * may go unacknowledged before the people on call are paged (null: never).
+ * One fixed row per
  * environment, created by its migration and only ever updated.
  */
 class EnvironmentAlertPolicy extends Model
@@ -26,6 +28,7 @@ class EnvironmentAlertPolicy extends Model
         'telegram_config_id',
         'quiet_from',
         'quiet_until',
+        'escalate_after_minutes',
     ];
 
     protected $casts = [
@@ -36,5 +39,6 @@ class EnvironmentAlertPolicy extends Model
         'telegram_config_id' => 'integer',
         'quiet_from' => 'string',
         'quiet_until' => 'string',
+        'escalate_after_minutes' => 'integer',
     ];
 }

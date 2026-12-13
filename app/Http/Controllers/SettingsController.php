@@ -9,6 +9,7 @@ use App\Models\AlertContact;
 use App\Models\EnvironmentAlertPolicy;
 use App\Models\MonitoredSystem;
 use App\Models\ScheduledTask;
+use App\Models\User;
 use App\Services\GitHub\GitHubClient;
 use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\SystemServices\ConfigService;
@@ -35,6 +36,9 @@ class SettingsController extends Controller
     /** The longest quiet spell the Ops Board TV waits before showing its clock: a day. */
     private const OPS_BOARD_IDLE_MAX_MINUTES = 1440;
 
+    /** The longest an outage may wait for an acknowledgement before the page: a day. */
+    private const ESCALATE_AFTER_MAX_MINUTES = 1440;
+
     /**
      * Display the main settings page.
      */
@@ -57,6 +61,8 @@ class SettingsController extends Controller
             'selfHealth' => app(SelfHealthService::class)->report(),
             // Telegram, email and TV sound per environment (Alerts by environment).
             'environmentAlertPolicies' => app(AlertPolicy::class)->all(),
+            // Who escalations page now (Alerts by environment); users opt in on their profile.
+            'onCallUsers' => User::active()->where('on_call', true)->orderBy('name')->pluck('name'),
             'tasks' => ScheduledTask::withTrashed()->orderBy('task_name')->get(),
             // The task form picks from these; store/update enforce the same list.
             'allowedCommands' => ScheduledTask::ALLOWED_COMMANDS,
@@ -150,6 +156,8 @@ class SettingsController extends Controller
             // Quiet hours: both times or neither, in the app's timezone; may cross midnight.
             'quiet_from' => ['sometimes', 'nullable', 'date_format:H:i', 'required_with:quiet_until'],
             'quiet_until' => ['sometimes', 'nullable', 'date_format:H:i', 'required_with:quiet_from', 'different:quiet_from'],
+            // Minutes an outage may go unacknowledged before the people on call are paged; null: never.
+            'escalate_after_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:'.self::ESCALATE_AFTER_MAX_MINUTES],
         ]);
 
         EnvironmentAlertPolicy::updateOrCreate(['environment' => $environment], $validated);

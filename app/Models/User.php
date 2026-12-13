@@ -42,6 +42,7 @@ class User extends Authenticatable
         'telegram_user_id',
         'telegram_username',
         'telegram_linked_at',
+        'on_call',
     ];
 
     /**
@@ -67,6 +68,7 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'telegram_user_id' => 'integer',
             'telegram_linked_at' => 'datetime',
+            'on_call' => 'boolean',
         ];
     }
 
