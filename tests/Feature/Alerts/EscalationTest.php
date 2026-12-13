@@ -160,3 +160,8 @@ it('lets people put themselves on call from their profile', function () {
 
     $this->actingAs($this->ann)->patch(route('profile.on-call.update'), [])->assertSessionHasErrors('on_call');
 });
+
+it('is an allowed scheduled command that runs every minute', function () {
+    expect(ScheduledTask::ALLOWED_COMMANDS)->toContain('alerts:escalate')
+        ->and(ScheduledTask::where('command', 'alerts:escalate')->value('cron_expression'))->toBe('* * * * *');
+});
