@@ -217,9 +217,9 @@ class TelegramService
                 ]);
 
             if ($response->successful()) {
-                $this->logActivity($log + ['status' => TelegramActivity::STATUS_SENT]);
+                $activity = $this->logActivity($log + ['status' => TelegramActivity::STATUS_SENT]);
 
-                return ['success' => true, 'response' => $response->json()];
+                return ['success' => true, 'response' => $response->json(), 'activity_id' => $activity?->id];
             }
 
             $this->logActivity($log + ['status' => TelegramActivity::STATUS_FAILED, 'error' => $response->body()]);

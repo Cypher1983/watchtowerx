@@ -11,6 +11,7 @@ use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
 use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\MonitoredSystemServices\SiteAlertMessage;
+use App\Services\MonitoredSystemServices\TelegramIncidentThread;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -47,7 +48,7 @@ class SendServerUpAlertJob implements ShouldQueue
         private readonly string $serverLabel,
     ) {}
 
-    public function handle(TelegramService $telegram, AlertChannelResolver $channels, SiteAlertMessage $messages): void
+    public function handle(TelegramService $telegram, AlertChannelResolver $channels, SiteAlertMessage $messages, TelegramIncidentThread $threads): void
     {
         // Re-fetched when the job runs: a site may have gone down again meanwhile.
         $up = $this->sites->filter(fn (MonitoredSystem $site) => $site->http_online === true && $site->is_active)->values();
@@ -82,8 +83,23 @@ class SendServerUpAlertJob implements ShouldQueue
         // The sites share an environment: alerts are grouped by it.
         if (app(AlertPolicy::class)->telegram($up->first())) {
             $configName = $channels->nameFor($up->first());
-            $result = $telegram->sendMessageByConfig($configName, app(AlertPolicy::class)->tagged($up->first(), $messages->serverUp($up, $this->checks, $stillDown, $this->serverLabel), $telegram));
+
+            // The recovery answers the sites' shared post, and each site's post
+            // is edited to say it is back.
+            $recoveries = $up
+                ->map(fn (MonitoredSystem $site) => [$threads->openPost($site, $configName), $site])
+                ->filter(fn (array $recovery) => $recovery[0] !== null)
+                ->values()
+                ->all();
+
+            $result = $telegram->sendMessageByConfig(
+                $configName,
+                app(AlertPolicy::class)->tagged($up->first(), $messages->serverUp($up, $this->checks, $stillDown, $this->serverLabel), $telegram),
+                replyTo: $threads->sharedPostId($up, $configName),
+            );
             $delivered = $result['success'];
+
+            $threads->recoverAll($recoveries);
 
             if (! $delivered) {
                 Log::error('SendServerUpAlertJob: Telegram send failed', [
