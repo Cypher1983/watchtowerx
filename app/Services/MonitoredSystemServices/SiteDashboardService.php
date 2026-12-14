@@ -8,6 +8,7 @@ use App\Models\HealthLog;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
 use App\Services\Packages\VulnerablePackageService;
+use App\Services\Security\SecurityPanelService;
 use App\Services\SystemServices\TimezoneService;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -27,6 +28,7 @@ class SiteDashboardService
         private readonly IncidentCountingService $incidentCounting,
         private readonly DashboardAnalyticsService $analytics,
         private readonly VulnerablePackageService $vulnerablePackages,
+        private readonly SecurityPanelService $security,
     ) {}
 
     /**
@@ -69,6 +71,8 @@ class SiteDashboardService
             },
             'cronJobs' => fn (): array => $this->cronJobs($system),
             'packageAdvisories' => fn (): ?array => $this->packageAdvisories($system),
+            // Open security findings of the site and of its server.
+            'securityFindings' => fn (): array => $this->security->forSite($system),
             'dateRange' => [
                 'start_date' => $startDate->format('Y-m-d'),
                 'end_date' => $endDate->format('Y-m-d'),

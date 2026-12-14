@@ -7,6 +7,7 @@ namespace App\Services\Security;
 use App\Models\SecurityFinding;
 use Carbon\CarbonInterface;
 use Illuminate\Container\Attributes\Tag;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -20,6 +21,9 @@ class SecurityFindingService
 {
     /** Sources are tagged with this in AppServiceProvider::register(). */
     public const SOURCE_TAG = 'security.finding-sources';
+
+    /** When evaluate() last ran, so a page can tell "nothing found" from "never checked". */
+    public const EVALUATED_AT_CACHE_KEY = 'security-findings:evaluated-at';
 
     private const MAX_FINGERPRINT_LENGTH = 191;
 
@@ -66,6 +70,8 @@ class SecurityFindingService
                 $totals[$key] += $counts[$key];
             }
         }
+
+        Cache::forever(self::EVALUATED_AT_CACHE_KEY, $now->toIso8601String());
 
         return $totals;
     }

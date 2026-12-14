@@ -10,6 +10,7 @@ use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
 use App\Models\Server;
 use App\Services\Packages\VulnerablePackageService;
+use App\Services\Security\SecurityPanelService;
 use App\Services\ServerSpecService;
 use App\Services\ServerStackService;
 use Illuminate\Database\Eloquent\Collection;
@@ -29,6 +30,7 @@ class ServerController extends Controller
         private readonly ServerStackService $stacks,
         private readonly ServerSpecService $specs,
         private readonly VulnerablePackageService $vulnerablePackages,
+        private readonly SecurityPanelService $security,
     ) {}
 
     public function index(): Response
@@ -99,6 +101,7 @@ class ServerController extends Controller
             'latestMetrics' => $latestMetrics,
             'cronJobs' => $this->cronJobs($server),
             'packageAdvisories' => $this->packageAdvisories($server),
+            'securityFindings' => $this->security->forServer($server),
             'suggestedSystems' => $this->suggestedSystems($server),
             'recentAlerts' => $server->alerts()
                 ->with('system:id,name')

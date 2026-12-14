@@ -9,6 +9,7 @@ import SecondaryButton from '@/Components/SecondaryButton.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { useResourceLevels } from '@/composables/useResourceLevels.js';
 import { severityBadge } from '@/composables/usePackageAdvisories.js';
+import SecurityFindingsPanel from '@/Components/Security/SecurityFindingsPanel.vue';
 
 const { formatDate: formatDay, formatDateTime, formatRelative } = useDateTime();
 const { meters } = useResourceLevels();
@@ -26,6 +27,8 @@ const props = defineProps({
     cronJobs: { type: Array, default: () => [] },
     // The active apps' packages that security advisories affect, worst first, and how many apps report packages.
     packageAdvisories: { type: Object, default: () => ({ reporting_sites: 0, vulnerable: [] }) },
+    // Open security findings of the server and its sites, worst first, with a grade (SecurityPanelService).
+    securityFindings: { type: Object, default: null },
     // The latest alerts of the server's apps, newest first.
     recentAlerts: { type: Array, default: () => [] },
     // Active apps on no server whose agent reports this server's hostname.
@@ -168,6 +171,13 @@ const tabs = computed(() => [
     { key: 'sites', label: 'Sites', count: props.server.monitored_systems.length },
     { key: 'alerts', label: 'Alerts', count: props.recentAlerts.length },
     {
+        key: 'security',
+        label: 'Security',
+        count: (props.securityFindings?.counts?.critical ?? 0) + (props.securityFindings?.counts?.high ?? 0),
+        countTone: 'error',
+        countLabel: 'critical or high findings',
+    },
+    {
         key: 'updates',
         label: 'Updates',
         count: props.packageAdvisories.vulnerable.length,
@@ -304,6 +314,11 @@ const statusClass = (site) => {
                                 </ul>
                                 <p v-else class="text-sm text-muted">No alerts for this server's sites.</p>
                             </div>
+                        </div>
+                    </template>
+                    <template #security>
+                        <div class="max-w-4xl">
+                            <SecurityFindingsPanel v-if="securityFindings" :security="securityFindings" context="server" />
                         </div>
                     </template>
                     <template #updates>
