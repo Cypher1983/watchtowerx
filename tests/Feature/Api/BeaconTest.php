@@ -159,6 +159,35 @@ it('drops a malformed BeaconX version without rejecting the beacon', function (m
     'too long' => [str_repeat('9', 51)],
 ]);
 
+it('keeps the app environment and debug mode as agent facts', function () {
+    $this->postJson('/v1/report', [
+        'system' => ['ram' => 20, 'disk' => 30],
+        'meta' => ['environment' => 'production'],
+        'security' => ['debug_mode' => true, 'maintenance_mode' => false],
+    ], ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
+
+    $healthLog = HealthLog::where('monitored_system_id', $this->testServer->id)->sole();
+
+    expect($healthLog->agentSnapshot->facts['environment'])->toBe('production')
+        ->and($healthLog->agentSnapshot->facts['security']['debug_mode'])->toBeTrue()
+        ->and($healthLog->meta_data['security'])->toBe(['maintenance_mode' => false])
+        ->and($healthLog->fullMetaData()['security'])->toEqual(['debug_mode' => true, 'maintenance_mode' => false]);
+});
+
+it('drops an odd app environment without rejecting the beacon', function (mixed $environment) {
+    $this->postJson('/v1/report', [
+        'system' => ['ram' => 20, 'disk' => 30],
+        'meta' => ['environment' => $environment],
+    ], ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
+
+    expect(HealthLog::where('monitored_system_id', $this->testServer->id)->sole()->agentSnapshot->facts)->not->toHaveKey('environment');
+})->with([
+    'array' => [['production']],
+    'blank' => [''],
+    'spaces' => ['prod uction'],
+    'too long' => [str_repeat('p', 51)],
+]);
+
 it('keeps the reported host size and server versions as agent facts', function () {
     $beacon = [
         'system' => ['ram' => 20, 'disk' => 30, 'cpu_cores' => 8, 'ram_total_mb' => 16384, 'disk_total_gb' => 157.43],

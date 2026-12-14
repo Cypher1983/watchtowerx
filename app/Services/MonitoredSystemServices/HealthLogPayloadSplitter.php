@@ -22,6 +22,8 @@ class HealthLogPayloadSplitter
         ['host'],
         ['os_updates'],
         ['security', 'file_permissions'],
+        ['security', 'debug_mode'],
+        ['environment'],
         ['cache', 'driver'],
         ['database', 'driver'],
         ['database', 'connections_max'],
