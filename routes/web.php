@@ -21,6 +21,7 @@ use App\Http\Controllers\RetryResolvOutageTicketController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ScheduledTasksController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\Settings\AlertSoundsController;
 use App\Http\Controllers\Settings\EmailMailboxesController;
@@ -91,6 +92,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Repos: the GitHub organisation's repositories, builds, deploys and pull requests.
     Route::get('/repos', [ReposController::class, 'index'])->name('repos.index');
     Route::get('/repos/{repository}', [ReposController::class, 'show'])->whereNumber('repository')->name('repos.show');
+
+    // Fleet-wide security findings.
+    Route::get('/security', [SecurityController::class, 'index'])->name('security.index');
 
     // Ctrl K search: JSON for the palette in the layout.
     Route::get('/search', SearchController::class)->middleware('throttle:120,1')->name('search');

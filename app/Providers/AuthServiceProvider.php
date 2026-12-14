@@ -4,27 +4,27 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
-use Illuminate\Support\Facades\Gate;
 use App\Enums\Permission;
-use App\Models\MonitoredSystem;
 use App\Models\Alert;
+use App\Models\AlertSound;
 use App\Models\Error;
 use App\Models\Isp;
+use App\Models\MonitoredSystem;
+use App\Models\Role;
 use App\Models\ScheduledTask;
 use App\Models\Server;
 use App\Models\User;
-use App\Models\Role;
-use App\Models\AlertSound;
-use App\Policies\MonitoredSystemPolicy;
 use App\Policies\AlertPolicy;
+use App\Policies\AlertSoundPolicy;
 use App\Policies\ErrorPolicy;
 use App\Policies\IspPolicy;
+use App\Policies\MonitoredSystemPolicy;
+use App\Policies\RolePolicy;
 use App\Policies\ScheduledTaskPolicy;
 use App\Policies\ServerPolicy;
 use App\Policies\UserPolicy;
-use App\Policies\AlertSoundPolicy;
-use App\Policies\RolePolicy;
+use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
+use Illuminate\Support\Facades\Gate;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -59,6 +59,7 @@ class AuthServiceProvider extends ServiceProvider
         Gate::define('view-ops-board', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewOpsBoard->value));
         Gate::define('manage-resolv-tickets', fn (User $user): bool => $user->checkPermissionTo(Permission::ManageResolvTickets->value));
         Gate::define('view-repos', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewRepos->value));
+        Gate::define('view-security', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewSecurity->value));
         Gate::define('view-security-alerts', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewSecurityAlerts->value));
         Gate::define('view-audit-log', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewAuditLog->value));
         Gate::define('view-dashboard', fn (User $user): bool => $user->checkPermissionTo(Permission::ViewDashboard->value));
