@@ -17,6 +17,7 @@ use App\Services\Security\SecurityFindingService;
 use App\Services\Security\Sources\BeaconXVersionSource;
 use App\Services\Security\Sources\DebugModeSource;
 use App\Services\Security\Sources\ExpirySource;
+use App\Services\Security\Sources\GitHubAlertsSource;
 use App\Services\Security\Sources\OsUpdatesSource;
 use App\Services\Security\Sources\RuntimeVersionSource;
 use App\Services\Security\Sources\VulnerablePackagesSource;
@@ -54,6 +55,7 @@ class AppServiceProvider extends ServiceProvider
         DebugModeSource::class,
         OsUpdatesSource::class,
         ExpirySource::class,
+        GitHubAlertsSource::class,
     ];
 
     /**
