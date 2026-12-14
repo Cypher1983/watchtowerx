@@ -13,6 +13,7 @@ import Chart from '@/Components/Dashboard/Chart.vue';
 import BeaconHealthMatrix from '@/Components/Dashboard/BeaconHealthMatrix.vue';
 import CronJobsPanel from '@/Components/Dashboard/CronJobsPanel.vue';
 import PackageAdvisoriesPanel from '@/Components/Dashboard/PackageAdvisoriesPanel.vue';
+import SecurityFindingsPanel from '@/Components/Security/SecurityFindingsPanel.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
@@ -33,6 +34,8 @@ const props = defineProps({
     cronJobs: { type: Array, default: () => [] },
     // The Composer packages security advisories affect; null until the agent reports packages (BeaconX 9.3+).
     packageAdvisories: { type: Object, default: null },
+    // Open security findings of the site and its server, worst first, with a grade (SecurityPanelService).
+    securityFindings: { type: Object, default: null },
     dateRange: Object,
     // The site's own record: settings, latest checks and alerts, ISP and server.
     site: { type: Object, default: null },
@@ -51,6 +54,7 @@ const activeTab = ref('overview');
 const siteTabs = computed(() => {
     const cronProblems = (props.cronJobs ?? []).filter((job) => job.problem).length;
     const vulnerable = props.packageAdvisories?.vulnerable?.length ?? 0;
+    const serious = (props.securityFindings?.counts?.critical ?? 0) + (props.securityFindings?.counts?.high ?? 0);
     const ticketProblems = props.outageTickets.filter((ticket) => ticket.needs_attention).length;
     return [
         { key: 'overview', label: 'Overview' },
@@ -60,6 +64,7 @@ const siteTabs = computed(() => {
             ? [{ key: 'tickets', label: 'Outage tickets', count: ticketProblems, countTone: 'error', countLabel: 'need attention' }]
             : []),
         { key: 'cron', label: 'Cron jobs', count: cronProblems, countTone: 'warning', countLabel: 'need attention' },
+        { key: 'security', label: 'Security', count: serious, countTone: 'error', countLabel: 'critical or high findings' },
         { key: 'packages', label: 'Packages', count: vulnerable, countTone: 'error', countLabel: 'vulnerable' },
         { key: 'contacts', label: 'Contacts', count: props.siteContacts.length, countTone: 'neutral', countLabel: 'contacts' },
         { key: 'details', label: 'Details' },
@@ -719,6 +724,10 @@ const formatDate = (dateString) => {
 
                 <template #cron>
                     <CronJobsPanel :jobs="cronJobs" />
+                </template>
+
+                <template #security>
+                    <SecurityFindingsPanel v-if="securityFindings" :security="securityFindings" context="site" />
                 </template>
 
                 <template #packages>
