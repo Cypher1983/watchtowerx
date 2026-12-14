@@ -16,6 +16,7 @@ use App\Services\Security\FindingSource;
 use App\Services\Security\SecurityFindingService;
 use App\Services\Security\Sources\BeaconXVersionSource;
 use App\Services\Security\Sources\DebugModeSource;
+use App\Services\Security\Sources\OsUpdatesSource;
 use App\Services\Security\Sources\RuntimeVersionSource;
 use App\Services\Security\Sources\VulnerablePackagesSource;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -50,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
         RuntimeVersionSource::class,
         BeaconXVersionSource::class,
         DebugModeSource::class,
+        OsUpdatesSource::class,
     ];
 
     /**
