@@ -201,7 +201,7 @@ class ScheduledTasksTest extends TestCase
             'cron_expression' => '15 6 * * *',
         ])->assertSessionHasNoErrors();
 
-        $task = ScheduledTask::where('command', 'releases:sync')->sole();
+        $task = ScheduledTask::where('command', 'releases:sync')->where('task_name', 'Release sync')->sole();
 
         $this->actingAs($admin)->post("/scheduled-tasks/{$task->id}/execute")
             ->assertSessionHas('task_success', true);
@@ -220,7 +220,7 @@ class ScheduledTasksTest extends TestCase
             'cron_expression' => '30 6 * * *',
         ])->assertSessionHasNoErrors();
 
-        $task = ScheduledTask::where('command', 'advisories:sync')->sole();
+        $task = ScheduledTask::where('command', 'advisories:sync')->where('task_name', 'Advisory sync')->sole();
 
         $this->actingAs($admin)->post("/scheduled-tasks/{$task->id}/execute")
             ->assertSessionHas('task_success', true);
