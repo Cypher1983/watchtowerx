@@ -14,6 +14,9 @@ use App\Policies\EmailMailboxPolicy;
 use App\Policies\EmailRoutingRulePolicy;
 use App\Services\Security\FindingSource;
 use App\Services\Security\SecurityFindingService;
+use App\Services\Security\Sources\BeaconXVersionSource;
+use App\Services\Security\Sources\RuntimeVersionSource;
+use App\Services\Security\Sources\VulnerablePackagesSource;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
@@ -41,7 +44,11 @@ class AppServiceProvider extends ServiceProvider
      *
      * @var list<class-string<FindingSource>>
      */
-    private const SECURITY_FINDING_SOURCES = [];
+    private const SECURITY_FINDING_SOURCES = [
+        VulnerablePackagesSource::class,
+        RuntimeVersionSource::class,
+        BeaconXVersionSource::class,
+    ];
 
     /**
      * Register any application services.
