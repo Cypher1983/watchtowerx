@@ -39,6 +39,9 @@ class BeaconController extends Controller
     /** More pending OS updates than any host has; a larger count is dropped. */
     private const MAX_PENDING_UPDATES = 100000;
 
+    /** An APP_ENV value: a short name of letters, digits, dots, dashes and underscores. */
+    private const ENVIRONMENT_PATTERN = '/^[A-Za-z0-9._-]{1,50}$/';
+
     public function __construct(
         private readonly AgentSnapshotService $agentSnapshots,
         private readonly CronJobSyncService $cronJobs,
@@ -214,6 +217,8 @@ class BeaconController extends Controller
                     'runtime' => $data['runtime'] ?? [],
                     // Under meta in the report, but a fact of the agent like runtime.
                     'beaconx_version' => $this->reportedAgentVersion($data['meta']['beaconx_version'] ?? null),
+                    // APP_ENV, under meta too; tells whether debug mode is on in production.
+                    'environment' => $this->reportedEnvironment($data['meta']['environment'] ?? null),
                     // The host's size, under system in the report but a fact like runtime.
                     'host' => $this->reportedHost($data['system'] ?? []),
                     // Pending OS updates and reboot (BeaconX 9.3+), a fact of the host like its size.
@@ -400,6 +405,16 @@ class BeaconController extends Controller
         ];
 
         return array_filter($osUpdates, fn ($value) => $value !== null) === [] ? null : $osUpdates;
+    }
+
+    /**
+     * The app's APP_ENV ("production", "staging"), or null for anything that
+     * does not look like one. Not validated with the report: an odd value is
+     * dropped rather than failing the beacon.
+     */
+    private function reportedEnvironment(mixed $value): ?string
+    {
+        return is_string($value) && preg_match(self::ENVIRONMENT_PATTERN, $value) === 1 ? $value : null;
     }
 
     /**
