@@ -5,19 +5,30 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Enums\Permission;
+use App\Models\Alert;
+use App\Models\AlertSound;
+use App\Models\Error;
+use App\Models\Isp;
+use App\Models\MonitoredSystem;
+use App\Models\Role;
+use App\Models\ScheduledTask;
+use App\Models\Server;
+use App\Models\TelegramActivity;
+use App\Models\TelegramConfig;
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\Response;
-use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 class SharePermissions
 {
     /**
      * Handle an incoming request.
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -31,35 +42,36 @@ class SharePermissions
                 'auth.user.permissions' => $user->getAllPermissions()->pluck('name'),
                 'auth.user.roles' => $user->getRoleNames(),
                 'auth.user.can' => [
-                    'viewMonitoredSites' => $gate->allows('viewAny', \App\Models\MonitoredSystem::class),
-                    'manageMonitoredSites' => $gate->allows('create', \App\Models\MonitoredSystem::class),
-                    'viewAlerts' => $gate->allows('viewAny', \App\Models\Alert::class),
-                    'manageAlerts' => $gate->allows('create', \App\Models\Alert::class),
+                    'viewMonitoredSites' => $gate->allows('viewAny', MonitoredSystem::class),
+                    'manageMonitoredSites' => $gate->allows('create', MonitoredSystem::class),
+                    'viewAlerts' => $gate->allows('viewAny', Alert::class),
+                    'manageAlerts' => $gate->allows('create', Alert::class),
                     // The ability takes a site but does not look at it; an unsaved one will do.
-                    'acknowledgeOutages' => $gate->allows('acknowledgeOutage', new \App\Models\MonitoredSystem),
-                    'runSiteChecks' => $gate->allows('runCheck', new \App\Models\MonitoredSystem),
-                    'viewScheduledTasks' => $gate->allows('viewAny', \App\Models\ScheduledTask::class),
-                    'manageScheduledTasks' => $gate->allows('create', \App\Models\ScheduledTask::class),
-                    'viewErrors' => $gate->allows('viewAny', \App\Models\Error::class),
-                    'manageErrors' => $gate->allows('create', \App\Models\Error::class),
-                    'viewTelegramActivities' => $gate->allows('viewAny', \App\Models\TelegramActivity::class),
-                    'viewIsps' => $gate->allows('viewAny', \App\Models\Isp::class),
-                    'manageIsps' => $gate->allows('create', \App\Models\Isp::class),
-                    'viewServers' => $gate->allows('viewAny', \App\Models\Server::class),
-                    'manageServers' => $gate->allows('create', \App\Models\Server::class),
-                    'viewTelegramSettings' => $gate->allows('viewAny', \App\Models\TelegramConfig::class),
-                    'manageTelegramSettings' => $gate->allows('create', \App\Models\TelegramConfig::class),
-                    'manageRoles' => $gate->allows('viewAny', \App\Models\Role::class),
-                    'manageUsers' => $gate->allows('viewAny', \App\Models\User::class),
+                    'acknowledgeOutages' => $gate->allows('acknowledgeOutage', new MonitoredSystem),
+                    'runSiteChecks' => $gate->allows('runCheck', new MonitoredSystem),
+                    'viewScheduledTasks' => $gate->allows('viewAny', ScheduledTask::class),
+                    'manageScheduledTasks' => $gate->allows('create', ScheduledTask::class),
+                    'viewErrors' => $gate->allows('viewAny', Error::class),
+                    'manageErrors' => $gate->allows('create', Error::class),
+                    'viewTelegramActivities' => $gate->allows('viewAny', TelegramActivity::class),
+                    'viewIsps' => $gate->allows('viewAny', Isp::class),
+                    'manageIsps' => $gate->allows('create', Isp::class),
+                    'viewServers' => $gate->allows('viewAny', Server::class),
+                    'manageServers' => $gate->allows('create', Server::class),
+                    'viewTelegramSettings' => $gate->allows('viewAny', TelegramConfig::class),
+                    'manageTelegramSettings' => $gate->allows('create', TelegramConfig::class),
+                    'manageRoles' => $gate->allows('viewAny', Role::class),
+                    'manageUsers' => $gate->allows('viewAny', User::class),
                     'viewSystemSettings' => $user->checkPermissionTo(Permission::ViewSystemSettings->value),
                     'updateSystemSettings' => $user->checkPermissionTo(Permission::UpdateSystemSettings->value),
                     'viewOpsBoard' => $gate->allows('view-ops-board'),
                     'manageResolvTickets' => $gate->allows('manage-resolv-tickets'),
-                    'manageAlertSounds' => $gate->allows('manage', \App\Models\AlertSound::class),
+                    'manageAlertSounds' => $gate->allows('manage', AlertSound::class),
                     'viewRepos' => $gate->allows('view-repos'),
+                    'viewSecurity' => $gate->allows('view-security'),
                     'viewSecurityAlerts' => $gate->allows('view-security-alerts'),
                     'viewAuditLog' => $gate->allows('view-audit-log'),
-                ]
+                ],
             ]);
         }
 

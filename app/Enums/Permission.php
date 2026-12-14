@@ -96,6 +96,7 @@ enum Permission: string
 
     case ViewRepos = 'view repos';
 
+    case ViewSecurity = 'view security';
     case ViewSecurityAlerts = 'view security alerts';
 
     case ViewAuditLog = 'view audit log';

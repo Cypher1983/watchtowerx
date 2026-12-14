@@ -120,6 +120,13 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                                     Repos
                                 </NavLink>
                                 <NavLink
+                                    v-if="$page.props.auth.user.can?.viewSecurity"
+                                    :href="route('security.index')"
+                                    :active="route().current('security.*')"
+                                >
+                                    Security
+                                </NavLink>
+                                <NavLink
                                     v-if="alertsHref"
                                     :href="alertsHref"
                                     :active="onAlertsPage()"
@@ -287,6 +294,13 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                             :active="route().current('repos.*')"
                         >
                             Repos
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="$page.props.auth.user.can?.viewSecurity"
+                            :href="route('security.index')"
+                            :active="route().current('security.*')"
+                        >
+                            Security
                         </ResponsiveNavLink>
                         <ResponsiveNavLink
                             v-if="alertsHref"

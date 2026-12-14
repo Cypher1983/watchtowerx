@@ -224,6 +224,8 @@ Sources (`app/Services/Security/Sources`): `composer_advisory` (one per installe
 
 The site page and the server page each have a Security tab (`Components/Security/SecurityFindingsPanel.vue`, prop `securityFindings` from `SecurityPanelService`): a site shows its own open findings and its server's, a server its own and its sites', worst first, with counts per severity, an A–F grade (`SecurityGrade`: F with anything critical, D with three or more high, C with one or two, B with medium, else A) and when `security:evaluate` last ran (`SecurityFindingService::EVALUATED_AT_CACHE_KEY`). Only a finding's https links and package advisories reach the page.
 
+The fleet `/security` overview (`SecurityController`, `SecurityOverviewService`) lists every open finding worst first for users with `view security`, admin-only to start. It supports severity, source and environment filters and links each finding to its site or server; only https evidence and advisory links reach the Vue page.
+
 ### Scheduler
 
 Tasks are stored in `scheduled_tasks` (with cron expression + JSON options). `routes/console.php` loads them dynamically. Do not add `Schedule::command()` for tasks that users should manage via the UI.
