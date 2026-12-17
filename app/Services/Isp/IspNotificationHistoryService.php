@@ -6,6 +6,7 @@ namespace App\Services\Isp;
 
 use App\Models\Isp;
 use App\Models\IspNotification;
+use App\Models\MonitoredSystem;
 
 /**
  * The outage emails to one ISP for its page's Notifications tab: the newest
@@ -27,7 +28,7 @@ class IspNotificationHistoryService
     public function forIsp(Isp $isp): array
     {
         $items = $isp->notifications()
-            ->with(['monitoredSystem:id,name,deleted_at', 'server:id,name,deleted_at', 'sentBy:id,name'])
+            ->with(['monitoredSystem:id,name,deleted_at', 'sites' => fn ($query) => $query->select(['monitored_systems.id', 'name', 'deleted_at'])->orderBy('monitored_systems.id'), 'server:id,name,deleted_at', 'sentBy:id,name'])
             ->latest('id')
             ->limit(self::MAX_ITEMS)
             ->get()
@@ -40,6 +41,12 @@ class IspNotificationHistoryService
                     'name' => $notification->monitoredSystem->name,
                     'deleted' => $notification->monitoredSystem->trashed(),
                 ],
+                // Every site of an email about several, as a server's combined alert sends.
+                'sites' => $notification->sites->map(fn (MonitoredSystem $site): array => [
+                    'id' => $site->id,
+                    'name' => $site->name,
+                    'deleted' => $site->trashed(),
+                ])->values()->all(),
                 'server' => $notification->server?->name,
                 'channel' => $notification->channel,
                 'channel_label' => self::CHANNEL_LABELS[$notification->channel] ?? $notification->channel,
