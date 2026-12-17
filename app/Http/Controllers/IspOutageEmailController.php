@@ -81,6 +81,7 @@ class IspOutageEmailController extends Controller
             return view('isp-outage-email.preview', [
                 'isp' => $isp,
                 'about' => $this->outageEmail->describe($sites),
+                'hint' => $this->outageEmail->hintFor($sites),
                 'email' => $this->outageEmail->previewForSites($isp, $pending->isEmpty() ? $sites : $pending),
                 'sent' => $pending->isEmpty() ? $this->outageEmail->sentFor($sites->first()) : null,
                 'sendUrl' => URL::temporarySignedRoute($sendRoute, now()->addMinutes(self::SEND_LINK_MINUTES), $sendParameters),
@@ -92,6 +93,7 @@ class IspOutageEmailController extends Controller
 
         return view('isp-outage-email.open', [
             'isp' => $isp,
+            'hint' => $this->outageEmail->hintFor($sites),
             'about' => $this->outageEmail->describe($sites),
             'mailto' => $mailto,
         ]);
