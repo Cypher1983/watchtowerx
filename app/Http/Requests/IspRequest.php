@@ -46,6 +46,8 @@ class IspRequest extends FormRequest
             'cc_emails.*' => 'email|max:255|distinct:ignore_case',
             'outage_cc_contact_ids' => 'sometimes|nullable|array|max:'.self::MAX_CC_EMAILS,
             'outage_cc_contact_ids.*' => 'integer|distinct|exists:alert_contacts,id',
+            'outage_email_policy' => ['sometimes', Rule::in(Isp::EMAIL_POLICIES)],
+            'outage_email_after_minutes' => 'sometimes|nullable|integer|min:1|max:'.Isp::MAX_EMAIL_AFTER_MINUTES,
             'notes' => 'nullable|string|max:1000',
             'is_active' => 'boolean',
         ];
