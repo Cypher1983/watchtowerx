@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Jobs\SendIspOutageEmailJob;
 use App\Jobs\SendSiteDownAlertJob;
 use App\Models\AlertContact;
 use App\Models\Isp;
@@ -13,6 +14,7 @@ use App\Services\SystemServices\ConfigService;
 use App\Services\TelegramService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 
 uses(RefreshDatabase::class);
@@ -179,3 +181,45 @@ it('puts an Email ISP link in the Telegram down alert only when the ISP can be e
     'ISP with support email' => ['support@fibre.co', true],
     'ISP without email' => [null, false],
 ]);
+
+it('shows a preview with a Send button while WatchTowerX sends ISP emails, recording no draft', function () {
+    ConfigService::set('isp_email_sending', true);
+    $isp = Isp::factory()->create(['name' => 'Fibre Co', 'support_email' => 'support@fibre.co', 'cc_emails' => ['noc@fibre.co']]);
+    $site = downSiteOn($isp);
+
+    $this->get(app(IspOutageEmailService::class)->linkFor($site))
+        ->assertOk()
+        ->assertSee('Send email')
+        ->assertSee('support@fibre.co')
+        ->assertSee('noc@fibre.co')
+        ->assertSee('/isp-outage-email/'.$site->id.'/send?', false)
+        ->assertSee('mailto:support%40fibre.co?', false);
+
+    expect(IspNotification::count())->toBe(0);
+});
+
+it('sends from the signed Send button once per outage', function () {
+    Queue::fake();
+    ConfigService::set('isp_email_sending', true);
+    $site = downSiteOn(Isp::factory()->create(['name' => 'Fibre Co', 'support_email' => 'support@fibre.co']));
+    $send = URL::temporarySignedRoute(IspOutageEmailService::SEND_ROUTE, now()->addHour(), ['site' => $site->id]);
+
+    $this->post($send)->assertOk()->assertSee('Sending to Fibre Co');
+    $this->post($send)->assertOk()->assertSee('Already emailed');
+    $this->get(app(IspOutageEmailService::class)->linkFor($site))->assertOk()->assertDontSee('Send email');
+
+    expect(IspNotification::sole()->only(['channel', 'status', 'sent_by_user_id']))->toBe([
+        'channel' => IspNotification::CHANNEL_APP, 'status' => IspNotification::STATUS_QUEUED, 'sent_by_user_id' => null,
+    ]);
+    Queue::assertPushed(SendIspOutageEmailJob::class, 1);
+});
+
+it('refuses an unsigned Send, and a Send while sending is off', function () {
+    Queue::fake();
+    $site = downSiteOn(Isp::factory()->create(['support_email' => 'support@fibre.co']));
+
+    $this->post(route(IspOutageEmailService::SEND_ROUTE, ['site' => $site->id]))->assertForbidden();
+    $this->post(URL::temporarySignedRoute(IspOutageEmailService::SEND_ROUTE, now()->addHour(), ['site' => $site->id]))->assertNotFound();
+
+    Queue::assertNothingPushed();
+});

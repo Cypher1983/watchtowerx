@@ -26,6 +26,8 @@ class IspOutageEmailService
 
     public const ROUTE = 'isp-outage-email';
 
+    public const SEND_ROUTE = 'isp-outage-email.send';
+
     /**
      * The mailto: URL, or null when the site has no ISP or the ISP no address.
      */
