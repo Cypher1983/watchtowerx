@@ -47,6 +47,10 @@ class IspOutageEmailService
 
     private const PIVOT_OUTAGE = 'isp_notification_sites.outage_started_at';
 
+    public function __construct(
+        private readonly IspCauseHint $causeHint,
+    ) {}
+
     /**
      * The mailto: URL, or null when the site has no ISP or the ISP no address.
      */
@@ -138,7 +142,7 @@ class IspOutageEmailService
      * already went out for this outage. Null unless the site is down, sending
      * is on and the ISP has an address.
      *
-     * @return array{to: string, cc: list<string>, subject: string, body: string, sent: array{status: string, at: string}|null}|null
+     * @return array{to: string, cc: list<string>, subject: string, body: string, hint: array{kind: string, text: string}|null, sent: array{status: string, at: string}|null}|null
      */
     public function forSiteHeader(MonitoredSystem $site): ?array
     {
@@ -154,7 +158,7 @@ class IspOutageEmailService
 
         $sent = $this->sentFor($site);
 
-        return [...$email, 'sent' => $sent === null ? null : [
+        return [...$email, 'hint' => $this->causeHint->for($site), 'sent' => $sent === null ? null : [
             'status' => $sent->status,
             'at' => $sent->created_at->toIso8601String(),
         ]];
@@ -245,6 +249,17 @@ class IspOutageEmailService
             ->whereKey($ids)
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * Whether the outage looks like the ISP's, for whoever decides to email it.
+     *
+     * @param  Collection<int, MonitoredSystem>  $sites
+     * @return array{kind: string, text: string}|null
+     */
+    public function hintFor(Collection $sites): ?array
+    {
+        return $this->causeHint->forSites($sites);
     }
 
     /**

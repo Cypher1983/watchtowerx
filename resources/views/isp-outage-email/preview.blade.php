@@ -18,12 +18,18 @@
         button, .primary { padding: .75rem 1.5rem; border: 0; border-radius: .5rem; background: #3b82f6; color: #fff; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
         .secondary { color: #a0a6ae; }
         .status { padding: .75rem 1rem; border-radius: .5rem; background: #2a2f37; margin: 0 0 1rem; color: #e6e8eb; }
+        .hint { padding: .75rem 1rem; border-radius: .5rem; margin: 0 0 1rem; color: #e6e8eb; background: #2a2f37; border-left: 4px solid #a0a6ae; }
+        .hint--connectivity { border-left-color: #f59e0b; }
+        .hint--not_isp { border-left-color: #3b82f6; }
     </style>
 </head>
 <body>
     <main>
         <h1>Email {{ $isp->name }} about {{ $about }}</h1>
 
+        @if ($hint)
+            <p class="hint hint--{{ $hint['kind'] }}">{{ $hint['text'] }}</p>
+        @endif
         @if ($sent)
             <p class="status" role="status">
                 @if ($sent->status === \App\Models\IspNotification::STATUS_SENT)
