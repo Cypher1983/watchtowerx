@@ -496,3 +496,13 @@ it('acknowledges but ignores beacons from an inactive system', function () {
     expect(HealthLog::where('monitored_system_id', $this->testServer->id)->count())->toBe(0)
         ->and($this->testServer->fresh()->is_online)->toBeFalse();
 });
+
+it('records the npm packages a BeaconX 9.4 agent reports', function () {
+    $this->postJson('/v1/report', [
+        'system' => ['ram' => 20, 'disk' => 30],
+        'npm' => ['content_hash' => str_repeat('cd', 32), 'packages' => [['name' => 'axios', 'version' => '1.7.9'], ['name' => 'bad name', 'version' => '1.0.0']]],
+    ], ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
+
+    expect($this->testServer->npmPackages()->pluck('version', 'name')->all())->toBe(['axios' => '1.7.9'])
+        ->and($this->testServer->fresh()->npm_content_hash)->toBe(str_repeat('cd', 32));
+});
