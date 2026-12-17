@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\MonitoredSystemServices;
 
+use App\Jobs\SendIspOutageEmailJob;
 use App\Models\IspNotification;
 use App\Models\MonitoredSystem;
+use App\Models\User;
 use App\Services\SystemServices\TimezoneService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 
@@ -88,6 +91,81 @@ class IspOutageEmailService
                 'body' => $email['body'],
             ]);
         });
+    }
+
+    /**
+     * The outage email as WatchTowerX would send it, for a preview; null when
+     * there is no one to email.
+     *
+     * @return array{to: string, cc: list<string>, subject: string, body: string}|null
+     */
+    public function previewFor(MonitoredSystem $site): ?array
+    {
+        return $this->emailFor($site);
+    }
+
+    /**
+     * The email WatchTowerX already sent, or is sending, about the site's
+     * current outage, if any. A failed one does not count, so it can be sent again.
+     */
+    public function sentFor(MonitoredSystem $site): ?IspNotification
+    {
+        return $this->appEmails($site)
+            ->whereIn('status', [IspNotification::STATUS_QUEUED, IspNotification::STATUS_SENDING, IspNotification::STATUS_SENT])
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * Queues the outage email to be sent by WatchTowerX: once per site and
+     * outage, so a second press returns the first (wasRecentlyCreated false).
+     * Null while sending is off in Settings or there is no one to email.
+     */
+    public function queueSend(MonitoredSystem $site, ?User $by): ?IspNotification
+    {
+        $email = $this->emailFor($site);
+
+        if ($email === null || ! is_feature_enabled('isp_email_sending')) {
+            return null;
+        }
+
+        $notification = DB::transaction(function () use ($site, $email, $by) {
+            // The site's row is the lock, so two quick presses send one email.
+            MonitoredSystem::whereKey($site->id)->lockForUpdate()->first();
+
+            return $this->sentFor($site) ?? IspNotification::create([
+                'isp_id' => $site->isp_id,
+                'monitored_system_id' => $site->id,
+                'outage_started_at' => $site->last_downtime_at,
+                'channel' => IspNotification::CHANNEL_APP,
+                'status' => IspNotification::STATUS_QUEUED,
+                'to_email' => $email['to'],
+                'cc' => $email['cc'],
+                'subject' => $email['subject'],
+                'body' => $email['body'],
+                'sent_by_user_id' => $by?->id,
+            ]);
+        });
+
+        if ($notification->wasRecentlyCreated) {
+            SendIspOutageEmailJob::dispatch($notification->id);
+        }
+
+        return $notification;
+    }
+
+    /**
+     * @return Builder<IspNotification>
+     */
+    private function appEmails(MonitoredSystem $site): Builder
+    {
+        return IspNotification::where('monitored_system_id', $site->id)
+            ->where('channel', IspNotification::CHANNEL_APP)
+            ->when(
+                $site->last_downtime_at === null,
+                fn ($query) => $query->whereNull('outage_started_at'),
+                fn ($query) => $query->where('outage_started_at', $site->last_downtime_at),
+            );
     }
 
     /**
