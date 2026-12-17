@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -14,7 +15,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $isp_id
- * @property int|null $monitored_system_id
+ * @property int|null $monitored_system_id the site, when the email is about one
  * @property int|null $server_id
  * @property Carbon|null $outage_started_at
  * @property string $channel
@@ -84,6 +85,20 @@ class IspNotification extends Model
     public function monitoredSystem(): BelongsTo
     {
         return $this->belongsTo(MonitoredSystem::class)->withTrashed();
+    }
+
+    /**
+     * Every site the email is about, with the outage it covers
+     * (pivot outage_started_at): one for a single site's email, several for
+     * a server's.
+     *
+     * @return BelongsToMany<MonitoredSystem, $this>
+     */
+    public function sites(): BelongsToMany
+    {
+        return $this->belongsToMany(MonitoredSystem::class, 'isp_notification_sites')
+            ->withPivot('outage_started_at')
+            ->withTrashed();
     }
 
     /** @return BelongsTo<Server, $this> */
