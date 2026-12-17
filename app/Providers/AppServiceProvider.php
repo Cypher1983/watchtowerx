@@ -20,6 +20,7 @@ use App\Services\Security\Sources\DebugModeSource;
 use App\Services\Security\Sources\ExpirySource;
 use App\Services\Security\Sources\ExposedFilesSource;
 use App\Services\Security\Sources\GitHubAlertsSource;
+use App\Services\Security\Sources\HostExposureSource;
 use App\Services\Security\Sources\OsUpdatesSource;
 use App\Services\Security\Sources\RuntimeVersionSource;
 use App\Services\Security\Sources\SiteScanSource;
@@ -62,6 +63,7 @@ class AppServiceProvider extends ServiceProvider
         SiteScanSource::class,
         AppSettingsSource::class,
         ExposedFilesSource::class,
+        HostExposureSource::class,
     ];
 
     /**

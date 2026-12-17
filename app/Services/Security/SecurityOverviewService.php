@@ -24,6 +24,7 @@ class SecurityOverviewService
         'site_scan' => 'Site scan',
         'app_settings' => 'PHP and session',
         'exposed_files' => 'Exposed files',
+        'host_exposure' => 'Open ports and SSH',
     ];
 
     /**
