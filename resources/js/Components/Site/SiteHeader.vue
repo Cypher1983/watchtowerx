@@ -187,6 +187,13 @@ const related = computed(() => {
                     class="site-header__isp-email"
                     aria-label="Outage email to the ISP"
                 >
+                    <p
+                        v-if="site.isp_email.hint"
+                        class="site-header__isp-hint"
+                        :class="`site-header__isp-hint--${site.isp_email.hint.kind}`"
+                    >
+                        {{ site.isp_email.hint.text }}
+                    </p>
                     <dl>
                         <dt>To</dt><dd>{{ site.isp_email.to }}</dd>
                         <template v-if="site.isp_email.cc.length"><dt>CC</dt><dd>{{ site.isp_email.cc.join(', ') }}</dd></template>
@@ -412,6 +419,22 @@ const related = computed(() => {
     border: 1px solid var(--border-secondary);
     border-radius: 8px;
     font-size: 0.875rem;
+}
+
+.site-header__isp-hint {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border-left: 3px solid var(--border-primary);
+    background: var(--bg-secondary);
+    border-radius: 4px;
+}
+
+.site-header__isp-hint--connectivity {
+    border-left-color: var(--status-warning, #f59e0b);
+}
+
+.site-header__isp-hint--not_isp {
+    border-left-color: var(--text-accent);
 }
 
 .site-header__isp-email dl {
