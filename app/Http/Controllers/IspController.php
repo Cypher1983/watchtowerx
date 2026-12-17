@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\IspRequest;
+use App\Models\AlertContact;
 use App\Models\Country;
 use App\Models\Isp;
+use App\Services\Audit\AuditLogger;
 use App\Services\Isp\IspNotificationHistoryService;
 use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\SystemServices\CsvExporter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -24,6 +27,7 @@ class IspController extends Controller
     public function __construct(
         private readonly DailyStatusService $dailyStatus,
         private readonly IspNotificationHistoryService $notificationHistory,
+        private readonly AuditLogger $audit,
     ) {}
 
     /**
@@ -69,21 +73,25 @@ class IspController extends Controller
     {
         $this->authorize('create', Isp::class);
 
-        Isp::create([
-            'name' => $request->name,
-            'code' => strtoupper($request->code),
-            'country_id' => $request->country_id,
-            'website' => $request->website,
-            'info_email' => $request->info_email,
-            'info_phone' => $request->info_phone,
-            'sales_email' => $request->sales_email,
-            'sales_phone' => $request->sales_phone,
-            'support_email' => $request->support_email,
-            'support_phone' => $request->support_phone,
-            'cc_emails' => $request->validated('cc_emails'),
-            'notes' => $request->notes,
-            'is_active' => $request->boolean('is_active', true),
-        ]);
+        DB::transaction(function () use ($request) {
+            $isp = Isp::create([
+                'name' => $request->name,
+                'code' => strtoupper($request->code),
+                'country_id' => $request->country_id,
+                'website' => $request->website,
+                'info_email' => $request->info_email,
+                'info_phone' => $request->info_phone,
+                'sales_email' => $request->sales_email,
+                'sales_phone' => $request->sales_phone,
+                'support_email' => $request->support_email,
+                'support_phone' => $request->support_phone,
+                'cc_emails' => $request->validated('cc_emails'),
+                'notes' => $request->notes,
+                'is_active' => $request->boolean('is_active', true),
+            ]);
+
+            $this->syncOutageCcContacts($isp, $request);
+        });
 
         return redirect()->route('isps.index')
             ->with('message', 'ISP created successfully.');
@@ -135,9 +143,16 @@ class IspController extends Controller
 
         $countries = Country::orderBy('name')->get(['id', 'name', 'code']);
 
+        $selected = $isp->outageCcContacts()->pluck('alert_contacts.id')->all();
+
         return Inertia::render('Isps/Edit', [
-            'isp' => $isp,
+            'isp' => [...$isp->toArray(), 'outage_cc_contact_ids' => $selected],
             'countries' => $countries,
+            // Active contacts to pick from, plus any inactive one already picked.
+            'alertContacts' => AlertContact::query()
+                ->where(fn ($query) => $query->where('is_active', true)->orWhereIn('id', $selected))
+                ->orderBy('name')
+                ->get(['id', 'name', 'email', 'is_active']),
         ]);
     }
 
@@ -152,21 +167,25 @@ class IspController extends Controller
 
         $this->authorize('update', $isp);
 
-        $isp->update([
-            'name' => $request->name,
-            'code' => strtoupper($request->code),
-            'country_id' => $request->country_id,
-            'website' => $request->website,
-            'info_email' => $request->info_email,
-            'info_phone' => $request->info_phone,
-            'sales_email' => $request->sales_email,
-            'sales_phone' => $request->sales_phone,
-            'support_email' => $request->support_email,
-            'support_phone' => $request->support_phone,
-            'cc_emails' => $request->validated('cc_emails'),
-            'notes' => $request->notes,
-            'is_active' => $request->boolean('is_active'),
-        ]);
+        DB::transaction(function () use ($request, $isp) {
+            $isp->update([
+                'name' => $request->name,
+                'code' => strtoupper($request->code),
+                'country_id' => $request->country_id,
+                'website' => $request->website,
+                'info_email' => $request->info_email,
+                'info_phone' => $request->info_phone,
+                'sales_email' => $request->sales_email,
+                'sales_phone' => $request->sales_phone,
+                'support_email' => $request->support_email,
+                'support_phone' => $request->support_phone,
+                'cc_emails' => $request->validated('cc_emails'),
+                'notes' => $request->notes,
+                'is_active' => $request->boolean('is_active'),
+            ]);
+
+            $this->syncOutageCcContacts($isp, $request);
+        });
 
         return redirect()->route('isps.index')
             ->with('message', 'ISP updated successfully.');
@@ -307,5 +326,22 @@ class IspController extends Controller
             $isp->created_at->format('Y-m-d H:i:s'),
             $isp->updated_at->format('Y-m-d H:i:s'),
         ]));
+    }
+
+    /**
+     * Our alert contacts copied on this ISP's outage emails, when the form
+     * sent them; the change is audited by name.
+     */
+    private function syncOutageCcContacts(Isp $isp, IspRequest $request): void
+    {
+        if (! $request->has('outage_cc_contact_ids')) {
+            return;
+        }
+
+        $before = $isp->outageCcContacts()->pluck('name')->all();
+        $isp->outageCcContacts()->sync($request->validated('outage_cc_contact_ids') ?? []);
+        $after = $isp->outageCcContacts()->pluck('name')->all();
+
+        $this->audit->recordList($isp, 'outage_cc_contacts', $before, $after);
     }
 }

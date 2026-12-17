@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Models\AlertContact;
+use App\Models\AuditLog;
 use App\Models\Isp;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -71,4 +73,32 @@ it('rejects invalid and repeated CC addresses', function () {
         ->assertSessionHasErrors('cc_emails.0');
 
     expect(Isp::where('code', 'FCO')->exists())->toBeFalse();
+});
+
+it('saves our contacts to copy on outage emails, audits the change by name, and keeps them when the form leaves them out', function () {
+    $manager = tap(User::factory()->create())->assignRole('manager');
+    $isp = Isp::factory()->create(['code' => 'FCO']);
+    $ops = AlertContact::create(['name' => 'Ops', 'email' => 'ops@example.com', 'is_active' => true]);
+    $anna = AlertContact::create(['name' => 'Anna', 'email' => 'anna@example.com', 'is_active' => true]);
+
+    $this->actingAs($manager)->put(route('isps.update', $isp), [
+        'name' => $isp->name, 'code' => 'FCO', 'outage_cc_contact_ids' => [$ops->id, $anna->id],
+    ])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->put(route('isps.update', $isp), ['name' => $isp->name, 'code' => 'FCO'])->assertSessionHasNoErrors();
+
+    expect($isp->outageCcContacts()->pluck('name')->sort()->values()->all())->toBe(['Anna', 'Ops']);
+
+    $audit = AuditLog::where('subject_type', 'Isp')->where('subject_id', $isp->id)->latest('id')
+        ->get()->first(fn (AuditLog $log) => isset($log->changes['outage_cc_contacts']));
+
+    expect($audit->changes['outage_cc_contacts'])->toEqual(['old' => [], 'new' => ['Anna', 'Ops']]);
+});
+
+it('refuses contacts that do not exist', function () {
+    $manager = tap(User::factory()->create())->assignRole('manager');
+    $isp = Isp::factory()->create(['code' => 'FCO']);
+
+    $this->actingAs($manager)->put(route('isps.update', $isp), [
+        'name' => $isp->name, 'code' => 'FCO', 'outage_cc_contact_ids' => [999999],
+    ])->assertSessionHasErrors('outage_cc_contact_ids.0');
 });

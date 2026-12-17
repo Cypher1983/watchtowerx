@@ -44,6 +44,8 @@ class IspRequest extends FormRequest
             'support_phone' => 'nullable|string|max:50',
             'cc_emails' => 'nullable|array|max:'.self::MAX_CC_EMAILS,
             'cc_emails.*' => 'email|max:255|distinct:ignore_case',
+            'outage_cc_contact_ids' => 'sometimes|nullable|array|max:'.self::MAX_CC_EMAILS,
+            'outage_cc_contact_ids.*' => 'integer|distinct|exists:alert_contacts,id',
             'notes' => 'nullable|string|max:1000',
             'is_active' => 'boolean',
         ];
@@ -58,6 +60,8 @@ class IspRequest extends FormRequest
             'cc_emails.max' => 'No more than '.self::MAX_CC_EMAILS.' CC addresses.',
             'cc_emails.*.email' => '":input" is not a valid email address.',
             'cc_emails.*.distinct' => '":input" is listed more than once.',
+            'outage_cc_contact_ids.max' => 'No more than '.self::MAX_CC_EMAILS.' of our contacts.',
+            'outage_cc_contact_ids.*.exists' => 'One of the contacts no longer exists.',
         ];
     }
 

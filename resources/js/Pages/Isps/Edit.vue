@@ -26,6 +26,11 @@ const props = defineProps({
     countries: {
         type: Array,
         default: () => []
+    },
+    // Our alert contacts that can be copied on this ISP's outage emails.
+    alertContacts: {
+        type: Array,
+        default: () => []
     }
 });
 
@@ -41,6 +46,7 @@ const form = useForm({
     support_email: props.isp.support_email || '',
     support_phone: props.isp.support_phone || '',
     cc_emails: (props.isp.cc_emails || []).join(', '),
+    outage_cc_contact_ids: [...(props.isp.outage_cc_contact_ids || [])],
     notes: props.isp.notes || '',
     is_active: props.isp.is_active,
 });
@@ -50,6 +56,8 @@ useUnsavedChangesGuard(form);
 // The server reports a bad address as cc_emails.N; show whichever CC error came back.
 const ccEmailsError = computed(() => form.errors.cc_emails
     ?? Object.entries(form.errors).find(([key]) => key.startsWith('cc_emails.'))?.[1]);
+const ourContactsError = computed(() => form.errors.outage_cc_contact_ids
+    ?? Object.entries(form.errors).find(([key]) => key.startsWith('outage_cc_contact_ids.'))?.[1]);
 
 // Each tab lists its fields, so a tab can flag errors on fields it hides
 // (cc_emails also covers the cc_emails.N errors for single addresses).
@@ -58,7 +66,7 @@ const tabs = [
     {
         key: 'contacts',
         label: 'Department contacts',
-        fields: ['info_email', 'info_phone', 'sales_email', 'sales_phone', 'support_email', 'support_phone', 'cc_emails'],
+        fields: ['info_email', 'info_phone', 'sales_email', 'sales_phone', 'support_email', 'support_phone', 'cc_emails', 'outage_cc_contact_ids'],
     },
     { key: 'notes', label: 'Notes', fields: ['notes'] },
 ];
@@ -279,6 +287,26 @@ const submit = () => {
                                     <InputError class="mt-2" :message="ccEmailsError" />
                                     <p class="mt-1 text-xs text-muted">Copied when emailing this ISP about a site outage. Separate addresses with commas.</p>
                                 </div>
+
+                                <!-- Our contacts copied on outage emails -->
+                                <fieldset>
+                                    <legend class="block text-sm font-medium text-light">Our contacts to copy (Optional)</legend>
+                                    <p class="mt-1 text-xs text-muted">
+                                        Alert contacts copied on this ISP's outage emails, alongside the ISP's own CCs and each site's.
+                                    </p>
+                                    <p v-if="!alertContacts.length" class="mt-2 text-sm text-muted">No active alert contacts yet. Add them under Alert contacts.</p>
+                                    <ul v-else class="mt-2 space-y-2">
+                                        <li v-for="contact in alertContacts" :key="contact.id">
+                                            <label class="flex items-center gap-2 text-sm text-light">
+                                                <Checkbox v-model:checked="form.outage_cc_contact_ids" :value="contact.id" />
+                                                <span>{{ contact.name }}</span>
+                                                <span class="text-muted">{{ contact.email }}</span>
+                                                <span v-if="!contact.is_active" class="text-muted">(inactive, not copied)</span>
+                                            </label>
+                                        </li>
+                                    </ul>
+                                    <InputError class="mt-2" :message="ourContactsError" />
+                                </fieldset>
                             </div>
                             </FormSection>
                             </template>

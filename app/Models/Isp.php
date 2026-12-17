@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -76,6 +77,16 @@ class Isp extends Model
     public function monitoredSystems(): HasMany
     {
         return $this->hasMany(MonitoredSystem::class);
+    }
+
+    /**
+     * Our alert contacts copied on this ISP's outage emails.
+     *
+     * @return BelongsToMany<AlertContact, $this>
+     */
+    public function outageCcContacts(): BelongsToMany
+    {
+        return $this->belongsToMany(AlertContact::class, 'alert_contact_isp_outage_cc');
     }
 
     /**

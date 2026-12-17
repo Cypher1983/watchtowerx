@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
-use App\Models\MonitoredSystem;
+use App\Http\Requests\Concerns\ValidatesIspCcEmails;
 use App\Rules\PublicUrl;
 use App\Rules\UniqueMonitoredUrl;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreMonitoredSiteRequest extends FormRequest
 {
+    use ValidatesIspCcEmails;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -23,7 +26,7 @@ class StoreMonitoredSiteRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -34,6 +37,7 @@ class StoreMonitoredSiteRequest extends FormRequest
             'url' => ['required', 'url', new UniqueMonitoredUrl,
                 Rule::when($this->boolean('http_checks_enabled', true), [new PublicUrl])],
             'isp_id' => 'required|exists:isps,id',
+            ...$this->ispCcEmailRules(),
             'server_id' => 'nullable|exists:servers,id',
             'type' => 'nullable|string|in:Production,Staging,Development',
             'notes' => 'nullable|string|max:255',
@@ -45,7 +49,7 @@ class StoreMonitoredSiteRequest extends FormRequest
             'enable_beaconx_monitoring' => 'boolean',
             'beacon_alerts_enabled' => 'boolean',
             'db_type' => 'nullable|string|in:mysql,mariadb,pgsql,sqlsrv',
-            'resource_alert_thresholds'   => 'nullable|array|max:10',
+            'resource_alert_thresholds' => 'nullable|array|max:10',
             'resource_alert_thresholds.*' => 'integer|min:1|max:99',
             'beacon_silence_threshold_minutes' => 'nullable|integer|min:1|max:60',
         ];
@@ -64,6 +68,7 @@ class StoreMonitoredSiteRequest extends FormRequest
             'url.url' => 'Please provide a valid URL.',
             'isp_id.required' => 'Please select an ISP.',
             'isp_id.exists' => 'The selected ISP is invalid.',
+            ...$this->ispCcEmailMessages(),
             'type.in' => 'The environment type must be Production, Staging, or Development.',
             'notes.max' => 'Notes cannot exceed 255 characters.',
             'resolv_application_slug.regex' => 'The Resolv slug may only contain lowercase letters, numbers and single dashes.',
