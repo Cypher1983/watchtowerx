@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Jobs\SendSiteDownAlertJob;
 use App\Models\Isp;
+use App\Models\IspNotification;
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\IspOutageEmailService;
 use App\Services\ScreenshotService;
@@ -70,6 +71,44 @@ it('opens the outage email from a signed link without logging in', function () {
     $this->get(app(IspOutageEmailService::class)->linkFor($site))
         ->assertOk()
         ->assertSee('mailto:support%40fibre.co?', false);
+});
+
+it('records the opened draft once per outage', function () {
+    $isp = Isp::factory()->create(['support_email' => 'support@fibre.co', 'cc_emails' => ['noc@fibre.co']]);
+    $site = downSiteOn($isp);
+    $site->update(['last_downtime_at' => now()->subMinutes(20)]);
+    $link = app(IspOutageEmailService::class)->linkFor($site);
+
+    $this->get($link)->assertOk();
+    $this->get($link)->assertOk();
+
+    $draft = IspNotification::sole();
+
+    expect($draft->only(['isp_id', 'monitored_system_id', 'channel', 'status', 'to_email', 'cc', 'subject', 'sent_by_user_id']))->toBe([
+        'isp_id' => $isp->id,
+        'monitored_system_id' => $site->id,
+        'channel' => IspNotification::CHANNEL_MAIL_APP,
+        'status' => IspNotification::STATUS_DRAFTED,
+        'to_email' => 'support@fibre.co',
+        'cc' => ['noc@fibre.co'],
+        'subject' => 'Service outage – Head Office',
+        'sent_by_user_id' => null,
+    ])->and($draft->outage_started_at->equalTo($site->last_downtime_at))->toBeTrue()
+        ->and($draft->body)->toContain('Site: Head Office');
+
+    $site->update(['last_downtime_at' => now()]);
+    $this->get($link)->assertOk();
+
+    expect(IspNotification::count())->toBe(2);
+});
+
+it('records nothing for a refused link or an ISP without an address', function () {
+    $site = downSiteOn(Isp::factory()->create(['support_email' => null, 'info_email' => null]));
+
+    $this->get(route(IspOutageEmailService::ROUTE, ['site' => $site->id]))->assertForbidden();
+    $this->get(URL::temporarySignedRoute(IspOutageEmailService::ROUTE, now()->addDay(), ['site' => $site->id]))->assertNotFound();
+
+    expect(IspNotification::count())->toBe(0);
 });
 
 it('refuses an unsigned or tampered link', function () {

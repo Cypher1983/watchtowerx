@@ -1,6 +1,7 @@
 <script setup>
 import PageHeader from '@/Components/PageHeader.vue';
 import AppTabs from '@/Components/AppTabs.vue';
+import IspNotificationsPanel from '@/Components/Isp/IspNotificationsPanel.vue';
 import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import DailyStatusStrip from '@/Components/Dashboard/DailyStatusStrip.vue';
@@ -17,6 +18,11 @@ const props = defineProps({
     isp: {
         type: Object,
         required: true
+    },
+    // Outage emails to this ISP (IspNotificationHistoryService).
+    notifications: {
+        type: Object,
+        default: () => ({ items: [], total: 0, this_month: 0 }),
     },
     // Sites this ISP carries, down first.
     sites: {
@@ -50,6 +56,7 @@ const tabs = computed(() => [
     downSites.value
         ? { key: 'sites', label: 'Sites', count: downSites.value, countTone: 'error', countLabel: 'down' }
         : { key: 'sites', label: 'Sites', count: props.sites.length },
+    { key: 'notifications', label: 'Outage emails', count: props.notifications.total },
     { key: 'details', label: 'Details' },
 ]);
 const tab = ref(departments.value.length ? 'contacts' : 'sites');
@@ -133,6 +140,9 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                                     </ul>
                                     <DailyStatusLegend v-if="sites.length" />
                                 </section>
+                            </template>
+                            <template #notifications>
+                                <IspNotificationsPanel :notifications="notifications" />
                             </template>
                             <template #details>
                                 <div class="space-y-6">

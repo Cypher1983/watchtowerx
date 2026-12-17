@@ -11,7 +11,8 @@ use Illuminate\Contracts\View\View;
 /**
  * The target of the "Email ISP" link in Telegram down alerts. Reached by a
  * signed URL rather than a login, as it is opened from a phone's Telegram;
- * it opens the outage email in the mail app, built from the site as it is now.
+ * it opens the outage email in the mail app, built from the site as it is now,
+ * and records the draft on the ISP's Notifications tab.
  */
 class IspOutageEmailController extends Controller
 {
@@ -26,6 +27,8 @@ class IspOutageEmailController extends Controller
         $mailto = $this->outageEmail->mailtoFor($site);
 
         abort_if($mailto === null, 404);
+
+        $this->outageEmail->recordDraft($site);
 
         return view('isp-outage-email.open', [
             'site' => $site,
