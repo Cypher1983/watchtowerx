@@ -226,6 +226,8 @@ The site page and the server page each have a Security tab (`Components/Security
 
 The fleet `/security` overview (`SecurityController`, `SecurityOverviewService`) lists every open finding worst first for users with `view security`, admin-only to start. It supports severity, source and environment filters and links each finding to its site or server; only https evidence and advisory links reach the Vue page.
 
+After each run `security:evaluate` calls `SecurityFindingAlertService::queueNew()`, which claims every open finding of `MIN_SEVERITY` (high) or worse whose `alerted_at` is empty with a conditional update. While `security_alerts` (Settings › General › Security, off to start) is off, claiming only marks the findings as seen: that is the baseline, so turning alerts on never sends the findings already open. While on, the claimed ids go to `SendSecurityFindingAlertJob`, which sends one quiet message to the monitoring channel (`SecurityFindingAlertMessage`: worst first, each site or server linked, cut to `MAX_ITEMS`), leaving out findings resolved since. A finding that resolves and comes back has `alerted_at` cleared by `sync()`, so it alerts again.
+
 ### Scheduler
 
 Tasks are stored in `scheduled_tasks` (with cron expression + JSON options). `routes/console.php` loads them dynamically. Do not add `Schedule::command()` for tasks that users should manage via the UI.

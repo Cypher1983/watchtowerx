@@ -76,6 +76,19 @@
                         </form>
 
 
+                        <!-- Security -->
+                        <div class="settings-card">
+                            <h4 class="settings-card-title">Security</h4>
+                            <p class="settings-card-desc">Findings from the hourly security check</p>
+                            <div class="flex items-center justify-between py-3">
+                                <div class="flex-1">
+                                    <h5 class="text-sm font-medium text-light">Security alerts</h5>
+                                    <p class="text-xs text-muted mt-1">Send new high and critical findings to the Monitoring Alerts Channel, without a sound. While off, findings are only marked as seen, so turning this on never sends the ones already open.</p>
+                                </div>
+                                <ToggleSwitch label="Security alerts" :is-active="Boolean(config?.security_alerts)" :disabled="isSettingLoading('security_alerts')" @toggle="toggleSetting('security_alerts')" />
+                            </div>
+                        </div>
+
                         <EnvironmentAlertPolicies :policies="environmentAlertPolicies" :channels="activeTelegramChannels" :on-call="onCallUsers" />
                     </div>
                 </div>
@@ -1093,6 +1106,7 @@ const settingsRoutes = {
     'resolv_integration':                'settings.toggle-generic',
     'github_integration':                'settings.toggle-generic',
     'ops_board_sounds':                  'settings.toggle-generic',
+    'security_alerts':                   'settings.toggle-generic',
 };
 
 const loadingStates = reactive(
