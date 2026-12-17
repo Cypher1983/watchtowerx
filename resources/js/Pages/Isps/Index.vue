@@ -50,6 +50,7 @@ const filteredIsps = computed(() => {
 });
 
 const { confirm } = useConfirm();
+const forceDeleteError = ref(null);
 
 const deleteIsp = async (isp) => {
     const confirmed = await confirm({
@@ -67,10 +68,18 @@ const restoreIsp = (isp) => {
 const forceDeleteIsp = async (isp) => {
     const confirmed = await confirm({
         title: 'Force Delete ISP',
-        message: `Permanently delete "${isp.name}"? This cannot be undone and removes the ISP and all its data.`,
+        message: `Permanently delete "${isp.name}"? This cannot be undone. ISPs that were sent outage emails are kept and cannot be permanently deleted.`,
         confirmText: 'Force Delete ISP',
     });
-    if (confirmed) router.delete(route('isps.force-delete', isp.id));
+    if (!confirmed) return;
+
+    forceDeleteError.value = null;
+    router.delete(route('isps.force-delete', isp.id), {
+        preserveScroll: true,
+        onError: (errors) => {
+            forceDeleteError.value = errors.force_delete ?? 'Permanent delete failed.';
+        },
+    });
 };
 
 const toggleActive = (isp) => {
@@ -113,6 +122,15 @@ const formatDate = (dateString) => formatDateTime(dateString, {}, 'Never');
 
         <div class="py-12">
             <div class="max-w-[1600px] mx-auto sm:px-6 lg:px-8">
+                <div
+                    v-if="forceDeleteError"
+                    class="mb-6 flex items-start justify-between gap-4 rounded-lg px-4 py-3 text-sm bg-[rgba(255,123,123,0.15)] text-(--status-error) border border-[rgba(255,123,123,0.3)]"
+                    role="alert"
+                >
+                    <span>{{ forceDeleteError }}</span>
+                    <button type="button" class="shrink-0 font-medium hover:underline" @click="forceDeleteError = null">Dismiss</button>
+                </div>
+
                 <!-- Search and filters -->
                 <IndexToolbar
                     v-model:search="search"

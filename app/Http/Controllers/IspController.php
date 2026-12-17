@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\IspRequest;
-use App\Models\Isp;
 use App\Models\Country;
+use App\Models\Isp;
 use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\SystemServices\CsvExporter;
 use Illuminate\Http\RedirectResponse;
@@ -35,6 +35,7 @@ class IspController extends Controller
             ->get()
             ->transform(function ($isp) {
                 $isp->country_display = $isp->country?->name ?: 'N/A';
+
                 return $isp;
             });
 
@@ -207,6 +208,14 @@ class IspController extends Controller
 
         $this->authorize('forceDelete', $isp);
 
+        $notifications = $isp->notifications()->count();
+
+        if ($notifications > 0) {
+            return back()->withErrors([
+                'force_delete' => "\"{$isp->name}\" cannot be permanently deleted because it has outage email history (".number_format($notifications).' ISP notifications). It remains soft-deleted and can be restored.',
+            ]);
+        }
+
         $isp->forceDelete();
 
         return redirect()->route('isps.index')
@@ -225,7 +234,7 @@ class IspController extends Controller
         $this->authorize('update', $isp);
 
         $isp->update([
-            'is_active' => !$isp->is_active,
+            'is_active' => ! $isp->is_active,
         ]);
 
         $status = $isp->is_active ? 'activated' : 'deactivated';
@@ -275,7 +284,7 @@ class IspController extends Controller
             'Notes',
             'Active',
             'Created At',
-            'Updated At'
+            'Updated At',
         ], $isps->map(fn ($isp) => [
             $isp->id,
             $isp->name,
