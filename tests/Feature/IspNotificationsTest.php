@@ -8,6 +8,7 @@ use App\Models\MonitoredSystem;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 
 uses(RefreshDatabase::class);
 
@@ -62,4 +63,34 @@ it('still permanently deletes an ISP without outage email history', function () 
     $this->actingAs($admin)->delete("/isps/{$isp->id}/force-delete")->assertRedirectToRoute('isps.index');
 
     $this->assertDatabaseMissing('isps', ['id' => $isp->id]);
+});
+
+it('lists an ISP\'s outage emails newest first on its page, with this month\'s count', function () {
+    $this->seed(RolePermissionSeeder::class);
+    $isp = Isp::factory()->create();
+    $site = MonitoredSystem::factory()->create(['isp_id' => $isp->id, 'name' => 'Head Office']);
+    $notify = fn (string $subject) => IspNotification::create([
+        'isp_id' => $isp->id, 'monitored_system_id' => $site->id,
+        'channel' => IspNotification::CHANNEL_MAIL_APP, 'status' => IspNotification::STATUS_DRAFTED,
+        'to_email' => 'support@fibre.co', 'cc' => ['noc@fibre.co'], 'subject' => $subject, 'body' => "Site: Head Office\r\nURL: https://x",
+    ]);
+    $this->travelTo(now()->startOfMonth()->subDay());
+    $notify('Last month');
+    $this->travelBack();
+    $notify('This month');
+    IspNotification::create([
+        'isp_id' => Isp::factory()->create()->id, 'channel' => IspNotification::CHANNEL_MAIL_APP,
+        'status' => IspNotification::STATUS_DRAFTED, 'to_email' => 'other@isp.example', 'subject' => 'Another ISP',
+    ]);
+
+    $this->actingAs(tap(User::factory()->create())->assignRole('viewer'))
+        ->get(route('isps.show', $isp))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('notifications.total', 2)
+            ->where('notifications.this_month', 1)
+            ->where('notifications.items.0.subject', 'This month')
+            ->where('notifications.items.0.site', ['id' => $site->id, 'name' => 'Head Office', 'deleted' => false])
+            ->where('notifications.items.0.channel_label', 'Opened in a mail app')
+            ->where('notifications.items.0.cc', ['noc@fibre.co'])
+            ->where('notifications.items.1.subject', 'Last month'));
 });

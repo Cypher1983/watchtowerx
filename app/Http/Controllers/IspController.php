@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\IspRequest;
 use App\Models\Country;
 use App\Models\Isp;
+use App\Services\Isp\IspNotificationHistoryService;
 use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\SystemServices\CsvExporter;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,10 @@ class IspController extends Controller
     /** Days in each site's status strip on the ISP page. */
     private const STRIP_DAYS = 30;
 
-    public function __construct(private readonly DailyStatusService $dailyStatus) {}
+    public function __construct(
+        private readonly DailyStatusService $dailyStatus,
+        private readonly IspNotificationHistoryService $notificationHistory,
+    ) {}
 
     /**
      * Display a listing of ISPs.
@@ -109,6 +113,7 @@ class IspController extends Controller
         return Inertia::render('Isps/Show', [
             'isp' => $isp,
             'sites' => $sites,
+            'notifications' => $this->notificationHistory->forIsp($isp),
             'dailyStatus' => Inertia::defer(fn () => $this->dailyStatus->forSystems(
                 $sites,
                 now()->subDays(self::STRIP_DAYS - 1),
