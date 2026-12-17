@@ -27,6 +27,7 @@ class SecurityPanelService
         'os_updates' => 'OS updates',
         'expiry' => 'Certificate and domain',
         'github_alerts' => 'GitHub',
+        'site_scan' => 'Site scan',
     ];
 
     /**

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\MonitoredSystem;
+use App\Models\SecurityFinding;
 use App\Models\SiteSecurityScan;
 use App\Services\Security\FindingData;
 use App\Services\Security\Sources\SiteScanSource;
@@ -169,4 +170,18 @@ it('finds nothing in well-flagged cookies', function () {
     ]]);
 
     expect(scanFindings())->toBe([]);
+});
+
+it('opens the findings through security:evaluate and resolves them once fixed', function () {
+    siteScan($this->site, ['scanned_at' => now()->subDay(), 'key_bits' => 1024, 'https_redirect' => false]);
+
+    $this->artisan('security:evaluate')->assertSuccessful();
+
+    expect(SecurityFinding::open()->where('source', 'site_scan')->orderBy('fingerprint')->pluck('severity', 'fingerprint')->all())
+        ->toBe(['http:redirect' => 'medium', 'tls:key' => 'high']);
+
+    siteScan($this->site);
+    $this->artisan('security:evaluate')->assertSuccessful();
+
+    expect(SecurityFinding::open()->where('source', 'site_scan')->count())->toBe(0);
 });
