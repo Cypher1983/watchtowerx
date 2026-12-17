@@ -23,6 +23,13 @@ class HealthLogPayloadSplitter
         ['os_updates'],
         ['security', 'file_permissions'],
         ['security', 'debug_mode'],
+        // BeaconX 9.4+: settings, files and ports that change with a deploy or
+        // a server change, not from one beacon to the next.
+        ['security', 'php_config'],
+        ['security', 'session_config'],
+        ['security', 'exposed_files'],
+        ['security', 'listening_ports'],
+        ['security', 'ssh'],
         ['environment'],
         ['cache', 'driver'],
         ['database', 'driver'],

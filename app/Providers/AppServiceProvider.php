@@ -14,9 +14,11 @@ use App\Policies\EmailMailboxPolicy;
 use App\Policies\EmailRoutingRulePolicy;
 use App\Services\Security\FindingSource;
 use App\Services\Security\SecurityFindingService;
+use App\Services\Security\Sources\AppSettingsSource;
 use App\Services\Security\Sources\BeaconXVersionSource;
 use App\Services\Security\Sources\DebugModeSource;
 use App\Services\Security\Sources\ExpirySource;
+use App\Services\Security\Sources\ExposedFilesSource;
 use App\Services\Security\Sources\GitHubAlertsSource;
 use App\Services\Security\Sources\OsUpdatesSource;
 use App\Services\Security\Sources\RuntimeVersionSource;
@@ -58,6 +60,8 @@ class AppServiceProvider extends ServiceProvider
         ExpirySource::class,
         GitHubAlertsSource::class,
         SiteScanSource::class,
+        AppSettingsSource::class,
+        ExposedFilesSource::class,
     ];
 
     /**
