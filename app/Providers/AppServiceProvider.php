@@ -20,6 +20,7 @@ use App\Services\Security\Sources\ExpirySource;
 use App\Services\Security\Sources\GitHubAlertsSource;
 use App\Services\Security\Sources\OsUpdatesSource;
 use App\Services\Security\Sources\RuntimeVersionSource;
+use App\Services\Security\Sources\SiteScanSource;
 use App\Services\Security\Sources\VulnerablePackagesSource;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -56,6 +57,7 @@ class AppServiceProvider extends ServiceProvider
         OsUpdatesSource::class,
         ExpirySource::class,
         GitHubAlertsSource::class,
+        SiteScanSource::class,
     ];
 
     /**
