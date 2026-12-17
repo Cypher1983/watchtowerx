@@ -21,6 +21,8 @@ class DailyDigestMessage
 
     private const DATE_FORMAT = 'D j M';
 
+    private const SEVERITY_ICONS = ['critical' => '🔴', 'high' => '🟠'];
+
     public function __construct(
         private readonly TelegramService $telegram,
     ) {}
@@ -36,6 +38,7 @@ class DailyDigestMessage
             $this->outages($digest),
             $this->expiring($digest),
             $this->cron($digest),
+            $this->security($digest),
         ]);
 
         if ($sections === []) {
@@ -96,6 +99,41 @@ class DailyDigestMessage
             fn (array $job): string => '• '.$this->escape("{$job['system']}: {$job['name']} {$job['problem']}"),
             $digest['cron'],
         ));
+    }
+
+    /**
+     * Open high and critical findings counted, then the new ones listed; null
+     * when none are open.
+     *
+     * @param  Digest  $digest
+     */
+    private function security(array $digest): ?string
+    {
+        ['critical' => $critical, 'high' => $high, 'new' => $new] = $digest['security'];
+
+        if ($critical + $high === 0) {
+            return null;
+        }
+
+        $heading = '🛡️ *Security*: '.$this->escape(self::securityCounts($critical, $high).' open').' · '.$this->link('overview', route('security.index'));
+
+        if ($new === []) {
+            return $heading."\n".$this->escape('None new in the last 24 hours.');
+        }
+
+        return $this->section($heading."\n".$this->escape('New in the last 24 hours:'), array_map(
+            fn (array $item): string => (self::SEVERITY_ICONS[$item['severity']] ?? '•').' '.$this->link($item['subject'], $item['url']).$this->escape(': '.$item['title']),
+            $new,
+        ));
+    }
+
+    /** "1 critical, 2 high", leaving out a zero. */
+    public static function securityCounts(int $critical, int $high): string
+    {
+        return implode(', ', array_filter([
+            $critical > 0 ? "{$critical} critical" : null,
+            $high > 0 ? "{$high} high" : null,
+        ]));
     }
 
     /** "expires in 7 days", "expires today", "expired 4 days ago". */

@@ -293,3 +293,24 @@ it('counts the open high and critical security findings and lists the new ones, 
             ['severity' => 'high', 'title' => 'PHP 8.1 is end of life', 'subject' => 'Portal', 'url' => route('monitored-sites.show', $portal)],
         ]);
 });
+
+it('adds a security section to the Telegram digest while findings are open', function () {
+    $portal = digestSite(['name' => 'Portal']);
+    digestFinding($portal, ['severity' => 'critical']);
+    digestFinding($portal, ['first_seen_at' => now()->subDays(3)]);
+
+    $text = app(DailyDigestMessage::class)->telegram(app(DailyDigestService::class)->build());
+
+    expect($text)
+        ->toContain('🛡️ *Security*: 1 critical, 1 high open · [overview](http://localhost/security)')
+        ->toContain("New in the last 24 hours:\n🔴 [Portal](http://localhost/monitored-sites/{$portal->id}): Debug mode is on in production")
+        ->not->toContain('All quiet');
+});
+
+it('says no security finding is new when the open ones are older', function () {
+    digestFinding(digestSite(['name' => 'Portal']), ['first_seen_at' => now()->subDays(3)]);
+
+    $text = app(DailyDigestMessage::class)->telegram(app(DailyDigestService::class)->build());
+
+    expect($text)->toContain('*Security*: 1 high open')->toContain('None new in the last 24 hours\.');
+});
