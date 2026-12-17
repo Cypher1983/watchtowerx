@@ -4,8 +4,8 @@ import AppBadge from '@/Components/AppBadge.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 
 // Outage emails to this ISP, newest first (IspNotificationHistoryService).
-// For now they are drafts opened from the Email ISP link in Telegram down
-// alerts; whether the draft was then sent from the mail app is not known.
+// Drafts opened in someone's mail app from the Email ISP link (whether they
+// were then sent is not known), and emails WatchTowerX sent itself.
 defineProps({
     notifications: { type: Object, required: true },
 });
@@ -14,6 +14,8 @@ const { formatDateTime } = useDateTime();
 
 const STATUSES = {
     drafted: { label: 'Draft opened', tone: 'info' },
+    queued: { label: 'Queued', tone: 'info' },
+    sending: { label: 'Sending', tone: 'info' },
     sent: { label: 'Sent', tone: 'ok' },
     failed: { label: 'Failed', tone: 'error' },
 };
@@ -41,7 +43,7 @@ const statusOf = (item) => STATUSES[item.status] ?? { label: item.status, tone: 
                 </div>
 
                 <p class="notice__line">
-                    {{ item.channel_label }}<template v-if="item.sent_by"> by {{ item.sent_by }}</template>,
+                    {{ item.channel_label }}<template v-if="item.sent_by"> for {{ item.sent_by }}</template>,
                     to {{ item.to_email }}<template v-if="item.cc.length">, CC {{ item.cc.join(', ') }}</template>.
                 </p>
                 <p v-if="item.outage_started_at" class="notice__line">
