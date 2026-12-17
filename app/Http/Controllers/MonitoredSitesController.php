@@ -16,6 +16,7 @@ use App\Models\TelegramConfig;
 use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\DailyStatusService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
+use App\Services\MonitoredSystemServices\IspOutageEmailService;
 use App\Services\MonitoredSystemServices\MaintenanceScheduleService;
 use App\Services\MonitoredSystemServices\OutageAcknowledgementService;
 use App\Services\MonitoredSystemServices\SiteDashboardService;
@@ -60,6 +61,7 @@ class MonitoredSitesController extends Controller
         private readonly OutageTicketHistoryService $outageTickets,
         private readonly MaintenanceScheduleService $maintenanceSchedules,
         private readonly ResolvOutageService $resolvOutages,
+        private readonly IspOutageEmailService $ispOutageEmail,
     ) {}
 
     /**
@@ -238,7 +240,9 @@ class MonitoredSitesController extends Controller
             // With the acknowledgement fields for the site header.
             'site' => fn (): MonitoredSystem => $this->siteRecord($monitoredSite)->withOutageAcknowledgement()
                 // Open ticket in the header: an alerted outage with no Resolv ticket yet.
-                ->setAttribute('can_open_ticket', $canEdit && $this->resolvOutages->canOpenFor($monitoredSite)),
+                ->setAttribute('can_open_ticket', $canEdit && $this->resolvOutages->canOpenFor($monitoredSite))
+                // Notify ISP in the header, while WatchTowerX sends ISP emails itself.
+                ->setAttribute('isp_email', $canEdit ? $this->ispOutageEmail->forSiteHeader($monitoredSite) : null),
             'siteContacts' => fn (): array => $this->siteContacts($monitoredSite, $canEdit),
             'outageTickets' => fn (): array => $this->outageTickets->forSite($monitoredSite, $canEdit),
             'canEditSite' => $canEdit,

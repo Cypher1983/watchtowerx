@@ -62,6 +62,26 @@ const openTicket = () => {
     });
 };
 
+// Notify ISP: the outage email WatchTowerX sends itself (site.isp_email, only
+// for those who may edit the site, while it is down and sending is on).
+const ISP_EMAIL_STATES = {
+    queued: 'being sent',
+    sending: 'being sent',
+    sent: 'sent',
+};
+const notifyingIsp = ref(false);
+const sendingIspEmail = ref(false);
+const ispEmailSent = computed(() => props.site.isp_email?.sent ?? null);
+const sendIspEmail = () => {
+    if (sendingIspEmail.value) return;
+    sendingIspEmail.value = true;
+    router.post(route('monitored-sites.isp-email.send', props.site.id), {}, {
+        preserveScroll: true,
+        onSuccess: () => { notifyingIsp.value = false; },
+        onFinish: () => { sendingIspEmail.value = false; },
+    });
+};
+
 // Each only when the site has one and the user may open where it leads.
 const can = computed(() => page.props.auth?.user?.can ?? {});
 const related = computed(() => {
@@ -147,7 +167,36 @@ const related = computed(() => {
                     >
                         {{ managingTicket ? 'Hide ticket' : 'Manage ticket' }}
                     </button>
+                    <span v-if="ispEmailSent" class="site-header__acked">
+                        ISP email {{ ISP_EMAIL_STATES[ispEmailSent.status] ?? ispEmailSent.status }} · {{ formatTime(ispEmailSent.at) }}
+                    </span>
+                    <button
+                        v-else-if="site.isp_email"
+                        type="button"
+                        class="site-header__ticket-toggle"
+                        :aria-expanded="notifyingIsp"
+                        aria-controls="site-header-isp-email"
+                        @click="notifyingIsp = !notifyingIsp"
+                    >
+                        {{ notifyingIsp ? 'Cancel' : 'Notify ISP' }}
+                    </button>
                 </div>
+                <section
+                    v-if="site.isp_email && !ispEmailSent && notifyingIsp"
+                    id="site-header-isp-email"
+                    class="site-header__isp-email"
+                    aria-label="Outage email to the ISP"
+                >
+                    <dl>
+                        <dt>To</dt><dd>{{ site.isp_email.to }}</dd>
+                        <template v-if="site.isp_email.cc.length"><dt>CC</dt><dd>{{ site.isp_email.cc.join(', ') }}</dd></template>
+                        <dt>Subject</dt><dd>{{ site.isp_email.subject }}</dd>
+                    </dl>
+                    <pre>{{ site.isp_email.body }}</pre>
+                    <button type="button" class="site-header__ack" :disabled="sendingIspEmail" @click="sendIspEmail">
+                        {{ sendingIspEmail ? 'Sending…' : 'Send email' }}
+                    </button>
+                </section>
                 <div v-if="canManageTicket && managingTicket" id="site-header-ticket" class="site-header__ticket">
                     <OutageTicketActions :reference="site.open_ticket.reference_id" :url="site.open_ticket.ticket_url" />
                 </div>
@@ -352,6 +401,45 @@ const related = computed(() => {
 
 .site-header__ticket {
     max-width: 36rem;
+}
+
+.site-header__isp-email {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-width: 36rem;
+    padding: 0.75rem;
+    border: 1px solid var(--border-secondary);
+    border-radius: 8px;
+    font-size: 0.875rem;
+}
+
+.site-header__isp-email dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 0.75rem;
+    margin: 0;
+}
+
+.site-header__isp-email dt {
+    color: var(--text-secondary);
+}
+
+.site-header__isp-email dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.site-header__isp-email pre {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: inherit;
+    color: var(--text-secondary);
+}
+
+.site-header__isp-email button {
+    align-self: flex-start;
 }
 
 .site-header__ack:disabled {

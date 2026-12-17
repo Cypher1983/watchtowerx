@@ -119,6 +119,33 @@ class IspOutageEmailService
     }
 
     /**
+     * For the site header's Notify ISP: the email to preview and whether it
+     * already went out for this outage. Null unless the site is down, sending
+     * is on and the ISP has an address.
+     *
+     * @return array{to: string, cc: list<string>, subject: string, body: string, sent: array{status: string, at: string}|null}|null
+     */
+    public function forSiteHeader(MonitoredSystem $site): ?array
+    {
+        if ($site->is_online !== false || ! is_feature_enabled('isp_email_sending')) {
+            return null;
+        }
+
+        $email = $this->emailFor($site);
+
+        if ($email === null) {
+            return null;
+        }
+
+        $sent = $this->sentFor($site);
+
+        return [...$email, 'sent' => $sent === null ? null : [
+            'status' => $sent->status,
+            'at' => $sent->created_at->toIso8601String(),
+        ]];
+    }
+
+    /**
      * Queues the outage email to be sent by WatchTowerX: once per site and
      * outage, so a second press returns the first (wasRecentlyCreated false).
      * Null while sending is off in Settings or there is no one to email.

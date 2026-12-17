@@ -12,6 +12,7 @@ use App\Services\SystemServices\ConfigService;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia;
 
 uses(RefreshDatabase::class);
 
@@ -82,5 +83,66 @@ it('queues nothing while sending is off', function () {
 
     expect(app(IspOutageEmailService::class)->queueSend($site, null))->toBeNull()
         ->and(IspNotification::count())->toBe(0);
+    Queue::assertNothingPushed();
+});
+
+it('offers Notify ISP in the site header to those who may edit the site, while it is down and sending is on', function () {
+    $this->seed(RolePermissionSeeder::class);
+    ConfigService::set('isp_email_sending', true);
+    $site = sendableSite();
+    $site->update(['is_online' => false]);
+    $editor = tap(User::factory()->create())->assignRole('admin');
+    $viewer = tap(User::factory()->create())->assignRole('viewer');
+
+    $this->actingAs($editor)->get(route('monitored-sites.show', $site))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('site.isp_email.to', 'support@fibre.co')
+            ->where('site.isp_email.cc', ['noc@fibre.co'])
+            ->where('site.isp_email.subject', 'Service outage – Head Office')
+            ->where('site.isp_email.sent', null));
+    $this->actingAs($viewer)->get(route('monitored-sites.show', $site))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('site.isp_email', null));
+
+    ConfigService::set('isp_email_sending', false);
+    $this->actingAs($editor)->get(route('monitored-sites.show', $site))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('site.isp_email', null));
+});
+
+it('sends from Notify ISP once per outage, as the signed-in user', function () {
+    Queue::fake();
+    $this->seed(RolePermissionSeeder::class);
+    ConfigService::set('isp_email_sending', true);
+    $site = sendableSite();
+    $site->update(['is_online' => false]);
+    $editor = tap(User::factory()->create())->assignRole('admin');
+
+    $this->actingAs($editor)->post(route('monitored-sites.isp-email.send', $site))
+        ->assertSessionHas('success', 'Sending the outage email to support@fibre.co.');
+    $this->actingAs($editor)->post(route('monitored-sites.isp-email.send', $site))
+        ->assertSessionHas('success', 'The ISP was already emailed about this outage, so nothing more was sent.');
+
+    expect(IspNotification::sole()->sent_by_user_id)->toBe($editor->id);
+    Queue::assertPushed(SendIspOutageEmailJob::class, 1);
+
+    $this->actingAs($editor)->get(route('monitored-sites.show', $site))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('site.isp_email.sent.status', IspNotification::STATUS_QUEUED));
+});
+
+it('refuses Notify ISP to viewers, for a site that is up, and while sending is off', function () {
+    Queue::fake();
+    $this->seed(RolePermissionSeeder::class);
+    $site = sendableSite();
+    $editor = tap(User::factory()->create())->assignRole('admin');
+
+    $this->actingAs(tap(User::factory()->create())->assignRole('viewer'))
+        ->post(route('monitored-sites.isp-email.send', $site))->assertForbidden();
+    $this->actingAs($editor)->post(route('monitored-sites.isp-email.send', $site))
+        ->assertSessionHas('error', 'Sending ISP outage emails is switched off in Settings.');
+
+    ConfigService::set('isp_email_sending', true);
+    $site->update(['is_online' => true]);
+    $this->actingAs($editor)->post(route('monitored-sites.isp-email.send', $site))
+        ->assertSessionHas('error', 'The site is up: there is no outage to tell the ISP about.');
+
     Queue::assertNothingPushed();
 });
