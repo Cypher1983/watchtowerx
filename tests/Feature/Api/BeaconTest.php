@@ -174,6 +174,32 @@ it('keeps the app environment and debug mode as agent facts', function () {
         ->and($healthLog->fullMetaData()['security'])->toEqual(['debug_mode' => true, 'maintenance_mode' => false]);
 });
 
+it('keeps the BeaconX 9.4 security settings once per system, not on every health log', function () {
+    $security = [
+        'ssl_expiry' => 864000,
+        'maintenance_mode' => false,
+        'php_config' => ['sapi' => 'cli', 'expose_php' => false, 'display_errors' => false, 'allow_url_include' => false, 'allow_url_fopen' => true, 'open_basedir' => false],
+        'session_config' => ['driver' => 'database', 'secure' => true, 'http_only' => true, 'same_site' => 'lax', 'encrypt' => false, 'lifetime' => 120, 'expire_on_close' => false],
+        'exposed_files' => ['env_mode' => '0640', 'env_world_readable' => false, 'public_files' => ['backup.sql']],
+        'listening_ports' => [['address' => '0.0.0.0', 'port' => 443]],
+        'ssh' => ['permit_root_login' => 'no', 'password_authentication' => false, 'port' => 22],
+    ];
+
+    foreach ([1, 2] as $beacon) {
+        $this->postJson('/v1/report', ['system' => ['ram' => 20, 'disk' => 30], 'security' => $security], ['X-Beacon-Token' => 'test-beacon-token-123'])->assertOk();
+    }
+
+    $logs = HealthLog::where('monitored_system_id', $this->testServer->id)->get();
+    $facts = $logs->first()->agentSnapshot->facts['security'];
+
+    expect($logs)->toHaveCount(2)
+        ->and($logs->pluck('agent_snapshot_id')->unique())->toHaveCount(1)
+        ->and(array_keys($facts))->toEqualCanonicalizing(['php_config', 'session_config', 'exposed_files', 'listening_ports', 'ssh'])
+        ->and($facts['exposed_files']['public_files'])->toBe(['backup.sql'])
+        ->and($logs->first()->meta_data['security'])->toBe(['ssl_expiry' => 864000, 'maintenance_mode' => false])
+        ->and($logs->first()->fullMetaData()['security'])->toEqual($security);
+});
+
 it('drops an odd app environment without rejecting the beacon', function (mixed $environment) {
     $this->postJson('/v1/report', [
         'system' => ['ram' => 20, 'disk' => 30],
