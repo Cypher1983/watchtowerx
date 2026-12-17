@@ -47,6 +47,8 @@ const form = useForm({
     support_phone: props.isp.support_phone || '',
     cc_emails: (props.isp.cc_emails || []).join(', '),
     outage_cc_contact_ids: [...(props.isp.outage_cc_contact_ids || [])],
+    outage_email_policy: props.isp.outage_email_policy || 'manual',
+    outage_email_after_minutes: props.isp.outage_email_after_minutes ?? '',
     notes: props.isp.notes || '',
     is_active: props.isp.is_active,
 });
@@ -66,7 +68,7 @@ const tabs = [
     {
         key: 'contacts',
         label: 'Department contacts',
-        fields: ['info_email', 'info_phone', 'sales_email', 'sales_phone', 'support_email', 'support_phone', 'cc_emails', 'outage_cc_contact_ids'],
+        fields: ['info_email', 'info_phone', 'sales_email', 'sales_phone', 'support_email', 'support_phone', 'cc_emails', 'outage_cc_contact_ids', 'outage_email_policy', 'outage_email_after_minutes'],
     },
     { key: 'notes', label: 'Notes', fields: ['notes'] },
 ];
@@ -306,6 +308,40 @@ const submit = () => {
                                         </li>
                                     </ul>
                                     <InputError class="mt-2" :message="ourContactsError" />
+                                </fieldset>
+
+                                <!-- When outage emails go out by themselves -->
+                                <fieldset>
+                                    <legend class="block text-sm font-medium text-light">Outage emails</legend>
+                                    <div class="mt-2 space-y-2">
+                                        <label class="flex items-center gap-2 text-sm text-light">
+                                            <input v-model="form.outage_email_policy" type="radio" value="manual" name="outage_email_policy" />
+                                            <span>Only when someone sends one</span>
+                                        </label>
+                                        <label class="flex items-center gap-2 text-sm text-light">
+                                            <input v-model="form.outage_email_policy" type="radio" value="auto" name="outage_email_policy" />
+                                            <span>Automatically, when it looks like this ISP's fault</span>
+                                        </label>
+                                    </div>
+                                    <InputError class="mt-2" :message="form.errors.outage_email_policy" />
+                                    <div v-if="form.outage_email_policy === 'auto'" class="mt-3">
+                                        <InputLabel for="outage_email_after_minutes" value="After the outage has lasted (minutes)" />
+                                        <TextInput
+                                            id="outage_email_after_minutes"
+                                            v-model="form.outage_email_after_minutes"
+                                            type="number"
+                                            min="1"
+                                            max="1440"
+                                            class="mt-1 block w-32"
+                                            placeholder="15"
+                                        />
+                                        <InputError class="mt-2" :message="form.errors.outage_email_after_minutes" />
+                                    </div>
+                                    <p class="mt-1 text-xs text-muted">
+                                        Automatic emails go out only while ISP outage emails are on in Settings, for environments allowed
+                                        under Alerts by environment, outside maintenance, and when the site and its BeaconX agent have both gone quiet.
+                                        Each site is emailed once per outage.
+                                    </p>
                                 </fieldset>
                             </div>
                             </FormSection>

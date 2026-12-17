@@ -86,6 +86,8 @@ class IspController extends Controller
                 'support_email' => $request->support_email,
                 'support_phone' => $request->support_phone,
                 'cc_emails' => $request->validated('cc_emails'),
+                'outage_email_policy' => $request->validated('outage_email_policy') ?? Isp::EMAIL_POLICY_MANUAL,
+                'outage_email_after_minutes' => $request->validated('outage_email_after_minutes'),
                 'notes' => $request->notes,
                 'is_active' => $request->boolean('is_active', true),
             ]);
@@ -180,6 +182,7 @@ class IspController extends Controller
                 'support_email' => $request->support_email,
                 'support_phone' => $request->support_phone,
                 'cc_emails' => $request->validated('cc_emails'),
+                ...$request->safe()->only(['outage_email_policy', 'outage_email_after_minutes']),
                 'notes' => $request->notes,
                 'is_active' => $request->boolean('is_active'),
             ]);
