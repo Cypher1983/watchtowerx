@@ -89,6 +89,19 @@
                             </div>
                         </div>
 
+                        <!-- ISP outage emails -->
+                        <div class="settings-card">
+                            <h4 class="settings-card-title">ISP outage emails</h4>
+                            <p class="settings-card-desc">How the Email ISP link in down alerts tells an ISP about an outage</p>
+                            <div class="flex items-center justify-between py-3">
+                                <div class="flex-1">
+                                    <h5 class="text-sm font-medium text-light">Send ISP outage emails</h5>
+                                    <p class="text-xs text-muted mt-1">WatchTowerX sends the email itself after showing a preview, once per outage, and records the result on the ISP's Outage emails tab. Turn on only once the sending domain has SPF, DKIM and DMARC, so ISPs don't treat the mail as spam. While off, the link opens a draft in your own mail app.</p>
+                                </div>
+                                <ToggleSwitch label="Send ISP outage emails" :is-active="Boolean(config?.isp_email_sending)" :disabled="isSettingLoading('isp_email_sending')" @toggle="toggleSetting('isp_email_sending')" />
+                            </div>
+                        </div>
+
                         <EnvironmentAlertPolicies :policies="environmentAlertPolicies" :channels="activeTelegramChannels" :on-call="onCallUsers" />
                     </div>
                 </div>
@@ -1107,6 +1120,7 @@ const settingsRoutes = {
     'github_integration':                'settings.toggle-generic',
     'ops_board_sounds':                  'settings.toggle-generic',
     'security_alerts':                   'settings.toggle-generic',
+    'isp_email_sending':                 'settings.toggle-generic',
 };
 
 const loadingStates = reactive(

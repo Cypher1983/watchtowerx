@@ -47,6 +47,7 @@ class Config extends Model
         'ops_board_idle_minutes',
         'ops_board_idle_url',
         'security_alerts',
+        'isp_email_sending',
     ];
 
     protected $hidden = ['resolv_api_key', 'github_private_key'];
@@ -75,6 +76,7 @@ class Config extends Model
         'ops_board_sounds' => 'boolean',
         'ops_board_idle_minutes' => 'integer',
         'security_alerts' => 'boolean',
+        'isp_email_sending' => 'boolean',
     ];
 
     /**
