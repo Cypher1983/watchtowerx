@@ -35,7 +35,20 @@ class IspNotification extends Model
     /** Opened as a draft in someone's own mail app (the Email ISP link); whether it was sent is not known. */
     public const CHANNEL_MAIL_APP = 'mail_app';
 
+    /** Sent by WatchTowerX itself, through its mail settings. */
+    public const CHANNEL_APP = 'app';
+
     public const STATUS_DRAFTED = 'drafted';
+
+    /** Waiting for the queue to send it. */
+    public const STATUS_QUEUED = 'queued';
+
+    /** Claimed by the job; stays so if the worker dies mid-send, as it may have gone out. */
+    public const STATUS_SENDING = 'sending';
+
+    public const STATUS_SENT = 'sent';
+
+    public const STATUS_FAILED = 'failed';
 
     protected $fillable = [
         'isp_id',

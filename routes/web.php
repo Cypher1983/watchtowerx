@@ -48,6 +48,9 @@ Route::get('/', function () {
 Route::get('/isp-outage-email/{site}', IspOutageEmailController::class)
     ->middleware(['signed', 'throttle:30,1'])
     ->name(IspOutageEmailService::ROUTE);
+Route::post('/isp-outage-email/{site}/send', [IspOutageEmailController::class, 'send'])
+    ->middleware(['signed', 'throttle:10,1'])
+    ->name(IspOutageEmailService::SEND_ROUTE);
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardsController::class, 'index'])->name('dashboard');

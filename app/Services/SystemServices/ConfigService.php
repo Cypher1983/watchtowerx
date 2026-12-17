@@ -52,6 +52,7 @@ class ConfigService
                 'ops_board_idle_minutes' => $config->ops_board_idle_minutes,
                 'ops_board_idle_url' => $config->ops_board_idle_url ?? self::DEFAULT_OPS_BOARD_IDLE_URL,
                 'security_alerts' => $config->security_alerts,
+                'isp_email_sending' => $config->isp_email_sending,
             ];
         });
     }
@@ -244,6 +245,12 @@ class ConfigService
             'security_alerts' => [
                 'title' => 'Security alerts',
                 'description' => 'Send new high and critical security findings to the monitoring Telegram channel; while off, they are only marked as seen',
+                'type' => 'boolean',
+                'category' => 'notifications',
+            ],
+            'isp_email_sending' => [
+                'title' => 'Send ISP outage emails',
+                'description' => 'WatchTowerX sends outage emails to ISPs itself, after a preview; while off, the Email ISP link opens a draft in your own mail app',
                 'type' => 'boolean',
                 'category' => 'notifications',
             ],

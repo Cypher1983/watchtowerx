@@ -18,6 +18,7 @@ class IspNotificationHistoryService
 
     private const CHANNEL_LABELS = [
         IspNotification::CHANNEL_MAIL_APP => 'Opened in a mail app',
+        IspNotification::CHANNEL_APP => 'Sent by WatchTowerX',
     ];
 
     /**
