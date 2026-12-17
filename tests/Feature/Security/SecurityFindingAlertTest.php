@@ -8,11 +8,13 @@ use App\Models\SecurityFinding;
 use App\Models\Server;
 use App\Models\TelegramConfig;
 use App\Models\User;
+use App\Services\Security\SecurityFindingAlertService;
 use App\Services\SystemServices\ConfigService;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
@@ -48,6 +50,57 @@ it('lets admins turn security alerts on and off in Settings, off to start', func
 
     $this->actingAs($admin)->patch(route('settings.toggle-generic', 'security_alerts'));
     expect(is_feature_enabled('security_alerts'))->toBeFalse();
+});
+
+it('only marks new high and critical findings as seen while security alerts are off', function () {
+    Queue::fake();
+    $high = alertFinding($this->site);
+    $medium = alertFinding($this->site, ['severity' => 'medium']);
+
+    expect(app(SecurityFindingAlertService::class)->queueNew())->toBe(0);
+
+    Queue::assertNothingPushed();
+    expect($high->fresh()->alerted_at)->not->toBeNull()
+        ->and($medium->fresh()->alerted_at)->toBeNull();
+});
+
+it('queues new high and critical findings once while security alerts are on', function () {
+    Queue::fake();
+    ConfigService::set('security_alerts', true);
+    $critical = alertFinding($this->server, ['severity' => 'critical']);
+    $high = alertFinding($this->site);
+    alertFinding($this->site, ['severity' => 'medium']);
+    alertFinding($this->site, ['resolved_at' => now()]);
+    alertFinding($this->site, ['alerted_at' => now()->subDay()]);
+
+    expect(app(SecurityFindingAlertService::class)->queueNew())->toBe(2)
+        ->and(app(SecurityFindingAlertService::class)->queueNew())->toBe(0);
+
+    Queue::assertPushed(SendSecurityFindingAlertJob::class, 1);
+    Queue::assertPushed(SendSecurityFindingAlertJob::class, fn (SendSecurityFindingAlertJob $job) => $job->findingIds === [$critical->id, $high->id]);
+});
+
+it('does not send the backlog when security alerts are turned on', function () {
+    Queue::fake();
+    alertFinding($this->site);
+    app(SecurityFindingAlertService::class)->queueNew();
+
+    ConfigService::set('security_alerts', true);
+    $new = alertFinding($this->server, ['severity' => 'critical']);
+
+    expect(app(SecurityFindingAlertService::class)->queueNew())->toBe(1);
+    Queue::assertPushed(SendSecurityFindingAlertJob::class, fn (SendSecurityFindingAlertJob $job) => $job->findingIds === [$new->id]);
+});
+
+it('alerts a finding again when it comes back after resolving', function () {
+    Queue::fake();
+    ConfigService::set('security_alerts', true);
+    $finding = alertFinding($this->site, ['alerted_at' => now()->subWeek(), 'resolved_at' => now()->subDay()]);
+
+    // What SecurityFindingService::sync() does to a finding seen again.
+    $finding->update(['resolved_at' => null, 'reopened_count' => 1, 'alerted_at' => null]);
+
+    expect(app(SecurityFindingAlertService::class)->queueNew())->toBe(1);
 });
 
 /** @return list<ClientRequest> */
@@ -102,4 +155,13 @@ it('cuts a long alert to ten findings', function () {
     SendSecurityFindingAlertJob::dispatchSync($ids);
 
     expect(securityAlertMessages()[0]['text'])->toContain('*12 new security findings*')->toContain('…and 2 more');
+});
+
+it('sends from security:evaluate once alerts are on', function () {
+    securityAlertChannel();
+    alertFinding($this->site, ['source' => 'gone_source']);
+
+    $this->artisan('security:evaluate')->expectsOutputToContain('1 alerted');
+
+    expect(securityAlertMessages())->toHaveCount(1);
 });

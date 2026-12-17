@@ -190,7 +190,7 @@ it('reports the totals from the command and fails when a source failed', functio
     $this->app->instance(SecurityFindingService::class, $this->service);
 
     $this->artisan('security:evaluate')
-        ->expectsOutputToContain('1 findings opened, 0 reopened, 0 resolved.')
+        ->expectsOutputToContain('1 findings opened, 0 reopened, 0 resolved, 0 alerted.')
         ->assertSuccessful();
 
     $this->source->fails = true;
