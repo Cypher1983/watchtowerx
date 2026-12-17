@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>Email {{ $site->isp->name }} — {{ config('app.name') }}</title>
+    <title>Email {{ $isp->name }} — {{ config('app.name') }}</title>
     <style>
         body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #1f2329; color: #e6e8eb; }
         main { width: 100%; max-width: 36rem; padding: 2rem; box-sizing: border-box; }
@@ -22,14 +22,14 @@
 </head>
 <body>
     <main>
-        <h1>Email {{ $site->isp->name }} about {{ $site->name }}</h1>
+        <h1>Email {{ $isp->name }} about {{ $about }}</h1>
 
         @if ($sent)
             <p class="status" role="status">
                 @if ($sent->status === \App\Models\IspNotification::STATUS_SENT)
-                    WatchTowerX already emailed {{ $site->isp->name }} about this outage.
+                    WatchTowerX already emailed {{ $isp->name }} about this outage.
                 @else
-                    The email to {{ $site->isp->name }} about this outage is on its way.
+                    The email to {{ $isp->name }} about this outage is on its way.
                 @endif
                 See the ISP's Outage emails tab for the details.
             </p>

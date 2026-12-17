@@ -419,25 +419,33 @@ class IspOutageEmailService
     }
 
     /**
-     * "Service outage – Customer portal", "– Portal and Shop", "– 4 sites on web-01".
-     *
      * @param  Collection<int, MonitoredSystem>  $sites
      */
     private function subject(Collection $sites): string
     {
+        return 'Service outage – '.$this->describe($sites);
+    }
+
+    /**
+     * "Customer portal", "Portal and Shop", "4 sites on web-01", "5 sites".
+     *
+     * @param  Collection<int, MonitoredSystem>  $sites
+     */
+    public function describe(Collection $sites): string
+    {
         $server = $this->sharedServerName($sites);
 
         if ($sites->count() > 1 && $server !== null) {
-            return "Service outage – {$sites->count()} sites on {$server}";
+            return "{$sites->count()} sites on {$server}";
         }
 
         if ($sites->count() > self::MAX_SUBJECT_NAMES) {
-            return "Service outage – {$sites->count()} sites";
+            return "{$sites->count()} sites";
         }
 
         $names = $sites->pluck('name');
 
-        return 'Service outage – '.($names->count() === 1 ? $names->first() : $names->slice(0, -1)->implode(', ').' and '.$names->last());
+        return $names->count() === 1 ? (string) $names->first() : $names->slice(0, -1)->implode(', ').' and '.$names->last();
     }
 
     /**
