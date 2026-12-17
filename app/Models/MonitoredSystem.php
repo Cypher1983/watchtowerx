@@ -229,6 +229,12 @@ class MonitoredSystem extends Model
         return $this->hasMany(MonitoredSystemNpmPackage::class);
     }
 
+    /** @return HasMany<IspNotification, $this> */
+    public function ispNotifications(): HasMany
+    {
+        return $this->hasMany(IspNotification::class);
+    }
+
     /** @return HasMany<MonitoredSystemCronJob, $this> */
     public function cronJobs(): HasMany
     {
@@ -536,6 +542,7 @@ class MonitoredSystem extends Model
             'package records' => $this->packages()->count(),
             'npm package records' => $this->npmPackages()->count(),
             'security scans' => $this->securityScans()->count(),
+            'ISP notifications' => $this->ispNotifications()->count(),
         ]);
     }
 
