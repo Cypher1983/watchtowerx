@@ -151,6 +151,8 @@ class SettingsController extends Controller
             'telegram' => ['required', 'boolean'],
             'email' => ['required', 'boolean'],
             'sound' => ['required', 'boolean'],
+            // Whether this environment's ISPs set to automatic are emailed about outages.
+            'isp_email' => ['sometimes', 'boolean'],
             // Left out by the switches; sent by the channel picker. Null: the monitoring alerts channel.
             'telegram_config_id' => ['sometimes', 'nullable', 'integer', Rule::exists('telegram_configs', 'id')->where('is_active', true)],
             // Quiet hours: both times or neither, in the app's timezone; may cross midnight.

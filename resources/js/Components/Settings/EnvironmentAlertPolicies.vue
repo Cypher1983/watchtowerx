@@ -16,7 +16,16 @@ const CHANNELS = [
     { key: 'telegram', label: 'Telegram' },
     { key: 'email', label: 'Email' },
     { key: 'sound', label: 'TV sound' },
+    { key: 'isp_email', label: 'ISP email' },
 ];
+
+// The switches every save sends, so none is reset by another.
+const switches = (policy) => ({
+    telegram: policy.telegram,
+    email: policy.email,
+    sound: policy.sound,
+    isp_email: Boolean(policy.isp_email),
+});
 
 // Switched at once, put back if the save fails.
 const local = reactive({});
@@ -31,8 +40,8 @@ const toggle = (environment, channel) => {
     local[environment][channel] = !previous[channel];
     saving[environment] = true;
 
-    const { telegram, email, sound } = local[environment];
-    router.patch(route('settings.update-environment-alert-policy', environment), { telegram, email, sound }, {
+    const policySwitches = switches(local[environment]);
+    router.patch(route('settings.update-environment-alert-policy', environment), { ...policySwitches }, {
         preserveState: true,
         preserveScroll: true,
         onError: () => { local[environment] = previous; },
@@ -51,8 +60,8 @@ const saveQuiet = (environment) => {
 
     saving[environment] = true;
     quietErrors[environment] = '';
-    const { telegram, email, sound } = policy;
-    router.patch(route('settings.update-environment-alert-policy', environment), { telegram, email, sound, quiet_from: from, quiet_until: until }, {
+    const policySwitches = switches(policy);
+    router.patch(route('settings.update-environment-alert-policy', environment), { ...policySwitches, quiet_from: from, quiet_until: until }, {
         preserveState: true,
         preserveScroll: true,
         onError: (errors) => { quietErrors[environment] = errors.quiet_until || errors.quiet_from || 'Could not save the quiet hours.'; },
@@ -71,8 +80,8 @@ const saveEscalation = (environment) => {
 
     saving[environment] = true;
     escalationErrors[environment] = '';
-    const { telegram, email, sound } = policy;
-    router.patch(route('settings.update-environment-alert-policy', environment), { telegram, email, sound, escalate_after_minutes: minutes }, {
+    const policySwitches = switches(policy);
+    router.patch(route('settings.update-environment-alert-policy', environment), { ...policySwitches, escalate_after_minutes: minutes }, {
         preserveState: true,
         preserveScroll: true,
         onError: (errors) => { escalationErrors[environment] = errors.escalate_after_minutes || 'Could not save the escalation.'; },
@@ -87,8 +96,8 @@ const pickChannel = (environment, value) => {
     local[environment].telegram_config_id = value;
     saving[environment] = true;
 
-    const { telegram, email, sound } = local[environment];
-    router.patch(route('settings.update-environment-alert-policy', environment), { telegram, email, sound, telegram_config_id: value }, {
+    const policySwitches = switches(local[environment]);
+    router.patch(route('settings.update-environment-alert-policy', environment), { ...policySwitches, telegram_config_id: value }, {
         preserveState: true,
         preserveScroll: true,
         onError: () => { local[environment] = previous; },
@@ -107,6 +116,7 @@ const pickChannel = (environment, value) => {
             Every alert is still listed on the Alerts page.
             An outage nobody acknowledges within an environment's escalation time pages the people on call,
             by Telegram (when linked) and email.
+            ISP email lets WatchTowerX email the ISPs set to automatic about this environment's outages.
         </p>
         <p class="settings-card-desc">
             On call now: <strong v-if="onCall.length">{{ onCall.join(', ') }}</strong><span v-else>nobody</span>.
