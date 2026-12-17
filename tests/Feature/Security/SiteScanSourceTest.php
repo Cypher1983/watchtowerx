@@ -144,3 +144,29 @@ it('keeps header findings from the last scan whose http checks worked', function
 
     expect(array_keys(scanFindings()))->toEqualCanonicalizing(['tls:key', 'http:redirect']);
 });
+
+it('rates the cookie flags', function () {
+    siteScan($this->site, ['cookies' => [
+        ['name' => 'laravel_session', 'secure' => false, 'httponly' => false, 'samesite' => 'Lax'],
+        ['name' => 'XSRF-TOKEN', 'secure' => false, 'httponly' => false, 'samesite' => 'Lax'],
+        ['name' => 'theme', 'secure' => true, 'httponly' => false, 'samesite' => null],
+    ]]);
+
+    $findings = scanFindings();
+
+    expect($findings['cookies:secure'])
+        ->severity->toBe('medium')
+        ->title->toBe('Cookies without the Secure flag: laravel_session, XSRF-TOKEN')
+        ->and($findings['cookies:httponly'])
+        ->severity->toBe('low')
+        ->title->toBe('Session cookies scripts can read (no HttpOnly): laravel_session');
+});
+
+it('finds nothing in well-flagged cookies', function () {
+    siteScan($this->site, ['cookies' => [
+        ['name' => 'laravel_session', 'secure' => true, 'httponly' => true, 'samesite' => 'Lax'],
+        ['name' => 'XSRF-TOKEN', 'secure' => true, 'httponly' => false, 'samesite' => 'Lax'],
+    ]]);
+
+    expect(scanFindings())->toBe([]);
+});

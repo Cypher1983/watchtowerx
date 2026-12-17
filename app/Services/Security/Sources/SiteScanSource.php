@@ -11,8 +11,8 @@ use App\Services\Security\FindingSource;
 
 /**
  * What the daily security:scan found on each active https site: its TLS
- * setup from the newest scan that connected, its headers and http redirect
- * from the newest whose http checks worked too. A scan that failed leaves the
+ * setup from the newest scan that connected, its headers, cookies and http
+ * redirect from the newest whose http checks worked too. A scan that failed leaves the
  * findings of the last good one in place rather than resolving them, and a
  * site whose URL changed host waits for a scan of the new one.
  */
@@ -39,6 +39,12 @@ final class SiteScanSource implements FindingSource
         'content-security-policy' => 'Content-Security-Policy',
         'x-content-type-options' => 'X-Content-Type-Options',
     ];
+
+    /** Cookie names that hold a session or a login, which scripts must not read. */
+    private const SESSION_COOKIE = '/sess|sid|auth|remember|login/i';
+
+    /** Tokens scripts are meant to read, such as Laravel's XSRF-TOKEN. */
+    private const SCRIPT_COOKIE = '/xsrf|csrf/i';
 
     /** How the scan's version headers are written. */
     private const HEADER_NAMES = [
@@ -75,6 +81,7 @@ final class SiteScanSource implements FindingSource
 
             if ($http !== null && strcasecmp($http->host, $host) === 0) {
                 yield from $this->headerFindings($site, $http);
+                yield from $this->cookieFindings($site, $http);
             }
         }
     }
@@ -250,6 +257,49 @@ final class SiteScanSource implements FindingSource
                 severity: 'medium',
                 title: 'Plain http does not redirect to https',
                 recommendation: 'Redirect every http request to the same https URL with a 301.',
+            );
+        }
+
+        return $findings;
+    }
+
+    /**
+     * @return list<FindingData>
+     */
+    private function cookieFindings(MonitoredSystem $site, SiteSecurityScan $scan): array
+    {
+        $findings = [];
+        $cookies = collect($scan->cookies ?? []);
+
+        $notSecure = $cookies->reject(fn (array $cookie) => $cookie['secure'])->pluck('name')->unique()->values()->all();
+
+        if ($notSecure !== []) {
+            $findings[] = new FindingData(
+                subject: $site,
+                fingerprint: 'cookies:secure',
+                severity: 'medium',
+                title: 'Cookies without the Secure flag: '.implode(', ', $notSecure),
+                recommendation: 'Set Secure on every cookie (in Laravel, SESSION_SECURE_COOKIE=true) so they are never sent over plain http.',
+                details: ['cookies' => $notSecure],
+            );
+        }
+
+        $readable = $cookies
+            ->reject(fn (array $cookie) => $cookie['httponly'])
+            ->pluck('name')
+            ->filter(fn (string $name) => preg_match(self::SESSION_COOKIE, $name) === 1 && preg_match(self::SCRIPT_COOKIE, $name) !== 1)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($readable !== []) {
+            $findings[] = new FindingData(
+                subject: $site,
+                fingerprint: 'cookies:httponly',
+                severity: 'low',
+                title: 'Session cookies scripts can read (no HttpOnly): '.implode(', ', $readable),
+                recommendation: 'Set HttpOnly on session and login cookies so an injected script cannot steal them.',
+                details: ['cookies' => $readable],
             );
         }
 
