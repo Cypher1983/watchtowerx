@@ -44,6 +44,7 @@ class ScheduledTask extends Model
         'digest:send',
         'security:evaluate',
         'security:scan',
+        'isp-emails:send-due',
     ];
 
     protected $casts = [
