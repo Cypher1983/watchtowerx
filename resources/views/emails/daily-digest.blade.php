@@ -7,6 +7,7 @@
         ['title' => 'Outages in the last 24 hours', 'color' => '#e3b341', 'rows' => $outages],
         ['title' => 'Certificates and domains expiring soon', 'color' => '#e3b341', 'rows' => $expiring],
         ['title' => 'Cron jobs needing attention', 'color' => '#e3b341', 'rows' => $cron],
+        ['title' => 'New security findings', 'color' => '#ffa198', 'rows' => $security],
     ], fn ($section) => count($section['rows']) > 0);
 @endphp
 
@@ -29,7 +30,7 @@
 @endsection
 
 @section('content')
-@if(count($sections) === 0)
+@if(count($sections) === 0 && $securityOpen === '')
 <p style="color:#57ab5a; font-size:14px; line-height:1.7; margin:0 0 16px; font-family:{{ $font }};">
     All quiet: no outages in the last 24 hours and nothing needs attention.
 </p>
@@ -52,6 +53,12 @@
     @endforeach
 </table>
 @endforeach
+
+@if($securityOpen !== '')
+<p style="color:#adbac7; font-size:14px; line-height:1.7; margin:0 0 16px; font-family:{{ $font }};">
+    Open high and critical security findings: <strong style="color:#ffa198;">{{ $securityOpen }}</strong>. Each site and server page lists its own on the Security tab.
+</p>
+@endif
 
 <p style="color:#adbac7; font-size:14px; line-height:1.7; margin:0 0 16px; font-family:{{ $font }};">
     {{ $sites }} sites monitored.

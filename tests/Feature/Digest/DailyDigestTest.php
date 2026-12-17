@@ -8,6 +8,8 @@ use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
 use App\Models\MonitoredSystemStatusLog;
 use App\Models\ScheduledTask;
+use App\Models\SecurityFinding;
+use App\Models\Server;
 use App\Models\TelegramConfig;
 use App\Models\User;
 use App\Services\Digest\DailyDigestMessage;
@@ -20,6 +22,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -255,4 +258,71 @@ it('lets users subscribe to the digest email from their profile', function () {
     expect($ann->fresh()->daily_digest)->toBeFalse();
 
     $this->actingAs($ann)->patch(route('profile.daily-digest.update'), [])->assertSessionHasErrors('daily_digest');
+});
+
+function digestFinding(MonitoredSystem|Server $subject, array $attributes = []): SecurityFinding
+{
+    return SecurityFinding::create([
+        'subject_type' => $subject->getMorphClass(),
+        'subject_id' => $subject->id,
+        'source' => 'debug_mode',
+        'fingerprint' => Str::uuid()->toString(),
+        'severity' => 'high',
+        'title' => 'Debug mode is on in production',
+        'first_seen_at' => now()->subHour(),
+        'last_seen_at' => now(),
+        ...$attributes,
+    ]);
+}
+
+it('counts the open high and critical security findings and lists the new ones, worst first', function () {
+    $portal = digestSite(['name' => 'Portal']);
+    $server = Server::factory()->create(['name' => 'prod-web']);
+    digestFinding($portal, ['title' => 'PHP 8.1 is end of life']);
+    digestFinding($server, ['severity' => 'critical', 'title' => 'Pending security updates']);
+    digestFinding($portal, ['first_seen_at' => now()->subDays(3), 'title' => 'Old one']);
+    digestFinding($portal, ['severity' => 'medium']);
+    digestFinding($portal, ['resolved_at' => now()]);
+
+    $security = app(DailyDigestService::class)->build()['security'];
+
+    expect($security['critical'])->toBe(1)
+        ->and($security['high'])->toBe(2)
+        ->and($security['new'])->toBe([
+            ['severity' => 'critical', 'title' => 'Pending security updates', 'subject' => 'prod-web', 'url' => route('servers.show', $server)],
+            ['severity' => 'high', 'title' => 'PHP 8.1 is end of life', 'subject' => 'Portal', 'url' => route('monitored-sites.show', $portal)],
+        ]);
+});
+
+it('adds a security section to the Telegram digest while findings are open', function () {
+    $portal = digestSite(['name' => 'Portal']);
+    digestFinding($portal, ['severity' => 'critical']);
+    digestFinding($portal, ['first_seen_at' => now()->subDays(3)]);
+
+    $text = app(DailyDigestMessage::class)->telegram(app(DailyDigestService::class)->build());
+
+    expect($text)
+        ->toContain('🛡️ *Security*: 1 critical, 1 high open · [overview](http://localhost/security)')
+        ->toContain("New in the last 24 hours:\n🔴 [Portal](http://localhost/monitored-sites/{$portal->id}): Debug mode is on in production")
+        ->not->toContain('All quiet');
+});
+
+it('says no security finding is new when the open ones are older', function () {
+    digestFinding(digestSite(['name' => 'Portal']), ['first_seen_at' => now()->subDays(3)]);
+
+    $text = app(DailyDigestMessage::class)->telegram(app(DailyDigestService::class)->build());
+
+    expect($text)->toContain('*Security*: 1 high open')->toContain('None new in the last 24 hours\.');
+});
+
+it('adds the security findings to the digest email', function () {
+    $portal = digestSite(['name' => 'Portal']);
+    digestFinding($portal, ['severity' => 'critical']);
+
+    $mail = new DailyDigest(app(DailyDigestService::class)->build());
+
+    $mail->assertHasSubject('Daily digest: 1 security finding open');
+    $mail->assertSeeInOrderInHtml(['New security findings (1)', 'Portal', 'Critical: Debug mode is on in production',
+        'Open high and critical security findings:', '1 critical']);
+    $mail->assertDontSeeInHtml('All quiet');
 });

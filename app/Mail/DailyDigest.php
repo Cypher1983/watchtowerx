@@ -71,6 +71,12 @@ class DailyDigest extends Mailable
                     'url' => route('monitored-sites.show', $job['system_id']),
                     'detail' => "{$job['name']} {$job['problem']}",
                 ], $this->digest['cron']),
+                'security' => array_map(fn (array $item) => [
+                    'name' => $item['subject'],
+                    'url' => $item['url'],
+                    'detail' => ucfirst($item['severity']).': '.$item['title'],
+                ], $this->digest['security']['new']),
+                'securityOpen' => DailyDigestMessage::securityCounts($this->digest['security']['critical'], $this->digest['security']['high']),
                 'dashboardUrl' => route('dashboard'),
             ],
         );
@@ -84,8 +90,17 @@ class DailyDigest extends Mailable
             $this->digest['outage_total'] > 0 ? $this->digest['outage_total'].' '.($this->digest['outage_total'] === 1 ? 'outage' : 'outages').' in 24 h' : null,
             count($this->digest['expiring']) > 0 ? count($this->digest['expiring']).' expiring soon' : null,
             count($this->digest['cron']) > 0 ? count($this->digest['cron']).' cron '.(count($this->digest['cron']) === 1 ? 'job' : 'jobs').' needing attention' : null,
+            $this->securityHeadline(),
         ]);
 
         return $parts === [] ? 'all quiet' : implode(', ', $parts);
+    }
+
+    /** "2 security findings open", counting the open high and critical ones. */
+    private function securityHeadline(): ?string
+    {
+        $open = $this->digest['security']['critical'] + $this->digest['security']['high'];
+
+        return $open > 0 ? $open.' security '.($open === 1 ? 'finding' : 'findings').' open' : null;
     }
 }
