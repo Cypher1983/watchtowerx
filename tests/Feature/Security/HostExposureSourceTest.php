@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Models\MonitoredSystem;
+use App\Models\SecurityFinding;
+use App\Models\Server;
 use App\Services\Security\FindingData;
 use App\Services\Security\Sources\HostExposureSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -65,6 +67,23 @@ it('rates the SSH login settings', function (array $ssh, array $expected) {
     'keys only' => [['permit_root_login' => 'prohibit-password', 'password_authentication' => false, 'port' => 22], []],
     'no root, passwords on' => [['permit_root_login' => 'no', 'password_authentication' => true, 'port' => 2222], ['ssh:passwords' => 'medium']],
 ]);
+
+it('files host findings under the site\'s server, once for sites sharing it', function () {
+    $server = Server::factory()->create();
+    $this->site->update(['server_id' => $server->id]);
+    $neighbour = MonitoredSystem::factory()->create(['is_active' => true, 'enable_beaconx_monitoring' => true, 'isp_id' => null, 'server_id' => $server->id]);
+    $exposed = ['listening_ports' => [['address' => '0.0.0.0', 'port' => 6379]], 'ssh' => ['permit_root_login' => 'yes', 'password_authentication' => false, 'port' => 22]];
+    reportHostExposure($this->site, $exposed);
+    reportHostExposure($neighbour, $exposed);
+
+    $this->artisan('security:evaluate')->assertSuccessful();
+
+    $findings = SecurityFinding::open()->where('source', 'host_exposure')->get();
+
+    expect($findings->pluck('fingerprint')->sort()->values()->all())->toBe(['port:6379', 'ssh:root_login'])
+        ->and($findings->pluck('subject_type')->unique()->all())->toBe(['server'])
+        ->and($findings->pluck('subject_id')->unique()->all())->toBe([$server->id]);
+});
 
 it('finds nothing for agents older than BeaconX 9.4 or with SSH checks off', function () {
     reportHostExposure($this->site, ['debug_mode' => false, 'ssh' => null]);
