@@ -146,6 +146,16 @@ class MonitoredSystem extends Model
         ];
     }
 
+    /**
+     * Daily security scans of the site's https endpoint, newest last.
+     *
+     * @return HasMany<SiteSecurityScan, $this>
+     */
+    public function securityScans(): HasMany
+    {
+        return $this->hasMany(SiteSecurityScan::class);
+    }
+
     /** @return HasMany<MaintenanceSchedule, $this> */
     public function maintenanceSchedules(): HasMany
     {
@@ -515,6 +525,7 @@ class MonitoredSystem extends Model
             'Resolv outage tickets' => $this->resolvOutageTickets()->count(),
             'Telegram incident posts' => $this->telegramIncidentPosts()->count(),
             'package records' => $this->packages()->count(),
+            'security scans' => $this->securityScans()->count(),
         ]);
     }
 

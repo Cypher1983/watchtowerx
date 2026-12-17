@@ -43,6 +43,7 @@ class ScheduledTask extends Model
         'maintenance:apply',
         'digest:send',
         'security:evaluate',
+        'security:scan',
     ];
 
     protected $casts = [

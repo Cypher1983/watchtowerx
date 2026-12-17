@@ -228,6 +228,10 @@ The fleet `/security` overview (`SecurityController`, `SecurityOverviewService`)
 
 After each run `security:evaluate` calls `SecurityFindingAlertService::queueNew()`, which claims every open finding of `MIN_SEVERITY` (high) or worse whose `alerted_at` is empty with a conditional update. While `security_alerts` (Settings › General › Security, off to start) is off, claiming only marks the findings as seen: that is the baseline, so turning alerts on never sends the findings already open. While on, the claimed ids go to `SendSecurityFindingAlertJob`, which sends one quiet message to the monitoring channel (`SecurityFindingAlertMessage`: worst first, each site or server linked, cut to `MAX_ITEMS`), leaving out findings resolved since. A finding that resolves and comes back has `alerted_at` cleared by `sync()`, so it alerts again.
 
+### Site security scans
+
+`security:scan` (scheduler allowlist; a migration schedules it daily at 06:45) has `SiteSecurityScanService` scan every active site whose URL is https, on the URL's port (443 by default), and keep one `site_security_scans` row per site per run (history, never deleted; counted in `historyCounts()`). It connects only to the first address `PublicAddressGuard` resolves right before the scan; a host that resolves to nothing public is recorded with that error and never contacted. `TlsProbe` tries a verified connection, then an unverified one (the chain error kept), first at OpenSSL's default security level and then lowered (`DEFAULT@SECLEVEL=0`) for endpoints that only speak legacy protocols, and records the negotiated protocol, cipher and bits, the certificate's key type and size, and which of TLS 1.0 and 1.1 the endpoint still accepts (the negotiated protocol must match). A scan that cannot connect is kept with its `error`.
+
 ### Scheduler
 
 Tasks are stored in `scheduled_tasks` (with cron expression + JSON options). `routes/console.php` loads them dynamically. Do not add `Schedule::command()` for tasks that users should manage via the UI.
