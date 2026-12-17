@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\URL;
 
 /**
  * The email that tells a site's ISP about an outage: To its support address
- * (info when there is none), CC its outage contacts, with the site details
- * filled in. Telegram cannot open mailto: links, so alerts carry a signed
+ * (info when there is none), CC its outage contacts, our alert contacts picked
+ * for the ISP and the site's own CCs, with the site details filled in. Telegram cannot open mailto: links, so alerts carry a signed
  * https link that redirects to the mailto: instead.
  */
 class IspOutageEmailService
@@ -119,10 +119,37 @@ class IspOutageEmailService
 
         return [
             'to' => $to,
-            'cc' => array_values($site->isp->cc_emails ?? []),
+            'cc' => $this->ccFor($site, $to),
             'subject' => $this->subject($site),
             'body' => $this->body($site),
         ];
+    }
+
+    /**
+     * The ISP's own outage contacts, then our alert contacts picked for this
+     * ISP (active ones), then the site's own: each address once, whatever
+     * its case, and never the To address again.
+     *
+     * @return list<string>
+     */
+    private function ccFor(MonitoredSystem $site, string $to): array
+    {
+        $ours = $site->isp->outageCcContacts()->active()->orderBy('name')->pluck('email')->all();
+        $seen = [mb_strtolower($to) => true];
+        $cc = [];
+
+        foreach ([...($site->isp->cc_emails ?? []), ...$ours, ...($site->isp_cc_emails ?? [])] as $address) {
+            $key = is_string($address) ? mb_strtolower(trim($address)) : '';
+
+            if ($key === '' || isset($seen[$key])) {
+                continue;
+            }
+
+            $seen[$key] = true;
+            $cc[] = trim($address);
+        }
+
+        return $cc;
     }
 
     private function recipient(MonitoredSystem $site): ?string

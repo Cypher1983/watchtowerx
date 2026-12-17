@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Jobs\SendSiteDownAlertJob;
+use App\Models\AlertContact;
 use App\Models\Isp;
 use App\Models\IspNotification;
 use App\Models\MonitoredSystem;
@@ -42,6 +43,24 @@ it('addresses the outage email to support with the CC contacts', function () {
         ->and($query['body'])->toContain("Site: Head Office\r\nURL: https://head-office.example.com")
         ->toContain('Consecutive failed checks: 4')
         ->and($mailto)->not->toContain('+');
+});
+
+it('copies our alert contacts picked for the ISP and the site\'s own CCs, each address once', function () {
+    $isp = Isp::factory()->create([
+        'support_email' => 'support@fibre.co', 'cc_emails' => ['noc@fibre.co', 'Ops@Example.com'],
+    ]);
+    $isp->outageCcContacts()->attach([
+        AlertContact::create(['name' => 'Ops', 'email' => 'ops@example.com', 'is_active' => true])->id,
+        AlertContact::create(['name' => 'Anna', 'email' => 'anna@example.com', 'is_active' => true])->id,
+        AlertContact::create(['name' => 'Away', 'email' => 'away@example.com', 'is_active' => false])->id,
+    ]);
+    $site = downSiteOn($isp);
+    $site->update(['isp_cc_emails' => ['client@customer.example', 'SUPPORT@fibre.co', 'anna@example.com']]);
+
+    $mailto = app(IspOutageEmailService::class)->mailtoFor($site->fresh());
+    parse_str((string) parse_url($mailto, PHP_URL_QUERY), $query);
+
+    expect($query['cc'])->toBe('noc@fibre.co,Ops@Example.com,anna@example.com,client@customer.example');
 });
 
 it('falls back to the info address and leaves CC out when there is none', function () {
