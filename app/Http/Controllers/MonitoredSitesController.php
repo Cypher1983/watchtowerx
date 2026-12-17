@@ -190,6 +190,7 @@ class MonitoredSitesController extends Controller
                 'is_online' => true,
                 'consecutive_failures' => 0,
                 'isp_id' => $validated['isp_id'],
+                'isp_cc_emails' => $validated['isp_cc_emails'] ?? null,
                 'server_id' => $validated['server_id'] ?? null,
                 'env_type' => $validated['type'] ?? null,
                 'verify_ssl' => $validated['verify_ssl'] ?? true,
@@ -360,6 +361,8 @@ class MonitoredSitesController extends Controller
                 'maintenance_ends_at' => $this->toAppTime($validated['maintenance_ends_at'] ?? null),
                 'maintenance_suppress_alerts' => $validated['maintenance_suppress_alerts'] ?? true,
                 'maintenance_suppress_status_flips' => $validated['maintenance_suppress_status_flips'] ?? false,
+                // Only when the form sent it, so a client that leaves it out keeps the site's CCs.
+                ...(array_key_exists('isp_cc_emails', $validated) ? ['isp_cc_emails' => $validated['isp_cc_emails']] : []),
             ]);
 
             // Activation goes through setActive() so state resets and the activity log match toggleActive().
