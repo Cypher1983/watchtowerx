@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\MonitoredSystemServices;
 
+use App\Models\IspNotification;
 use App\Models\MonitoredSystem;
 use App\Services\SystemServices\TimezoneService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 
 /**
@@ -26,16 +28,16 @@ class IspOutageEmailService
      */
     public function mailtoFor(MonitoredSystem $site): ?string
     {
-        $to = $this->recipient($site);
+        $email = $this->emailFor($site);
 
-        if ($to === null) {
+        if ($email === null) {
             return null;
         }
 
         $query = array_filter([
-            'cc' => implode(',', $site->isp->cc_emails ?? []),
-            'subject' => $this->subject($site),
-            'body' => $this->body($site),
+            'cc' => implode(',', $email['cc']),
+            'subject' => $email['subject'],
+            'body' => $email['body'],
         ]);
 
         // rawurlencode, not http_build_query: mail clients read "+" literally.
@@ -45,7 +47,47 @@ class IspOutageEmailService
             $query,
         );
 
-        return 'mailto:'.rawurlencode($to).'?'.implode('&', $pairs);
+        return 'mailto:'.rawurlencode($email['to']).'?'.implode('&', $pairs);
+    }
+
+    /**
+     * Records that the outage email was opened as a draft in someone's mail
+     * app: once per site and outage, however often the link is opened.
+     * Whether it was then sent is not known. Null when there is no one to email.
+     */
+    public function recordDraft(MonitoredSystem $site): ?IspNotification
+    {
+        $email = $this->emailFor($site);
+
+        if ($email === null) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($site, $email) {
+            // The site's row is the lock, so two quick opens record one draft.
+            MonitoredSystem::whereKey($site->id)->lockForUpdate()->first();
+
+            $existing = IspNotification::where('monitored_system_id', $site->id)
+                ->where('channel', IspNotification::CHANNEL_MAIL_APP)
+                ->when(
+                    $site->last_downtime_at === null,
+                    fn ($query) => $query->whereNull('outage_started_at'),
+                    fn ($query) => $query->where('outage_started_at', $site->last_downtime_at),
+                )
+                ->first();
+
+            return $existing ?? IspNotification::create([
+                'isp_id' => $site->isp_id,
+                'monitored_system_id' => $site->id,
+                'outage_started_at' => $site->last_downtime_at,
+                'channel' => IspNotification::CHANNEL_MAIL_APP,
+                'status' => IspNotification::STATUS_DRAFTED,
+                'to_email' => $email['to'],
+                'cc' => $email['cc'],
+                'subject' => $email['subject'],
+                'body' => $email['body'],
+            ]);
+        });
     }
 
     /**
@@ -62,6 +104,25 @@ class IspOutageEmailService
             now()->addDays(self::LINK_LIFETIME_DAYS),
             ['site' => $site->id],
         );
+    }
+
+    /**
+     * @return array{to: string, cc: list<string>, subject: string, body: string}|null
+     */
+    private function emailFor(MonitoredSystem $site): ?array
+    {
+        $to = $this->recipient($site);
+
+        if ($to === null) {
+            return null;
+        }
+
+        return [
+            'to' => $to,
+            'cc' => array_values($site->isp->cc_emails ?? []),
+            'subject' => $this->subject($site),
+            'body' => $this->body($site),
+        ];
     }
 
     private function recipient(MonitoredSystem $site): ?string
