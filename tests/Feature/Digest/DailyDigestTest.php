@@ -314,3 +314,15 @@ it('says no security finding is new when the open ones are older', function () {
 
     expect($text)->toContain('*Security*: 1 high open')->toContain('None new in the last 24 hours\.');
 });
+
+it('adds the security findings to the digest email', function () {
+    $portal = digestSite(['name' => 'Portal']);
+    digestFinding($portal, ['severity' => 'critical']);
+
+    $mail = new DailyDigest(app(DailyDigestService::class)->build());
+
+    $mail->assertHasSubject('Daily digest: 1 security finding open');
+    $mail->assertSeeInOrderInHtml(['New security findings (1)', 'Portal', 'Critical: Debug mode is on in production',
+        'Open high and critical security findings:', '1 critical']);
+    $mail->assertDontSeeInHtml('All quiet');
+});
