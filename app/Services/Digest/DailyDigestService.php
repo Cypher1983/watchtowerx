@@ -6,8 +6,11 @@ namespace App\Services\Digest;
 
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
+use App\Models\SecurityFinding;
+use App\Models\Server;
 use App\Services\Expiry\ExpiryCheckService;
 use App\Services\MonitoredSystemServices\IncidentCountingService;
+use App\Services\Security\SecurityFindingAlertService;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -15,13 +18,16 @@ use Illuminate\Support\Carbon;
 /**
  * Gathers the morning digest: what went down in the last 24 hours, what is
  * still down, certificates and domains about to lapse, and cron jobs that need
- * attention. Only active systems count.
+ * attention, and open high and critical security findings. Only active systems
+ * count for outages, expiry and cron jobs.
  *
  * @phpstan-type DownSite array{id: int, name: string, since: ?CarbonInterface, acknowledged_by: ?string}
  * @phpstan-type OutageCount array{id: int, name: string, count: int}
  * @phpstan-type Expiring array{id: int, name: string, kind: 'ssl'|'domain', days: int, expires_at: CarbonInterface}
  * @phpstan-type CronProblem array{system_id: int, system: string, name: string, problem: string}
- * @phpstan-type Digest array{from: Carbon, to: Carbon, sites: int, down: list<DownSite>, outages: list<OutageCount>, outage_total: int, expiring: list<Expiring>, cron: list<CronProblem>}
+ * @phpstan-type SecurityItem array{severity: string, title: string, subject: string, url: string}
+ * @phpstan-type Security array{critical: int, high: int, new: list<SecurityItem>}
+ * @phpstan-type Digest array{from: Carbon, to: Carbon, sites: int, down: list<DownSite>, outages: list<OutageCount>, outage_total: int, expiring: list<Expiring>, cron: list<CronProblem>, security: Security}
  */
 class DailyDigestService
 {
@@ -54,6 +60,7 @@ class DailyDigestService
             'outage_total' => array_sum(array_column($outages, 'count')),
             'expiring' => $this->expiring($sites->all(), $to),
             'cron' => $this->cronProblems(),
+            'security' => $this->security($from),
         ];
     }
 
@@ -155,5 +162,46 @@ class DailyDigestService
         usort($jobs, fn (array $a, array $b) => [$a['system'], $a['name']] <=> [$b['system'], $b['name']]);
 
         return $jobs;
+    }
+
+    /**
+     * How many high and critical findings are open, and those among them first
+     * seen in the period, worst first. Findings of a deleted site or server are
+     * left out.
+     *
+     * @return Security
+     */
+    private function security(Carbon $from): array
+    {
+        $counts = ['critical' => 0, 'high' => 0];
+        $new = [];
+        $findings = SecurityFinding::query()
+            ->open()
+            ->atLeast(SecurityFindingAlertService::MIN_SEVERITY)
+            ->with('subject')
+            ->get();
+
+        foreach ($findings as $finding) {
+            $subject = $finding->subject;
+
+            if ($subject instanceof Server) {
+                $url = route('servers.show', $subject);
+            } elseif ($subject instanceof MonitoredSystem) {
+                $url = route('monitored-sites.show', $subject);
+            } else {
+                continue;
+            }
+
+            $counts[$finding->severity] = ($counts[$finding->severity] ?? 0) + 1;
+
+            if ($finding->first_seen_at->greaterThanOrEqualTo($from)) {
+                $new[] = ['severity' => $finding->severity, 'title' => $finding->title, 'subject' => (string) $subject->name, 'url' => $url];
+            }
+        }
+
+        usort($new, fn (array $a, array $b) => [SecurityFinding::rank($b['severity']), $a['subject'], $a['title']]
+            <=> [SecurityFinding::rank($a['severity']), $b['subject'], $b['title']]);
+
+        return ['critical' => $counts['critical'], 'high' => $counts['high'], 'new' => $new];
     }
 }
