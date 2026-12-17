@@ -34,6 +34,15 @@ function siteScan(MonitoredSystem $site, array $attributes = []): SiteSecuritySc
         'key_bits' => 2048,
         'chain_valid' => true,
         'legacy_protocols' => [],
+        'http_status' => 200,
+        'security_headers' => [
+            'strict-transport-security' => 'max-age=31536000; includeSubDomains',
+            'content-security-policy' => "default-src 'self'; frame-ancestors 'none'",
+            'x-content-type-options' => 'nosniff',
+        ],
+        'version_leaks' => [],
+        'cookies' => [],
+        'https_redirect' => true,
     ], $attributes));
 }
 
@@ -96,4 +105,42 @@ it('ignores stale scans, inactive sites, sites no longer on https and scans of a
     siteScan($moved, ['key_bits' => 1024]);
 
     expect(scanFindings())->toBe([]);
+});
+
+it('rates the response headers and the http redirect', function (array $scan, string $fingerprint, string $severity, string $title) {
+    siteScan($this->site, $scan);
+
+    $findings = scanFindings();
+
+    expect($findings)->toHaveKey($fingerprint)
+        ->and($findings[$fingerprint]->severity)->toBe($severity)
+        ->and($findings[$fingerprint]->title)->toBe($title);
+})->with([
+    'no HSTS' => [['security_headers' => ['x-content-type-options' => 'nosniff', 'x-frame-options' => 'DENY', 'content-security-policy' => "default-src 'self'"]], 'headers:hsts', 'medium', 'The site does not send Strict-Transport-Security'],
+    'HSTS of zero' => [['security_headers' => ['strict-transport-security' => 'max-age=0']], 'headers:hsts', 'medium', 'The site does not send Strict-Transport-Security'],
+    'short HSTS' => [['security_headers' => ['strict-transport-security' => 'max-age=604800']], 'headers:hsts', 'low', 'Strict-Transport-Security lasts only 7 days'],
+    'missing headers' => [['security_headers' => ['strict-transport-security' => 'max-age=31536000']], 'headers:missing', 'low', 'The site does not send Content-Security-Policy, X-Content-Type-Options or X-Frame-Options (or a frame-ancestors policy)'],
+    'version leaks' => [['version_leaks' => ['server' => 'nginx/1.18.0', 'x-powered-by' => 'PHP/8.1.2']], 'headers:version', 'low', 'Response headers give away software versions (Server: nginx/1.18.0; X-Powered-By: PHP/8.1.2)'],
+    'no https redirect' => [['https_redirect' => false], 'http:redirect', 'medium', 'Plain http does not redirect to https'],
+]);
+
+it('takes X-Frame-Options instead of frame-ancestors, and no answer on port 80 as fine', function () {
+    siteScan($this->site, [
+        'security_headers' => [
+            'strict-transport-security' => 'max-age=31536000',
+            'content-security-policy' => "default-src 'self'",
+            'x-content-type-options' => 'nosniff',
+            'x-frame-options' => 'SAMEORIGIN',
+        ],
+        'https_redirect' => null,
+    ]);
+
+    expect(scanFindings())->toBe([]);
+});
+
+it('keeps header findings from the last scan whose http checks worked', function () {
+    siteScan($this->site, ['scanned_at' => now()->subDay(), 'https_redirect' => false]);
+    siteScan($this->site, ['scanned_at' => now()->subHour(), 'key_bits' => 1024, 'http_status' => null, 'security_headers' => null, 'https_redirect' => null, 'headers_error' => 'Operation timed out']);
+
+    expect(array_keys(scanFindings()))->toEqualCanonicalizing(['tls:key', 'http:redirect']);
 });

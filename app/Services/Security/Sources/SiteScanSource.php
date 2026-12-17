@@ -10,10 +10,11 @@ use App\Services\Security\FindingData;
 use App\Services\Security\FindingSource;
 
 /**
- * What the daily security:scan found on each active https site, from its
- * newest scan that connected. A scan that failed leaves the findings of the
- * last good one in place rather than resolving them, and a site whose URL
- * changed host waits for a scan of the new one.
+ * What the daily security:scan found on each active https site: its TLS
+ * setup from the newest scan that connected, its headers and http redirect
+ * from the newest whose http checks worked too. A scan that failed leaves the
+ * findings of the last good one in place rather than resolving them, and a
+ * site whose URL changed host waits for a scan of the new one.
  */
 final class SiteScanSource implements FindingSource
 {
@@ -27,6 +28,26 @@ final class SiteScanSource implements FindingSource
 
     /** Smallest key size per key type that is still considered strong. */
     private const MIN_KEY_BITS = ['RSA' => 2048, 'DSA' => 2048, 'DH' => 2048, 'EC' => 256];
+
+    /** HSTS shorter than this (180 days) protects too briefly. */
+    private const MIN_HSTS_SECONDS = 15_552_000;
+
+    private const SECONDS_PER_DAY = 86_400;
+
+    /** Headers worth sending, by the name the scan keeps, with how people write them. */
+    private const EXPECTED_HEADERS = [
+        'content-security-policy' => 'Content-Security-Policy',
+        'x-content-type-options' => 'X-Content-Type-Options',
+    ];
+
+    /** How the scan's version headers are written. */
+    private const HEADER_NAMES = [
+        'server' => 'Server',
+        'x-powered-by' => 'X-Powered-By',
+        'x-aspnet-version' => 'X-AspNet-Version',
+        'x-aspnetmvc-version' => 'X-AspNetMvc-Version',
+        'x-generator' => 'X-Generator',
+    ];
 
     public function name(): string
     {
@@ -44,19 +65,26 @@ final class SiteScanSource implements FindingSource
         $scans = $this->newestScans($sites->modelKeys());
 
         foreach ($sites as $site) {
-            $scan = $scans[$site->id] ?? null;
+            $host = (string) $this->httpsHost($site);
+            $tls = $scans[$site->id]['tls'] ?? null;
+            $http = $scans[$site->id]['http'] ?? null;
 
-            if ($scan === null || strcasecmp($scan->host, (string) $this->httpsHost($site)) !== 0) {
-                continue;
+            if ($tls !== null && strcasecmp($tls->host, $host) === 0) {
+                yield from $this->tlsFindings($site, $tls);
             }
 
-            yield from $this->tlsFindings($site, $scan);
+            if ($http !== null && strcasecmp($http->host, $host) === 0) {
+                yield from $this->headerFindings($site, $http);
+            }
         }
     }
 
     /**
+     * Per site id, its newest scan that connected (tls) and the newest whose
+     * http checks worked too (http).
+     *
      * @param  list<int>  $siteIds
-     * @return array<int, SiteSecurityScan> site id => its newest scan that connected
+     * @return array<int, array{tls?: SiteSecurityScan, http?: SiteSecurityScan}>
      */
     private function newestScans(array $siteIds): array
     {
@@ -70,7 +98,11 @@ final class SiteScanSource implements FindingSource
             ->get();
 
         foreach ($scans as $scan) {
-            $newest[$scan->monitored_system_id] = $scan;
+            $newest[$scan->monitored_system_id]['tls'] = $scan;
+
+            if ($scan->headers_error === null && $scan->http_status !== null) {
+                $newest[$scan->monitored_system_id]['http'] = $scan;
+            }
         }
 
         return $newest;
@@ -141,6 +173,97 @@ final class SiteScanSource implements FindingSource
         }
 
         return $findings;
+    }
+
+    /**
+     * @return list<FindingData>
+     */
+    private function headerFindings(MonitoredSystem $site, SiteSecurityScan $scan): array
+    {
+        $findings = [];
+        $headers = $scan->security_headers ?? [];
+        $hsts = $headers['strict-transport-security'] ?? null;
+        $maxAge = $hsts !== null && preg_match('/max-age\s*=\s*"?(\d+)/i', $hsts, $match) === 1 ? (int) $match[1] : 0;
+
+        if ($maxAge === 0) {
+            $findings[] = new FindingData(
+                subject: $site,
+                fingerprint: 'headers:hsts',
+                severity: 'medium',
+                title: 'The site does not send Strict-Transport-Security',
+                recommendation: 'Send "Strict-Transport-Security: max-age=31536000" so browsers only ever reach the site over https.',
+                details: ['header' => $hsts],
+            );
+        } elseif ($maxAge < self::MIN_HSTS_SECONDS) {
+            $days = intdiv($maxAge, self::SECONDS_PER_DAY);
+
+            $findings[] = new FindingData(
+                subject: $site,
+                fingerprint: 'headers:hsts',
+                severity: 'low',
+                title: "Strict-Transport-Security lasts only {$days} ".($days === 1 ? 'day' : 'days'),
+                recommendation: 'Raise its max-age to a year (31536000) once https works everywhere on the site.',
+                details: ['header' => $hsts],
+            );
+        }
+
+        $missing = array_values(array_diff_key(self::EXPECTED_HEADERS, $headers));
+        $csp = $headers['content-security-policy'] ?? '';
+
+        if (! isset($headers['x-frame-options']) && stripos($csp, 'frame-ancestors') === false) {
+            $missing[] = 'X-Frame-Options (or a frame-ancestors policy)';
+        }
+
+        if ($missing !== []) {
+            $findings[] = new FindingData(
+                subject: $site,
+                fingerprint: 'headers:missing',
+                severity: 'low',
+                title: 'The site does not send '.$this->sentence($missing),
+                recommendation: 'Add them in the web server or the app: they stop content sniffing, framing by other sites and injected scripts.',
+                details: ['missing' => $missing],
+            );
+        }
+
+        $leaks = $scan->version_leaks ?? [];
+
+        if ($leaks !== []) {
+            $named = collect($leaks)
+                ->map(fn (string $value, string $name) => (self::HEADER_NAMES[$name] ?? $name).": {$value}")
+                ->values()
+                ->all();
+
+            $findings[] = new FindingData(
+                subject: $site,
+                fingerprint: 'headers:version',
+                severity: 'low',
+                title: 'Response headers give away software versions ('.implode('; ', $named).')',
+                recommendation: 'Hide versions in the web server and PHP (e.g. server_tokens off, ServerTokens Prod, expose_php = Off).',
+                details: ['headers' => $leaks],
+            );
+        }
+
+        if ($scan->https_redirect === false) {
+            $findings[] = new FindingData(
+                subject: $site,
+                fingerprint: 'http:redirect',
+                severity: 'medium',
+                title: 'Plain http does not redirect to https',
+                recommendation: 'Redirect every http request to the same https URL with a 301.',
+            );
+        }
+
+        return $findings;
+    }
+
+    /**
+     * @param  list<string>  $items
+     */
+    private function sentence(array $items): string
+    {
+        $last = array_pop($items);
+
+        return $items === [] ? (string) $last : implode(', ', $items).' or '.$last;
     }
 
     /** OpenSSL's "TLSv1" and "TLSv1.1" as people say them. */
