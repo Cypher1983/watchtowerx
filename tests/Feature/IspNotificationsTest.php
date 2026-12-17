@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\Isp;
 use App\Models\IspNotification;
 use App\Models\MonitoredSystem;
+use App\Models\Server;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -93,4 +94,29 @@ it('lists an ISP\'s outage emails newest first on its page, with this month\'s c
             ->where('notifications.items.0.channel_label', 'Opened in a mail app')
             ->where('notifications.items.0.cc', ['noc@fibre.co'])
             ->where('notifications.items.1.subject', 'Last month'));
+});
+
+it('lists every site of an email about several, with their server', function () {
+    $this->seed(RolePermissionSeeder::class);
+    $isp = Isp::factory()->create();
+    $server = Server::factory()->create(['name' => 'web-01']);
+    $portal = MonitoredSystem::factory()->create(['isp_id' => $isp->id, 'server_id' => $server->id, 'name' => 'Portal']);
+    $shop = MonitoredSystem::factory()->create(['isp_id' => $isp->id, 'server_id' => $server->id, 'name' => 'Shop']);
+    $notification = IspNotification::create([
+        'isp_id' => $isp->id, 'server_id' => $server->id,
+        'channel' => IspNotification::CHANNEL_APP, 'status' => IspNotification::STATUS_SENT,
+        'to_email' => 'support@fibre.co', 'subject' => 'Service outage – 2 sites on web-01',
+    ]);
+    $notification->sites()->attach([$portal->id => ['outage_started_at' => null], $shop->id => ['outage_started_at' => null]]);
+    $shop->delete();
+
+    $this->actingAs(tap(User::factory()->create())->assignRole('viewer'))
+        ->get(route('isps.show', $isp))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('notifications.items.0.site', null)
+            ->where('notifications.items.0.server', 'web-01')
+            ->where('notifications.items.0.sites', [
+                ['id' => $portal->id, 'name' => 'Portal', 'deleted' => false],
+                ['id' => $shop->id, 'name' => 'Shop', 'deleted' => true],
+            ]));
 });

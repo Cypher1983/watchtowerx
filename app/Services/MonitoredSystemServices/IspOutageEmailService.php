@@ -5,19 +5,23 @@ declare(strict_types=1);
 namespace App\Services\MonitoredSystemServices;
 
 use App\Jobs\SendIspOutageEmailJob;
+use App\Models\Isp;
 use App\Models\IspNotification;
 use App\Models\MonitoredSystem;
 use App\Models\User;
 use App\Services\SystemServices\TimezoneService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 
 /**
  * The email that tells a site's ISP about an outage: To its support address
  * (info when there is none), CC its outage contacts, our alert contacts picked
- * for the ISP and the site's own CCs, with the site details filled in. Telegram cannot open mailto: links, so alerts carry a signed
- * https link that redirects to the mailto: instead.
+ * for the ISP and the site's own CCs, with the site details filled in. An
+ * email may list several of the ISP's sites (a server's combined alert); a
+ * site is emailed once per outage either way. Telegram cannot open mailto:
+ * links, so alerts carry a signed https link that redirects to the mailto: instead.
  */
 class IspOutageEmailService
 {
@@ -28,13 +32,34 @@ class IspOutageEmailService
 
     public const SEND_ROUTE = 'isp-outage-email.send';
 
+    public const GROUP_ROUTE = 'isp-outage-email.group';
+
+    public const GROUP_SEND_ROUTE = 'isp-outage-email.group.send';
+
+    /** A group link names at most this many sites. */
+    private const MAX_GROUP_SITES = 50;
+
+    /** A subject names the sites when there are this many or fewer. */
+    private const MAX_SUBJECT_NAMES = 3;
+
+    /** Statuses of an email WatchTowerX sent or is sending. */
+    private const SENT_STATUSES = [IspNotification::STATUS_QUEUED, IspNotification::STATUS_SENDING, IspNotification::STATUS_SENT];
+
+    private const PIVOT_OUTAGE = 'isp_notification_sites.outage_started_at';
+
     /**
      * The mailto: URL, or null when the site has no ISP or the ISP no address.
      */
     public function mailtoFor(MonitoredSystem $site): ?string
     {
-        $email = $this->emailFor($site);
+        return $this->mailto($this->emailFor($site));
+    }
 
+    /**
+     * @param  array{to: string, cc: list<string>, subject: string, body: string}|null  $email
+     */
+    private function mailto(?array $email): ?string
+    {
         if ($email === null) {
             return null;
         }
@@ -62,37 +87,18 @@ class IspOutageEmailService
      */
     public function recordDraft(MonitoredSystem $site): ?IspNotification
     {
-        $email = $this->emailFor($site);
+        return $site->isp === null ? null : $this->recordDraftFor($site->isp, new Collection([$site]));
+    }
 
-        if ($email === null) {
-            return null;
-        }
-
-        return DB::transaction(function () use ($site, $email) {
-            // The site's row is the lock, so two quick opens record one draft.
-            MonitoredSystem::whereKey($site->id)->lockForUpdate()->first();
-
-            $existing = IspNotification::where('monitored_system_id', $site->id)
-                ->where('channel', IspNotification::CHANNEL_MAIL_APP)
-                ->when(
-                    $site->last_downtime_at === null,
-                    fn ($query) => $query->whereNull('outage_started_at'),
-                    fn ($query) => $query->where('outage_started_at', $site->last_downtime_at),
-                )
-                ->first();
-
-            return $existing ?? IspNotification::create([
-                'isp_id' => $site->isp_id,
-                'monitored_system_id' => $site->id,
-                'outage_started_at' => $site->last_downtime_at,
-                'channel' => IspNotification::CHANNEL_MAIL_APP,
-                'status' => IspNotification::STATUS_DRAFTED,
-                'to_email' => $email['to'],
-                'cc' => $email['cc'],
-                'subject' => $email['subject'],
-                'body' => $email['body'],
-            ]);
-        });
+    /**
+     * The same for an email about several of the ISP's sites: a draft for the
+     * sites not drafted yet in this outage, or the latest one when all were.
+     *
+     * @param  Collection<int, MonitoredSystem>  $sites
+     */
+    public function recordDraftFor(Isp $isp, Collection $sites): ?IspNotification
+    {
+        return $this->record($isp, $sites, IspNotification::CHANNEL_MAIL_APP, IspNotification::STATUS_DRAFTED, [IspNotification::STATUS_DRAFTED], null);
     }
 
     /**
@@ -108,14 +114,23 @@ class IspOutageEmailService
 
     /**
      * The email WatchTowerX already sent, or is sending, about the site's
-     * current outage, if any. A failed one does not count, so it can be sent again.
+     * current outage, if any, whether it was about the site alone or listed
+     * it among others. A failed one does not count, so it can be sent again.
      */
     public function sentFor(MonitoredSystem $site): ?IspNotification
     {
-        return $this->appEmails($site)
-            ->whereIn('status', [IspNotification::STATUS_QUEUED, IspNotification::STATUS_SENDING, IspNotification::STATUS_SENT])
-            ->latest('id')
-            ->first();
+        return $this->covering($site, IspNotification::CHANNEL_APP, self::SENT_STATUSES);
+    }
+
+    /**
+     * The sites of a list that no email went to yet in their current outage.
+     *
+     * @param  Collection<int, MonitoredSystem>  $sites
+     * @return Collection<int, MonitoredSystem>
+     */
+    public function notYetSent(Collection $sites): Collection
+    {
+        return $sites->filter(fn (MonitoredSystem $site): bool => $this->sentFor($site) === null)->values();
     }
 
     /**
@@ -152,31 +167,25 @@ class IspOutageEmailService
      */
     public function queueSend(MonitoredSystem $site, ?User $by): ?IspNotification
     {
-        $email = $this->emailFor($site);
+        return $site->isp === null ? null : $this->queueSendFor($site->isp, new Collection([$site]), $by);
+    }
 
-        if ($email === null || ! is_feature_enabled('isp_email_sending')) {
+    /**
+     * The same for one email listing several of the ISP's sites. Sites
+     * already emailed about their outage are left out; when all were, the
+     * latest email is returned and nothing is sent.
+     *
+     * @param  Collection<int, MonitoredSystem>  $sites
+     */
+    public function queueSendFor(Isp $isp, Collection $sites, ?User $by): ?IspNotification
+    {
+        if (! is_feature_enabled('isp_email_sending')) {
             return null;
         }
 
-        $notification = DB::transaction(function () use ($site, $email, $by) {
-            // The site's row is the lock, so two quick presses send one email.
-            MonitoredSystem::whereKey($site->id)->lockForUpdate()->first();
+        $notification = $this->record($isp, $sites, IspNotification::CHANNEL_APP, IspNotification::STATUS_QUEUED, self::SENT_STATUSES, $by);
 
-            return $this->sentFor($site) ?? IspNotification::create([
-                'isp_id' => $site->isp_id,
-                'monitored_system_id' => $site->id,
-                'outage_started_at' => $site->last_downtime_at,
-                'channel' => IspNotification::CHANNEL_APP,
-                'status' => IspNotification::STATUS_QUEUED,
-                'to_email' => $email['to'],
-                'cc' => $email['cc'],
-                'subject' => $email['subject'],
-                'body' => $email['body'],
-                'sent_by_user_id' => $by?->id,
-            ]);
-        });
-
-        if ($notification->wasRecentlyCreated) {
+        if ($notification?->wasRecentlyCreated) {
             SendIspOutageEmailJob::dispatch($notification->id);
         }
 
@@ -184,17 +193,147 @@ class IspOutageEmailService
     }
 
     /**
-     * @return Builder<IspNotification>
+     * One "Email <ISP>" link per ISP of these sites that has an address: the
+     * site's own link when it is the ISP's only one, else a link to one email
+     * listing them all.
+     *
+     * @param  Collection<int, MonitoredSystem>  $sites
+     * @return list<array{isp: Isp, url: string}>
      */
-    private function appEmails(MonitoredSystem $site): Builder
+    public function linksFor(Collection $sites): array
     {
-        return IspNotification::where('monitored_system_id', $site->id)
-            ->where('channel', IspNotification::CHANNEL_APP)
-            ->when(
-                $site->last_downtime_at === null,
-                fn ($query) => $query->whereNull('outage_started_at'),
-                fn ($query) => $query->where('outage_started_at', $site->last_downtime_at),
-            );
+        $links = [];
+
+        foreach ($sites->filter(fn (MonitoredSystem $site): bool => $site->isp !== null)->groupBy('isp_id') as $ofIsp) {
+            $isp = $ofIsp->first()->isp;
+
+            if ($this->recipientOf($isp) === null) {
+                continue;
+            }
+
+            $url = $ofIsp->count() === 1
+                ? $this->linkFor($ofIsp->first())
+                : URL::temporarySignedRoute(
+                    self::GROUP_ROUTE,
+                    now()->addDays(self::LINK_LIFETIME_DAYS),
+                    ['isp' => $isp->id, 'sites' => $ofIsp->pluck('id')->sort()->implode(',')],
+                );
+
+            if ($url !== null) {
+                $links[] = ['isp' => $isp, 'url' => $url];
+            }
+        }
+
+        return $links;
+    }
+
+    /**
+     * The sites a group link names that are still the ISP's, oldest first.
+     *
+     * @return Collection<int, MonitoredSystem>
+     */
+    public function groupSites(Isp $isp, string $ids): Collection
+    {
+        $ids = array_values(array_filter(array_map('intval', explode(',', $ids)), fn (int $id): bool => $id > 0));
+
+        if ($ids === [] || count($ids) > self::MAX_GROUP_SITES) {
+            return new Collection;
+        }
+
+        return MonitoredSystem::with(['isp', 'server'])
+            ->where('isp_id', $isp->id)
+            ->whereKey($ids)
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * The mailto: URL of an email about several of the ISP's sites, or null
+     * when the ISP has no address.
+     *
+     * @param  Collection<int, MonitoredSystem>  $sites
+     */
+    public function mailtoForSites(Isp $isp, Collection $sites): ?string
+    {
+        return $this->mailto($this->emailForSites($isp, $sites));
+    }
+
+    /**
+     * @param  Collection<int, MonitoredSystem>  $sites
+     * @return array{to: string, cc: list<string>, subject: string, body: string}|null
+     */
+    public function previewForSites(Isp $isp, Collection $sites): ?array
+    {
+        return $this->emailForSites($isp, $sites);
+    }
+
+    /**
+     * The email for the sites not yet covered on this channel, as one row
+     * with a pivot row per site and its outage, or the latest that covered
+     * them all. The site rows are the lock, so two quick presses record one.
+     *
+     * @param  Collection<int, MonitoredSystem>  $sites
+     * @param  list<string>  $covered  statuses that count as already done
+     */
+    private function record(Isp $isp, Collection $sites, string $channel, string $status, array $covered, ?User $by): ?IspNotification
+    {
+        if ($sites->isEmpty() || $this->recipientOf($isp) === null) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($isp, $sites, $channel, $status, $covered, $by) {
+            MonitoredSystem::whereKey($sites->pluck('id')->all())->orderBy('id')->lockForUpdate()->get();
+
+            $pending = $sites->filter(fn (MonitoredSystem $site): bool => $this->covering($site, $channel, $covered) === null)->values();
+
+            if ($pending->isEmpty()) {
+                return $this->covering($sites->first(), $channel, $covered);
+            }
+
+            $email = $this->emailForSites($isp, $pending);
+            $single = $pending->count() === 1 ? $pending->first() : null;
+            $servers = $pending->pluck('server_id')->unique();
+
+            $notification = IspNotification::create([
+                'isp_id' => $isp->id,
+                'monitored_system_id' => $single?->id,
+                'server_id' => $single === null && $servers->count() === 1 ? $servers->first() : null,
+                'outage_started_at' => $pending->pluck('last_downtime_at')->filter()->min(),
+                'channel' => $channel,
+                'status' => $status,
+                'to_email' => $email['to'],
+                'cc' => $email['cc'],
+                'subject' => $email['subject'],
+                'body' => $email['body'],
+                'sent_by_user_id' => $by?->id,
+            ]);
+
+            $notification->sites()->attach($pending->mapWithKeys(fn (MonitoredSystem $site): array => [
+                $site->id => ['outage_started_at' => $site->last_downtime_at],
+            ])->all());
+
+            return $notification;
+        });
+    }
+
+    /**
+     * The latest email on a channel that covered the site's current outage.
+     *
+     * @param  list<string>  $statuses
+     */
+    private function covering(MonitoredSystem $site, string $channel, array $statuses): ?IspNotification
+    {
+        return IspNotification::where('channel', $channel)
+            ->whereIn('status', $statuses)
+            ->whereHas('sites', fn (Builder $query) => $query
+                ->whereKey($site->id)
+                ->when(
+                    $site->last_downtime_at === null,
+                    fn (Builder $query) => $query->whereNull(self::PIVOT_OUTAGE),
+                    fn (Builder $query) => $query->where(self::PIVOT_OUTAGE, $site->last_downtime_at),
+                ))
+            ->latest('id')
+            ->first();
     }
 
     /**
@@ -218,34 +357,44 @@ class IspOutageEmailService
      */
     private function emailFor(MonitoredSystem $site): ?array
     {
-        $to = $this->recipient($site);
+        return $site->isp === null ? null : $this->emailForSites($site->isp, new Collection([$site]));
+    }
 
-        if ($to === null) {
+    /**
+     * @param  Collection<int, MonitoredSystem>  $sites
+     * @return array{to: string, cc: list<string>, subject: string, body: string}|null
+     */
+    private function emailForSites(Isp $isp, Collection $sites): ?array
+    {
+        $to = $this->recipientOf($isp);
+
+        if ($to === null || $sites->isEmpty()) {
             return null;
         }
 
         return [
             'to' => $to,
-            'cc' => $this->ccFor($site, $to),
-            'subject' => $this->subject($site),
-            'body' => $this->body($site),
+            'cc' => $this->ccFor($isp, $sites, $to),
+            'subject' => $this->subject($sites),
+            'body' => $this->body($isp, $sites),
         ];
     }
 
     /**
      * The ISP's own outage contacts, then our alert contacts picked for this
-     * ISP (active ones), then the site's own: each address once, whatever
+     * ISP (active ones), then each site's own: each address once, whatever
      * its case, and never the To address again.
      *
+     * @param  Collection<int, MonitoredSystem>  $sites
      * @return list<string>
      */
-    private function ccFor(MonitoredSystem $site, string $to): array
+    private function ccFor(Isp $isp, Collection $sites, string $to): array
     {
-        $ours = $site->isp->outageCcContacts()->active()->orderBy('name')->pluck('email')->all();
+        $ours = $isp->outageCcContacts()->active()->orderBy('name')->pluck('email')->all();
         $seen = [mb_strtolower($to) => true];
         $cc = [];
 
-        foreach ([...($site->isp->cc_emails ?? []), ...$ours, ...($site->isp_cc_emails ?? [])] as $address) {
+        foreach ([...($isp->cc_emails ?? []), ...$ours, ...$sites->flatMap(fn (MonitoredSystem $site): array => $site->isp_cc_emails ?? [])] as $address) {
             $key = is_string($address) ? mb_strtolower(trim($address)) : '';
 
             if ($key === '' || isset($seen[$key])) {
@@ -261,23 +410,74 @@ class IspOutageEmailService
 
     private function recipient(MonitoredSystem $site): ?string
     {
-        $isp = $site->isp;
-
-        return $isp?->support_email ?: ($isp?->info_email ?: null);
+        return $site->isp === null ? null : $this->recipientOf($site->isp);
     }
 
-    private function subject(MonitoredSystem $site): string
+    private function recipientOf(Isp $isp): ?string
     {
-        return "Service outage – {$site->name}";
+        return $isp->support_email ?: ($isp->info_email ?: null);
     }
 
-    private function body(MonitoredSystem $site): string
+    /**
+     * @param  Collection<int, MonitoredSystem>  $sites
+     */
+    private function subject(Collection $sites): string
+    {
+        return 'Service outage – '.$this->describe($sites);
+    }
+
+    /**
+     * "Customer portal", "Portal and Shop", "4 sites on web-01", "5 sites".
+     *
+     * @param  Collection<int, MonitoredSystem>  $sites
+     */
+    public function describe(Collection $sites): string
+    {
+        $server = $this->sharedServerName($sites);
+
+        if ($sites->count() > 1 && $server !== null) {
+            return "{$sites->count()} sites on {$server}";
+        }
+
+        if ($sites->count() > self::MAX_SUBJECT_NAMES) {
+            return "{$sites->count()} sites";
+        }
+
+        $names = $sites->pluck('name');
+
+        return $names->count() === 1 ? (string) $names->first() : $names->slice(0, -1)->implode(', ').' and '.$names->last();
+    }
+
+    /**
+     * @param  Collection<int, MonitoredSystem>  $sites
+     */
+    private function body(Isp $isp, Collection $sites): string
+    {
+        $server = $this->sharedServerName($sites);
+        $lines = [
+            'Hello '.$isp->name.' support,',
+            '',
+            $sites->count() === 1
+                ? 'We are seeing an outage on a service carried by your network:'
+                : 'We are seeing an outage on '.$sites->count().' services carried by your network'.($server === null ? '' : ', all on our server '.$server).':',
+        ];
+
+        foreach ($sites as $site) {
+            array_push($lines, '', ...$this->siteLines($site));
+        }
+
+        array_push($lines, '', 'Please investigate and let us know of any known issue or a reference number.', '', 'Thank you');
+
+        // Mail clients expect CRLF line breaks in a mailto: body.
+        return implode("\r\n", $lines);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function siteLines(MonitoredSystem $site): array
     {
         $lines = [
-            'Hello '.$site->isp->name.' support,',
-            '',
-            'We are seeing an outage on a service carried by your network:',
-            '',
             'Site: '.$site->name,
             'URL: '.$site->url,
         ];
@@ -294,9 +494,18 @@ class IspOutageEmailService
             $lines[] = 'Last error: '.$lastError->error_message;
         }
 
-        array_push($lines, '', 'Please investigate and let us know of any known issue or a reference number.', '', 'Thank you');
+        return $lines;
+    }
 
-        // Mail clients expect CRLF line breaks in a mailto: body.
-        return implode("\r\n", $lines);
+    /**
+     * The server all these sites run on, when they share one.
+     *
+     * @param  Collection<int, MonitoredSystem>  $sites
+     */
+    private function sharedServerName(Collection $sites): ?string
+    {
+        $servers = $sites->pluck('server_id')->unique();
+
+        return $servers->count() === 1 && $servers->first() !== null ? $sites->first()->server?->name : null;
     }
 }

@@ -38,6 +38,14 @@ const statusOf = (item) => STATUSES[item.status] ?? { label: item.status, tone: 
                         <Link v-if="!item.site.deleted" :href="route('monitored-sites.show', item.site.id)">{{ item.site.name }}</Link>
                         <span v-else>{{ item.site.name }} (deleted)</span>
                     </span>
+                    <span v-else-if="item.sites.length" class="notice__subject">
+                        <template v-if="item.server">{{ item.server }}: </template>
+                        <template v-for="(site, i) in item.sites" :key="site.id">
+                            <template v-if="i">, </template>
+                            <Link v-if="!site.deleted" :href="route('monitored-sites.show', site.id)">{{ site.name }}</Link>
+                            <span v-else>{{ site.name }} (deleted)</span>
+                        </template>
+                    </span>
                     <span v-else-if="item.server" class="notice__subject">{{ item.server }}</span>
                     <time class="notice__when" :datetime="item.created_at">{{ formatDateTime(item.created_at) }}</time>
                 </div>

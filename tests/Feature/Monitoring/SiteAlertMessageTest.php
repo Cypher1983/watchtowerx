@@ -100,7 +100,7 @@ it('says when the site answers again but its system is still down', function () 
 
 it('lists each site of a server outage on its own line, under one title', function () {
     $shop = MonitoredSystem::factory()->create([
-        'name' => 'Shop', 'server_id' => $this->site->server_id, 'is_active' => true, 'http_online' => false, 'is_online' => false,
+        'name' => 'Shop', 'server_id' => $this->site->server_id, 'isp_id' => null, 'is_active' => true, 'http_online' => false, 'is_online' => false,
         'last_downtime_at' => '2026-12-13 14:20:00', 'last_error' => 'HTTP 502',
     ]);
     $this->site->update(['last_error' => 'Connection timed out']);
@@ -116,6 +116,27 @@ it('lists each site of a server outage on its own line, under one title', functi
     ]);
     expect($this->messages->serverDown(new Collection([$this->site, $shop]), 1, 'web-01', true))
         ->toStartWith('⏰ *web\\-01: 2 sites still DOWN, 1 still up · 30 min*');
+});
+
+it('links one ISP email per ISP of a server outage', function () {
+    $this->site->isp->update(['support_email' => 'support@fibre.co']);
+    $shop = MonitoredSystem::factory()->create([
+        'name' => 'Shop', 'server_id' => $this->site->server_id, 'isp_id' => $this->site->isp_id,
+        'is_active' => true, 'http_online' => false, 'is_online' => false, 'last_downtime_at' => '2026-12-13 14:20:00',
+    ]);
+    $wiki = MonitoredSystem::factory()->create([
+        'name' => 'Wiki', 'server_id' => $this->site->server_id,
+        'isp_id' => Isp::factory()->create(['name' => 'Other Net', 'support_email' => 'help@other.net'])->id,
+        'is_active' => true, 'http_online' => false, 'is_online' => false, 'last_downtime_at' => '2026-12-13 14:20:00',
+    ]);
+
+    $last = collect(explode("\n", $this->messages->serverDown(new Collection([$this->site, $shop, $wiki]), 0, 'web-01', false)))->last();
+
+    expect($last)->toStartWith('[Open web\\-01](')
+        ->toContain('[📧 Email Fibre Co](')
+        ->toContain('/isp-outage-email/isp/'.$this->site->isp_id)
+        ->toContain('[📧 Email Other Net](')
+        ->toContain('/isp-outage-email/'.$wiki->id);
 });
 
 it('lists each site of a server recovery with its check, and the sites still down', function () {

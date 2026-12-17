@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <meta http-equiv="refresh" content="0;url={{ $mailto }}">
-    <title>Email {{ $site->isp->name }} — {{ config('app.name') }}</title>
+    <title>Email {{ $isp->name }} — {{ config('app.name') }}</title>
     <style>
         body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #1f2329; color: #e6e8eb; }
         main { max-width: 28rem; padding: 2rem; text-align: center; }
@@ -16,7 +16,7 @@
 </head>
 <body>
     <main>
-        <h1>Email {{ $site->isp->name }} about {{ $site->name }}</h1>
+        <h1>Email {{ $isp->name }} about {{ $about }}</h1>
         <p>Your mail app should open with the outage email ready to send. If it does not, use the button.</p>
         <a href="{{ $mailto }}">Open email</a>
     </main>

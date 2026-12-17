@@ -222,7 +222,13 @@ class SiteAlertMessage
             $lines[] = '*Down since:* '.$this->escape($this->time($since));
         }
 
-        return implode("\n", [...$lines, ...$this->serverLink($down->first(), $serverLabel)]);
+        // One email per ISP, listing its sites here.
+        $links = $down->first()?->server_id === null ? [] : [['Open '.$serverLabel, route('servers.show', $down->first()->server_id)]];
+        foreach ($this->outageEmail->linksFor($down->loadMissing(['isp', 'server'])) as $ispLink) {
+            $links[] = ['📧 Email '.$ispLink['isp']->name, $ispLink['url']];
+        }
+
+        return implode("\n", $links === [] ? $lines : [...$lines, $this->links($links)]);
     }
 
     /**

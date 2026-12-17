@@ -52,6 +52,13 @@ Route::get('/isp-outage-email/{site}', IspOutageEmailController::class)
 Route::post('/isp-outage-email/{site}/send', [IspOutageEmailController::class, 'send'])
     ->middleware(['signed', 'throttle:10,1'])
     ->name(IspOutageEmailService::SEND_ROUTE);
+// The same for one email listing several sites of an ISP, from a server's combined alert.
+Route::get('/isp-outage-email/isp/{isp}', [IspOutageEmailController::class, 'group'])
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name(IspOutageEmailService::GROUP_ROUTE);
+Route::post('/isp-outage-email/isp/{isp}/send', [IspOutageEmailController::class, 'sendGroup'])
+    ->middleware(['signed', 'throttle:10,1'])
+    ->name(IspOutageEmailService::GROUP_SEND_ROUTE);
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardsController::class, 'index'])->name('dashboard');
