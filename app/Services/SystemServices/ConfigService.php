@@ -51,6 +51,7 @@ class ConfigService
                 'ops_board_sounds' => $config->ops_board_sounds,
                 'ops_board_idle_minutes' => $config->ops_board_idle_minutes,
                 'ops_board_idle_url' => $config->ops_board_idle_url ?? self::DEFAULT_OPS_BOARD_IDLE_URL,
+                'security_alerts' => $config->security_alerts,
             ];
         });
     }
@@ -237,6 +238,12 @@ class ConfigService
             'ops_board_sounds' => [
                 'title' => 'Ops Board sounds',
                 'description' => 'Play alert sounds on the Ops Board TV screens; while off, every screen stays silent',
+                'type' => 'boolean',
+                'category' => 'notifications',
+            ],
+            'security_alerts' => [
+                'title' => 'Security alerts',
+                'description' => 'Send new high and critical security findings to the monitoring Telegram channel; while off, they are only marked as seen',
                 'type' => 'boolean',
                 'category' => 'notifications',
             ],
