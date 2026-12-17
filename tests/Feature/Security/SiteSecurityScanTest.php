@@ -8,6 +8,9 @@ use App\Models\SiteSecurityScan;
 use App\Services\Security\Scan\TlsProbe;
 use App\Services\SystemServices\PublicAddressGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
@@ -29,6 +32,12 @@ beforeEach(function () {
 
         return $this->probeResult;
     }));
+    $this->httpsHeaders = ['Strict-Transport-Security' => 'max-age=31536000', 'Server' => 'nginx'];
+    $this->httpResponse = Http::response('', 301, ['Location' => 'https://portal.example.com/login']);
+    Http::fake([
+        'https://*' => fn () => Http::response('<html></html>', 200, $this->httpsHeaders),
+        'http://*' => fn () => $this->httpResponse,
+    ]);
 });
 
 function scanSite(array $attributes = []): MonitoredSystem
@@ -116,4 +125,81 @@ it('runs daily at 06:45 as an allowed scheduled task', function () {
         ->and(ScheduledTask::where('command', 'security:scan')->sole())
         ->cron_expression->toBe('45 6 * * *')
         ->is_enabled->toBeTrue();
+});
+
+it('keeps the security headers, version leaks and cookie flags of the https response', function () {
+    scanSite();
+    $this->httpsHeaders = [
+        'Strict-Transport-Security' => 'max-age=31536000; includeSubDomains',
+        'X-Content-Type-Options' => 'nosniff',
+        'Server' => 'Apache/2.4.41 (Ubuntu)',
+        'X-Powered-By' => 'PHP/8.1.2',
+        'Set-Cookie' => ['laravel_session=abc; path=/; secure; httponly; samesite=lax', 'XSRF-TOKEN=def; path=/'],
+    ];
+
+    $this->artisan('security:scan');
+
+    expect(SiteSecurityScan::sole())
+        ->http_status->toBe(200)
+        ->security_headers->toEqual(['strict-transport-security' => 'max-age=31536000; includeSubDomains', 'x-content-type-options' => 'nosniff'])
+        ->version_leaks->toEqual(['server' => 'Apache/2.4.41 (Ubuntu)', 'x-powered-by' => 'PHP/8.1.2'])
+        ->cookies->toBe([
+            ['name' => 'laravel_session', 'secure' => true, 'httponly' => true, 'samesite' => 'Lax'],
+            ['name' => 'XSRF-TOKEN', 'secure' => false, 'httponly' => false, 'samesite' => null],
+        ])
+        ->headers_error->toBeNull();
+});
+
+it('does not count a server name without a version as a leak', function () {
+    scanSite();
+    $this->httpsHeaders = ['Server' => 'BunnyCDN-JH1-1032', 'X-Powered-By' => 'Express'];
+
+    $this->artisan('security:scan');
+
+    expect(SiteSecurityScan::sole()->version_leaks)->toBe([]);
+});
+
+it('asks the same URL over https and plain http, without following redirects', function () {
+    scanSite(['url' => 'https://portal.example.com/login?next=1']);
+
+    $this->artisan('security:scan');
+
+    $urls = Http::recorded()->map(fn ($pair) => $pair[0]->url())->all();
+    expect($urls)->toBe(['https://portal.example.com/login?next=1', 'http://portal.example.com/login?next=1']);
+    Http::assertSent(fn (ClientRequest $request) => $request->header('User-Agent')[0] === 'WatchTowerX security scan');
+});
+
+it('records whether plain http redirects to https', function ($response, ?bool $expected) {
+    scanSite();
+    $this->httpResponse = $response;
+
+    $this->artisan('security:scan');
+
+    expect(SiteSecurityScan::sole()->https_redirect)->toBe($expected);
+})->with([
+    'redirect to https' => [fn () => Http::response('', 301, ['Location' => 'https://portal.example.com/login']), true],
+    'served over http' => [fn () => Http::response('ok', 200), false],
+    'redirect to http' => [fn () => Http::response('', 302, ['Location' => 'http://portal.example.com/home']), false],
+    'no plain http' => [fn () => throw new ConnectionException('Connection refused'), null],
+]);
+
+it('keeps the TLS results when the https request fails', function () {
+    scanSite();
+    Http::fake(['*' => fn () => throw new ConnectionException('Operation timed out')]);
+
+    $this->artisan('security:scan')->expectsOutputToContain('0 could not be reached');
+
+    expect(SiteSecurityScan::sole())
+        ->tls_protocol->toBe('TLSv1.3')
+        ->headers_error->toBe('Operation timed out')
+        ->http_status->toBeNull();
+});
+
+it('skips the http checks when TLS could not connect', function () {
+    scanSite();
+    $this->probeResult = new RuntimeException('Connection refused');
+
+    $this->artisan('security:scan');
+
+    Http::assertNothingSent();
 });

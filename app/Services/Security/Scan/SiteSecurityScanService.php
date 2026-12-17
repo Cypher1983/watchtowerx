@@ -7,11 +7,13 @@ namespace App\Services\Security\Scan;
 use App\Models\MonitoredSystem;
 use App\Models\SiteSecurityScan;
 use App\Services\SystemServices\PublicAddressGuard;
+use Illuminate\Http\Client\ConnectionException;
 use RuntimeException;
 
 /**
- * Scans the https endpoint of every active site once a day and keeps what it
- * found as a site_security_scans row, connecting only to an address the guard
+ * Scans the https endpoint of every active site once a day (TLS first, then
+ * its response headers and plain http redirect) and keeps what it found as a
+ * site_security_scans row, connecting only to an address the guard
  * resolves to a public one right before the scan. A scan that cannot connect
  * is kept with its error, so a site that stopped answering shows as such.
  */
@@ -21,8 +23,11 @@ class SiteSecurityScanService
 
     private const NOT_PUBLIC = 'The host does not resolve to a public address';
 
+    private const MAX_ERROR_LENGTH = 255;
+
     public function __construct(
         private readonly TlsProbe $probe,
+        private readonly HeaderProbe $headers,
         private readonly PublicAddressGuard $addressGuard,
     ) {}
 
@@ -80,7 +85,7 @@ class SiteSecurityScanService
             return SiteSecurityScan::create($attributes + ['address' => $addresses[0], 'error' => $e->getMessage()]);
         }
 
-        return SiteSecurityScan::create($attributes + [
+        return SiteSecurityScan::create($attributes + $this->httpChecks($url, $host, $addresses[0], $port) + [
             'address' => $addresses[0],
             'tls_protocol' => $result['protocol'],
             'tls_cipher' => $result['cipher'],
@@ -91,5 +96,20 @@ class SiteSecurityScanService
             'chain_error' => $result['chain_error'],
             'legacy_protocols' => $result['legacy_protocols'],
         ]);
+    }
+
+    /**
+     * The http columns of a scan whose TLS connection worked; a failure is kept
+     * in headers_error without losing the TLS results.
+     *
+     * @return array<string, mixed>
+     */
+    private function httpChecks(string $url, string $host, string $address, int $port): array
+    {
+        try {
+            return $this->headers->probe($url, $host, $address, $port);
+        } catch (ConnectionException $e) {
+            return ['headers_error' => mb_substr($e->getMessage(), 0, self::MAX_ERROR_LENGTH)];
+        }
     }
 }
