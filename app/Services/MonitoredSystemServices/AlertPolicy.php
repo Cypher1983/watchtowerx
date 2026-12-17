@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\Cache;
  */
 class AlertPolicy
 {
-    /** Versioned: the cached shape gained telegram_config_id, quiet hours, then escalation. */
-    private const CACHE_KEY = 'environment_alert_policies.v4';
+    /** Versioned: the cached shape gained telegram_config_id, quiet hours, escalation, then isp_email. */
+    private const CACHE_KEY = 'environment_alert_policies.v5';
 
     private const TIME_FORMAT = 'H:i';
 
@@ -27,8 +27,8 @@ class AlertPolicy
 
     /** Used when an environment has no row: production loud, the rest quieter. */
     private const FALLBACK = [
-        'production' => ['telegram' => true, 'email' => true, 'sound' => true, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null, 'escalate_after_minutes' => null],
-        'other' => ['telegram' => false, 'email' => true, 'sound' => false, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null, 'escalate_after_minutes' => null],
+        'production' => ['telegram' => true, 'email' => true, 'sound' => true, 'isp_email' => false, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null, 'escalate_after_minutes' => null],
+        'other' => ['telegram' => false, 'email' => true, 'sound' => false, 'isp_email' => false, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null, 'escalate_after_minutes' => null],
     ];
 
     public function telegram(MonitoredSystem $system): bool
@@ -78,7 +78,7 @@ class AlertPolicy
     /**
      * The policies as Settings shows them, one per environment in enum order.
      *
-     * @return list<array{environment: string, telegram: bool, email: bool, sound: bool, telegram_config_id: ?int, quiet_from: ?string, quiet_until: ?string, escalate_after_minutes: ?int}>
+     * @return list<array{environment: string, telegram: bool, email: bool, sound: bool, isp_email: bool, telegram_config_id: ?int, quiet_from: ?string, quiet_until: ?string, escalate_after_minutes: ?int}>
      */
     public function all(): array
     {
@@ -111,6 +111,15 @@ class AlertPolicy
     public function escalateAfterMinutes(MonitoredSystem $system): ?int
     {
         return $this->channels($system->environment() ?? Environment::Production)['escalate_after_minutes'];
+    }
+
+    /**
+     * Whether the ISP of a system in this environment (Production for none)
+     * may be emailed about its outages automatically.
+     */
+    public function ispEmail(MonitoredSystem $system): bool
+    {
+        return $this->allows($system->environment(), 'isp_email');
     }
 
     /**
@@ -151,13 +160,13 @@ class AlertPolicy
     }
 
     /**
-     * @return array{telegram: bool, email: bool, sound: bool, telegram_config_id: ?int, quiet_from: ?string, quiet_until: ?string, escalate_after_minutes: ?int}
+     * @return array{telegram: bool, email: bool, sound: bool, isp_email: bool, telegram_config_id: ?int, quiet_from: ?string, quiet_until: ?string, escalate_after_minutes: ?int}
      */
     private function channels(Environment $environment): array
     {
         $stored = Cache::remember(self::CACHE_KEY, self::CACHE_SECONDS, fn (): array => EnvironmentAlertPolicy::query()
             ->get()
-            ->mapWithKeys(fn (EnvironmentAlertPolicy $policy) => [$policy->environment->value => $policy->only([...EnvironmentAlertPolicy::CHANNELS, 'telegram_config_id', 'quiet_from', 'quiet_until', 'escalate_after_minutes'])])
+            ->mapWithKeys(fn (EnvironmentAlertPolicy $policy) => [$policy->environment->value => $policy->only([...EnvironmentAlertPolicy::CHANNELS, 'isp_email', 'telegram_config_id', 'quiet_from', 'quiet_until', 'escalate_after_minutes'])])
             ->all());
 
         return $stored[$environment->value] ?? self::FALLBACK[$environment->isProduction() ? 'production' : 'other'];

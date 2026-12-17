@@ -24,9 +24,9 @@ beforeEach(function () {
 it('shows each environment\'s channels in Settings', function () {
     $this->actingAs($this->admin)->get(route('settings.index'))
         ->assertInertia(fn (Assert $page) => $page->where('environmentAlertPolicies', [
-            ['environment' => 'Production', 'telegram' => true, 'email' => true, 'sound' => true, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null, 'escalate_after_minutes' => null],
-            ['environment' => 'Staging', 'telegram' => false, 'email' => true, 'sound' => false, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null, 'escalate_after_minutes' => null],
-            ['environment' => 'Development', 'telegram' => false, 'email' => true, 'sound' => false, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null, 'escalate_after_minutes' => null],
+            ['environment' => 'Production', 'telegram' => true, 'email' => true, 'sound' => true, 'isp_email' => false, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null, 'escalate_after_minutes' => null],
+            ['environment' => 'Staging', 'telegram' => false, 'email' => true, 'sound' => false, 'isp_email' => false, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null, 'escalate_after_minutes' => null],
+            ['environment' => 'Development', 'telegram' => false, 'email' => true, 'sound' => false, 'isp_email' => false, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null, 'escalate_after_minutes' => null],
         ]));
 });
 

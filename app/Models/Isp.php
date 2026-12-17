@@ -18,6 +18,20 @@ class Isp extends Model
     use Audited;
     use HasFactory, SoftDeletes;
 
+    /** Outage emails only when someone sends one. */
+    public const EMAIL_POLICY_MANUAL = 'manual';
+
+    /** WatchTowerX emails once the outage has lasted the ISP's wait, when it looks like the ISP's. */
+    public const EMAIL_POLICY_AUTO = 'auto';
+
+    public const EMAIL_POLICIES = [self::EMAIL_POLICY_MANUAL, self::EMAIL_POLICY_AUTO];
+
+    /** The wait before an automatic email when the ISP sets none. */
+    public const DEFAULT_EMAIL_AFTER_MINUTES = 15;
+
+    /** The longest wait an ISP may set: one day. */
+    public const MAX_EMAIL_AFTER_MINUTES = 1440;
+
     protected $fillable = [
         'name',
         'code',
@@ -30,6 +44,8 @@ class Isp extends Model
         'support_email',
         'support_phone',
         'cc_emails',
+        'outage_email_policy',
+        'outage_email_after_minutes',
         'notes',
         'is_active',
     ];
@@ -37,6 +53,8 @@ class Isp extends Model
     protected $casts = [
         'is_active' => 'boolean',
         'cc_emails' => 'array',
+        'outage_email_policy' => 'string',
+        'outage_email_after_minutes' => 'integer',
         'deleted_at' => 'datetime',
     ];
 
