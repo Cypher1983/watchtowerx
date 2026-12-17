@@ -21,10 +21,13 @@ class Isp extends Model
     /** Outage emails only when someone sends one. */
     public const EMAIL_POLICY_MANUAL = 'manual';
 
+    /** The site's Telegram down alert offers a button that sends the email. */
+    public const EMAIL_POLICY_ASK = 'ask';
+
     /** WatchTowerX emails once the outage has lasted the ISP's wait, when it looks like the ISP's. */
     public const EMAIL_POLICY_AUTO = 'auto';
 
-    public const EMAIL_POLICIES = [self::EMAIL_POLICY_MANUAL, self::EMAIL_POLICY_AUTO];
+    public const EMAIL_POLICIES = [self::EMAIL_POLICY_MANUAL, self::EMAIL_POLICY_ASK, self::EMAIL_POLICY_AUTO];
 
     /** The wait before an automatic email when the ISP sets none. */
     public const DEFAULT_EMAIL_AFTER_MINUTES = 15;

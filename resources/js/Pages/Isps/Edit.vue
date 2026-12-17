@@ -319,6 +319,10 @@ const submit = () => {
                                             <span>Only when someone sends one</span>
                                         </label>
                                         <label class="flex items-center gap-2 text-sm text-light">
+                                            <input v-model="form.outage_email_policy" type="radio" value="ask" name="outage_email_policy" />
+                                            <span>Ask in the Telegram alert, with a button that sends it</span>
+                                        </label>
+                                        <label class="flex items-center gap-2 text-sm text-light">
                                             <input v-model="form.outage_email_policy" type="radio" value="auto" name="outage_email_policy" />
                                             <span>Automatically, when it looks like this ISP's fault</span>
                                         </label>
