@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\MonitoredSystem;
+use App\Models\SecurityFinding;
 use App\Services\Security\FindingData;
 use App\Services\Security\Sources\ExposedFilesSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -77,3 +78,17 @@ it('finds nothing in a safe report or one from an older agent', function (array 
     'safe' => [['security' => ['exposed_files' => ['env_mode' => '0640', 'env_world_readable' => false, 'public_files' => []]]]],
     'older agent' => [['security' => ['debug_mode' => false]]],
 ]);
+
+it('opens the findings of both agent settings sources through security:evaluate', function () {
+    $this->site->update(['url' => 'https://portal.example.com']);
+    $facts = ['runtime' => ['php' => '8.4.1'], 'security' => [
+        'exposed_files' => ['env_mode' => '0644', 'env_world_readable' => true, 'public_files' => ['dump.sql']],
+        'session_config' => ['driver' => 'file', 'secure' => null, 'http_only' => true, 'same_site' => 'lax', 'encrypt' => false, 'lifetime' => 120, 'expire_on_close' => false],
+    ]];
+    $this->site->agentSnapshots()->create(['hash' => 'h1', 'facts' => $facts, 'first_seen_at' => now(), 'last_seen_at' => now()]);
+
+    $this->artisan('security:evaluate')->assertSuccessful();
+
+    expect(SecurityFinding::open()->whereIn('source', ['exposed_files', 'app_settings'])->orderBy('fingerprint')->pluck('severity', 'fingerprint')->all())
+        ->toBe(['env:world_readable' => 'high', 'public:dump.sql' => 'critical', 'session:secure' => 'medium']);
+});

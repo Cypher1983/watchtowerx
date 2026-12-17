@@ -22,6 +22,8 @@ class SecurityOverviewService
         'expiry' => 'Certificate and domain',
         'github_alerts' => 'GitHub',
         'site_scan' => 'Site scan',
+        'app_settings' => 'PHP and session',
+        'exposed_files' => 'Exposed files',
     ];
 
     /**
