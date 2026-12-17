@@ -13,6 +13,7 @@ use App\Models\MonitoredSystemBeaconError;
 use App\Services\AlertContactService;
 use App\Services\MonitoredSystemServices\AgentSnapshotService;
 use App\Services\MonitoredSystemServices\CronJobSyncService;
+use App\Services\MonitoredSystemServices\NpmPackageSyncService;
 use App\Services\MonitoredSystemServices\PackageSyncService;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -46,6 +47,7 @@ class BeaconController extends Controller
         private readonly AgentSnapshotService $agentSnapshots,
         private readonly CronJobSyncService $cronJobs,
         private readonly PackageSyncService $packages,
+        private readonly NpmPackageSyncService $npmPackages,
     ) {}
 
     /**
@@ -274,6 +276,7 @@ class BeaconController extends Controller
                 // Likewise not validated: the package list comes only when composer.lock changed
                 // or once a day, and a malformed one loses only its own entries.
                 $this->packages->sync($server, $data['composer'] ?? null, $checkedAt);
+                $this->npmPackages->sync($server, $data['npm'] ?? null, $checkedAt);
             }, self::TRANSACTION_ATTEMPTS);
 
             // Outside the transaction: it can scan 30 days of status logs and must not

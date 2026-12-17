@@ -15,6 +15,7 @@ class SecurityOverviewService
 {
     private const SOURCE_LABELS = [
         'composer_advisory' => 'Composer package',
+        'npm_advisory' => 'npm package',
         'runtime_version' => 'Software version',
         'beaconx_version' => 'BeaconX agent',
         'debug_mode' => 'App settings',

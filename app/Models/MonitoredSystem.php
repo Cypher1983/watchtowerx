@@ -42,6 +42,8 @@ class MonitoredSystem extends Model
         'reported_hostname',
         'composer_content_hash',
         'packages_reported_at',
+        'npm_content_hash',
+        'npm_packages_reported_at',
         'name',
         'url',
         'resolved_ip',
@@ -120,6 +122,7 @@ class MonitoredSystem extends Model
         'http_online' => 'boolean',
         'beacon_online' => 'boolean',
         'packages_reported_at' => 'datetime',
+        'npm_packages_reported_at' => 'datetime',
         'ssl_expires_at' => 'datetime',
         'ssl_checked_at' => 'datetime',
         'ssl_alerted_days' => 'integer',
@@ -140,7 +143,7 @@ class MonitoredSystem extends Model
             'status', 'is_online', 'http_online', 'beacon_online', 'uptime_30d', 'last_error',
             'last_checked_at', 'last_downtime_at', 'last_alert_sent_at', 'last_beacon_at',
             'consecutive_failures', 'response_times', 'resolved_ip', 'reported_hostname',
-            'composer_content_hash', 'packages_reported_at', 'escalated_at',
+            'composer_content_hash', 'packages_reported_at', 'npm_content_hash', 'npm_packages_reported_at', 'escalated_at',
             'ssl_expires_at', 'ssl_issuer', 'ssl_error', 'ssl_checked_at', 'ssl_alerted_days',
             'domain_expires_at', 'domain_error', 'domain_checked_at', 'domain_alerted_days',
         ];
@@ -218,6 +221,12 @@ class MonitoredSystem extends Model
     public function packages(): HasMany
     {
         return $this->hasMany(MonitoredSystemPackage::class);
+    }
+
+    /** @return HasMany<MonitoredSystemNpmPackage, $this> */
+    public function npmPackages(): HasMany
+    {
+        return $this->hasMany(MonitoredSystemNpmPackage::class);
     }
 
     /** @return HasMany<MonitoredSystemCronJob, $this> */
@@ -525,6 +534,7 @@ class MonitoredSystem extends Model
             'Resolv outage tickets' => $this->resolvOutageTickets()->count(),
             'Telegram incident posts' => $this->telegramIncidentPosts()->count(),
             'package records' => $this->packages()->count(),
+            'npm package records' => $this->npmPackages()->count(),
             'security scans' => $this->securityScans()->count(),
         ]);
     }

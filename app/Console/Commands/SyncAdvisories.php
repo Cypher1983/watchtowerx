@@ -5,25 +5,30 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Services\Packages\AdvisorySyncService;
+use App\Services\Packages\NpmAdvisorySyncService;
 use Illuminate\Console\Command;
 
 /**
- * Refreshes the Packagist security advisories of the packages sites report.
+ * Refreshes the security advisories of the packages sites report: Composer
+ * packages from Packagist, npm packages from OSV.dev.
  */
 class SyncAdvisories extends Command
 {
     protected $signature = 'advisories:sync';
 
-    protected $description = 'Refresh the security advisories of the Composer packages sites have installed';
+    protected $description = 'Refresh the security advisories of the Composer and npm packages sites have installed';
 
-    public function handle(AdvisorySyncService $advisories): int
+    public function handle(AdvisorySyncService $composer, NpmAdvisorySyncService $npm): int
     {
-        $result = $advisories->sync();
+        $failed = 0;
 
-        $this->info("{$result['packages']} packages checked, {$result['advisories']} advisories stored.");
+        foreach (['Composer' => $composer->sync(), 'npm' => $npm->sync()] as $kind => $result) {
+            $this->info("{$kind}: {$result['packages']} packages checked, {$result['advisories']} advisories stored.");
+            $failed += $result['failed_batches'];
+        }
 
-        if ($result['failed_batches'] > 0) {
-            $this->error("{$result['failed_batches']} batches could not be fetched; kept their stored advisories.");
+        if ($failed > 0) {
+            $this->error("{$failed} batches could not be fetched; kept their stored advisories.");
 
             return self::FAILURE;
         }
