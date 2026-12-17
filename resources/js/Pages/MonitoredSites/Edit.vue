@@ -70,6 +70,7 @@ const form = useForm({
     http_checks_enabled: props.site.http_checks_enabled ?? true,
     beacon_alerts_enabled: props.site.beacon_alerts_enabled ?? true,
     isp_id: props.site.isp_id || '',
+    isp_cc_emails: (props.site.isp_cc_emails || []).join(', '),
     server_id: props.site.server_id || '',
     telegram_config_id: props.site.telegram_config_id || '',
     maintenance_starts_at: props.site.maintenance_starts_at
@@ -93,6 +94,10 @@ const formatSeconds = (seconds) => {
     const rest = seconds % 60;
     return rest ? `${minutes}m ${rest}s` : `${minutes}m`;
 };
+
+// The server reports a bad address as isp_cc_emails.N; show whichever CC error came back.
+const ispCcEmailsError = computed(() => form.errors.isp_cc_emails
+    ?? Object.entries(form.errors).find(([key]) => key.startsWith('isp_cc_emails.'))?.[1]);
 
 const effectiveThresholdMinutes = computed(() =>
     form.beacon_silence_threshold_minutes === '' || form.beacon_silence_threshold_minutes === null
@@ -141,7 +146,7 @@ const tabs = [
     {
         key: 'site',
         label: 'The site',
-        fields: ['name', 'url', 'isp_id', 'server_id', 'type', 'notes', 'resolv_application_slug', 'github_repository_id', 'is_active', 'verify_ssl'],
+        fields: ['name', 'url', 'isp_id', 'isp_cc_emails', 'server_id', 'type', 'notes', 'resolv_application_slug', 'github_repository_id', 'is_active', 'verify_ssl'],
     },
     {
         key: 'checks',
@@ -320,6 +325,18 @@ async function destroyContact(contact) {
                                         />
                                         <InputError class="mt-2" :message="form.errors.isp_id" />
                                         <p class="mt-1 text-xs text-muted">The ISP that hosts this monitored site</p>
+                                    </div>
+                                    <div>
+                                        <InputLabel for="isp_cc_emails" value="Also CC on ISP outage emails (Optional)" />
+                                        <TextInput
+                                            id="isp_cc_emails"
+                                            v-model="form.isp_cc_emails"
+                                            type="text"
+                                            class="mt-1 block w-full"
+                                            placeholder="it@client.example"
+                                        />
+                                        <InputError class="mt-2" :message="ispCcEmailsError" />
+                                        <p class="mt-1 text-xs text-muted">For example the client's contact. Added to the ISP's own CCs. Separate addresses with commas.</p>
                                     </div>
                                     <div>
                                         <InputLabel for="server_id" value="Server" />
