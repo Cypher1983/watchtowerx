@@ -21,6 +21,7 @@ use App\Services\Security\Sources\ExpirySource;
 use App\Services\Security\Sources\ExposedFilesSource;
 use App\Services\Security\Sources\GitHubAlertsSource;
 use App\Services\Security\Sources\HostExposureSource;
+use App\Services\Security\Sources\NpmAdvisorySource;
 use App\Services\Security\Sources\OsUpdatesSource;
 use App\Services\Security\Sources\RuntimeVersionSource;
 use App\Services\Security\Sources\SiteScanSource;
@@ -64,6 +65,7 @@ class AppServiceProvider extends ServiceProvider
         AppSettingsSource::class,
         ExposedFilesSource::class,
         HostExposureSource::class,
+        NpmAdvisorySource::class,
     ];
 
     /**

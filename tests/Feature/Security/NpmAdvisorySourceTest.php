@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\MonitoredSystem;
 use App\Models\NpmAdvisory;
 use App\Models\NpmAdvisoryMatch;
+use App\Models\SecurityFinding;
 use App\Services\Security\FindingData;
 use App\Services\Security\Sources\NpmAdvisorySource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,4 +95,17 @@ it('hashes a package name too long for the fingerprint', function () {
     npmSourceAdvisory('GHSA-aaaa-0000-0007', $name, '1.0.0', 'low');
 
     expect(array_keys(npmSourceFindings()))->toBe(['npm:sha1:'.sha1($name)]);
+});
+
+it('opens the findings when security is evaluated', function () {
+    npmSourceInstall($this->site, 'axios', '1.7.9');
+    npmSourceAdvisory('GHSA-aaaa-0000-0001', 'axios', '1.7.9', 'high');
+
+    $this->artisan('security:evaluate')->assertSuccessful();
+
+    $finding = SecurityFinding::open()->where('source', 'npm_advisory')->sole();
+
+    expect($finding->fingerprint)->toBe('npm:axios')
+        ->and($finding->subject_id)->toBe($this->site->id)
+        ->and($finding->severity)->toBe('high');
 });
