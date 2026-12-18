@@ -124,6 +124,7 @@ class IspController extends Controller
             'isp' => $isp,
             'sites' => $sites,
             'notifications' => $this->notificationHistory->forIsp($isp),
+            'canEditNotifications' => request()->user()?->can('update', $isp) ?? false,
             'dailyStatus' => Inertia::defer(fn () => $this->dailyStatus->forSystems(
                 $sites,
                 now()->subDays(self::STRIP_DAYS - 1),

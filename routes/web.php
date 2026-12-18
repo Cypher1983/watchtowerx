@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardsController;
 use App\Http\Controllers\EmailTestController;
 use App\Http\Controllers\ErrorsController;
 use App\Http\Controllers\IspController;
+use App\Http\Controllers\IspNotificationReferenceController;
 use App\Http\Controllers\IspOutageEmailController;
 use App\Http\Controllers\MaintenanceSchedulesController;
 use App\Http\Controllers\MonitoredSitesController;
@@ -166,6 +167,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         'isps' => 'isp',
     ]);
     Route::patch('/isps/{isp}/toggle-active', [IspController::class, 'toggleActive'])->name('isps.toggle-active');
+    Route::patch('/isps/{isp}/notifications/{notification}/reference', IspNotificationReferenceController::class)->name('isps.notifications.reference');
     Route::patch('/isps/{ispId}/restore', [IspController::class, 'restore'])->name('isps.restore');
     Route::delete('/isps/{ispId}/force-delete', [IspController::class, 'forceDelete'])->name('isps.force-delete');
     Route::get('/isps/export/csv', [IspController::class, 'export'])->name('isps.export');

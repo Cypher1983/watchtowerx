@@ -1,14 +1,36 @@
 <script setup>
-import { Link } from '@inertiajs/vue3';
+import { reactive } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
 import AppBadge from '@/Components/AppBadge.vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 
 // Outage emails to this ISP, newest first (IspNotificationHistoryService).
 // Drafts opened in someone's mail app from the Email ISP link (whether they
 // were then sent is not known), and emails WatchTowerX sent itself.
-defineProps({
+const props = defineProps({
     notifications: { type: Object, required: true },
+    ispId: { type: Number, required: true },
+    // Who may edit the ISP may note its reference (ticket number) on an email.
+    canEdit: { type: Boolean, default: false },
 });
+
+// The reference being typed per email, and which one is saving.
+const references = reactive({});
+const saving = reactive({});
+const editing = reactive({});
+const startEditing = (item) => {
+    references[item.id] = item.reference ?? '';
+    editing[item.id] = true;
+};
+const saveReference = (item) => {
+    if (saving[item.id]) return;
+    saving[item.id] = true;
+    router.patch(route('isps.notifications.reference', [props.ispId, item.id]), { reference: references[item.id] || null }, {
+        preserveScroll: true,
+        onSuccess: () => { editing[item.id] = false; },
+        onFinish: () => { saving[item.id] = false; },
+    });
+};
 
 const { formatDateTime } = useDateTime();
 
@@ -57,7 +79,18 @@ const statusOf = (item) => STATUSES[item.status] ?? { label: item.status, tone: 
                 <p v-if="item.outage_started_at" class="notice__line">
                     About the outage that began <time :datetime="item.outage_started_at">{{ formatDateTime(item.outage_started_at) }}</time>.
                 </p>
-                <p v-if="item.reference" class="notice__line">ISP reference: {{ item.reference }}</p>
+                <form v-if="editing[item.id]" class="notice__reference" @submit.prevent="saveReference(item)">
+                    <label :for="`isp-reference-${item.id}`">ISP reference</label>
+                    <input :id="`isp-reference-${item.id}`" v-model="references[item.id]" type="text" maxlength="100" />
+                    <button type="submit" :disabled="saving[item.id]">{{ saving[item.id] ? 'Saving…' : 'Save' }}</button>
+                    <button type="button" @click="editing[item.id] = false">Cancel</button>
+                </form>
+                <p v-else-if="item.reference || canEdit" class="notice__line">
+                    <template v-if="item.reference">ISP reference: {{ item.reference }}</template>
+                    <button v-if="canEdit" type="button" class="notice__link" @click="startEditing(item)">
+                        {{ item.reference ? 'Change' : 'Add the ISP reference' }}
+                    </button>
+                </p>
                 <p v-if="item.recovery_sent_at" class="notice__line">Recovery sent {{ formatDateTime(item.recovery_sent_at) }}.</p>
                 <p v-if="item.error" class="notice__error">{{ item.error }}</p>
 
@@ -114,6 +147,48 @@ const statusOf = (item) => STATUSES[item.status] ?? { label: item.status, tone: 
     margin: 0;
     color: var(--text-secondary);
     overflow-wrap: anywhere;
+}
+
+.notice__link {
+    margin-left: 0.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-accent);
+    font: inherit;
+    cursor: pointer;
+}
+
+.notice__link:hover {
+    text-decoration: underline;
+}
+
+.notice__reference {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-secondary);
+}
+
+.notice__reference input {
+    min-width: 12rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border-primary);
+    border-radius: 6px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.notice__reference button {
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--border-primary);
+    border-radius: 6px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font: inherit;
+    cursor: pointer;
 }
 
 .notice__error {
