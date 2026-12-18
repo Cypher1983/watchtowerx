@@ -55,6 +55,7 @@ const TYPE_LABELS = {
     EmailRoutingRule: 'Email rule',
     AlertSound: 'Alert sound',
     PersonalAccessToken: 'API token',
+    MonitoredSystemCronJob: 'Cron job',
 };
 const typeLabel = (type) => TYPE_LABELS[type] ?? type;
 
