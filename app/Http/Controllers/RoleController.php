@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreRoleRequest;
 use App\Http\Requests\UpdateRoleRequest;
 use App\Models\Role;
+use App\Services\Access\PermissionCatalog;
 use App\Services\Audit\AuditHistoryService;
 use App\Services\Audit\AuditLogger;
 use App\Services\SystemServices\CsvExporter;
@@ -25,6 +26,7 @@ class RoleController extends Controller
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly AuditHistoryService $history,
+        private readonly PermissionCatalog $catalog,
     ) {}
 
     /**
@@ -96,6 +98,8 @@ class RoleController extends Controller
 
         return Inertia::render('RoleManagement/Create', [
             'permissions' => $permissions,
+            // What each area and the less obvious permissions let a person do.
+            'permissionHelp' => $this->catalog->forPage(),
         ]);
     }
 
@@ -202,6 +206,8 @@ class RoleController extends Controller
                 'is_admin' => $role->isAdmin(),
             ],
             'permissions' => $permissions,
+            // What each area and the less obvious permissions let a person do.
+            'permissionHelp' => $this->catalog->forPage(),
         ]);
     }
 

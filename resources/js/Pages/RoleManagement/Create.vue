@@ -47,7 +47,7 @@
                         <template #permissions>
                         <FormSection title="Permissions" description="Users with this role get every permission ticked here.">
                         <div>
-                            <PermissionGrid v-model="form.permissions" :permissions="permissions" />
+                            <PermissionGrid v-model="form.permissions" :permissions="permissions" :help="permissionHelp" />
 
                             <InputError class="mt-2" :message="form.errors.permissions" />
                         </div>
@@ -87,6 +87,7 @@ import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js'
 
 const props = defineProps({
     permissions: Object,
+    permissionHelp: { type: Object, default: () => ({ areas: {}, permissions: {} }) },
 });
 
 const form = useForm({
