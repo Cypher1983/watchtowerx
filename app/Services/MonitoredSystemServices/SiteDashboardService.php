@@ -35,6 +35,7 @@ class SiteDashboardService
         private readonly ServerSpecService $specs,
         private readonly AgentHealthService $agentHealth,
         private readonly PackageInventoryService $packageInventory,
+        private readonly CronJobHistoryService $cronHistory,
     ) {}
 
     /**
@@ -75,7 +76,7 @@ class SiteDashboardService
 
                 return $latestHealth ? $this->buildHealthMetrics($latestHealth, $system) : null;
             },
-            'cronJobs' => fn (): array => $this->cronJobs($system),
+            'cronJobs' => fn (): array => $this->cronJobs($system, $now),
             'osUpdates' => fn (): array => $this->osUpdates($system),
             // The Agent tab: reporting cadence, version, rejected reports and silences.
             'agentHealth' => Inertia::defer(fn (): array => $this->agentHealth->forSystem(
@@ -104,8 +105,10 @@ class SiteDashboardService
      *
      * @return list<array<string, mixed>>
      */
-    private function cronJobs(MonitoredSystem $system): array
+    private function cronJobs(MonitoredSystem $system, Carbon $now): array
     {
+        $history = $this->cronHistory->forSystem($system, $now);
+
         return $system->cronJobs()->orderBy('name')->get()
             ->map(fn (MonitoredSystemCronJob $job): array => [
                 'name' => $job->name,
@@ -122,6 +125,8 @@ class SiteDashboardService
                 'last_reported_at' => $job->last_reported_at->toIso8601String(),
                 'still_reported' => $system->last_beacon_at === null
                     || $job->last_reported_at->greaterThanOrEqualTo($system->last_beacon_at),
+                // Recorded runs per day and success rates; null before any run is recorded.
+                'history' => $history[$job->name] ?? null,
             ])
             ->all();
     }
