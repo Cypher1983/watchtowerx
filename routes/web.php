@@ -13,6 +13,7 @@ use App\Http\Controllers\MonitoredSitesController;
 use App\Http\Controllers\NotifyIspController;
 use App\Http\Controllers\OpenResolvOutageTicketController;
 use App\Http\Controllers\OpsBoardController;
+use App\Http\Controllers\ProfileApiTokenController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfileDailyDigestController;
 use App\Http\Controllers\ProfileOnCallController;
@@ -80,6 +81,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/profile/telegram', [ProfileTelegramController::class, 'destroy'])->name('profile.telegram.destroy');
     Route::patch('/profile/on-call', [ProfileOnCallController::class, 'update'])->name('profile.on-call.update');
     Route::patch('/profile/daily-digest', [ProfileDailyDigestController::class, 'update'])->name('profile.daily-digest.update');
+    Route::post('/profile/api-tokens', [ProfileApiTokenController::class, 'store'])->middleware('throttle:10,1')->name('profile.api-tokens.store');
+    Route::delete('/profile/api-tokens/{token}', [ProfileApiTokenController::class, 'destroy'])->whereNumber('token')->name('profile.api-tokens.destroy');
 
     // Alert Contacts — global (Settings) and site-level
     Route::get('/settings/contacts', [AlertContactsController::class, 'index'])->name('settings.contacts.index');
