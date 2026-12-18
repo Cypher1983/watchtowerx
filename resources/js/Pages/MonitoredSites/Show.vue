@@ -16,6 +16,7 @@ import PackageAdvisoriesPanel from '@/Components/Dashboard/PackageAdvisoriesPane
 import PackageInventoryPanel from '@/Components/Site/PackageInventoryPanel.vue';
 import SiteResourcesPanel from '@/Components/Site/SiteResourcesPanel.vue';
 import OsUpdatesCard from '@/Components/Servers/OsUpdatesCard.vue';
+import AgentHealthPanel from '@/Components/Site/AgentHealthPanel.vue';
 import SecurityFindingsPanel from '@/Components/Security/SecurityFindingsPanel.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
@@ -43,6 +44,8 @@ const props = defineProps({
     siteResources: { type: Object, default: null },
     // The host's pending OS updates: { server: { id, name } | null, updates: {…} | null }.
     osUpdates: { type: Object, default: null },
+    // The Agent tab (AgentHealthService); deferred.
+    agentHealth: { type: Object, default: null },
     // Open security findings of the site and its server, worst first, with a grade (SecurityPanelService).
     securityFindings: { type: Object, default: null },
     dateRange: Object,
@@ -69,6 +72,10 @@ const siteTabs = computed(() => {
         { key: 'overview', label: 'Overview' },
         { key: 'checks', label: 'Checks and history' },
         { key: 'resources', label: 'Resources' },
+        // Only for sites with BeaconX on, or that had it (their history stays readable).
+        ...(site.value?.enable_beaconx_monitoring || props.agentHealth?.last_beacon_at
+            ? [{ key: 'agent', label: 'Agent', count: props.agentHealth?.rejected?.total ?? 0, countTone: 'warning', countLabel: 'rejected reports' }]
+            : []),
         // Only for sites linked to Resolv, or that were.
         ...(site.value?.resolv_application_slug || props.outageTickets.length
             ? [{ key: 'tickets', label: 'Outage tickets', count: ticketProblems, countTone: 'error', countLabel: 'need attention' }]
@@ -739,6 +746,13 @@ const formatDate = (dateString) => {
                     <div class="site-tab-card">
                         <SiteResourcesPanel v-if="siteResources" :resources="siteResources" />
                         <p v-else class="text-sm text-muted">Loading resource history…</p>
+                    </div>
+                </template>
+
+                <template #agent>
+                    <div class="site-tab-card">
+                        <AgentHealthPanel v-if="agentHealth" :agent="agentHealth" />
+                        <p v-else class="text-sm text-muted">Loading agent health…</p>
                     </div>
                 </template>
 
