@@ -260,6 +260,8 @@ Tasks are stored in `scheduled_tasks` (with cron expression + JSON options). `ro
 
 All policies extend `BasePolicy` (admin bypass via `before()`). Use `Gate::allows()` / `$user->can()` / `$this->authorize()` in controllers. Never check `hasRole()` in controller logic. The custom `App\Models\Role` (not Spatie's) must always be used — it's registered in `AppServiceProvider`.
 
+The role forms' permission grid (`Components/Roles/PermissionGrid.vue`) explains itself from `PermissionCatalog`: `AREAS` describes each area (a permission's name after its action) and `PERMISSIONS` the permissions whose name doesn't say it all, every one outside the grid included; a search box filters both. `PermissionCatalogTest` fails when a new permission or area has no description.
+
 ---
 
 ## Critical Rules (summary — see claudecode_rules.md for full detail)
