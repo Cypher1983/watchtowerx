@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\MonitoredSystem;
 use App\Models\User;
+use App\Services\MonitoredSystemServices\IspOutageEmailService;
 use App\Services\MonitoredSystemServices\MaintenanceWindowService;
 use App\Services\MonitoredSystemServices\OutageAcknowledgementService;
 use App\Services\SystemServices\TelegramConfigService;
@@ -27,6 +28,7 @@ class TelegramCallbackHandler
         private readonly TelegramAlertButtons $buttons,
         private readonly MaintenanceWindowService $maintenance,
         private readonly OutageAcknowledgementService $acknowledgements,
+        private readonly IspOutageEmailService $outageEmail,
     ) {}
 
     /**
@@ -66,9 +68,11 @@ class TelegramCallbackHandler
             return;
         }
 
-        $result = $button['action'] === TelegramAlertButtons::ACKNOWLEDGE
-            ? $this->acknowledge($system, $user)
-            : $this->mute($system, $user);
+        $result = match ($button['action']) {
+            TelegramAlertButtons::ACKNOWLEDGE => $this->acknowledge($system, $user),
+            TelegramAlertButtons::ISP_EMAIL => $this->emailIsp($system, $user),
+            default => $this->mute($system, $user),
+        };
 
         $answer($result['answer'], $result['reply'] === null);
 
@@ -120,6 +124,44 @@ class TelegramCallbackHandler
             'answer' => "Alerts muted until {$until}.",
             'reply' => '🔕 '.$this->escape('Alerts for ').$this->bold($system->name)
                 .$this->escape(" muted until {$until} by ").$this->bold($user->name),
+        ];
+    }
+
+    /**
+     * Sends the outage email to the site's ISP as this user: once per outage,
+     * however often the button is pressed.
+     *
+     * @return array{answer: string, reply: ?string}
+     */
+    private function emailIsp(MonitoredSystem $system, User $user): array
+    {
+        if (! Gate::forUser($user)->allows('update', $system)) {
+            return ['answer' => 'You may not change this site.', 'reply' => null];
+        }
+
+        if ($system->is_online !== false) {
+            return ['answer' => "{$system->name} is not down any more.", 'reply' => null];
+        }
+
+        if (! is_feature_enabled('isp_email_sending')) {
+            return ['answer' => 'Sending ISP outage emails is switched off in Settings.', 'reply' => null];
+        }
+
+        $system->loadMissing(['isp', 'server']);
+        $notification = $this->outageEmail->queueSend($system, $user);
+
+        if ($notification === null) {
+            return ['answer' => "The site's ISP has no email address.", 'reply' => null];
+        }
+
+        if (! $notification->wasRecentlyCreated) {
+            return ['answer' => 'The ISP was already emailed about this outage.', 'reply' => null];
+        }
+
+        return [
+            'answer' => "Emailing {$system->isp->name}.",
+            'reply' => '📧 '.$this->bold($system->isp->name).$this->escape(' emailed about ').$this->bold($system->name)
+                .$this->escape(' by ').$this->bold($user->name),
         ];
     }
 

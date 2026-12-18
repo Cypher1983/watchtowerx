@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use App\Jobs\HandleTelegramUpdateJob;
+use App\Jobs\SendIspOutageEmailJob;
 use App\Jobs\SendSiteDownAlertJob;
+use App\Models\Isp;
+use App\Models\IspNotification;
 use App\Models\MonitoredSystem;
 use App\Models\TelegramConfig;
 use App\Models\User;
@@ -15,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 
 uses(RefreshDatabase::class);
 
@@ -161,4 +165,60 @@ it('answers a button it does not know without acting', function () {
 
     expect(collect(sentTo('answerCallbackQuery'))->pluck('text')->all())
         ->toBe(['This button no longer does anything.', 'That site is no longer monitored.']);
+});
+
+it('adds an Email ISP button when the site ISP is set to ask and sending is on', function () {
+    ConfigService::set('isp_email_sending', true);
+    $isp = Isp::factory()->create(['name' => 'Fibre Co', 'support_email' => 'support@fibre.co', 'outage_email_policy' => Isp::EMAIL_POLICY_ASK]);
+    $this->site->update(['isp_id' => $isp->id]);
+
+    app()->call([new SendSiteDownAlertJob($this->site->fresh(), false, []), 'handle']);
+
+    expect(sentTo('sendMessage')[0]['reply_markup']['inline_keyboard'][1])
+        ->toBe([['text' => '📧 Email Fibre Co', 'callback_data' => 'isp:'.$this->site->id]]);
+});
+
+it('offers no Email ISP button for an ISP not set to ask, or while sending is off', function (string $policy, bool $sending) {
+    ConfigService::set('isp_email_sending', $sending);
+    $isp = Isp::factory()->create(['support_email' => 'support@fibre.co', 'outage_email_policy' => $policy]);
+    $this->site->update(['isp_id' => $isp->id]);
+
+    expect(app(TelegramAlertButtons::class)->forSite($this->site->fresh(), 'Ops')['inline_keyboard'])->toHaveCount(1);
+})->with([
+    'manual' => [Isp::EMAIL_POLICY_MANUAL, true],
+    'automatic' => [Isp::EMAIL_POLICY_AUTO, true],
+    'sending off' => [Isp::EMAIL_POLICY_ASK, false],
+]);
+
+it('emails the ISP once as the linked user and says who in the chat', function () {
+    Queue::fake([SendIspOutageEmailJob::class]);
+    ConfigService::set('isp_email_sending', true);
+    $isp = Isp::factory()->create(['name' => 'Fibre Co', 'support_email' => 'support@fibre.co', 'outage_email_policy' => Isp::EMAIL_POLICY_ASK]);
+    $this->site->update(['isp_id' => $isp->id]);
+
+    press('isp:'.$this->site->id);
+    press('isp:'.$this->site->id);
+
+    $email = IspNotification::sole();
+    expect($email->sent_by_user_id)->toBe($this->manager->id)
+        ->and($email->channel)->toBe(IspNotification::CHANNEL_APP);
+    Queue::assertPushed(SendIspOutageEmailJob::class, 1);
+    expect(sentTo('answerCallbackQuery')[0]['text'])->toBe('Emailing Fibre Co.')
+        ->and(sentTo('answerCallbackQuery')[1]['text'])->toBe('The ISP was already emailed about this outage.')
+        ->and(sentTo('sendMessage')[0]['text'])->toBe('📧 *Fibre Co* emailed about *Customer portal* by *Ann Smith*');
+});
+
+it('refuses to email the ISP while sending is off or for a viewer', function () {
+    Queue::fake([SendIspOutageEmailJob::class]);
+    $isp = Isp::factory()->create(['support_email' => 'support@fibre.co', 'outage_email_policy' => Isp::EMAIL_POLICY_ASK]);
+    $this->site->update(['isp_id' => $isp->id]);
+    tap(User::factory()->create(['telegram_user_id' => 888]))->assignRole('viewer');
+
+    press('isp:'.$this->site->id);
+    ConfigService::set('isp_email_sending', true);
+    press('isp:'.$this->site->id, 888);
+
+    expect(IspNotification::count())->toBe(0)
+        ->and(sentTo('answerCallbackQuery')[0]['text'])->toBe('Sending ISP outage emails is switched off in Settings.')
+        ->and(sentTo('answerCallbackQuery')[1]['text'])->toBe('You may not change this site.');
 });
