@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Jobs\SendCronJobAlertJob;
+use App\Jobs\SendCronJobSuccessJob;
 use App\Jobs\SendServerCronJobAlertJob;
 use App\Models\HealthLog;
 use App\Models\MonitoredSystem;
@@ -55,6 +56,17 @@ it('queues the cron job alert check for the reported jobs', function () {
     ($this->report)(['cron' => ['jobs' => [['name' => 'backup'], ['name' => 'reports']]]])->assertOk();
 
     Queue::assertPushed(SendCronJobAlertJob::class, 1);
+});
+
+it('queues the success announcement only when a reported job asked for it', function () {
+    ($this->report)(['cron' => ['jobs' => [['name' => 'backup']]]])->assertOk();
+
+    Queue::assertNotPushed(SendCronJobSuccessJob::class);
+
+    $this->server->cronJobs()->sole()->update(['notify_on_success' => true]);
+    ($this->report)(['cron' => ['jobs' => [['name' => 'backup']]]])->assertOk();
+
+    Queue::assertPushed(SendCronJobSuccessJob::class, 1);
 });
 
 it('queues one delayed alert per server for an app on an assigned server', function () {
