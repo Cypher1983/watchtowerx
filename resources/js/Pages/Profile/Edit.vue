@@ -8,6 +8,7 @@ import ThemePreferenceForm from './Partials/ThemePreferenceForm.vue';
 import TelegramLinkForm from './Partials/TelegramLinkForm.vue';
 import OnCallForm from './Partials/OnCallForm.vue';
 import DailyDigestForm from './Partials/DailyDigestForm.vue';
+import ApiTokensForm from './Partials/ApiTokensForm.vue';
 import { Head } from '@inertiajs/vue3';
 
 defineProps({
@@ -18,6 +19,10 @@ defineProps({
         type: String,
     },
     telegram: {
+        type: Object,
+        required: true,
+    },
+    apiTokens: {
         type: Object,
         required: true,
     },
@@ -44,6 +49,7 @@ defineProps({
                 <TelegramLinkForm :telegram="telegram" />
                 <OnCallForm :telegram-linked="telegram.linked" />
                 <DailyDigestForm />
+                <ApiTokensForm :api-tokens="apiTokens" />
                 <div class="w-full">
                     <DeleteUserForm class="w-full" />
                 </div>
