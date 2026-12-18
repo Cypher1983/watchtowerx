@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class MonitoredSystemCronJobEvent extends Model
 {
-    public const TYPES = ['failed', 'interrupted', 'overdue', 'recovered'];
+    public const TYPES = ['failed', 'interrupted', 'overdue', 'not_succeeded', 'long_run', 'recovered'];
 
     protected $fillable = [
         'monitored_system_id',
