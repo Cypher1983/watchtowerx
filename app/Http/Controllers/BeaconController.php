@@ -8,6 +8,7 @@ use App\Jobs\SendCronJobAlertJob;
 use App\Jobs\SendResourceThresholdAlertJob;
 use App\Jobs\SendServerCronJobAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
+use App\Jobs\SendWorkloadAlertJob;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemBeaconError;
 use App\Services\AlertContactService;
@@ -302,6 +303,17 @@ class BeaconController extends Controller
                 'cpu' => $cpuUsage,
                 'ram' => $ramUsage,
                 'disk' => $diskUsage,
+            ]);
+
+            // Queue and database trouble, queued like the thresholds; only the figures it
+            // reads, so the job never carries the database's error text or the rest.
+            SendWorkloadAlertJob::dispatch($server, [
+                'database' => [
+                    'status' => $data['database']['status'] ?? null,
+                    'connections_used_pct' => $data['database']['connections_used_pct'] ?? null,
+                ],
+                'pending_jobs' => $data['workload']['pending_jobs'] ?? null,
+                'failed_jobs' => $data['workload']['failed_jobs'] ?? null,
             ]);
 
             if ($cronJobs->isNotEmpty()) {
