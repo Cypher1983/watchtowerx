@@ -13,14 +13,22 @@ use Throwable;
 
 /**
  * Records the cron jobs a BeaconX agent reports under `cron.jobs` (BeaconX
- * 9.1+). The beacon is not validated against this part of the payload, so an
- * agent sending something unexpected loses only the entries that are wrong,
- * never the whole report.
+ * 9.1+), and their finished runs as history: each job's latest run, plus any
+ * listed under `cron.runs` (every run since the last report). The beacon is
+ * not validated against this part of the payload, so an agent sending
+ * something unexpected loses only the entries that are wrong, never the whole
+ * report.
  */
 class CronJobSyncService
 {
     /** Bounds the writes one beacon can cause. */
     private const MAX_JOBS = 200;
+
+    /** Runs taken from one report's `cron.runs`; the oldest beyond this are left out. */
+    private const MAX_RUNS = 500;
+
+    /** The fields of a job's latest run that make it a run. */
+    private const RUN_FIELDS = ['name', 'status', 'started_at', 'finished_at', 'duration_ms', 'exit_code'];
 
     /** Mirrors BeaconX's StatusFile::isValidName(). */
     private const NAME_PATTERN = '/^[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}$/';
@@ -29,17 +37,21 @@ class CronJobSyncService
 
     private const MAX_SCHEDULE_LENGTH = 100;
 
+    public function __construct(private readonly CronJobRunRecorder $runs) {}
+
     /**
      * Stores each reported job's latest run and returns the jobs this report
-     * contained. Jobs missing from the report keep their last state.
+     * contained, and records their finished runs. Jobs missing from the report
+     * keep their last state.
      *
      * @return Collection<int, MonitoredSystemCronJob>
      */
     public function sync(MonitoredSystem $system, mixed $cron, CarbonInterface $reportedAt): Collection
     {
         $synced = collect();
+        $entries = $this->entries($cron);
 
-        foreach ($this->entries($cron) as $entry) {
+        foreach ($entries as $entry) {
             $job = $system->cronJobs()->updateOrCreate(
                 ['name' => $entry['name']],
                 array_merge($entry, ['last_reported_at' => $reportedAt]),
@@ -48,7 +60,57 @@ class CronJobSyncService
             $synced->push($job);
         }
 
+        $this->runs->record($system, $synced, array_merge($this->listedRuns($cron), array_map(
+            fn (array $entry): array => array_intersect_key($entry, array_flip(self::RUN_FIELDS)),
+            $entries,
+        )));
+
         return $synced;
+    }
+
+    /**
+     * Runs listed under `cron.runs`, newest MAX_RUNS kept, each with the same
+     * checks as a job's latest run.
+     *
+     * @return list<array{name: string, status: ?string, started_at: ?Carbon, finished_at: ?Carbon, duration_ms: ?int, exit_code: ?int}>
+     */
+    private function listedRuns(mixed $cron): array
+    {
+        $runs = is_array($cron) ? ($cron['runs'] ?? null) : null;
+
+        if (! is_array($runs) || ! array_is_list($runs)) {
+            return [];
+        }
+
+        $listed = [];
+
+        foreach (array_slice($runs, -self::MAX_RUNS) as $run) {
+            $name = is_array($run) ? ($run['name'] ?? null) : null;
+
+            if (! is_string($name) || ! preg_match(self::NAME_PATTERN, $name)) {
+                continue;
+            }
+
+            $listed[] = $this->run($name, $run);
+        }
+
+        return $listed;
+    }
+
+    /**
+     * @param  array<mixed>  $run
+     * @return array{name: string, status: ?string, started_at: ?Carbon, finished_at: ?Carbon, duration_ms: ?int, exit_code: ?int}
+     */
+    private function run(string $name, array $run): array
+    {
+        return [
+            'name' => $name,
+            'status' => in_array($run['status'] ?? null, MonitoredSystemCronJob::STATUSES, true) ? $run['status'] : null,
+            'started_at' => $this->time($run['started_at'] ?? null),
+            'finished_at' => $this->time($run['finished_at'] ?? null),
+            'duration_ms' => $this->count($run['duration_ms'] ?? null),
+            'exit_code' => is_int($run['exit_code'] ?? null) ? $run['exit_code'] : null,
+        ];
     }
 
     /**
@@ -71,13 +133,7 @@ class CronJobSyncService
                 continue;
             }
 
-            $entries[$name] = [
-                'name' => $name,
-                'status' => in_array($job['status'] ?? null, MonitoredSystemCronJob::STATUSES, true) ? $job['status'] : null,
-                'started_at' => $this->time($job['started_at'] ?? null),
-                'finished_at' => $this->time($job['finished_at'] ?? null),
-                'duration_ms' => $this->count($job['duration_ms'] ?? null),
-                'exit_code' => is_int($job['exit_code'] ?? null) ? $job['exit_code'] : null,
+            $entries[$name] = $this->run($name, $job) + [
                 'last_success_at' => $this->time($job['last_success_at'] ?? null),
                 'hostname' => $this->text($job['hostname'] ?? null, self::MAX_HOSTNAME_LENGTH),
                 'schedule' => $this->text($job['schedule'] ?? null, self::MAX_SCHEDULE_LENGTH),
