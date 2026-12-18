@@ -113,8 +113,8 @@ class TelegramCallbackHandler
      */
     private function mute(MonitoredSystem $system, User $user): array
     {
-        if (! Gate::forUser($user)->allows('update', $system)) {
-            return ['answer' => 'You may not change this site.', 'reply' => null];
+        if (! Gate::forUser($user)->allows('manageMaintenance', $system)) {
+            return ['answer' => 'You may not mute this site.', 'reply' => null];
         }
 
         $this->maintenance->start($system, TelegramAlertButtons::MUTE_MINUTES, false);
@@ -135,8 +135,8 @@ class TelegramCallbackHandler
      */
     private function emailIsp(MonitoredSystem $system, User $user): array
     {
-        if (! Gate::forUser($user)->allows('update', $system)) {
-            return ['answer' => 'You may not change this site.', 'reply' => null];
+        if (! Gate::forUser($user)->allows('notifyIsp', $system)) {
+            return ['answer' => "You may not email this site's ISP.", 'reply' => null];
         }
 
         if ($system->is_online !== false) {

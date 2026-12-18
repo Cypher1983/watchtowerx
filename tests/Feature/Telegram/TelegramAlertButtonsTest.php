@@ -148,7 +148,7 @@ it('refuses a linked user without the permission', function () {
         ->outage_acknowledged_by->toBeNull()
         ->maintenance_ends_at->toBeNull();
     expect(collect(sentTo('answerCallbackQuery'))->pluck('text')->all())
-        ->toBe(['You may not acknowledge outages.', 'You may not change this site.']);
+        ->toBe(['You may not acknowledge outages.', 'You may not mute this site.']);
 });
 
 it('refuses a deactivated user', function () {
@@ -220,5 +220,5 @@ it('refuses to email the ISP while sending is off or for a viewer', function () 
 
     expect(IspNotification::count())->toBe(0)
         ->and(sentTo('answerCallbackQuery')[0]['text'])->toBe('Sending ISP outage emails is switched off in Settings.')
-        ->and(sentTo('answerCallbackQuery')[1]['text'])->toBe('You may not change this site.');
+        ->and(sentTo('answerCallbackQuery')[1]['text'])->toBe("You may not email this site's ISP.");
 });
