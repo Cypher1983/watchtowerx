@@ -58,6 +58,7 @@ class MonitoredSystemCronJob extends Model
         'alerted_run_at',
         'must_succeed_alerted_at',
         'long_run_alerted_run_at',
+        'success_notified_run_at',
     ];
 
     protected $casts = [
@@ -76,6 +77,7 @@ class MonitoredSystemCronJob extends Model
         'alerted_run_at' => 'datetime',
         'must_succeed_alerted_at' => 'datetime',
         'long_run_alerted_run_at' => 'datetime',
+        'success_notified_run_at' => 'datetime',
     ];
 
     /**

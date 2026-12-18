@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Jobs\SendCronJobAlertJob;
+use App\Jobs\SendCronJobSuccessJob;
 use App\Jobs\SendResourceThresholdAlertJob;
 use App\Jobs\SendServerCronJobAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
@@ -323,6 +324,11 @@ class BeaconController extends Controller
                         ->delay(now()->addSeconds(SendServerCronJobAlertJob::GATHER_SECONDS));
                 } else {
                     SendCronJobAlertJob::dispatch($server, $cronJobs->pluck('id')->all());
+                }
+
+                // A quiet note for the jobs that asked to have their successes announced.
+                if ($cronJobs->contains(fn ($job) => (bool) $job->notify_on_success)) {
+                    SendCronJobSuccessJob::dispatch($server, $cronJobs->pluck('id')->all());
                 }
             }
 

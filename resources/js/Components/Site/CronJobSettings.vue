@@ -88,6 +88,7 @@ const save = () => {
             <label class="settings-check">
                 <input v-model="form.notify_on_success" type="checkbox">
                 Announce each success
+                <span class="settings-hint">A quiet Telegram message when a run succeeds.</span>
             </label>
             <label class="settings-check">
                 <input v-model="form.muted" type="checkbox">
@@ -136,10 +137,17 @@ const save = () => {
 
 .settings-check {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.25rem 0.5rem;
     font-size: 0.875rem;
     color: var(--text-primary);
+}
+
+.settings-check .settings-hint {
+    flex-basis: 100%;
+    padding-left: 1.5rem;
+    color: var(--text-secondary);
 }
 
 .settings-button {
