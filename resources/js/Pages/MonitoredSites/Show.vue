@@ -14,6 +14,7 @@ import BeaconHealthMatrix from '@/Components/Dashboard/BeaconHealthMatrix.vue';
 import CronJobsPanel from '@/Components/Dashboard/CronJobsPanel.vue';
 import PackageAdvisoriesPanel from '@/Components/Dashboard/PackageAdvisoriesPanel.vue';
 import PackageInventoryPanel from '@/Components/Site/PackageInventoryPanel.vue';
+import SiteResourcesPanel from '@/Components/Site/SiteResourcesPanel.vue';
 import SecurityFindingsPanel from '@/Components/Security/SecurityFindingsPanel.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
@@ -37,6 +38,8 @@ const props = defineProps({
     packageAdvisories: { type: Object, default: null },
     // Installed Composer and npm versions and the last month's changes (PackageInventoryService); deferred.
     packageInventory: { type: Object, default: null },
+    // The Resources tab's BeaconX history over its window (SiteResourceService); deferred.
+    siteResources: { type: Object, default: null },
     // Open security findings of the site and its server, worst first, with a grade (SecurityPanelService).
     securityFindings: { type: Object, default: null },
     dateRange: Object,
@@ -62,6 +65,7 @@ const siteTabs = computed(() => {
     return [
         { key: 'overview', label: 'Overview' },
         { key: 'checks', label: 'Checks and history' },
+        { key: 'resources', label: 'Resources' },
         // Only for sites linked to Resolv, or that were.
         ...(site.value?.resolv_application_slug || props.outageTickets.length
             ? [{ key: 'tickets', label: 'Outage tickets', count: ticketProblems, countTone: 'error', countLabel: 'need attention' }]
@@ -722,6 +726,13 @@ const formatDate = (dateString) => {
                 <template #tickets>
                     <div class="site-tab-card">
                         <SiteOutageTickets :tickets="outageTickets" :linked="!!site?.resolv_application_slug" />
+                    </div>
+                </template>
+
+                <template #resources>
+                    <div class="site-tab-card">
+                        <SiteResourcesPanel v-if="siteResources" :resources="siteResources" />
+                        <p v-else class="text-sm text-muted">Loading resource history…</p>
                     </div>
                 </template>
 
