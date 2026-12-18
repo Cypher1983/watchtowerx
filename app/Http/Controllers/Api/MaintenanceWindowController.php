@@ -60,7 +60,7 @@ class MaintenanceWindowController extends Controller
             return response()->json(['message' => 'This token lacks the '.self::ABILITY.' ability.'], 403);
         }
 
-        $this->authorize('update', $system);
+        $this->authorize('manageMaintenance', $system);
 
         return null;
     }
