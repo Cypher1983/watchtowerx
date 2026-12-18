@@ -37,12 +37,14 @@ class CronJobAlertService
 
             $problem = $job->problem();
 
+            // A muted job's changes are claimed and recorded like any other, so
+            // unmuting does not replay them, but they are not alerted.
             if ($problem !== null && ! $this->alreadyAlerted($job, $problem)) {
-                if ($this->claim($job, $problem, $job->started_at)) {
+                if ($this->claim($job, $problem, $job->started_at) && ! $job->muted) {
                     $problems->push($job);
                 }
             } elseif ($problem === null && $job->alerted_problem !== null) {
-                if ($this->claim($job, null, null)) {
+                if ($this->claim($job, null, null) && ! $job->muted) {
                     $recovered->push($job);
                 }
             }
