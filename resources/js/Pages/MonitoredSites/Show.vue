@@ -13,6 +13,7 @@ import Chart from '@/Components/Dashboard/Chart.vue';
 import BeaconHealthMatrix from '@/Components/Dashboard/BeaconHealthMatrix.vue';
 import CronJobsPanel from '@/Components/Dashboard/CronJobsPanel.vue';
 import PackageAdvisoriesPanel from '@/Components/Dashboard/PackageAdvisoriesPanel.vue';
+import PackageInventoryPanel from '@/Components/Site/PackageInventoryPanel.vue';
 import SecurityFindingsPanel from '@/Components/Security/SecurityFindingsPanel.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
@@ -34,6 +35,8 @@ const props = defineProps({
     cronJobs: { type: Array, default: () => [] },
     // The Composer packages security advisories affect; null until the agent reports packages (BeaconX 9.3+).
     packageAdvisories: { type: Object, default: null },
+    // Installed Composer and npm versions and the last month's changes (PackageInventoryService); deferred.
+    packageInventory: { type: Object, default: null },
     // Open security findings of the site and its server, worst first, with a grade (SecurityPanelService).
     securityFindings: { type: Object, default: null },
     dateRange: Object,
@@ -731,11 +734,14 @@ const formatDate = (dateString) => {
                 </template>
 
                 <template #packages>
-                    <PackageAdvisoriesPanel v-if="packageAdvisories" :advisories="packageAdvisories" />
-                    <div v-else class="site-tab-card">
-                        <p class="text-sm text-muted">
-                            No package list yet. BeaconX 9.3 and later report the site's Composer packages, which are then checked against known security advisories.
-                        </p>
+                    <div class="flex flex-col gap-4">
+                        <PackageAdvisoriesPanel v-if="packageAdvisories" :advisories="packageAdvisories" />
+                        <PackageInventoryPanel v-if="packageInventory" :inventory="packageInventory" />
+                        <div v-if="!packageAdvisories && !packageInventory?.npm" class="site-tab-card">
+                            <p class="text-sm text-muted">
+                                No package list yet. BeaconX 9.3 and later report the site's Composer packages, which are then checked against known security advisories.
+                            </p>
+                        </div>
                     </div>
                 </template>
 

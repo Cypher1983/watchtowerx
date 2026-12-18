@@ -7,6 +7,7 @@ namespace App\Services\MonitoredSystemServices;
 use App\Models\HealthLog;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
+use App\Services\Packages\PackageInventoryService;
 use App\Services\Packages\VulnerablePackageService;
 use App\Services\Security\SecurityPanelService;
 use App\Services\SystemServices\TimezoneService;
@@ -29,6 +30,7 @@ class SiteDashboardService
         private readonly DashboardAnalyticsService $analytics,
         private readonly VulnerablePackageService $vulnerablePackages,
         private readonly SecurityPanelService $security,
+        private readonly PackageInventoryService $packageInventory,
     ) {}
 
     /**
@@ -71,6 +73,8 @@ class SiteDashboardService
             },
             'cronJobs' => fn (): array => $this->cronJobs($system),
             'packageAdvisories' => fn (): ?array => $this->packageAdvisories($system),
+            // Every installed Composer and npm version and the last month's changes, for the Packages tab.
+            'packageInventory' => Inertia::defer(fn (): array => $this->packageInventory->forSystem($system, $now), 'packages'),
             // Open security findings of the site and of its server.
             'securityFindings' => fn (): array => $this->security->forSite($system),
             'dateRange' => [
