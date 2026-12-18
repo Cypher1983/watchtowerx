@@ -94,11 +94,12 @@ it('samples a long window down to its points', function () {
         ->and($points[0]['at'])->toBe(Carbon::parse('2026-12-18 06:00:00')->toIso8601String());
 });
 
-it('offers a week, and falls back to a day for any other window', function () {
+it('offers a week and a month, and falls back to a day for any other window', function () {
     ($this->log)('2026-12-14 10:00:00');
 
     expect(($this->resources)(7)['points'])->toHaveCount(1)
-        ->and(($this->resources)(30)['days'])->toBe(1);
+        ->and(($this->resources)(30)['days'])->toBe(30)
+        ->and(($this->resources)(14)['days'])->toBe(1);
 });
 
 it('gives the site page the resources as a deferred prop for the chosen window', function () {
@@ -116,6 +117,6 @@ it('gives the site page the resources as a deferred prop for the chosen window',
                 ->has('siteResources.points', 1)));
 
     $this->actingAs($admin)
-        ->get(route('monitored-sites.show', ['monitoredSite' => $this->system, 'resources_days' => 30]))
+        ->get(route('monitored-sites.show', ['monitoredSite' => $this->system, 'resources_days' => 14]))
         ->assertSessionHasErrors('resources_days');
 });

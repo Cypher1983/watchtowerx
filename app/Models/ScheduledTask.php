@@ -45,6 +45,7 @@ class ScheduledTask extends Model
         'security:evaluate',
         'security:scan',
         'isp-emails:send-due',
+        'health:rollup-hours',
     ];
 
     protected $casts = [
