@@ -249,6 +249,18 @@ class MonitoredSystem extends Model
         return $this->hasMany(MonitoredSystemCronJob::class);
     }
 
+    /** @return HasMany<MonitoredSystemCronJobRun, $this> */
+    public function cronJobRuns(): HasMany
+    {
+        return $this->hasMany(MonitoredSystemCronJobRun::class);
+    }
+
+    /** @return HasMany<MonitoredSystemCronJobDay, $this> */
+    public function cronJobDays(): HasMany
+    {
+        return $this->hasMany(MonitoredSystemCronJobDay::class);
+    }
+
     /**
      * True when this system is monitored only via BeaconX heartbeats,
      * with no HTTP check to derive an uptime percentage from.
