@@ -34,6 +34,17 @@ const duration = (ms) => {
 
     return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 };
+
+// One square per day of the job's recorded runs (CronJobHistoryService): red with any
+// failure, green with only successes, empty without a recorded run.
+const dayTone = (day) => (day.failures > 0 ? 'error' : (day.successes > 0 ? 'success' : 'none'));
+const dayTitle = (day) => {
+    const runs = day.successes + day.failures;
+    if (runs === 0) return `${day.date}: no recorded runs`;
+
+    return `${day.date}: ${day.successes} succeeded${day.failures ? `, ${day.failures} failed` : ''}`;
+};
+const rate = (value) => (value == null ? '—' : `${value}%`);
 </script>
 
 <template>
@@ -53,6 +64,8 @@ const duration = (ms) => {
                         <th>Duration</th>
                         <th title="The job's exit code: 0 is success, 128 + n killed by signal n, 127 could not start">Exit</th>
                         <th>Last success</th>
+                        <th title="Recorded runs per day, oldest first">Last 14 days</th>
+                        <th title="The share of recorded runs that succeeded over 7 and 30 days">Success 7 d / 30 d</th>
                         <th>Schedule</th>
                     </tr>
                 </thead>
@@ -79,6 +92,22 @@ const duration = (ms) => {
                         </td>
                         <td :title="job.last_success_at ? formatDateTime(job.last_success_at) : ''">
                             {{ job.last_success_at ? formatRelative(job.last_success_at) : 'never' }}
+                        </td>
+                        <td>
+                            <span v-if="job.history" class="run-strip" role="img" :aria-label="`Runs over the last 14 days for ${job.name}`">
+                                <span
+                                    v-for="day in job.history.days"
+                                    :key="day.date"
+                                    class="run-day"
+                                    :class="`run-day--${dayTone(day)}`"
+                                    :title="dayTitle(day)"
+                                ></span>
+                            </span>
+                            <span v-else class="muted" title="Runs are recorded from now on">no history yet</span>
+                        </td>
+                        <td>
+                            <template v-if="job.history">{{ rate(job.history.rates[7]) }} / {{ rate(job.history.rates[30]) }}</template>
+                            <span v-else class="muted">—</span>
                         </td>
                         <td>
                             <code v-if="job.schedule" class="job-schedule">{{ job.schedule }}</code>
@@ -190,6 +219,22 @@ const duration = (ms) => {
 .tone--error   { color: var(--status-error);   background: color-mix(in srgb, var(--status-error) 12%, transparent);   border-color: color-mix(in srgb, var(--status-error) 25%, transparent); }
 .tone--info    { color: var(--text-accent);    background: color-mix(in srgb, var(--text-accent) 12%, transparent);    border-color: color-mix(in srgb, var(--text-accent) 25%, transparent); }
 .tone--muted   { color: var(--text-secondary); background: color-mix(in srgb, var(--text-secondary) 12%, transparent); border-color: color-mix(in srgb, var(--text-secondary) 25%, transparent); }
+
+.run-strip {
+    display: inline-flex;
+    gap: 2px;
+    vertical-align: middle;
+}
+
+.run-day {
+    width: 8px;
+    height: 16px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--text-secondary) 18%, transparent);
+}
+
+.run-day--success { background: var(--status-success); }
+.run-day--error   { background: var(--status-error); }
 
 /* Qualified by the cell, or .cron-table td's colour wins */
 .cron-table td.tone-text--error {
