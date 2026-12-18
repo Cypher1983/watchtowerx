@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AlertContactsController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\CronJobSettingsController;
 use App\Http\Controllers\DashboardsController;
 use App\Http\Controllers\EmailTestController;
 use App\Http\Controllers\ErrorsController;
@@ -160,6 +161,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/monitored-sites/{monitoredSite}/maintenance-schedules', [MaintenanceSchedulesController::class, 'store'])->name('monitored-sites.maintenance-schedules.store');
     Route::patch('/monitored-sites/{monitoredSite}/maintenance-schedules/{schedule}/toggle', [MaintenanceSchedulesController::class, 'toggle'])->name('monitored-sites.maintenance-schedules.toggle');
     Route::delete('/monitored-sites/{monitoredSite}/maintenance-schedules/{schedule}', [MaintenanceSchedulesController::class, 'destroy'])->name('monitored-sites.maintenance-schedules.destroy');
+    Route::patch('/monitored-sites/{monitoredSite}/cron-jobs/{cronJob}', CronJobSettingsController::class)->whereNumber('cronJob')->name('monitored-sites.cron-jobs.update');
     Route::post('/monitored-sites/{monitoredSite}/regenerate-api-token', [MonitoredSitesController::class, 'regenerateApiToken'])->name('monitored-sites.regenerate-api-token');
     Route::patch('/monitored-sites/{monitoredSiteId}/restore', [MonitoredSitesController::class, 'restore'])->name('monitored-sites.restore');
     Route::delete('/monitored-sites/{monitoredSiteId}/force-delete', [MonitoredSitesController::class, 'forceDelete'])->name('monitored-sites.force-delete');
