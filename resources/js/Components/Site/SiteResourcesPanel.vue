@@ -5,10 +5,11 @@ import Chart from '@/Components/Dashboard/Chart.vue';
 import { useChartTheme } from '@/composables/useChartTheme.js';
 import { useDateTime } from '@/composables/useDateTime.js';
 
-// The Resources tab: a site's BeaconX history over a day or a week
-// (SiteResourceService), with peaks, reboots and uptime.
+// The Resources tab: a site's BeaconX history over a day, a week or a month
+// (SiteResourceService), with peaks, reboots and uptime. Longer windows come
+// as hourly summaries (source "hourly"), the last day as sampled reports.
 const props = defineProps({
-    // { days, windows, from, to, points: [{ at, cpu, ram, disk, pending_jobs, failed_jobs, sessions, response_ms, db_latency_ms, db_connections_pct, rx_bps, tx_bps }], reboots, uptime_seconds, reported_at, peaks }
+    // { days, windows, source, from, to, points: [{ at, cpu, ram, disk, pending_jobs, failed_jobs, sessions, response_ms, db_latency_ms, db_connections_pct, rx_bps, tx_bps }], reboots, uptime_seconds, reported_at, peaks }
     resources: { type: Object, required: true },
 });
 
@@ -153,6 +154,7 @@ const windowLabel = (days) => (days === 1 ? '24 hours' : `${days} days`);
                     {{ resources.reboots.length === 0 ? 'No restarts' : `${resources.reboots.length} ${resources.reboots.length === 1 ? 'restart' : 'restarts'}` }}
                     in the last {{ windowLabel(resources.days) }}
                 </span>
+                <span v-if="resources.source === 'hourly'">Hourly averages; peaks are the highest single report</span>
             </p>
         </header>
 
