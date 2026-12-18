@@ -757,7 +757,7 @@ const formatDate = (dateString) => {
                 </template>
 
                 <template #cron>
-                    <CronJobsPanel :jobs="cronJobs" />
+                    <CronJobsPanel :jobs="cronJobs" :site-id="props.site?.id ?? null" :can-edit="canEditSite" />
                 </template>
 
                 <template #security>

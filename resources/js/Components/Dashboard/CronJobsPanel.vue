@@ -1,9 +1,16 @@
 <script setup>
+import { ref } from 'vue';
 import { useDateTime } from '@/composables/useDateTime.js';
+import CronJobSettings from '@/Components/Site/CronJobSettings.vue';
 
 defineProps({
     jobs: { type: Array, default: () => [] },
+    // With both, each job gets a Settings button (CronJobSettings).
+    siteId: { type: Number, default: null },
+    canEdit: { type: Boolean, default: false },
 });
+
+const editing = ref(null);
 
 const { formatDateTime, formatRelative } = useDateTime();
 
@@ -67,12 +74,17 @@ const rate = (value) => (value == null ? '—' : `${value}%`);
                         <th title="Recorded runs per day, oldest first">Last 14 days</th>
                         <th title="The share of recorded runs that succeeded over 7 and 30 days">Success 7 d / 30 d</th>
                         <th>Schedule</th>
+                        <th v-if="canEdit && siteId"><span class="sr-only">Settings</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr v-for="job in jobs" :key="job.name" :class="{ 'is-stale': !job.still_reported }">
                         <td class="job-name">
-                            {{ job.name }}
+                            {{ job.display_name || job.name }}
+                            <span v-if="job.criticality === 'high' || job.criticality === 'critical'" class="job-flag" :class="`job-flag--${job.criticality}`">{{ job.criticality }}</span>
+                            <span v-if="job.muted" class="job-flag job-flag--muted" title="This job's alerts are muted">muted</span>
+                            <span v-if="job.display_name" class="job-host">{{ job.name }}</span>
+                            <span v-if="job.owner" class="job-host">Owner: {{ job.owner }}</span>
                             <span v-if="job.hostname" class="job-host">{{ job.hostname }}</span>
                             <span
                                 v-if="!job.still_reported"
@@ -113,10 +125,15 @@ const rate = (value) => (value == null ? '—' : `${value}%`);
                             <code v-if="job.schedule" class="job-schedule">{{ job.schedule }}</code>
                             <span v-else class="muted" title="Set cron_jobs in the client's config/beacon.php to catch missed runs">not set</span>
                         </td>
+                        <td v-if="canEdit && siteId">
+                            <button type="button" class="job-settings" @click="editing = job">Settings</button>
+                        </td>
                     </tr>
                 </tbody>
             </table>
         </div>
+
+        <CronJobSettings v-if="canEdit && siteId" :job="editing" :site-id="siteId" @close="editing = null" />
     </section>
 </template>
 
@@ -235,6 +252,33 @@ const rate = (value) => (value == null ? '—' : `${value}%`);
 
 .run-day--success { background: var(--status-success); }
 .run-day--error   { background: var(--status-error); }
+
+.job-flag {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 0 5px;
+    border-radius: var(--radius-xs);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-secondary);
+}
+
+.job-flag--high { color: var(--status-warning); border-color: var(--status-warning); }
+.job-flag--critical { color: var(--status-error); border-color: var(--status-error); }
+
+.job-settings {
+    font-size: var(--text-xs);
+    color: var(--text-accent);
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.job-settings:hover {
+    text-decoration: underline;
+}
 
 /* Qualified by the cell, or .cron-table td's colour wins */
 .cron-table td.tone-text--error {
