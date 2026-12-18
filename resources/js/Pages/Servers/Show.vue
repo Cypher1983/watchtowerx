@@ -1,4 +1,5 @@
 <script setup>
+import OsUpdatesCard from '@/Components/Servers/OsUpdatesCard.vue';
 import PageHeader from '@/Components/PageHeader.vue';
 import AppTabs from '@/Components/AppTabs.vue';
 import { computed, ref } from 'vue';
@@ -50,10 +51,6 @@ const cronState = (job) => {
     return PROBLEM_TEXT[job.problem] ?? (job.status === 'running' ? 'Running' : 'OK');
 };
 const cronProblems = computed(() => props.cronJobs.filter((job) => job.problem).length);
-// Counts not refreshed by apt or dnf for this long are likely out of date.
-const OS_UPDATES_STALE_DAYS = 7;
-const osUpdatesStale = computed(() => Boolean(props.osUpdates?.checked_at)
-    && Date.now() - new Date(props.osUpdates.checked_at).getTime() > OS_UPDATES_STALE_DAYS * 86400000);
 const ALERT_TONE = { Critical: 'text-red-400', Warning: 'text-amber-400', Info: 'text-muted' };
 
 const can = computed(() => usePage().props.auth.user.can ?? {});
@@ -323,36 +320,7 @@ const statusClass = (site) => {
                     </template>
                     <template #updates>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                            <div class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
-                                <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-1">OS updates</h3>
-                                <template v-if="osUpdates">
-                                    <p class="text-xs mb-3" :class="osUpdatesStale ? 'text-amber-400' : 'text-muted'">
-                                        <template v-if="osUpdates.checked_at">Counted {{ formatRelative(osUpdates.checked_at) }}</template>
-                                        <template v-else>Reported {{ formatRelative(osUpdates.reported_at) }}</template>
-                                        by {{ osUpdates.system }}'s agent<template v-if="osUpdatesStale"> · may be out of date</template>
-                                    </p>
-                                    <dl class="space-y-2 text-sm">
-                                        <div class="flex justify-between gap-4">
-                                            <dt class="text-muted">Pending</dt>
-                                            <dd :class="osUpdates.pending ? 'text-amber-400' : 'text-light'">{{ osUpdates.pending ?? '—' }}</dd>
-                                        </div>
-                                        <div class="flex justify-between gap-4">
-                                            <dt class="text-muted">Security</dt>
-                                            <dd :class="osUpdates.security ? 'text-red-400' : 'text-light'">{{ osUpdates.security ?? '—' }}</dd>
-                                        </div>
-                                        <div class="flex justify-between gap-4">
-                                            <dt class="text-muted">Reboot</dt>
-                                            <dd :class="osUpdates.reboot_required ? 'text-amber-400' : 'text-light'">
-                                                {{ osUpdates.reboot_required === null ? '—' : (osUpdates.reboot_required ? 'Required' : 'Not needed') }}
-                                            </dd>
-                                        </div>
-                                    </dl>
-                                    <p v-if="osUpdates.pending === null" class="text-xs text-muted mt-3">
-                                        Counts come from Ubuntu's update-notifier; on dnf systems set WATCHTOWER_CHECK_OS_UPDATES=true in the app's .env.
-                                    </p>
-                                </template>
-                                <p v-else class="text-sm text-muted mt-2">Not reported yet. BeaconX 9.3+ reports pending updates and reboots.</p>
-                            </div>
+                            <OsUpdatesCard :updates="osUpdates" />
                             <div class="bg-dark-card rounded-lg border border-(--border-primary) p-5">
                                 <h3 class="text-xs font-medium text-muted uppercase tracking-wider mb-1">Package advisories</h3>
                                 <p class="text-xs mb-3" :class="packageAdvisories.vulnerable.length ? 'text-amber-400' : 'text-muted'">

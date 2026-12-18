@@ -113,14 +113,8 @@ class ServerSpecService
             return [];
         }
 
-        // Newest first, so the first snapshot of a site is its newest and the
-        // first one with updates for a server is the server's newest report.
-        $newestPerSite = MonitoredSystemAgentSnapshot::whereIn('monitored_system_id', $systems->keys())
-            ->where('last_seen_at', '>=', now()->subDays(self::REPORT_MAX_AGE_DAYS))
-            ->orderByDesc('last_seen_at')
-            ->orderByDesc('id')
-            ->get(['id', 'monitored_system_id', 'facts', 'last_seen_at'])
-            ->unique('monitored_system_id');
+        // Newest first, so the first one with updates for a server is the server's newest report.
+        $newestPerSite = $this->newestSnapshots($systems->keys()->all());
 
         $result = [];
 
@@ -134,6 +128,51 @@ class ServerSpecService
         }
 
         return $result;
+    }
+
+    /**
+     * Each site's own pending OS updates and reboot, from its newest report
+     * within the last week, whatever server it is on (or none). Sites without
+     * one are left out.
+     *
+     * @param  list<int>  $systemIds
+     * @return array<int, array{reboot_required: ?bool, pending: ?int, security: ?int, checked_at: ?string, reported_at: string, system: string}>
+     */
+    public function reportedOsUpdatesForSystems(array $systemIds): array
+    {
+        if ($systemIds === []) {
+            return [];
+        }
+
+        $systems = MonitoredSystem::whereKey($systemIds)->get(['id', 'name'])->keyBy('id');
+        $result = [];
+
+        foreach ($this->newestSnapshots($systems->keys()->all()) as $snapshot) {
+            $updates = $snapshot->facts['os_updates'] ?? null;
+
+            if (is_array($updates)) {
+                $result[$snapshot->monitored_system_id] = $this->osUpdatesFrom($updates, $snapshot, $systems[$snapshot->monitored_system_id]->name);
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Each site's newest agent snapshot within the last week, newest first.
+     *
+     * @param  list<int>  $systemIds
+     * @return Collection<int, MonitoredSystemAgentSnapshot>
+     */
+    private function newestSnapshots(array $systemIds): Collection
+    {
+        return MonitoredSystemAgentSnapshot::whereIn('monitored_system_id', $systemIds)
+            ->where('last_seen_at', '>=', now()->subDays(self::REPORT_MAX_AGE_DAYS))
+            ->orderByDesc('last_seen_at')
+            ->orderByDesc('id')
+            ->get(['id', 'monitored_system_id', 'facts', 'last_seen_at'])
+            ->unique('monitored_system_id')
+            ->values();
     }
 
     /**

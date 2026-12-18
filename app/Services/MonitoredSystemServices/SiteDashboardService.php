@@ -10,6 +10,7 @@ use App\Models\MonitoredSystemCronJob;
 use App\Services\Packages\PackageInventoryService;
 use App\Services\Packages\VulnerablePackageService;
 use App\Services\Security\SecurityPanelService;
+use App\Services\ServerSpecService;
 use App\Services\SystemServices\TimezoneService;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -31,6 +32,7 @@ class SiteDashboardService
         private readonly VulnerablePackageService $vulnerablePackages,
         private readonly SecurityPanelService $security,
         private readonly SiteResourceService $resources,
+        private readonly ServerSpecService $specs,
         private readonly PackageInventoryService $packageInventory,
     ) {}
 
@@ -73,6 +75,7 @@ class SiteDashboardService
                 return $latestHealth ? $this->buildHealthMetrics($latestHealth, $system) : null;
             },
             'cronJobs' => fn (): array => $this->cronJobs($system),
+            'osUpdates' => fn (): array => $this->osUpdates($system),
             // The Resources tab's history; deferred, and reloaded alone when its window changes.
             'siteResources' => Inertia::defer(fn (): array => $this->resources->forSystem($system, $now, $resourceDays), 'resources'),
             'packageAdvisories' => fn (): ?array => $this->packageAdvisories($system),
@@ -132,6 +135,24 @@ class SiteDashboardService
             'reported_at' => $system->packages_reported_at->toIso8601String(),
             'installed' => $system->packages()->installed()->count(),
             'vulnerable' => $this->vulnerablePackages->forSystems([$system->id])[$system->id] ?? [],
+        ];
+    }
+
+    /**
+     * The host's pending OS updates for the Resources tab: its server's when it
+     * has one (any of the server's sites may have reported them), else its own.
+     *
+     * @return array{server: ?array{id: int, name: string}, updates: ?array<string, mixed>}
+     */
+    private function osUpdates(MonitoredSystem $system): array
+    {
+        $server = $system->server;
+
+        return [
+            'server' => $server === null ? null : ['id' => $server->id, 'name' => $server->name],
+            'updates' => $server === null
+                ? ($this->specs->reportedOsUpdatesForSystems([$system->id])[$system->id] ?? null)
+                : $this->specs->reportedOsUpdates($server),
         ];
     }
 

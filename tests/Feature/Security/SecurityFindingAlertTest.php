@@ -9,6 +9,7 @@ use App\Models\Server;
 use App\Models\TelegramConfig;
 use App\Models\User;
 use App\Services\Security\SecurityFindingAlertService;
+use App\Services\Security\Sources\OsUpdatesSource;
 use App\Services\SystemServices\ConfigService;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -164,4 +165,17 @@ it('sends from security:evaluate once alerts are on', function () {
     $this->artisan('security:evaluate')->expectsOutputToContain('1 alerted');
 
     expect(securityAlertMessages())->toHaveCount(1);
+});
+
+it('alerts a host waiting for a reboot although the finding is only medium', function () {
+    Queue::fake();
+    ConfigService::set('security_alerts', true);
+    $reboot = alertFinding($this->server, ['source' => 'os_updates', 'fingerprint' => OsUpdatesSource::REBOOT_FINGERPRINT, 'severity' => 'medium']);
+    // Other medium findings, of the same source too, still wait for the overview.
+    alertFinding($this->server, ['source' => 'os_updates', 'fingerprint' => 'pending_updates', 'severity' => 'medium']);
+    alertFinding($this->site, ['fingerprint' => OsUpdatesSource::REBOOT_FINGERPRINT, 'severity' => 'medium']);
+
+    expect(app(SecurityFindingAlertService::class)->queueNew())->toBe(1);
+
+    Queue::assertPushed(SendSecurityFindingAlertJob::class, fn (SendSecurityFindingAlertJob $job) => $job->findingIds === [$reboot->id]);
 });
