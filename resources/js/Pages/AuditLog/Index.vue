@@ -20,6 +20,8 @@ const form = reactive({
     q: props.filters.q ?? '',
     type: props.filters.type ?? '',
     user: props.filters.user ?? '',
+    // One record's entries, set by the History tab's link; cleared by changing the kind.
+    subject: props.filters.subject ?? '',
     from: props.filters.from ?? '',
     to: props.filters.to ?? '',
 });
@@ -52,6 +54,7 @@ const TYPE_LABELS = {
     EmailMailbox: 'Email monitor',
     EmailRoutingRule: 'Email rule',
     AlertSound: 'Alert sound',
+    PersonalAccessToken: 'API token',
 };
 const typeLabel = (type) => TYPE_LABELS[type] ?? type;
 
@@ -105,7 +108,7 @@ const EVENT_TONES = {
                     </label>
                     <label class="audit-filter">
                         <span>Kind</span>
-                        <select v-model="form.type" class="audit-input">
+                        <select v-model="form.type" class="audit-input" @change="form.subject = ''">
                             <option value="">All</option>
                             <option v-for="type in types" :key="type" :value="type">{{ typeLabel(type) }}</option>
                         </select>
@@ -130,6 +133,11 @@ const EVENT_TONES = {
                         <button type="button" class="audit-button" @click="reset">Clear</button>
                     </div>
                 </form>
+
+                <p v-if="form.subject && form.type" class="text-sm text-muted">
+                    Showing one {{ typeLabel(form.type).toLowerCase() }}'s entries.
+                    <button type="button" class="text-(--text-accent) hover:underline" @click="form.subject = ''; apply()">Show every {{ typeLabel(form.type).toLowerCase() }}</button>
+                </p>
 
                 <div class="bg-dark-card rounded-lg border border-(--border-primary) overflow-hidden">
                     <div class="overflow-x-auto">
