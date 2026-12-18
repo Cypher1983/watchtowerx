@@ -30,6 +30,8 @@ class AuditLogController extends Controller
             'q' => ['nullable', 'string', 'max:'.self::SEARCH_MAX_LENGTH],
             'type' => ['nullable', 'string', 'max:100'],
             'user' => ['nullable', 'integer'],
+            // One record's entries, from its page's History tab; needs the type.
+            'subject' => ['nullable', 'integer'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
         ]);
@@ -39,6 +41,7 @@ class AuditLogController extends Controller
                 ->where('subject_label', 'like', '%'.addcslashes($q, '%_\\').'%')
                 ->orWhere('user_name', 'like', '%'.addcslashes($q, '%_\\').'%')))
             ->when($filters['type'] ?? null, fn (Builder $query, string $type) => $query->where('subject_type', $type))
+            ->when(($filters['subject'] ?? null) && ($filters['type'] ?? null), fn (Builder $query) => $query->where('subject_id', $filters['subject']))
             ->when($filters['user'] ?? null, fn (Builder $query, int $user) => $query->where('user_id', $user))
             ->when($filters['from'] ?? null, fn (Builder $query, string $from) => $query->where('created_at', '>=', $from.' 00:00:00'))
             ->when($filters['to'] ?? null, fn (Builder $query, string $to) => $query->where('created_at', '<=', $to.' 23:59:59'))
