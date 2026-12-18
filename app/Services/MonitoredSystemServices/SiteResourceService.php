@@ -6,6 +6,7 @@ namespace App\Services\MonitoredSystemServices;
 
 use App\Models\HealthLog;
 use App\Models\MonitoredSystem;
+use App\Models\MonitoredSystemHealthHour;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -13,45 +14,141 @@ use Illuminate\Support\Collection;
  * A site's resource history for its Resources tab, from the health logs its
  * BeaconX agent already sends: CPU, RAM and disk, the job queue, database
  * latency and connections, response time, active sessions and network
- * traffic, evenly sampled over the chosen window, plus the reboots the
- * agent's uptime gives away and each metric's peak.
+ * traffic, plus the reboots the agent's uptime gives away and each metric's
+ * peak. The last day is sampled from the health logs themselves; longer
+ * windows read the hourly summaries of health:rollup-hours (averages per hour,
+ * peaks the highest single report), falling back to sampled logs until a
+ * system has any.
  */
 class SiteResourceService
 {
     /** The windows the tab offers, in days. */
-    public const WINDOWS = [1, 7];
+    public const WINDOWS = [1, 7, 30];
 
     public const DEFAULT_WINDOW = 1;
 
     /** Points per chart; enough to see a shape, few enough to load quickly. */
     public const POINTS = 240;
 
+    /** Windows longer than this many days read the hourly summaries. */
+    private const RAW_MAX_DAYS = 1;
+
+    /** Each peak metric and the hourly column that holds its highest report. */
+    private const HOURLY_PEAK_COLUMNS = [
+        'cpu' => 'cpu_max',
+        'ram' => 'ram_max',
+        'disk' => 'disk_max',
+        'response_ms' => 'response_ms_max',
+        'db_latency_ms' => 'db_latency_ms_max',
+        'pending_jobs' => 'pending_jobs_max',
+    ];
+
     /** The peaks shown beside the charts. */
     private const PEAK_METRICS = ['cpu', 'ram', 'disk', 'response_ms', 'db_latency_ms', 'pending_jobs'];
 
     /**
-     * @return array{days: int, windows: list<int>, from: string, to: string, points: list<array<string, mixed>>, reboots: list<string>, uptime_seconds: ?int, reported_at: ?string, peaks: array<string, ?array{value: float|int, at: string}>}
+     * @return array{days: int, windows: list<int>, source: string, from: string, to: string, points: list<array<string, mixed>>, reboots: list<string>, uptime_seconds: ?int, reported_at: ?string, peaks: array<string, ?array{value: float|int, at: string}>}
      */
     public function forSystem(MonitoredSystem $system, CarbonInterface $now, int $days = self::DEFAULT_WINDOW): array
     {
         $days = in_array($days, self::WINDOWS, true) ? $days : self::DEFAULT_WINDOW;
         $from = $now->copy()->subDays($days);
 
-        $logs = $this->sampledLogs($system, $from);
-        $points = $this->points($logs);
-        $latest = $logs->last();
-
-        return [
+        $window = [
             'days' => $days,
             'windows' => self::WINDOWS,
             'from' => $from->toIso8601String(),
             'to' => $now->toIso8601String(),
+        ];
+
+        $hours = $days > self::RAW_MAX_DAYS
+            ? $system->healthHours()->where('hour_start', '>=', $from)->orderBy('hour_start')->get()
+            : collect();
+
+        if ($hours->isNotEmpty()) {
+            $latest = $system->healthLogs()->latest('created_at')->latest('id')->first(['id', 'meta_data', 'created_at']);
+
+            return $window + [
+                'source' => 'hourly',
+                'points' => $this->hourlyPoints($hours),
+                'reboots' => $hours->pluck('last_reboot_at')->filter()
+                    ->map(fn (CarbonInterface $at): string => $at->toIso8601String())->values()->all(),
+                'uptime_seconds' => $latest === null ? null : $this->int($latest->meta_data['uptime'] ?? null),
+                'reported_at' => $latest?->created_at?->toIso8601String(),
+                'peaks' => $this->hourlyPeaks($hours),
+            ];
+        }
+
+        $logs = $this->sampledLogs($system, $from);
+        $points = $this->points($logs);
+        $latest = $logs->last();
+
+        return $window + [
+            'source' => 'reports',
             'points' => $points,
             'reboots' => $this->reboots($logs),
             'uptime_seconds' => $latest === null ? null : $this->int($latest->meta_data['uptime'] ?? null),
             'reported_at' => $latest?->created_at?->toIso8601String(),
             'peaks' => $this->peaks($points),
         ];
+    }
+
+    /**
+     * One point per summarised hour, in the same shape as the sampled reports:
+     * averages where the hour has them, the highest report for counts, and
+     * network traffic as the hour's average rate.
+     *
+     * @param  Collection<int, MonitoredSystemHealthHour>  $hours
+     * @return list<array<string, mixed>>
+     */
+    private function hourlyPoints(Collection $hours): array
+    {
+        return $hours->map(function (MonitoredSystemHealthHour $hour): array {
+            $seconds = $hour->network_seconds;
+
+            return [
+                'at' => $hour->hour_start->toIso8601String(),
+                'cpu' => $this->float($hour->cpu_avg),
+                'ram' => $this->float($hour->ram_avg),
+                'disk' => $this->float($hour->disk_avg),
+                'pending_jobs' => $hour->pending_jobs_max,
+                'failed_jobs' => $hour->failed_jobs_max,
+                'sessions' => $hour->sessions_max,
+                'response_ms' => $this->float($hour->response_ms_avg),
+                'db_latency_ms' => $this->float($hour->db_latency_ms_avg),
+                'db_connections_pct' => $this->float($hour->db_connections_pct_max),
+                'rx_bps' => $seconds ? round((int) $hour->rx_bytes / $seconds, 1) : null,
+                'tx_bps' => $seconds ? round((int) $hour->tx_bytes / $seconds, 1) : null,
+            ];
+        })->values()->all();
+    }
+
+    /**
+     * The highest single report of each metric, and the hour it fell in.
+     *
+     * @param  Collection<int, MonitoredSystemHealthHour>  $hours
+     * @return array<string, ?array{value: float|int, at: string}>
+     */
+    private function hourlyPeaks(Collection $hours): array
+    {
+        $peaks = [];
+
+        foreach (self::HOURLY_PEAK_COLUMNS as $metric => $column) {
+            $peak = null;
+
+            foreach ($hours as $hour) {
+                $value = $hour->{$column};
+                $value = $value === null ? null : (is_int($value) ? $value : (float) $value);
+
+                if ($value !== null && ($peak === null || $value > $peak['value'])) {
+                    $peak = ['value' => $value, 'at' => $hour->hour_start->toIso8601String()];
+                }
+            }
+
+            $peaks[$metric] = $peak;
+        }
+
+        return $peaks;
     }
 
     /**
