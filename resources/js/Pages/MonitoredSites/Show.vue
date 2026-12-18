@@ -15,6 +15,7 @@ import CronJobsPanel from '@/Components/Dashboard/CronJobsPanel.vue';
 import PackageAdvisoriesPanel from '@/Components/Dashboard/PackageAdvisoriesPanel.vue';
 import PackageInventoryPanel from '@/Components/Site/PackageInventoryPanel.vue';
 import SiteResourcesPanel from '@/Components/Site/SiteResourcesPanel.vue';
+import OsUpdatesCard from '@/Components/Servers/OsUpdatesCard.vue';
 import SecurityFindingsPanel from '@/Components/Security/SecurityFindingsPanel.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
@@ -40,6 +41,8 @@ const props = defineProps({
     packageInventory: { type: Object, default: null },
     // The Resources tab's BeaconX history over its window (SiteResourceService); deferred.
     siteResources: { type: Object, default: null },
+    // The host's pending OS updates: { server: { id, name } | null, updates: {…} | null }.
+    osUpdates: { type: Object, default: null },
     // Open security findings of the site and its server, worst first, with a grade (SecurityPanelService).
     securityFindings: { type: Object, default: null },
     dateRange: Object,
@@ -730,6 +733,9 @@ const formatDate = (dateString) => {
                 </template>
 
                 <template #resources>
+                    <div class="max-w-sm mb-4">
+                        <OsUpdatesCard :updates="osUpdates?.updates" :about="osUpdates?.server ? `Server ${osUpdates.server.name}` : 'This site\'s host'" />
+                    </div>
                     <div class="site-tab-card">
                         <SiteResourcesPanel v-if="siteResources" :resources="siteResources" />
                         <p v-else class="text-sm text-muted">Loading resource history…</p>
