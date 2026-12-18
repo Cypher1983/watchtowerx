@@ -54,6 +54,8 @@ const props = defineProps({
     // The site's own alert contacts; emails only for those who may edit the site.
     siteContacts: { type: Array, default: () => [] },
     canEditSite: { type: Boolean, default: false },
+    canManageMaintenance: { type: Boolean, default: false },
+    canManageCronJobs: { type: Boolean, default: false },
     maintenanceSchedules: { type: Array, default: () => [] },
     // Resolv outage tickets, newest first (OutageTicketHistoryService).
     outageTickets: { type: Array, default: () => [] },
@@ -757,7 +759,7 @@ const formatDate = (dateString) => {
                 </template>
 
                 <template #cron>
-                    <CronJobsPanel :jobs="cronJobs" :site-id="props.site?.id ?? null" :can-edit="canEditSite" />
+                    <CronJobsPanel :jobs="cronJobs" :site-id="props.site?.id ?? null" :can-edit="canManageCronJobs" />
                 </template>
 
                 <template #security>
@@ -785,7 +787,7 @@ const formatDate = (dateString) => {
                 <template #details>
                     <div class="site-tab-card">
                         <SiteDetails v-if="props.site" :site="props.site" />
-                        <MaintenanceSchedules v-if="props.site" :site-id="props.site.id" :schedules="maintenanceSchedules" :can-edit="canEditSite" />
+                        <MaintenanceSchedules v-if="props.site" :site-id="props.site.id" :schedules="maintenanceSchedules" :can-edit="canManageMaintenance" />
                     </div>
                 </template>
             </AppTabs>
