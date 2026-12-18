@@ -2,6 +2,7 @@
 import PageHeader from '@/Components/PageHeader.vue';
 import AppBadge from '@/Components/AppBadge.vue';
 import AppTabs from '@/Components/AppTabs.vue';
+import AuditHistory from '@/Components/Audit/AuditHistory.vue';
 import { computed, ref } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -18,7 +19,9 @@ const props = defineProps({
     user: {
         type: Object,
         required: true
-    }
+    },
+    // Recent audit entries, or null without the audit log permission.
+    history: { type: Array, default: null },
 });
 
 const page = usePage();
@@ -27,6 +30,7 @@ const tab = ref('profile');
 const tabs = computed(() => [
     { key: 'profile', label: 'Profile' },
     { key: 'access', label: 'Roles & permissions', count: props.user.permissions?.length ?? 0 },
+    ...(props.history ? [{ key: 'history', label: 'History' }] : []),
 ]);
 
 // Refused action (e.g. deactivating the last active admin).
@@ -175,6 +179,10 @@ const getStatusText = (isActive) => {
                                         <p v-else class="text-sm text-muted">No permissions</p>
                                     </div>
                                 </div>
+                            </template>
+
+                            <template v-if="history" #history>
+                                <AuditHistory :entries="history" subject-type="User" :subject-id="user.id" />
                             </template>
                         </AppTabs>
                     </div>

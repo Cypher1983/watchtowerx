@@ -175,6 +175,10 @@
                                     </div>
                                 </div>
                             </template>
+
+                            <template v-if="history" #history>
+                                <AuditHistory :entries="history" subject-type="Role" :subject-id="role.id" />
+                            </template>
                         </AppTabs>
                     </div>
                 </div>
@@ -187,6 +191,7 @@
 import PageHeader from '@/Components/PageHeader.vue';
 import AppBadge from '@/Components/AppBadge.vue';
 import AppTabs from '@/Components/AppTabs.vue';
+import AuditHistory from '@/Components/Audit/AuditHistory.vue';
 import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -198,12 +203,15 @@ import { useConfirm } from '@/composables/useConfirm.js';
 
 const props = defineProps({
     role: Object,
+    // Recent audit entries, or null without the audit log permission.
+    history: { type: Array, default: null },
 });
 
 const tab = ref('permissions');
 const tabs = computed(() => [
     { key: 'permissions', label: 'Permissions', count: props.role.permissions.length },
     { key: 'users', label: 'Users', count: props.role.users.length },
+    ...(props.history ? [{ key: 'history', label: 'History' }] : []),
 ]);
 
 const { confirm } = useConfirm();
