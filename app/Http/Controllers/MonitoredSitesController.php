@@ -236,7 +236,7 @@ class MonitoredSitesController extends Controller
         $canEdit = $request->user()->can('update', $monitoredSite);
 
         return Inertia::render('MonitoredSites/Show', [
-            ...$this->siteDashboard->props($monitoredSite->id, $startDate, $endDate, $now),
+            ...$this->siteDashboard->props($monitoredSite->id, $startDate, $endDate, $now, $request->resourceDays()),
             // With the acknowledgement fields for the site header.
             'site' => fn (): MonitoredSystem => $this->siteRecord($monitoredSite)->withOutageAcknowledgement()
                 // Open ticket in the header: an alerted outage with no Resolv ticket yet.

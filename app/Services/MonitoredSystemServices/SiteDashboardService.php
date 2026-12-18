@@ -30,6 +30,7 @@ class SiteDashboardService
         private readonly DashboardAnalyticsService $analytics,
         private readonly VulnerablePackageService $vulnerablePackages,
         private readonly SecurityPanelService $security,
+        private readonly SiteResourceService $resources,
         private readonly PackageInventoryService $packageInventory,
     ) {}
 
@@ -40,7 +41,7 @@ class SiteDashboardService
      *
      * @return array<string, mixed>
      */
-    public function props(int $systemId, Carbon $startDate, Carbon $endDate, Carbon $now): array
+    public function props(int $systemId, Carbon $startDate, Carbon $endDate, Carbon $now, int $resourceDays = SiteResourceService::DEFAULT_WINDOW): array
     {
         // Loaded up front: most props need it, and a missing system must 404.
         $system = $this->system($systemId, $now);
@@ -72,6 +73,8 @@ class SiteDashboardService
                 return $latestHealth ? $this->buildHealthMetrics($latestHealth, $system) : null;
             },
             'cronJobs' => fn (): array => $this->cronJobs($system),
+            // The Resources tab's history; deferred, and reloaded alone when its window changes.
+            'siteResources' => Inertia::defer(fn (): array => $this->resources->forSystem($system, $now, $resourceDays), 'resources'),
             'packageAdvisories' => fn (): ?array => $this->packageAdvisories($system),
             // Every installed Composer and npm version and the last month's changes, for the Packages tab.
             'packageInventory' => Inertia::defer(fn (): array => $this->packageInventory->forSystem($system, $now), 'packages'),

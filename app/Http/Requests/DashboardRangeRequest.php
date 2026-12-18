@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Services\MonitoredSystemServices\SiteResourceService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,6 +33,8 @@ class DashboardRangeRequest extends FormRequest
         return [
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', Rule::when($this->filled('start_date'), 'after_or_equal:start_date')],
+            // The site page's Resources tab window, in days.
+            'resources_days' => ['nullable', 'integer', Rule::in(SiteResourceService::WINDOWS)],
         ];
     }
 
@@ -45,6 +48,11 @@ class DashboardRangeRequest extends FormRequest
         $end = Carbon::parse($this->validated('end_date'));
 
         return $end->isToday() ? $now->copy() : $end->endOfDay();
+    }
+
+    public function resourceDays(): int
+    {
+        return $this->filled('resources_days') ? (int) $this->validated('resources_days') : SiteResourceService::DEFAULT_WINDOW;
     }
 
     public function startDate(Carbon $endDate): Carbon
