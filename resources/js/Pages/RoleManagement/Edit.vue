@@ -61,7 +61,7 @@
                         <template #permissions>
                         <FormSection title="Permissions" description="Users with this role get every permission ticked here.">
                         <div>
-                            <PermissionGrid v-model="form.permissions" :permissions="permissions" />
+                            <PermissionGrid v-model="form.permissions" :permissions="permissions" :help="permissionHelp" />
 
                             <InputError class="mt-2" :message="form.errors.permissions" />
                         </div>
@@ -115,6 +115,7 @@ import { useConfirm } from '@/composables/useConfirm.js';
 const props = defineProps({
     role: Object,
     permissions: Object,
+    permissionHelp: { type: Object, default: () => ({ areas: {}, permissions: {} }) },
 });
 
 const form = useForm({

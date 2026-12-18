@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 // Permissions as a grid of areas (rows) against actions (columns), with a
 // select-all for each row and column. Names that don't fit a column are listed
@@ -7,6 +7,8 @@ import { computed } from 'vue';
 const props = defineProps({
     // { Group: [{ name: 'view isps', formatted_name: 'View Isps' }, ...], ... } as the role pages receive it.
     permissions: { type: Object, required: true },
+    // { areas: { 'isps': '…' }, permissions: { 'toggle isps': '…' } } from PermissionCatalog.
+    help: { type: Object, default: () => ({ areas: {}, permissions: {} }) },
 });
 
 // The permission names that are ticked.
@@ -30,7 +32,13 @@ const parsed = computed(() => all.value.map((permission) => {
     return { ...permission, action: inGrid ? first : null, area: inGrid ? rest.join(' ') : null };
 }));
 
-const rows = computed(() => {
+// Filters areas and other permissions by their name or description.
+const search = ref('');
+const term = computed(() => search.value.trim().toLowerCase());
+const areaHelp = (area) => props.help.areas?.[area] ?? '';
+const permissionHelp = (name) => props.help.permissions?.[name] ?? '';
+
+const allRows = computed(() => {
     const byArea = new Map();
     for (const permission of parsed.value.filter((p) => p.action)) {
         if (!byArea.has(permission.area)) byArea.set(permission.area, { area: permission.area, label: AREA_LABELS[permission.area] ?? capitalise(permission.area), cells: {} });
@@ -39,9 +47,17 @@ const rows = computed(() => {
     return [...byArea.values()];
 });
 
-const columns = computed(() => ACTIONS.filter((action) => rows.value.some((row) => row.cells[action])));
+const rows = computed(() => (term.value === ''
+    ? allRows.value
+    : allRows.value.filter((row) => [row.label, row.area, areaHelp(row.area), ...Object.values(row.cells).map(permissionHelp)]
+        .some((text) => text.toLowerCase().includes(term.value)))));
 
-const others = computed(() => parsed.value.filter((p) => !p.action));
+// Columns come from every area, so filtering never shifts them.
+const columns = computed(() => ACTIONS.filter((action) => allRows.value.some((row) => row.cells[action])));
+
+const others = computed(() => parsed.value
+    .filter((p) => !p.action)
+    .filter((p) => term.value === '' || `${p.name} ${permissionHelp(p.name)}`.toLowerCase().includes(term.value)));
 
 const isOn = (name) => selected.value.includes(name);
 
@@ -65,7 +81,16 @@ const columnNames = (action) => rows.value.map((row) => row.cells[action]).filte
 
 <template>
     <div class="permission-grid">
-        <div class="permission-grid__scroll">
+        <input
+            v-model="search"
+            type="search"
+            class="permission-grid__search"
+            placeholder="Find a permission"
+            aria-label="Find a permission"
+        />
+        <p v-if="term && !rows.length && !others.length" class="permission-grid__empty">No permission matches “{{ search }}”.</p>
+
+        <div v-show="rows.length" class="permission-grid__scroll">
             <table class="permission-grid__table">
                 <thead>
                     <tr>
@@ -97,6 +122,7 @@ const columnNames = (action) => rows.value.map((row) => row.cells[action]).filte
                                 />
                                 {{ row.label }}
                             </label>
+                            <span v-if="areaHelp(row.area)" class="permission-grid__help">{{ areaHelp(row.area) }}</span>
                         </th>
                         <td v-for="action in columns" :key="action">
                             <input
@@ -104,6 +130,7 @@ const columnNames = (action) => rows.value.map((row) => row.cells[action]).filte
                                 type="checkbox"
                                 :checked="isOn(row.cells[action])"
                                 :aria-label="`${ACTION_LABELS[action]} ${row.label.toLowerCase()}`"
+                                :title="permissionHelp(row.cells[action]) || undefined"
                                 @change="toggle(row.cells[action])"
                             />
                             <span v-else class="permission-grid__none" aria-hidden="true">—</span>
@@ -117,7 +144,10 @@ const columnNames = (action) => rows.value.map((row) => row.cells[action]).filte
             <legend>Other permissions</legend>
             <label v-for="permission in others" :key="permission.name" class="permission-grid__other">
                 <input type="checkbox" :checked="isOn(permission.name)" @change="toggle(permission.name)" />
-                {{ capitalise(permission.name) }}
+                <span>
+                    {{ capitalise(permission.name) }}
+                    <span v-if="permissionHelp(permission.name)" class="permission-grid__help">{{ permissionHelp(permission.name) }}</span>
+                </span>
             </label>
         </fieldset>
     </div>
@@ -184,6 +214,30 @@ const columnNames = (action) => rows.value.map((row) => row.cells[action]).filte
     height: 1.125rem;
     accent-color: var(--btn-primary-bg);
     cursor: pointer;
+}
+
+.permission-grid__search {
+    max-width: 20rem;
+    font-size: 0.875rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    background: var(--surface-subtle);
+    color: var(--text-primary);
+}
+
+.permission-grid__empty {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+}
+
+.permission-grid__help {
+    display: block;
+    margin-top: 0.125rem;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.35;
 }
 
 .permission-grid__none {
