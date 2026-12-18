@@ -38,6 +38,7 @@ class RolePermissionSeeder extends Seeder
             P::ViewMonitoredSystems, P::CreateMonitoredSystems, P::UpdateMonitoredSystems,
             P::DeleteMonitoredSystems, P::RestoreMonitoredSystems, P::ToggleMonitoredSystems,
             P::ExportMonitoredSystems, P::RegenerateBeaconTokens,
+            P::ManageMaintenance, P::RunSiteChecks, P::NotifyIsps, P::ManageOutageTickets, P::ManageCronJobs,
 
             P::ViewIsps, P::CreateIsps, P::UpdateIsps, P::DeleteIsps, P::ToggleIsps, P::ExportIsps,
 
