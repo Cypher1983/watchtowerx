@@ -6,6 +6,7 @@ use App\Http\Controllers\CronJobSettingsController;
 use App\Http\Controllers\DashboardsController;
 use App\Http\Controllers\EmailTestController;
 use App\Http\Controllers\ErrorsController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\IspController;
 use App\Http\Controllers\IspNotificationReferenceController;
 use App\Http\Controllers\IspOutageEmailController;
@@ -112,6 +113,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Fleet-wide security findings.
     Route::get('/security', [SecurityController::class, 'index'])->name('security.index');
+    Route::get('/help', [HelpController::class, 'index'])->name('help.index');
 
     // Ctrl K search: JSON for the palette in the layout.
     Route::get('/search', SearchController::class)->middleware('throttle:120,1')->name('search');
