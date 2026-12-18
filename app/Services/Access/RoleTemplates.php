@@ -27,10 +27,13 @@ class RoleTemplates
         P::ViewTelegramActivity,
     ];
 
-    /** Day-to-day running: acknowledge outages, set maintenance, pause and resume checks. */
+    /** Day-to-day running, without changing how sites are set up. */
     private const OPERATOR_EXTRA = [
-        P::UpdateMonitoredSystems,
         P::ToggleMonitoredSystems,
+        P::RunSiteChecks,
+        P::ManageMaintenance,
+        P::NotifyIsps,
+        P::ManageOutageTickets,
         P::UpdateServers,
         P::UpdateErrors,
         P::UpdateAlerts,
@@ -53,7 +56,7 @@ class RoleTemplates
             [
                 'key' => 'operator',
                 'label' => 'Operator',
-                'description' => 'A viewer who can also acknowledge outages, set maintenance, pause checks and run scheduled tasks.',
+                'description' => 'A viewer who can also acknowledge outages, run checks, mute alerts, email ISPs, open outage tickets, pause checks and run scheduled tasks, without changing site settings.',
                 'permissions' => $this->names([...self::VIEWER, ...self::OPERATOR_EXTRA]),
             ],
         ];
