@@ -20,7 +20,7 @@ class NotifyIspController extends Controller
 
     public function __invoke(Request $request, MonitoredSystem $monitoredSite): RedirectResponse
     {
-        $this->authorize('update', $monitoredSite);
+        $this->authorize('notifyIsp', $monitoredSite);
 
         if (! is_feature_enabled('isp_email_sending')) {
             return back()->with('error', 'Sending ISP outage emails is switched off in Settings.');

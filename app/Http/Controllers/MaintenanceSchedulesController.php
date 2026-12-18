@@ -22,7 +22,7 @@ class MaintenanceSchedulesController extends Controller
 
     public function store(Request $request, MonitoredSystem $monitoredSite): RedirectResponse
     {
-        $this->authorize('update', $monitoredSite);
+        $this->authorize('manageMaintenance', $monitoredSite);
 
         $validated = $request->validate([
             'days' => ['required', 'array', 'min:1'],
@@ -47,7 +47,7 @@ class MaintenanceSchedulesController extends Controller
 
     public function toggle(MonitoredSystem $monitoredSite, MaintenanceSchedule $schedule): RedirectResponse
     {
-        $this->authorize('update', $monitoredSite);
+        $this->authorize('manageMaintenance', $monitoredSite);
         abort_unless($schedule->monitored_system_id === $monitoredSite->id, 404);
 
         $schedule->update(['is_active' => ! $schedule->is_active]);
@@ -57,7 +57,7 @@ class MaintenanceSchedulesController extends Controller
 
     public function destroy(MonitoredSystem $monitoredSite, MaintenanceSchedule $schedule): RedirectResponse
     {
-        $this->authorize('update', $monitoredSite);
+        $this->authorize('manageMaintenance', $monitoredSite);
         abort_unless($schedule->monitored_system_id === $monitoredSite->id, 404);
 
         $schedule->delete();

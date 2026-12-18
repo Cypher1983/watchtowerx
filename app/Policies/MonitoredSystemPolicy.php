@@ -7,7 +7,6 @@ namespace App\Policies;
 use App\Enums\Permission;
 use App\Models\MonitoredSystem;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class MonitoredSystemPolicy extends BasePolicy
 {
@@ -100,10 +99,38 @@ class MonitoredSystemPolicy extends BasePolicy
 
     /**
      * Running an HTTP check on demand records a result like a scheduled check,
-     * so it needs the right to change the site, not just to see it.
+     * so it needs its own permission, not just the right to see the site.
      */
     public function runCheck(User $user, MonitoredSystem $monitoredSystem): bool
     {
-        return $this->allows($user, Permission::UpdateMonitoredSystems);
+        return $this->allows($user, Permission::RunSiteChecks);
+    }
+
+    /**
+     * Muting a site's alerts: recurring maintenance schedules, the deploy
+     * maintenance API and Telegram's Mute button. The one-off window on Edit
+     * site stays with editing the site.
+     */
+    public function manageMaintenance(User $user, MonitoredSystem $monitoredSystem): bool
+    {
+        return $this->allows($user, Permission::ManageMaintenance);
+    }
+
+    /** Sending the site's outage email to its ISP, from the site page or Telegram. */
+    public function notifyIsp(User $user, MonitoredSystem $monitoredSystem): bool
+    {
+        return $this->allows($user, Permission::NotifyIsps);
+    }
+
+    /** Opening a Resolv ticket for an outage that has none, and retrying a failed step. */
+    public function manageOutageTicket(User $user, MonitoredSystem $monitoredSystem): bool
+    {
+        return $this->allows($user, Permission::ManageOutageTickets);
+    }
+
+    /** A cron job's settings: friendly name, owner, limits, mute. */
+    public function manageCronJobs(User $user, MonitoredSystem $monitoredSystem): bool
+    {
+        return $this->allows($user, Permission::ManageCronJobs);
     }
 }

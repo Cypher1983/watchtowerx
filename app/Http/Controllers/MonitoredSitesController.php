@@ -233,19 +233,23 @@ class MonitoredSitesController extends Controller
         $now = Carbon::now();
         $endDate = $request->endDate($now);
         $startDate = $request->startDate($endDate);
-        $canEdit = $request->user()->can('update', $monitoredSite);
+        $user = $request->user();
+        $canEdit = $user->can('update', $monitoredSite);
+        $canManageTicket = $user->can('manageOutageTicket', $monitoredSite);
 
         return Inertia::render('MonitoredSites/Show', [
             ...$this->siteDashboard->props($monitoredSite->id, $startDate, $endDate, $now, $request->resourceDays()),
             // With the acknowledgement fields for the site header.
             'site' => fn (): MonitoredSystem => $this->siteRecord($monitoredSite)->withOutageAcknowledgement()
                 // Open ticket in the header: an alerted outage with no Resolv ticket yet.
-                ->setAttribute('can_open_ticket', $canEdit && $this->resolvOutages->canOpenFor($monitoredSite))
+                ->setAttribute('can_open_ticket', $canManageTicket && $this->resolvOutages->canOpenFor($monitoredSite))
                 // Notify ISP in the header, while WatchTowerX sends ISP emails itself.
-                ->setAttribute('isp_email', $canEdit ? $this->ispOutageEmail->forSiteHeader($monitoredSite) : null),
+                ->setAttribute('isp_email', $user->can('notifyIsp', $monitoredSite) ? $this->ispOutageEmail->forSiteHeader($monitoredSite) : null),
             'siteContacts' => fn (): array => $this->siteContacts($monitoredSite, $canEdit),
-            'outageTickets' => fn (): array => $this->outageTickets->forSite($monitoredSite, $canEdit),
+            'outageTickets' => fn (): array => $this->outageTickets->forSite($monitoredSite, $canManageTicket),
             'canEditSite' => $canEdit,
+            'canManageMaintenance' => $user->can('manageMaintenance', $monitoredSite),
+            'canManageCronJobs' => $user->can('manageCronJobs', $monitoredSite),
             'maintenanceSchedules' => fn (): array => $this->maintenanceSchedules->forSite($monitoredSite),
         ]);
     }

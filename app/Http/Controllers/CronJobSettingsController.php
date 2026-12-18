@@ -26,7 +26,7 @@ class CronJobSettingsController extends Controller
 
     public function __invoke(Request $request, MonitoredSystem $monitoredSite, MonitoredSystemCronJob $cronJob): RedirectResponse
     {
-        $this->authorize('update', $monitoredSite);
+        $this->authorize('manageCronJobs', $monitoredSite);
         abort_unless($cronJob->monitored_system_id === $monitoredSite->id, 404);
 
         $validated = $request->validate([

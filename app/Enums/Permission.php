@@ -24,6 +24,13 @@ enum Permission: string
 
     case RegenerateBeaconTokens = 'regenerate beacon tokens';
 
+    // Actions on a site that once came with editing it.
+    case ManageMaintenance = 'manage maintenance';
+    case RunSiteChecks = 'run site checks';
+    case NotifyIsps = 'notify isps';
+    case ManageOutageTickets = 'manage outage tickets';
+    case ManageCronJobs = 'manage cron jobs';
+
     case CreateIsps = 'create isps';
     case DeleteIsps = 'delete isps';
     case ExportIsps = 'export isps';
