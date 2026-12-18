@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\MaintenanceWindowController;
 use App\Http\Controllers\Api\SystemStatusController;
+use App\Services\Auth\ApiTokenService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
@@ -52,10 +53,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
             'name' => 'required|string|max:255',
             // Omitted: a full-access token, as before. Listed: only these abilities.
             'abilities' => 'sometimes|array|min:1',
-            'abilities.*' => ['string', Rule::in([SystemStatusController::ABILITY, MaintenanceWindowController::ABILITY])],
+            'abilities.*' => ['string', Rule::in(array_keys(ApiTokenService::ABILITIES))],
         ]);
 
-        $token = $request->user()->createToken($request->name, $request->input('abilities', ['*']));
+        $token = app(ApiTokenService::class)->create($request->user(), $request->name, $request->input('abilities', []));
 
         return response()->json([
             'success' => true,
@@ -78,7 +79,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     });
 
     Route::delete('/tokens/{token}', function (Request $request, $tokenId) {
-        $request->user()->tokens()->where('id', $tokenId)->delete();
+        app(ApiTokenService::class)->revoke($request->user(), (int) $tokenId);
 
         return response()->json([
             'success' => true,
