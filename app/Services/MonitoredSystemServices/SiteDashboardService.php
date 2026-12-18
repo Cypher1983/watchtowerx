@@ -33,6 +33,7 @@ class SiteDashboardService
         private readonly SecurityPanelService $security,
         private readonly SiteResourceService $resources,
         private readonly ServerSpecService $specs,
+        private readonly AgentHealthService $agentHealth,
         private readonly PackageInventoryService $packageInventory,
     ) {}
 
@@ -76,6 +77,12 @@ class SiteDashboardService
             },
             'cronJobs' => fn (): array => $this->cronJobs($system),
             'osUpdates' => fn (): array => $this->osUpdates($system),
+            // The Agent tab: reporting cadence, version, rejected reports and silences.
+            'agentHealth' => Inertia::defer(fn (): array => $this->agentHealth->forSystem(
+                $system,
+                $now,
+                (bool) request()->user()?->can('update', $system),
+            ), 'agent'),
             // The Resources tab's history; deferred, and reloaded alone when its window changes.
             'siteResources' => Inertia::defer(fn (): array => $this->resources->forSystem($system, $now, $resourceDays), 'resources'),
             'packageAdvisories' => fn (): ?array => $this->packageAdvisories($system),
