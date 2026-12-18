@@ -9,12 +9,14 @@ use App\Http\Requests\UpdateUserRequest;
 use App\Mail\WelcomeEmail;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Audit\AuditHistoryService;
 use App\Services\Audit\AuditLogger;
 use App\Services\SystemServices\CsvExporter;
 use App\Services\SystemServices\TimezoneService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -25,6 +27,7 @@ class UserManagementController extends Controller
 {
     public function __construct(
         private readonly AuditLogger $audit,
+        private readonly AuditHistoryService $history,
     ) {}
 
     /**
@@ -152,6 +155,8 @@ class UserManagementController extends Controller
                 'created_at' => $user->created_at->format(TimezoneService::DISPLAY_DATETIME),
                 'updated_at' => $user->updated_at->format(TimezoneService::DISPLAY_DATETIME),
             ],
+            // Recent audit entries for the History tab, only for those who may read the audit log.
+            'history' => Gate::allows('view-audit-log') ? $this->history->forUser($user) : null,
         ]);
     }
 

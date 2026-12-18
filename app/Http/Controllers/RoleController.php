@@ -7,12 +7,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreRoleRequest;
 use App\Http\Requests\UpdateRoleRequest;
 use App\Models\Role;
+use App\Services\Audit\AuditHistoryService;
 use App\Services\Audit\AuditLogger;
 use App\Services\SystemServices\CsvExporter;
 use App\Services\SystemServices\TimezoneService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Permission\Models\Permission;
@@ -22,6 +24,7 @@ class RoleController extends Controller
 {
     public function __construct(
         private readonly AuditLogger $audit,
+        private readonly AuditHistoryService $history,
     ) {}
 
     /**
@@ -160,6 +163,8 @@ class RoleController extends Controller
                 'created_at' => $role->created_at ? $role->created_at->format(TimezoneService::DISPLAY_DATETIME) : 'N/A',
                 'updated_at' => $role->updated_at ? $role->updated_at->format(TimezoneService::DISPLAY_DATETIME) : 'N/A',
             ],
+            // Recent audit entries for the History tab, only for those who may read the audit log.
+            'history' => Gate::allows('view-audit-log') ? $this->history->forRole($role) : null,
         ]);
     }
 
