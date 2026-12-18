@@ -19,6 +19,8 @@ const props = defineProps({
         type: Object,
         required: true
     },
+    // Whether the user may note an ISP reference on its outage emails.
+    canEditNotifications: { type: Boolean, default: false },
     // Outage emails to this ISP (IspNotificationHistoryService).
     notifications: {
         type: Object,
@@ -142,7 +144,7 @@ const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
                                 </section>
                             </template>
                             <template #notifications>
-                                <IspNotificationsPanel :notifications="notifications" />
+                                <IspNotificationsPanel :notifications="notifications" :isp-id="isp.id" :can-edit="canEditNotifications" />
                             </template>
                             <template #details>
                                 <div class="space-y-6">
