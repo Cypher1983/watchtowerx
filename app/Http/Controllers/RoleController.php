@@ -113,7 +113,7 @@ class RoleController extends Controller
         ]);
 
         // Assign permissions if provided
-        if (!empty($validated['permissions'])) {
+        if (! empty($validated['permissions'])) {
             $role->givePermissionTo($validated['permissions']);
             $this->audit->recordList($role, 'permissions', [], $validated['permissions']);
         }
@@ -211,7 +211,7 @@ class RoleController extends Controller
         $validated = $request->validated();
 
         // Don't allow updating admin role name
-        if (!$role->isAdmin()) {
+        if (! $role->isAdmin()) {
             $role->update([
                 'name' => $validated['name'],
             ]);
@@ -246,14 +246,14 @@ class RoleController extends Controller
         // Additional check to prevent admin role deletion
         if ($role->isAdmin()) {
             return back()->withErrors([
-                'delete' => 'Cannot delete the admin role.'
+                'delete' => 'Cannot delete the admin role.',
             ]);
         }
 
         // Check if role is assigned to any users
         if ($role->users()->count() > 0) {
             return back()->withErrors([
-                'delete' => 'Cannot delete role that is assigned to users. Please remove all users from this role first.'
+                'delete' => 'Cannot delete role that is assigned to users. Please remove all users from this role first.',
             ]);
         }
 
@@ -320,7 +320,7 @@ class RoleController extends Controller
 
         if ($deletableRoles->isEmpty()) {
             return back()->withErrors([
-                'bulk_action' => 'No roles can be deleted. Admin role cannot be deleted, and roles assigned to users must be unassigned first.'
+                'bulk_action' => 'No roles can be deleted. Admin role cannot be deleted, and roles assigned to users must be unassigned first.',
             ]);
         }
 

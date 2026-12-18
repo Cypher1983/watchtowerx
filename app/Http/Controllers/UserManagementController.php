@@ -15,7 +15,6 @@ use App\Services\SystemServices\TimezoneService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -116,7 +115,7 @@ class UserManagementController extends Controller
         ]);
 
         // Assign roles if provided
-        if (!empty($validated['roles'])) {
+        if (! empty($validated['roles'])) {
             $user->assignRole($validated['roles']);
             $this->audit->recordList($user, 'roles', [], $validated['roles']);
         }
@@ -203,7 +202,7 @@ class UserManagementController extends Controller
         ];
 
         // Only update password if provided
-        if (!empty($validated['password'])) {
+        if (! empty($validated['password'])) {
             $updateData['password'] = bcrypt($validated['password']);
         }
 
@@ -283,7 +282,7 @@ class UserManagementController extends Controller
             ]);
         }
 
-        $user->update(['is_active' => !$user->is_active]);
+        $user->update(['is_active' => ! $user->is_active]);
 
         $message = $user->is_active ? 'User activated successfully.' : 'User deactivated successfully.';
 
@@ -331,12 +330,12 @@ class UserManagementController extends Controller
 
             case 'delete':
                 // Prevent deletion of admin users if it would leave no admins
-                $adminUsers = $users->filter(fn($user) => $user->hasRole('admin'));
+                $adminUsers = $users->filter(fn ($user) => $user->hasRole('admin'));
                 $remainingAdmins = User::role('admin')->whereNotIn('id', $validated['user_ids'])->count();
 
                 if ($adminUsers->count() > 0 && $remainingAdmins == 0) {
                     return back()->withErrors([
-                        'bulk_action' => 'Cannot delete all admin users.'
+                        'bulk_action' => 'Cannot delete all admin users.',
                     ]);
                 }
 
@@ -432,7 +431,7 @@ class UserManagementController extends Controller
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'label' => $user->name . ' (' . $user->email . ')',
+                    'label' => $user->name.' ('.$user->email.')',
                 ];
             });
 
