@@ -124,10 +124,10 @@ class SendServerCronJobAlertJob implements ShouldBeUniqueUntilProcessing, Should
      */
     private function summary(Collection $problems, Collection $recovered, CronJobAlertService $alerts): string
     {
-        $parts = $problems->map(fn (MonitoredSystemCronJob $job) => "{$job->name} {$alerts->describe($job)}");
+        $parts = $problems->map(fn (MonitoredSystemCronJob $job) => "{$job->label()} {$alerts->describe($job)}");
 
         if ($recovered->isNotEmpty()) {
-            $parts->push('recovered: '.$recovered->pluck('name')->implode(', '));
+            $parts->push('recovered: '.$recovered->map(fn (MonitoredSystemCronJob $job): string => $job->label())->implode(', '));
         }
 
         return 'Cron jobs: '.$parts->implode('; ');
@@ -192,7 +192,7 @@ class SendServerCronJobAlertJob implements ShouldBeUniqueUntilProcessing, Should
         if ($problems->isNotEmpty()) {
             $lines = $problems
                 ->groupBy(fn (MonitoredSystemCronJob $job) => $job->name.'|'.$alerts->describe($job))
-                ->map(fn (Collection $jobs) => '• '.$e($jobs->first()->name).': '.$e($alerts->describe($jobs->first())).' \\('.$e($apps($jobs)).'\\)');
+                ->map(fn (Collection $jobs) => '• '.$e($jobs->first()->label()).': '.$e($alerts->describe($jobs->first())).' \\('.$e($apps($jobs)).'\\)');
 
             $message .= "*Needs attention:*\n".$lines->implode("\n")."\n";
         }
@@ -200,7 +200,7 @@ class SendServerCronJobAlertJob implements ShouldBeUniqueUntilProcessing, Should
         if ($recovered->isNotEmpty()) {
             $lines = $recovered
                 ->groupBy('name')
-                ->map(fn (Collection $jobs) => '• '.$e($jobs->first()->name).' \\('.$e($apps($jobs)).'\\)');
+                ->map(fn (Collection $jobs) => '• '.$e($jobs->first()->label()).' \\('.$e($apps($jobs)).'\\)');
 
             $message .= "*Recovered:*\n".$lines->implode("\n")."\n";
         }
@@ -224,7 +224,7 @@ class SendServerCronJobAlertJob implements ShouldBeUniqueUntilProcessing, Should
             Mail::to($recipients)->send(new CronJobAlert(
                 $system,
                 $problems->map(fn (MonitoredSystemCronJob $job) => ['name' => $job->name, 'description' => $alerts->describe($job)])->values()->all(),
-                $recovered->pluck('name')->values()->all(),
+                $recovered->map(fn (MonitoredSystemCronJob $job): string => $job->label())->values()->all(),
             ));
         } catch (\Exception $e) {
             Log::error('SendServerCronJobAlertJob: email send failed', [

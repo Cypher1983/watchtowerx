@@ -81,10 +81,10 @@ class SendCronJobAlertJob implements ShouldQueue
         }
 
         $problemLines = $problems
-            ->map(fn (MonitoredSystemCronJob $job) => ['name' => $job->name, 'description' => $alerts->describe($job)])
+            ->map(fn (MonitoredSystemCronJob $job) => ['name' => $job->label(), 'description' => $alerts->describe($job)])
             ->values()
             ->all();
-        $recoveredNames = $recovered->pluck('name')->values()->all();
+        $recoveredNames = $recovered->map(fn (MonitoredSystemCronJob $job): string => $job->label())->values()->all();
 
         if ($telegramEnabled) {
             $this->sendTelegram($telegram, $channels, $problemLines, $recoveredNames);
@@ -107,10 +107,10 @@ class SendCronJobAlertJob implements ShouldQueue
      */
     private function summary(Collection $problems, Collection $recovered, CronJobAlertService $alerts): string
     {
-        $parts = $problems->map(fn (MonitoredSystemCronJob $job) => "{$job->name} {$alerts->describe($job)}");
+        $parts = $problems->map(fn (MonitoredSystemCronJob $job) => "{$job->label()} {$alerts->describe($job)}");
 
         if ($recovered->isNotEmpty()) {
-            $parts->push('recovered: '.$recovered->pluck('name')->implode(', '));
+            $parts->push('recovered: '.$recovered->map(fn (MonitoredSystemCronJob $job): string => $job->label())->implode(', '));
         }
 
         return 'Cron jobs: '.$parts->implode('; ');

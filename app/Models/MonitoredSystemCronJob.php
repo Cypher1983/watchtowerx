@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,11 +16,33 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class MonitoredSystemCronJob extends Model
 {
+    use Audited;
+
     public const STATUSES = ['running', 'success', 'failed', 'interrupted'];
+
+    public const CRITICALITIES = ['low', 'normal', 'high', 'critical'];
+
+    /** The settings people edit on the site page; the rest follows the beacon. */
+    public const SETTINGS = [
+        'display_name',
+        'owner',
+        'criticality',
+        'notify_on_success',
+        'must_succeed_within_hours',
+        'max_run_minutes',
+        'muted',
+    ];
 
     protected $fillable = [
         'monitored_system_id',
         'name',
+        'display_name',
+        'owner',
+        'criticality',
+        'notify_on_success',
+        'must_succeed_within_hours',
+        'max_run_minutes',
+        'muted',
         'status',
         'started_at',
         'finished_at',
@@ -43,9 +66,36 @@ class MonitoredSystemCronJob extends Model
         'last_success_at' => 'datetime',
         'last_run_recorded_at' => 'datetime',
         'overdue' => 'boolean',
+        'notify_on_success' => 'boolean',
+        'must_succeed_within_hours' => 'integer',
+        'max_run_minutes' => 'integer',
+        'muted' => 'boolean',
         'last_reported_at' => 'datetime',
         'alerted_run_at' => 'datetime',
     ];
+
+    /**
+     * Only people's edits of the settings are recorded; the beacon's writes
+     * have no signed-in user, and the job's row goes with its system.
+     *
+     * @return list<string>
+     */
+    public function auditEvents(): array
+    {
+        return ['updated'];
+    }
+
+    /** @return list<string> */
+    public function auditIgnored(): array
+    {
+        return array_values(array_diff(array_keys($this->getAttributes()), self::SETTINGS));
+    }
+
+    /** The name people gave the job, else the name it runs under. */
+    public function label(): string
+    {
+        return $this->display_name ?: $this->name;
+    }
 
     /** @return BelongsTo<MonitoredSystem, $this> */
     public function monitoredSystem(): BelongsTo

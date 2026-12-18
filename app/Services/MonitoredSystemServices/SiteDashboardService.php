@@ -111,7 +111,16 @@ class SiteDashboardService
 
         return $system->cronJobs()->orderBy('name')->get()
             ->map(fn (MonitoredSystemCronJob $job): array => [
+                'id' => $job->id,
                 'name' => $job->name,
+                // Settings people give the job (CronJobSettingsController)
+                'display_name' => $job->display_name,
+                'owner' => $job->owner,
+                'criticality' => $job->criticality,
+                'notify_on_success' => (bool) $job->notify_on_success,
+                'must_succeed_within_hours' => $job->must_succeed_within_hours,
+                'max_run_minutes' => $job->max_run_minutes,
+                'muted' => (bool) $job->muted,
                 'status' => $job->status,
                 'problem' => $job->problem(),
                 'started_at' => $job->started_at?->toIso8601String(),
