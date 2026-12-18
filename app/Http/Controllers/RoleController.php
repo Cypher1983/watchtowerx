@@ -8,6 +8,8 @@ use App\Http\Requests\StoreRoleRequest;
 use App\Http\Requests\UpdateRoleRequest;
 use App\Models\Role;
 use App\Services\Access\PermissionCatalog;
+use App\Services\Access\RoleComparisonService;
+use App\Services\Access\RoleTemplates;
 use App\Services\Audit\AuditHistoryService;
 use App\Services\Audit\AuditLogger;
 use App\Services\SystemServices\CsvExporter;
@@ -27,6 +29,8 @@ class RoleController extends Controller
         private readonly AuditLogger $audit,
         private readonly AuditHistoryService $history,
         private readonly PermissionCatalog $catalog,
+        private readonly RoleTemplates $templates,
+        private readonly RoleComparisonService $comparison,
     ) {}
 
     /**
@@ -80,9 +84,17 @@ class RoleController extends Controller
     /**
      * Show the form for creating a new role.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
         $this->authorize('create', Role::class);
+
+        // Cloning starts from another role's permissions, which the person must be able to see.
+        $source = null;
+
+        if ($request->filled('from')) {
+            $source = Role::findOrFail($request->integer('from'));
+            $this->authorize('view', $source);
+        }
 
         $permissions = Permission::all(['id', 'name'])
             ->map(function ($permission) {
@@ -100,6 +112,44 @@ class RoleController extends Controller
             'permissions' => $permissions,
             // What each area and the less obvious permissions let a person do.
             'permissionHelp' => $this->catalog->forPage(),
+            'templates' => $this->templates->all(),
+            'cloneOf' => $source === null ? null : [
+                'id' => $source->id,
+                'name' => $source->name,
+                'permissions' => $source->permissions()->pluck('name')->all(),
+            ],
+        ]);
+    }
+
+    /**
+     * Up to four roles side by side, permission by permission. Read only; the
+     * page picks the roles, so it opens with none or one too.
+     */
+    public function compare(Request $request): Response
+    {
+        $this->authorize('viewAny', Role::class);
+
+        $validated = $request->validate([
+            'roles' => ['sometimes', 'array', 'max:'.RoleComparisonService::MAX_ROLES],
+            'roles.*' => ['integer', 'distinct'],
+        ]);
+
+        $ids = array_map('intval', $validated['roles'] ?? []);
+        $roles = Role::whereKey($ids)->get()
+            ->sortBy(fn (Role $role) => array_search($role->id, $ids, true))
+            ->values();
+
+        abort_if($roles->count() !== count($ids), 404);
+
+        foreach ($roles as $role) {
+            $this->authorize('view', $role);
+        }
+
+        return Inertia::render('RoleManagement/Compare', [
+            'comparison' => $this->comparison->compare($roles),
+            'maxRoles' => RoleComparisonService::MAX_ROLES,
+            'permissionHelp' => $this->catalog->forPage(),
+            'allRoles' => Role::orderBy('name')->get(['id', 'name'])->map(fn (Role $role) => ['id' => $role->id, 'name' => $role->name]),
         ]);
     }
 
@@ -164,6 +214,7 @@ class RoleController extends Controller
                 'users_count' => $role->users->count(),
                 'can_be_deleted' => $role->canBeDeleted(),
                 'is_admin' => $role->isAdmin(),
+                'can_clone' => Gate::allows('create', Role::class),
                 'created_at' => $role->created_at ? $role->created_at->format(TimezoneService::DISPLAY_DATETIME) : 'N/A',
                 'updated_at' => $role->updated_at ? $role->updated_at->format(TimezoneService::DISPLAY_DATETIME) : 'N/A',
             ],

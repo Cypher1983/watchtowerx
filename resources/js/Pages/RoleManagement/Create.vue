@@ -46,6 +46,25 @@
 
                         <template #permissions>
                         <FormSection title="Permissions" description="Users with this role get every permission ticked here.">
+                        <p v-if="cloneOf" class="role-start__note">
+                            Copied from <strong>{{ cloneOf.name }}</strong>; change anything before you save.
+                        </p>
+                        <div v-else-if="templates.length" class="role-start">
+                            <span class="role-start__label">Start from</span>
+                            <div class="role-start__options">
+                                <button
+                                    v-for="template in templates"
+                                    :key="template.key"
+                                    type="button"
+                                    class="role-start__option"
+                                    :aria-pressed="chosenTemplate === template.key"
+                                    @click="applyTemplate(template)"
+                                >
+                                    <span class="role-start__name">{{ template.label }}</span>
+                                    <span class="role-start__description">{{ template.description }}</span>
+                                </button>
+                            </div>
+                        </div>
                         <div>
                             <PermissionGrid v-model="form.permissions" :permissions="permissions" :help="permissionHelp" />
 
@@ -88,12 +107,23 @@ import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard.js'
 const props = defineProps({
     permissions: Object,
     permissionHelp: { type: Object, default: () => ({ areas: {}, permissions: {} }) },
+    templates: { type: Array, default: () => [] },
+    // { id, name, permissions } when cloning a role
+    cloneOf: { type: Object, default: null },
 });
 
 const form = useForm({
-    name: '',
-    permissions: [],
+    name: props.cloneOf ? `${props.cloneOf.name}-copy` : '',
+    permissions: props.cloneOf ? [...props.cloneOf.permissions] : [],
 });
+
+// A template replaces the ticked permissions; the person can change them after.
+const chosenTemplate = ref(null);
+
+const applyTemplate = (template) => {
+    chosenTemplate.value = template.key;
+    form.permissions = [...template.permissions];
+};
 
 useUnsavedChangesGuard(form);
 
@@ -104,7 +134,8 @@ const tabs = [
     { key: 'permissions', label: 'Permissions', fields: ['permissions'] },
 ];
 
-const activeTab = ref('role');
+// A clone opens on its permissions, which is what the person came to change.
+const activeTab = ref(props.cloneOf ? 'permissions' : 'role');
 
 const submitForm = () => {
     form.post(route('roles.store'));
@@ -112,3 +143,54 @@ const submitForm = () => {
 
 </script>
 
+<style scoped>
+.role-start {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.role-start__label {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.role-start__options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 0.75rem;
+}
+
+.role-start__option {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+}
+
+.role-start__option[aria-pressed='true'] {
+    border-color: var(--text-accent);
+    box-shadow: 0 0 0 1px var(--text-accent);
+}
+
+.role-start__name {
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.role-start__description,
+.role-start__note {
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+}
+
+.role-start__note {
+    margin-bottom: 1rem;
+}
+</style>
