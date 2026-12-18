@@ -7,12 +7,16 @@ const page = usePage();
 const can = computed(() => page.props.auth?.user?.can ?? {});
 
 // `can` names a flag shared by SharePermissions; a section shows only when the
-// user holds it. `image` is a file under public/images/help (added with the screenshots).
+// user holds it. `images` are files under public/images/help (made by scripts/help-screenshots.cjs).
 const allSections = [
     {
         id: 'getting-started',
         title: 'Getting started',
         intro: 'WatchTowerX watches your websites and servers and tells you when something is wrong.',
+        images: [
+            { file: 'dashboard.png', caption: 'The dashboard shows what is down now and how the sites have done lately.' },
+            { file: 'search.png', caption: 'Ctrl K opens search from any page.' },
+        ],
         steps: [
             { title: 'Dashboard', text: 'The home page summarises what is up, what is down and what needs attention, and refreshes by itself.' },
             { title: 'Search anywhere', text: 'Press Ctrl K (⌘K on a Mac) or use the Search button to jump to a site, server, ISP or repository.' },
@@ -24,6 +28,10 @@ const allSections = [
         title: 'Sites',
         can: 'viewMonitoredSites',
         intro: 'A site is a web address that is checked regularly. Each site has its own page.',
+        images: [
+            { file: 'sites.png', caption: 'The Sites list.' },
+            { file: 'site-page.png', caption: 'A site page: status, Acknowledge and the tabs for history, cron jobs, security and details.' },
+        ],
         steps: [
             { title: 'Add a site', text: 'Use Add site on the Sites list, enter the name and URL, and choose its server, ISP and environment.', can: 'manageMonitoredSites' },
             { title: 'Read the site page', text: 'Tabs separate the overview, check history, outage tickets, cron jobs, packages, contacts and details.' },
@@ -36,6 +44,7 @@ const allSections = [
         title: 'Servers and agents',
         can: 'viewServers',
         intro: 'Servers are monitored by the BeaconX agent, which reports CPU, memory, disk, jobs and updates.',
+        images: [{ file: 'server-page.png', caption: 'A server page with its specs, latest resources and tabs for its sites, alerts and security.' }],
         steps: [
             { title: 'Server page', text: 'Shows the latest health, the sites on the server, pending operating system updates and package advisories.' },
             { title: 'Add a server', text: 'Create the server, link its sites and install BeaconX with the token it gives you.', can: 'manageServers' },
@@ -45,6 +54,10 @@ const allSections = [
         id: 'alerts',
         title: 'Alerts and Telegram',
         intro: 'Alerts reach you through Telegram and email, depending on your environment and settings.',
+        images: [
+            { file: 'recent-alerts.png', caption: 'Recent alerts, grouped by day.' },
+            { file: 'profile.png', caption: 'On your profile: link Telegram, go on call and turn on the daily digest.' },
+        ],
         steps: [
             { title: 'Recent alerts', text: 'Lists every alert, grouped by day. Click one to open its details.', can: 'viewAlerts' },
             { title: 'Link your Telegram', text: 'On your profile press the Telegram button and follow the link so the bot knows who you are.' },
@@ -69,6 +82,7 @@ const allSections = [
         title: 'Security',
         can: 'viewSecurity',
         intro: 'WatchTowerX checks for known weaknesses and grades each site and server from A to F.',
+        images: [{ file: 'security.png', caption: 'Open findings across the fleet, worst first.' }],
         steps: [
             { title: 'Findings', text: 'The Security page lists open findings, worst first. Filter by severity, source or environment.' },
             { title: 'Certificates and domains', text: 'Expiry warnings appear on the Sites list and by Telegram at 30, 14 and 7 days.' },
@@ -86,6 +100,7 @@ const allSections = [
         title: 'Settings and access',
         can: 'viewSystemSettings',
         intro: 'Administrators configure alerts, channels, users and roles here.',
+        images: [{ file: 'settings.png', caption: 'The settings hub.' }],
         steps: [
             { title: 'Settings hub', text: 'General switches, Telegram channels, alerts by environment, quiet hours and escalation.' },
             { title: 'Users and roles', text: 'Invite people and decide what each role may see and change.', can: 'manageUsers' },
@@ -140,13 +155,14 @@ const active = ref('getting-started');
                     <h2 class="text-lg font-semibold text-light">{{ section.title }}</h2>
                     <p class="mt-1 text-muted">{{ section.intro }}</p>
 
-                    <figure v-if="section.image" class="mt-4">
+                    <figure v-for="image in section.images ?? []" :key="image.file" class="mt-4">
                         <img
-                            :src="`/images/help/${section.image}`"
-                            :alt="section.title"
+                            :src="`/images/help/${image.file}`"
+                            :alt="image.caption"
                             class="w-full rounded border border-theme-primary"
                             loading="lazy"
                         />
+                        <figcaption class="mt-1 text-sm text-muted">{{ image.caption }}</figcaption>
                     </figure>
 
                     <ol v-if="section.steps.length" class="mt-4 space-y-3">
