@@ -187,6 +187,9 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                                         >
                                             Profile
                                         </DropdownLink>
+                                        <DropdownLink :href="route('help.index')">
+                                            Help
+                                        </DropdownLink>
                                         <DropdownSeparator />
                                         <DropdownLink
                                             :href="route('logout')"
@@ -335,6 +338,9 @@ const onAlertsPage = () => route().current('recent-alerts') || route().current('
                         <div class="mt-3 space-y-1">
                             <ResponsiveNavLink :href="route('profile.edit')">
                                 Profile
+                            </ResponsiveNavLink>
+                            <ResponsiveNavLink :href="route('help.index')">
+                                Help
                             </ResponsiveNavLink>
                             <ResponsiveNavLink
                                 :href="route('logout')"
