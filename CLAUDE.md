@@ -55,6 +55,26 @@ php artisan migrate:fresh --seed   # Full reset
 
 > On Windows with Herd, the Bash shell uses PHP 8.2 (system), but the project requires PHP 8.4. If artisan commands fail with a platform version error, prefix with the Herd binary: `"C:\Users\<you>\.config\herd\bin\php84\php.exe" artisan <command>`
 
+### Help screenshots
+
+The Help page (`Pages/Help/Index.vue`, route `help.index`, open to every signed-in user) shows pictures from `public/images/help`. Its sections and steps are filtered by the shared `can` flags. Regenerate the pictures after a UI change with `scripts/help-screenshots.cjs`, against a **scratch database, never the real one**: `HelpDemoSeeder` creates fictional data and a demo admin.
+
+```powershell
+# create the empty database watchtowerx_help_shots first (utf8mb4), then, with these set in the shell:
+$env:DB_DATABASE = 'watchtowerx_help_shots'; $env:MAIL_MAILER = 'array'; $env:QUEUE_CONNECTION = 'sync'
+php artisan migrate --force
+php artisan db:seed --class=HelpDemoSeeder --force
+npm run build
+
+# serve from public/ with PHP's built-in server; `php artisan serve` drops DB_DATABASE and would hit the real .env database
+cd public; php -S 127.0.0.1:8099 ..\vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php
+
+# in another shell
+node scripts/help-screenshots.cjs http://127.0.0.1:8099
+```
+
+Check the new pictures, then commit the changed PNGs. A section that should show a new picture gets it in the `images` list of `Help/Index.vue`.
+
 ---
 
 ## Architecture Overview
