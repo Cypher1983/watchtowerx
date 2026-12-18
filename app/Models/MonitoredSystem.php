@@ -197,6 +197,12 @@ class MonitoredSystem extends Model
         return $this->hasMany(HealthLog::class);
     }
 
+    /** @return HasMany<MonitoredSystemHealthHour, $this> */
+    public function healthHours(): HasMany
+    {
+        return $this->hasMany(MonitoredSystemHealthHour::class);
+    }
+
     /**
      * The most recent BeaconX report (one query for many systems when eager loaded).
      *
