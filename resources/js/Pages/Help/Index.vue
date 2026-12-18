@@ -1,0 +1,162 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { Head, usePage } from '@inertiajs/vue3';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+
+const page = usePage();
+const can = computed(() => page.props.auth?.user?.can ?? {});
+
+// `can` names a flag shared by SharePermissions; a section shows only when the
+// user holds it. `image` is a file under public/images/help (added with the screenshots).
+const allSections = [
+    {
+        id: 'getting-started',
+        title: 'Getting started',
+        intro: 'WatchTowerX watches your websites and servers and tells you when something is wrong.',
+        steps: [
+            { title: 'Dashboard', text: 'The home page summarises what is up, what is down and what needs attention, and refreshes by itself.' },
+            { title: 'Search anywhere', text: 'Press Ctrl K (⌘K on a Mac) or use the Search button to jump to a site, server, ISP or repository.' },
+            { title: 'Theme and profile', text: 'Open the menu under your name to reach your profile, where you can choose a theme.' },
+        ],
+    },
+    {
+        id: 'sites',
+        title: 'Sites',
+        can: 'viewMonitoredSites',
+        intro: 'A site is a web address that is checked regularly. Each site has its own page.',
+        steps: [
+            { title: 'Add a site', text: 'Use Add site on the Sites list, enter the name and URL, and choose its server, ISP and environment.', can: 'manageMonitoredSites' },
+            { title: 'Read the site page', text: 'Tabs separate the overview, check history, outage tickets, cron jobs, packages, contacts and details.' },
+            { title: 'Acknowledge an outage', text: 'When a site is down, press Acknowledge so the team knows someone is on it.', can: 'acknowledgeOutages' },
+            { title: 'Maintenance windows', text: 'On the Details tab, set a one-off or recurring window to silence alerts during planned work.', can: 'manageMonitoredSites' },
+        ],
+    },
+    {
+        id: 'servers',
+        title: 'Servers and agents',
+        can: 'viewServers',
+        intro: 'Servers are monitored by the BeaconX agent, which reports CPU, memory, disk, jobs and updates.',
+        steps: [
+            { title: 'Server page', text: 'Shows the latest health, the sites on the server, pending operating system updates and package advisories.' },
+            { title: 'Add a server', text: 'Create the server, link its sites and install BeaconX with the token it gives you.', can: 'manageServers' },
+        ],
+    },
+    {
+        id: 'alerts',
+        title: 'Alerts and Telegram',
+        intro: 'Alerts reach you through Telegram and email, depending on your environment and settings.',
+        steps: [
+            { title: 'Recent alerts', text: 'Lists every alert, grouped by day. Click one to open its details.', can: 'viewAlerts' },
+            { title: 'Link your Telegram', text: 'On your profile press the Telegram button and follow the link so the bot knows who you are.' },
+            { title: 'Act from Telegram', text: 'A down alert has Acknowledge and Mute 1 h buttons. Send /status, /down or /help to the bot for a quick overview.' },
+            { title: 'On call and daily digest', text: 'On your profile, switch on call to be paged when an outage is not acknowledged, or turn on the daily digest email.' },
+            { title: 'Telegram activity', text: 'Shows every message sent and lets you resend one that failed.', can: 'viewTelegramActivities' },
+        ],
+    },
+    {
+        id: 'ops-board',
+        title: 'Ops Board',
+        can: 'viewOpsBoard',
+        intro: 'A wall view of every system and the open support tickets.',
+        steps: [
+            { title: 'Tiles and tickets', text: 'Tiles show the state of each environment; the Tickets tab lists Resolv tickets.' },
+            { title: 'TV mode', text: 'Add ?tv=1 to the address for a full-screen board for a wall display.' },
+            { title: 'Manage tickets', text: 'Assign, change status or priority from the ticket panel.', can: 'manageResolvTickets' },
+        ],
+    },
+    {
+        id: 'security',
+        title: 'Security',
+        can: 'viewSecurity',
+        intro: 'WatchTowerX checks for known weaknesses and grades each site and server from A to F.',
+        steps: [
+            { title: 'Findings', text: 'The Security page lists open findings, worst first. Filter by severity, source or environment.' },
+            { title: 'Certificates and domains', text: 'Expiry warnings appear on the Sites list and by Telegram at 30, 14 and 7 days.' },
+        ],
+    },
+    {
+        id: 'repos',
+        title: 'Repositories',
+        can: 'viewRepos',
+        intro: 'Linked GitHub repositories show dependency and code scanning alerts next to the site they belong to.',
+        steps: [],
+    },
+    {
+        id: 'settings',
+        title: 'Settings and access',
+        can: 'viewSystemSettings',
+        intro: 'Administrators configure alerts, channels, users and roles here.',
+        steps: [
+            { title: 'Settings hub', text: 'General switches, Telegram channels, alerts by environment, quiet hours and escalation.' },
+            { title: 'Users and roles', text: 'Invite people and decide what each role may see and change.', can: 'manageUsers' },
+            { title: 'Audit log', text: 'A permanent record of who changed what.', can: 'viewAuditLog' },
+        ],
+    },
+];
+
+const sections = computed(() =>
+    allSections
+        .filter((section) => !section.can || can.value[section.can])
+        .map((section) => ({
+            ...section,
+            steps: section.steps.filter((step) => !step.can || can.value[step.can]),
+        })),
+);
+
+const active = ref('getting-started');
+</script>
+
+<template>
+    <Head title="Help" />
+
+    <AuthenticatedLayout>
+        <template #header>
+            <h1 class="text-xl font-semibold text-light">Help and user manual</h1>
+        </template>
+
+        <div class="mx-auto flex max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:px-8">
+            <nav class="hidden w-52 shrink-0 lg:block" aria-label="Help sections">
+                <ul class="sticky top-24 space-y-1">
+                    <li v-for="section in sections" :key="section.id">
+                        <a
+                            :href="`#${section.id}`"
+                            class="block rounded px-3 py-1.5 text-sm text-muted hover:text-light"
+                            :class="{ 'font-semibold text-light': active === section.id }"
+                            @click="active = section.id"
+                        >
+                            {{ section.title }}
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <main id="help-content" class="min-w-0 flex-1 space-y-12">
+                <section
+                    v-for="section in sections"
+                    :id="section.id"
+                    :key="section.id"
+                    class="scroll-mt-24"
+                >
+                    <h2 class="text-lg font-semibold text-light">{{ section.title }}</h2>
+                    <p class="mt-1 text-muted">{{ section.intro }}</p>
+
+                    <figure v-if="section.image" class="mt-4">
+                        <img
+                            :src="`/images/help/${section.image}`"
+                            :alt="section.title"
+                            class="w-full rounded border border-theme-primary"
+                            loading="lazy"
+                        />
+                    </figure>
+
+                    <ol v-if="section.steps.length" class="mt-4 space-y-3">
+                        <li v-for="step in section.steps" :key="step.title">
+                            <span class="font-medium text-light">{{ step.title }}.</span>
+                            <span class="text-muted"> {{ step.text }}</span>
+                        </li>
+                    </ol>
+                </section>
+            </main>
+        </div>
+    </AuthenticatedLayout>
+</template>
