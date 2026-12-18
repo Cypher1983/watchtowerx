@@ -18,7 +18,7 @@ class RetryResolvOutageTicketController extends Controller
 
     public function __invoke(ResolvOutageTicket $resolvOutageTicket): RedirectResponse
     {
-        $this->authorize('update', $resolvOutageTicket->monitoredSystem()->withTrashed()->firstOrFail());
+        $this->authorize('manageOutageTicket', $resolvOutageTicket->monitoredSystem()->withTrashed()->firstOrFail());
 
         if (! is_feature_enabled('resolv_integration')) {
             return back()->with('error', 'The Resolv integration is switched off in Settings.');

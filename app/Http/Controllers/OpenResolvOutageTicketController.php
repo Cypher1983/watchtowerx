@@ -18,7 +18,7 @@ class OpenResolvOutageTicketController extends Controller
 
     public function __invoke(MonitoredSystem $monitoredSite): RedirectResponse
     {
-        $this->authorize('update', $monitoredSite);
+        $this->authorize('manageOutageTicket', $monitoredSite);
 
         if (! is_feature_enabled('resolv_integration')) {
             return back()->with('error', 'The Resolv integration is switched off in Settings.');
