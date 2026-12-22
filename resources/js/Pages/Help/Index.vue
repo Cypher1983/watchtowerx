@@ -109,6 +109,84 @@ const allSections = [
     },
 ];
 
+// Suggested setup guides: ordered checklists, each shown only to people who can do them.
+const allGuides = [
+    {
+        id: 'guide-first-setup',
+        title: 'First-time setup',
+        can: 'updateSystemSettings',
+        intro: 'The order that gets alerts flowing with the least rework.',
+        steps: [
+            'In Settings › Telegram, add a channel with the bot token and chat id, make it active, then press the link button so the bot can take button presses and commands (the site address must be https).',
+            'In Settings › General, pick the monitoring alerts channel and switch on the Telegram and email notification flags you want.',
+            'In Settings › Alerts by environment, choose a channel, quiet hours and escalation time for each environment. Quiet hours make alerts arrive without a sound; they never hold one back.',
+            'Add your first site (Sites › Add site), choose its environment and run a check from its page.',
+            'Link your own Telegram account from your profile, then send /status to the bot to confirm it answers.',
+        ],
+    },
+    {
+        id: 'guide-server-agent',
+        title: 'Add a server and install BeaconX',
+        can: 'manageServers',
+        intro: 'BeaconX reports CPU, memory, disk, queues and cron jobs from the server itself.',
+        steps: [
+            'Create the server and link the sites that run on it.',
+            'The site gets an API token when it is created (shown once; Regenerate on the site\'s Edit page gives a new one). Install BeaconX on the server with that token.',
+            'Wait for the first report: the Agent tab shows the last beacon, its version and how often it reports.',
+            'Wrap system cron jobs with beaconx-cron to see them on the Cron jobs tab, and give each job an owner, a must-succeed limit and a longest run in its settings.',
+            'Check the Resources and Packages tabs fill in. If the agent goes quiet, WatchTowerX alerts after its silence threshold.',
+        ],
+    },
+    {
+        id: 'guide-telegram',
+        title: 'Telegram for yourself',
+        intro: 'Get alerts you can act on from your phone.',
+        steps: [
+            'On your profile, press Link Telegram and open the link; send the start message the bot offers.',
+            'Press Acknowledge on a down alert so the team knows someone is on it; Mute 1 h silences the site for an hour.',
+            'Switch on call on your profile if you should be paged when an outage is not acknowledged in time.',
+            'Turn on the daily digest to get the morning summary by email.',
+        ],
+    },
+    {
+        id: 'guide-deploy',
+        title: 'Mute alerts during a deploy',
+        can: 'viewMonitoredSites',
+        intro: 'Let your deploy pipeline open a maintenance window and close it afterwards.',
+        steps: [
+            'On your profile, create an API token with only the maintenance:write ability and a lifetime. The secret is shown once; store it in your pipeline.',
+            'Before deploying, POST /api/v1/systems/{system}/maintenance with minutes (1 to 120). Add suppress_status_flips if up/down flips should stay quiet too.',
+            'After deploying, send DELETE to the same URL. If the pipeline dies, the window ends by itself after at most two hours.',
+            'You need the manage maintenance permission on the site for the token to work.',
+        ],
+    },
+    {
+        id: 'guide-isp',
+        title: 'Outage emails to an ISP',
+        can: 'manageIsps',
+        intro: 'Email the ISP from the down alert when the cause looks like their network.',
+        steps: [
+            'On the ISP, add a support or info address and any addresses to copy.',
+            'Choose its policy: manual (a link on the alert), ask (an Email button in Telegram) or auto (sent once an outage lasts the wait you set).',
+            'To send from WatchTowerX rather than your own mail app, first give the sending domain SPF, DKIM and DMARC, then switch on ISP outage emails in Settings › General.',
+            'For auto emails, also switch on the ISP email column for the environment in Settings › Alerts by environment.',
+            'The preview says Likely the ISP when HTTP fails and the agent is silent too, and Probably not the ISP when one of them still gets through.',
+        ],
+    },
+    {
+        id: 'guide-resolv',
+        title: 'Outage tickets in Resolv',
+        can: 'manageResolvTickets',
+        intro: 'Open and update a Resolv ticket for each outage automatically.',
+        steps: [
+            'An administrator switches on the Resolv integration in Settings and enters the Resolv address and API key (the key needs tickets:manage to change tickets).',
+            'Link each site to its Resolv application on the site form.',
+            'When a site goes down a ticket opens; sites on one server within a few minutes share one ticket.',
+            'Use the Outage tickets tab to see the ticket, retry a failed step or, for an outage with no ticket, press Open ticket in the site header.',
+        ],
+    },
+];
+
 const sections = computed(() =>
     allSections
         .filter((section) => !section.can || can.value[section.can])
@@ -117,6 +195,8 @@ const sections = computed(() =>
             steps: section.steps.filter((step) => !step.can || can.value[step.can]),
         })),
 );
+
+const guides = computed(() => allGuides.filter((guide) => !guide.can || can.value[guide.can]));
 
 const active = ref('getting-started');
 </script>
@@ -140,6 +220,16 @@ const active = ref('getting-started');
                             @click="active = section.id"
                         >
                             {{ section.title }}
+                        </a>
+                    </li>
+                    <li v-if="guides.length">
+                        <a
+                            href="#setup-guides"
+                            class="block rounded px-3 py-1.5 text-sm text-muted hover:text-light"
+                            :class="{ 'font-semibold text-light': active === 'setup-guides' }"
+                            @click="active = 'setup-guides'"
+                        >
+                            Setup guides
                         </a>
                     </li>
                 </ul>
@@ -171,6 +261,19 @@ const active = ref('getting-started');
                             <span class="text-muted"> {{ step.text }}</span>
                         </li>
                     </ol>
+                </section>
+
+                <section v-if="guides.length" id="setup-guides" class="scroll-mt-24">
+                    <h2 class="text-lg font-semibold text-light">Setup guides</h2>
+                    <p class="mt-1 text-muted">Suggested checklists, in the order that works best.</p>
+
+                    <article v-for="guide in guides" :id="guide.id" :key="guide.id" class="mt-6 scroll-mt-24">
+                        <h3 class="font-medium text-light">{{ guide.title }}</h3>
+                        <p class="text-sm text-muted">{{ guide.intro }}</p>
+                        <ol class="mt-2 list-decimal space-y-2 pl-5 text-muted">
+                            <li v-for="step in guide.steps" :key="step">{{ step }}</li>
+                        </ol>
+                    </article>
                 </section>
             </main>
         </div>
