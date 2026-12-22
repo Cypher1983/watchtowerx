@@ -32,3 +32,13 @@ it('opens for an administrator', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('Help/Index'));
 });
+
+it('is the same page for everyone, so guides are chosen in the browser by permission', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('help.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Help/Index')
+            ->where('auth.user.can.updateSystemSettings', false)
+            ->where('auth.user.can.manageServers', false));
+});
