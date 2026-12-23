@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { allGuides } from './content/guides.js';
+import { apiAbilities, apiEndpoints, apiErrors, apiIntro, apiPipeline, beaconNote } from './content/api.js';
 
 const page = usePage();
 const can = computed(() => page.props.auth?.user?.can ?? {});
@@ -155,6 +156,16 @@ const active = ref('getting-started');
                             Setup guides
                         </a>
                     </li>
+                    <li v-if="can.viewMonitoredSites">
+                        <a
+                            href="#api"
+                            class="block rounded px-3 py-1.5 text-sm text-muted hover:text-light"
+                            :class="{ 'font-semibold text-light': active === 'api' }"
+                            @click="active = 'api'"
+                        >
+                            API reference
+                        </a>
+                    </li>
                 </ul>
             </nav>
 
@@ -197,6 +208,40 @@ const active = ref('getting-started');
                             <li v-for="step in guide.steps" :key="step">{{ step }}</li>
                         </ol>
                     </article>
+                </section>
+
+                <section v-if="can.viewMonitoredSites" id="api" class="scroll-mt-24">
+                    <h2 class="text-lg font-semibold text-light">API reference</h2>
+                    <p v-for="line in apiIntro" :key="line" class="mt-1 text-muted">{{ line }}</p>
+
+                    <h3 class="mt-6 font-medium text-light">Token abilities</h3>
+                    <ul class="mt-1 list-disc space-y-1 pl-5 text-muted">
+                        <li v-for="ability in apiAbilities" :key="ability.name">
+                            <code class="text-light">{{ ability.name }}</code>: {{ ability.text }}
+                        </li>
+                    </ul>
+
+                    <article v-for="endpoint in apiEndpoints" :key="endpoint.method + endpoint.path" class="mt-6">
+                        <h3 class="font-medium text-light">
+                            <span class="rounded bg-theme-primary px-1.5 py-0.5 text-xs">{{ endpoint.method }}</span>
+                            <code class="ml-1">{{ endpoint.path }}</code>
+                        </h3>
+                        <p class="text-sm text-muted">Needs: {{ endpoint.ability }}</p>
+                        <p class="mt-1 text-muted">{{ endpoint.text }}</p>
+                        <pre v-if="endpoint.example" class="mt-2 overflow-x-auto rounded border border-theme-primary p-3 text-xs text-light">{{ endpoint.example }}</pre>
+                        <pre v-if="endpoint.response" class="mt-2 overflow-x-auto rounded border border-theme-primary p-3 text-xs text-muted">{{ endpoint.response }}</pre>
+                        <p v-if="endpoint.notes" class="mt-1 text-sm text-muted">{{ endpoint.notes }}</p>
+                    </article>
+
+                    <h3 class="mt-6 font-medium text-light">Errors</h3>
+                    <ul class="mt-1 space-y-1 text-muted">
+                        <li v-for="error in apiErrors" :key="error.code"><code class="text-light">{{ error.code }}</code> {{ error.text }}</li>
+                    </ul>
+
+                    <h3 class="mt-6 font-medium text-light">Example: mute alerts around a deploy</h3>
+                    <pre class="mt-2 overflow-x-auto rounded border border-theme-primary p-3 text-xs text-light">{{ apiPipeline }}</pre>
+
+                    <p class="mt-4 text-sm text-muted">{{ beaconNote }}</p>
                 </section>
             </main>
         </div>
