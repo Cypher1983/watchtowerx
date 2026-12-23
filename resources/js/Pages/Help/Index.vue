@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { allGuides } from './content/guides.js';
 
 const page = usePage();
 const can = computed(() => page.props.auth?.user?.can ?? {});
@@ -105,95 +106,6 @@ const allSections = [
             { title: 'Settings hub', text: 'General switches, Telegram channels, alerts by environment, quiet hours and escalation.' },
             { title: 'Users and roles', text: 'Invite people and decide what each role may see and change.', can: 'manageUsers' },
             { title: 'Audit log', text: 'A permanent record of who changed what.', can: 'viewAuditLog' },
-        ],
-    },
-];
-
-// Suggested setup guides: ordered checklists, each shown only to people who can do them.
-const allGuides = [
-    {
-        id: 'guide-first-setup',
-        title: 'First-time setup',
-        can: 'updateSystemSettings',
-        intro: 'The order that gets alerts flowing with the least rework.',
-        steps: [
-            'In Settings › Telegram, add a channel with the bot token and chat id, make it active, then press the link button so the bot can take button presses and commands (the site address must be https).',
-            'In Settings › General, pick the monitoring alerts channel and switch on the Telegram and email notification flags you want.',
-            'In Settings › Alerts by environment, choose a channel, quiet hours and escalation time for each environment. Quiet hours make alerts arrive without a sound; they never hold one back.',
-            'Add your first site (Sites › Add site), choose its environment and run a check from its page.',
-            'Link your own Telegram account from your profile, then send /status to the bot to confirm it answers.',
-        ],
-    },
-    {
-        id: 'guide-server-agent',
-        title: 'Install BeaconX on a server or site',
-        can: 'manageServers',
-        intro: 'BeaconX is a Laravel package that reports CPU, memory, disk, queues, database health, cron jobs and installed packages to WatchTowerX every minute. It needs PHP 8.1+ and Laravel 10 to 13.',
-        steps: [
-            'In WatchTowerX, create the site and, if it has one, its server. The site gets an API token when it is created: copy it now, it is shown once (Regenerate on the site\'s Edit page gives a new one).',
-            'In the monitored app, add the repository to composer.json (type vcs, url https://github.com/Cypher1983/beaconx.git), then run: composer require watchtowerx/beaconx',
-            'Publish the config: php artisan vendor:publish --tag=beacon-config',
-            'Add to the app\'s .env: WATCHTOWER_HUB_URL=https://your-watchtowerx-address/v1/report and WATCHTOWER_API_TOKEN=the site token. The address must be https; BeaconX refuses plain http and does not follow redirects, so use the final address. Run php artisan config:cache if the app caches its config.',
-            'Schedule it in routes/console.php: Schedule::command(\'beacon:transmit\')->everyMinute()->runInBackground()->evenInMaintenanceMode(); (older apps use app/Console/Kernel.php). Make sure the Laravel scheduler itself runs from cron every minute.',
-            'Test once by hand: php artisan beacon:transmit. It should answer that the signal was received.',
-            'Back in WatchTowerX, open the site\'s Agent tab: it shows the last beacon, the BeaconX version and how often it reports. Resources and Packages fill in after a few reports.',
-            'Optional: wrap system cron jobs so they appear on the Cron jobs tab, for example 0 2 * * * /var/www/app/vendor/bin/beaconx-cron backup -- /usr/local/bin/backup.sh. The job name comes first, the command after --; its output and exit code pass through unchanged.',
-            'Optional: list each job\'s schedule under cron_jobs in config/beacon.php so a job that stops running is reported as overdue. Run it once by hand afterwards.',
-            'Optional: set DB_MONITOR_CONNECTION to a read-only monitoring database user for locks and transaction metrics, and WATCHTOWER_CHECK_OS_UPDATES=true on dnf systems to count pending OS updates.',
-            'If the agent goes quiet, WatchTowerX alerts once its silence threshold passes. Check storage/logs/laravel.log for lines starting BeaconX: (rejected with 401 means a wrong token; a 3xx means the hub URL is not the final address; certificate errors mean the hub needs a trusted certificate or PHP lacks CA certificates).',
-        ],
-    },
-    {
-        id: 'guide-telegram',
-        title: 'Telegram for yourself',
-        intro: 'Get alerts you can act on from your phone.',
-        steps: [
-            'On your profile, press Link Telegram and open the link; send the start message the bot offers.',
-            'Press Acknowledge on a down alert so the team knows someone is on it; Mute 1 h silences the site for an hour.',
-            'Switch on call on your profile if you should be paged when an outage is not acknowledged in time.',
-            'Turn on the daily digest to get the morning summary by email.',
-        ],
-    },
-    {
-        id: 'guide-deploy',
-        title: 'Mute alerts during a deploy',
-        can: 'viewMonitoredSites',
-        intro: 'Let your deploy pipeline open a maintenance window and close it afterwards.',
-        steps: [
-            'On your profile, create an API token with only the maintenance:write ability and a lifetime. The secret is shown once; store it in your pipeline.',
-            'Before deploying, POST /api/v1/systems/{system}/maintenance with minutes (1 to 120). Add suppress_status_flips if up/down flips should stay quiet too.',
-            'After deploying, send DELETE to the same URL. If the pipeline dies, the window ends by itself after at most two hours.',
-            'You need the manage maintenance permission on the site for the token to work.',
-        ],
-    },
-    {
-        id: 'guide-isp',
-        title: 'Outage emails to an ISP',
-        can: 'manageIsps',
-        intro: 'Email the ISP from the down alert when the cause looks like their network.',
-        steps: [
-            'On the ISP, add a support or info address and any addresses to copy.',
-            'Choose its policy: manual (a link on the alert), ask (an Email button in Telegram) or auto (sent once an outage lasts the wait you set).',
-            'To send from WatchTowerX rather than your own mail app, first give the sending domain SPF, DKIM and DMARC, then switch on ISP outage emails in Settings › General.',
-            'For auto emails, also switch on the ISP email column for the environment in Settings › Alerts by environment.',
-            'The preview says Likely the ISP when HTTP fails and the agent is silent too, and Probably not the ISP when one of them still gets through.',
-        ],
-    },
-    {
-        id: 'guide-resolv',
-        title: 'Outage tickets in Resolv',
-        can: 'manageResolvTickets',
-        intro: 'WatchTowerX can open a Resolv ticket for each outage, note acknowledgements and post the recovery.',
-        steps: [
-            'In Resolv, create an API key for WatchTowerX. Give it the tickets:manage scope if people should assign tickets or change their status and priority from WatchTowerX; without it, opening tickets still works but those actions are refused.',
-            'An administrator opens Settings, switches on Resolv integration, enters the Resolv address (for example https://resolv.example.com) and pastes the key. A saved key is kept when the field is left blank.',
-            'On each site\'s form, fill in the Resolv application slug so its tickets land in the right application. Sites without a slug are not linked.',
-            'When a linked site goes down and the first alert is sent, a ticket opens. Sites on one server that go down within a few minutes share a single ticket instead of opening one each.',
-            'Acknowledging the outage (site page or Telegram) adds an internal note naming who did it. When the site is back up, the recovery is posted to the ticket.',
-            'The site page\'s Outage tickets tab lists each ticket as opening, open, joined another site\'s ticket or failed, with the reason. Retry queues the failed step again; pressing it twice does not open two tickets.',
-            'An outage that began while the integration was off, or before the site was linked, has no ticket: press Open ticket in the site header (HTTP outages that were alerted only).',
-            'While the site is down, Manage ticket in its header lets people with the permission assign, change status or priority. Closing a ticket stays in Resolv, because it emails the requester.',
-            'If a ticket step fails, read the reason on the Outage tickets tab: a missing Resolv agent for your email, a key without the scope, or a Resolv that is too old are the usual causes.',
         ],
     },
 ];
