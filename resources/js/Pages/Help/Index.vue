@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import TelegramMockup from '@/Components/Help/TelegramMockup.vue';
+import { telegramIntro, telegramMockups } from './content/telegram.js';
 import { allGuides } from './content/guides.js';
 import { apiAbilities, apiEndpoints, apiErrors, apiIntro, apiPipeline, beaconNote } from './content/api.js';
 
@@ -166,6 +168,16 @@ const active = ref('getting-started');
                             API reference
                         </a>
                     </li>
+                    <li>
+                        <a
+                            href="#telegram-messages"
+                            class="block rounded px-3 py-1.5 text-sm text-muted hover:text-light"
+                            :class="{ 'font-semibold text-light': active === 'telegram-messages' }"
+                            @click="active = 'telegram-messages'"
+                        >
+                            Telegram messages
+                        </a>
+                    </li>
                 </ul>
             </nav>
 
@@ -242,6 +254,16 @@ const active = ref('getting-started');
                     <pre class="mt-2 overflow-x-auto rounded border border-theme-primary p-3 text-xs text-light">{{ apiPipeline }}</pre>
 
                     <p class="mt-4 text-sm text-muted">{{ beaconNote }}</p>
+                </section>
+                <section id="telegram-messages" class="scroll-mt-24">
+                    <h2 class="text-lg font-semibold text-light">Telegram messages</h2>
+                    <p class="mt-1 text-muted">{{ telegramIntro }}</p>
+
+                    <article v-for="mockup in telegramMockups" :id="mockup.id" :key="mockup.id" class="mt-6 scroll-mt-24">
+                        <h3 class="font-medium text-light">{{ mockup.title }}</h3>
+                        <p class="text-muted">{{ mockup.text }}</p>
+                        <TelegramMockup :title="mockup.title" :messages="mockup.messages" />
+                    </article>
                 </section>
             </main>
         </div>
