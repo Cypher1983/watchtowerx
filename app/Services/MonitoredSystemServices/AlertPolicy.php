@@ -48,12 +48,18 @@ class AlertPolicy
      */
     public function telegramFor(MonitoredSystem $system, TelegramAlertType $type): bool
     {
-        return $this->telegram($system) && ! $this->router->isOff($type);
+        return $this->telegram($system) && ! $this->router->isOff($type, $this->environmentOf($system));
     }
 
     public function email(MonitoredSystem $system): bool
     {
         return is_feature_enabled('send_monitored_site_email') && $this->allows($system->environment(), 'email');
+    }
+
+    /** The environment whose policy a system follows: Production for none. */
+    public function environmentOf(MonitoredSystem $system): Environment
+    {
+        return $system->environment() ?? Environment::Production;
     }
 
     /** Whether the Ops Board TV sounds an event of this environment (null: not a system's, e.g. a deploy). */
@@ -115,7 +121,7 @@ class AlertPolicy
      */
     public function telegramConfigIdFor(MonitoredSystem $system): ?int
     {
-        return $this->channels($system->environment() ?? Environment::Production)['telegram_config_id'];
+        return $this->channels($this->environmentOf($system))['telegram_config_id'];
     }
 
     /**
@@ -125,7 +131,7 @@ class AlertPolicy
      */
     public function escalateAfterMinutes(MonitoredSystem $system): ?int
     {
-        return $this->channels($system->environment() ?? Environment::Production)['escalate_after_minutes'];
+        return $this->channels($this->environmentOf($system))['escalate_after_minutes'];
     }
 
     /**
@@ -148,7 +154,7 @@ class AlertPolicy
             return false;
         }
 
-        $policy = $this->channels($system->environment() ?? Environment::Production);
+        $policy = $this->channels($this->environmentOf($system));
         $from = $this->hhmm($policy['quiet_from']);
         $until = $this->hhmm($policy['quiet_until']);
 

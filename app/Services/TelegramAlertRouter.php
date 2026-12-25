@@ -13,8 +13,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Which Telegram channel a type of alert goes to (Settings > Telegram). A type
- * with no choice of its own, or whose channel was turned off, goes to the
- * monitoring alerts channel.
+ * may have one channel for every environment and another for one of them; the
+ * environment's choice comes first. A choice whose channel was turned off is
+ * passed over, and without any left the type goes to the default.
  */
 class TelegramAlertRouter
 {
@@ -24,16 +25,16 @@ class TelegramAlertRouter
         return $this->isOff($type) ? null : $this->chosenChannel($type) ?? $this->monitoringChannel();
     }
 
-    /** Whether this type of alert is not to be sent on Telegram at all. */
-    public function isOff(TelegramAlertType $type): bool
+    /** Whether this type of alert, in this environment, is not to be sent on Telegram at all. */
+    public function isOff(TelegramAlertType $type, ?Environment $environment = null): bool
     {
-        return $this->route($type)->is_off ?? false;
+        return $this->choice($type, $environment)['is_off'];
     }
 
     /** The active channel chosen for the type itself, or null to use the default. */
-    public function chosenChannel(TelegramAlertType $type): ?string
+    public function chosenChannel(TelegramAlertType $type, ?Environment $environment = null): ?string
     {
-        return $this->activeName($this->route($type)?->telegram_config_id);
+        return $this->choice($type, $environment)['channel'];
     }
 
     public function monitoringChannel(): ?string
@@ -84,9 +85,31 @@ class TelegramAlertRouter
         ], TelegramAlertType::cases());
     }
 
-    private function route(TelegramAlertType $type): ?TelegramAlertRoute
+    /**
+     * The first choice that says something: the environment's, then the one
+     * for every environment.
+     *
+     * @return array{is_off: bool, channel: ?string}
+     */
+    private function choice(TelegramAlertType $type, ?Environment $environment): array
     {
-        return TelegramAlertRoute::where('alert_type', $type)->where('environment', Environment::ALL)->first();
+        $routes = TelegramAlertRoute::where('alert_type', $type)->get()->keyBy('environment');
+
+        foreach (array_filter([$environment?->value, Environment::ALL]) as $scope) {
+            $route = $routes->get($scope);
+
+            if ($route?->is_off) {
+                return ['is_off' => true, 'channel' => null];
+            }
+
+            $channel = $this->activeName($route?->telegram_config_id);
+
+            if ($channel !== null) {
+                return ['is_off' => false, 'channel' => $channel];
+            }
+        }
+
+        return ['is_off' => false, 'channel' => null];
     }
 
     private function activeName(?int $channelId): ?string

@@ -9,6 +9,7 @@ use App\Models\EmailMailbox;
 use App\Models\MonitoredSystem;
 use App\Models\TelegramConfig;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
+use App\Services\MonitoredSystemServices\AlertPolicy;
 
 /**
  * Test messages that check each kind of alert reaches the channel it should: one
@@ -22,6 +23,7 @@ class TelegramRoutingTestService
         private readonly TelegramService $telegram,
         private readonly AlertChannelResolver $channels,
         private readonly TelegramAlertRouter $router,
+        private readonly AlertPolicy $policy,
     ) {}
 
     /**
@@ -98,7 +100,7 @@ class TelegramRoutingTestService
      */
     private function alertTest(string $title, TelegramAlertType $type, MonitoredSystem $system, string $detail): array
     {
-        $off = $this->router->isOff($type);
+        $off = $this->router->isOff($type, $this->policy->environmentOf($system));
 
         return ['test' => $title, 'channel' => $off ? null : $this->channels->nameFor($system, $type), 'detail' => $detail, 'off' => $off];
     }
