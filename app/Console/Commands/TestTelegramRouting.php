@@ -23,10 +23,11 @@ class TestTelegramRouting extends Command
         $failed = 0;
 
         $rows = array_map(function (array $test) use ($tests, &$failed) {
-            $result = $this->option('dry-run') ? null : $tests->send($test);
+            $result = $this->option('dry-run') || $test['off'] ? null : $tests->send($test);
             $failed += ($result !== null && ! $result['success']) ? 1 : 0;
 
             return [$test['test'], $test['channel'] ?? '— none —', match (true) {
+                $test['off'] => 'off, not sent',
                 $result === null => 'not sent (dry run)',
                 $result['success'] => 'sent',
                 default => 'FAILED: '.($result['error'] ?? $result['message'] ?? 'unknown'),
