@@ -47,6 +47,7 @@ const TYPE_LABELS = {
     User: 'User',
     Role: 'Role',
     EnvironmentAlertPolicy: 'Alert policy',
+    TelegramAlertRoute: 'Alert channel',
     TelegramConfig: 'Telegram channel',
     AlertContact: 'Alert contact',
     ScheduledTask: 'Scheduled task',
