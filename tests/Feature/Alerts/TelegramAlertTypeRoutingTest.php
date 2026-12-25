@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\TelegramAlertType;
+use App\Models\Alert;
+use App\Models\EnvironmentAlertPolicy;
+use App\Models\MonitoredSystem;
+use App\Models\TelegramAlertRoute;
+use App\Models\TelegramConfig;
+use App\Services\MonitoredSystemServices\AlertChannelResolver;
+use App\Services\MonitoredSystemServices\AlertPolicy;
+use App\Services\ScreenshotService;
+use App\Services\SystemServices\ConfigService;
+use App\Services\TelegramService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    ConfigService::set('send_monitored_site_notifications', true);
+    ConfigService::set('send_monitored_site_email', false);
+    AlertPolicy::clearCache();
+    Mail::fake();
+    $this->mock(ScreenshotService::class, fn ($mock) => $mock->shouldReceive('capture')->andReturn(null));
+
+    $this->channel = fn (string $name) => TelegramConfig::create(['name' => $name, 'bot_token' => '123:abc', 'chat_id' => '-100', 'is_active' => true]);
+    ConfigService::set('monitoring_telegram_config_id', ($this->channel)('Monitoring')->id);
+
+    $this->sentTo = [];
+    $this->partialMock(TelegramService::class, fn ($mock) => $mock
+        ->shouldReceive('sendMessageByConfig')
+        ->andReturnUsing(function (?string $config) {
+            $this->sentTo[] = $config;
+
+            return ['success' => true];
+        }));
+
+    $this->system = fn (array $attributes = []) => MonitoredSystem::factory()->create($attributes + [
+        'env_type' => 'Production', 'is_active' => true, 'http_online' => false, 'beacon_online' => false,
+        'http_checks_enabled' => false, 'beacon_alerts_enabled' => true, 'resource_alert_thresholds' => [90],
+    ]);
+});
+
+/**
+ * Sends the alert on the default, then to the type's own channel, then with
+ * the type off: by then email is off too, and the Alert row must still be there.
+ *
+ * @param  callable(MonitoredSystem): mixed  $alert
+ */
+function expectRoutedByType(TelegramAlertType $type, callable $alert, bool $recordsAlert = true): void
+{
+    $alert((test()->system)());
+
+    $route = TelegramAlertRoute::create(['alert_type' => $type, 'telegram_config_id' => (test()->channel)('Own')->id]);
+    $alert((test()->system)());
+    expect(test()->sentTo)->toBe(['Monitoring', 'Own']);
+
+    $route->update(['telegram_config_id' => null, 'is_off' => true]);
+    $silenced = (test()->system)();
+    $alert($silenced);
+    expect(test()->sentTo)->toHaveCount(2)
+        ->and(Alert::where('system_id', $silenced->id)->exists())->toBe($recordsAlert);
+}
+
+it('picks the site\'s own channel, then the type\'s, then the environment\'s, then the monitoring one', function () {
+    $resolver = app(AlertChannelResolver::class);
+    $own = ($this->system)(['telegram_config_id' => ($this->channel)('Site')->id]);
+    $plain = ($this->system)();
+    $type = TelegramAlertType::Outages;
+
+    expect($resolver->nameFor($plain, $type))->toBe('Monitoring');
+
+    EnvironmentAlertPolicy::updateOrCreate(['environment' => 'Production'], ['telegram' => true, 'email' => true, 'sound' => true, 'telegram_config_id' => ($this->channel)('Environment')->id]);
+    AlertPolicy::clearCache();
+    expect($resolver->nameFor($plain, $type))->toBe('Environment');
+
+    $typeChannel = ($this->channel)('Type');
+    TelegramAlertRoute::create(['alert_type' => $type, 'telegram_config_id' => $typeChannel->id]);
+    expect($resolver->nameFor($plain, $type))->toBe('Type')
+        ->and($resolver->nameFor($plain, TelegramAlertType::Resources))->toBe('Environment')
+        ->and($resolver->nameFor($own, $type))->toBe('Site');
+
+    $typeChannel->update(['is_active' => false]);
+    expect($resolver->nameFor($plain, $type))->toBe('Environment');
+});
+
+it('keeps a type that is off from every site, one with its own channel included', function () {
+    TelegramAlertRoute::create(['alert_type' => TelegramAlertType::Outages, 'is_off' => true]);
+    $own = ($this->system)(['telegram_config_id' => ($this->channel)('Site')->id]);
+    $policy = app(AlertPolicy::class);
+
+    expect($policy->telegramFor($own, TelegramAlertType::Outages))->toBeFalse()
+        ->and($policy->telegramFor($own, TelegramAlertType::Resources))->toBeTrue()
+        ->and($policy->telegram($own))->toBeTrue();
+});

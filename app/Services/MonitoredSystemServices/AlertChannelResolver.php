@@ -4,23 +4,26 @@ declare(strict_types=1);
 
 namespace App\Services\MonitoredSystemServices;
 
+use App\Enums\TelegramAlertType;
 use App\Models\MonitoredSystem;
 use App\Models\TelegramConfig;
-use App\Services\SystemServices\ConfigService;
+use App\Services\TelegramAlertRouter;
 
 /**
  * Which Telegram channel a system's alerts go to: the system's own channel when it
- * names an active one, else its environment's channel (Settings > Alerts by
- * environment), else the monitoring alerts channel chosen in Settings.
+ * names an active one, else the alert type's channel (Settings > Telegram), else
+ * its environment's channel (Settings > Alerts by environment), else the
+ * monitoring alerts channel. Whether the type is off is AlertPolicy's to say.
  */
 class AlertChannelResolver
 {
     public function __construct(
         private readonly AlertPolicy $policy,
+        private readonly TelegramAlertRouter $router,
     ) {}
 
     /** The channel's config name, or null when no channel is set and active. */
-    public function nameFor(MonitoredSystem $system): ?string
+    public function nameFor(MonitoredSystem $system, ?TelegramAlertType $type = null): ?string
     {
         $own = $system->telegramConfig;
 
@@ -28,19 +31,15 @@ class AlertChannelResolver
             return $own->name;
         }
 
+        $typeChannel = $type === null ? null : $this->router->chosenChannel($type);
+
+        if ($typeChannel !== null) {
+            return $typeChannel;
+        }
+
         $environmentId = $this->policy->telegramConfigIdFor($system);
         $environmentChannel = $environmentId === null ? null : TelegramConfig::active()->whereKey($environmentId)->value('name');
 
-        if ($environmentChannel !== null) {
-            return $environmentChannel;
-        }
-
-        $defaultId = ConfigService::get('monitoring_telegram_config_id');
-
-        if ($defaultId === null) {
-            return null;
-        }
-
-        return TelegramConfig::active()->whereKey($defaultId)->value('name');
+        return $environmentChannel ?? $this->router->monitoringChannel();
     }
 }

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\MonitoredSystemServices;
 
 use App\Enums\Environment;
+use App\Enums\TelegramAlertType;
 use App\Models\EnvironmentAlertPolicy;
 use App\Models\MonitoredSystem;
 use App\Services\SystemServices\TimezoneService;
+use App\Services\TelegramAlertRouter;
 use App\Services\TelegramService;
 use Illuminate\Support\Facades\Cache;
 
@@ -31,9 +33,22 @@ class AlertPolicy
         'other' => ['telegram' => false, 'email' => true, 'sound' => false, 'isp_email' => false, 'telegram_config_id' => null, 'quiet_from' => null, 'quiet_until' => null, 'escalate_after_minutes' => null],
     ];
 
+    public function __construct(
+        private readonly TelegramAlertRouter $router,
+    ) {}
+
     public function telegram(MonitoredSystem $system): bool
     {
         return is_feature_enabled('send_monitored_site_notifications') && $this->allows($system->environment(), 'telegram');
+    }
+
+    /**
+     * Whether this type of alert about the system goes to Telegram. A type that
+     * is off still leaves its Alert row: decide that with telegram().
+     */
+    public function telegramFor(MonitoredSystem $system, TelegramAlertType $type): bool
+    {
+        return $this->telegram($system) && ! $this->router->isOff($type);
     }
 
     public function email(MonitoredSystem $system): bool
