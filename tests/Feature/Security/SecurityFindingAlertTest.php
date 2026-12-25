@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Enums\TelegramAlertType;
 use App\Jobs\SendSecurityFindingAlertJob;
 use App\Models\MonitoredSystem;
 use App\Models\SecurityFinding;
 use App\Models\Server;
+use App\Models\TelegramAlertRoute;
 use App\Models\TelegramConfig;
 use App\Models\User;
 use App\Services\Security\SecurityFindingAlertService;
@@ -178,4 +180,19 @@ it('alerts a host waiting for a reboot although the finding is only medium', fun
     expect(app(SecurityFindingAlertService::class)->queueNew())->toBe(1);
 
     Queue::assertPushed(SendSecurityFindingAlertJob::class, fn (SendSecurityFindingAlertJob $job) => $job->findingIds === [$reboot->id]);
+});
+
+it('sends findings to the channel chosen for them, and nothing while they are off', function () {
+    securityAlertChannel();
+    ConfigService::set('security_alerts', true);
+    $finding = alertFinding(MonitoredSystem::factory()->create());
+    $route = TelegramAlertRoute::create(['alert_type' => TelegramAlertType::SecurityFindings, 'telegram_config_id' => TelegramConfig::create(['name' => 'Own', 'bot_token' => '123:own', 'chat_id' => '-200', 'is_active' => true])->id]);
+
+    SendSecurityFindingAlertJob::dispatchSync([$finding->id]);
+    expect(securityAlertMessages())->toHaveCount(1)
+        ->and(securityAlertMessages()[0]['chat_id'])->toBe('-200');
+
+    $route->update(['telegram_config_id' => null, 'is_off' => true]);
+    SendSecurityFindingAlertJob::dispatchSync([$finding->id]);
+    expect(securityAlertMessages())->toHaveCount(1);
 });
