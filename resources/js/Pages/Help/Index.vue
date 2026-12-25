@@ -106,6 +106,7 @@ const allSections = [
         intro: 'Administrators configure alerts, channels, users and roles here.',
         images: [{ file: 'settings.png', caption: 'The settings hub.' }],
         steps: [
+            { title: 'Telegram channels', text: 'Settings, Telegram, Channels by alert type: send each type of message to a channel of its own, per environment if you like, or turn it off. A site with its own channel keeps using it, unless the type is off.' },
             { title: 'Settings hub', text: 'General switches, Telegram channels, alerts by environment, quiet hours and escalation.' },
             { title: 'Users and roles', text: 'Invite people and decide what each role may see and change.', can: 'manageUsers' },
             { title: 'Audit log', text: 'A permanent record of who changed what.', can: 'viewAuditLog' },
