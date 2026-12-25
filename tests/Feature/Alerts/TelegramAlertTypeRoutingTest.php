@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\TelegramAlertType;
 use App\Jobs\SendBeaconSilentAlertJob;
 use App\Jobs\SendCronJobAlertJob;
+use App\Jobs\SendCronJobSuccessJob;
 use App\Jobs\SendCronLimitAlertJob;
 use App\Jobs\SendResourceThresholdAlertJob;
 use App\Jobs\SendServerBeaconSilentAlertJob;
@@ -168,3 +169,13 @@ it('routes cron job problems of one app, a server\'s apps, and past their limits
         });
     });
 })->with([SendCronJobAlertJob::class, SendCronLimitAlertJob::class, SendServerCronJobAlertJob::class]);
+
+it('routes cron job successes, which never record an alert', function () {
+    expectRoutedByType(TelegramAlertType::CronSuccesses, function (MonitoredSystem $system) {
+        $cron = $system->cronJobs()->create([
+            'name' => 'backup', 'status' => 'success', 'notify_on_success' => true, 'last_reported_at' => now(),
+            'started_at' => now()->subMinutes(5), 'finished_at' => now()->subMinutes(2), 'duration_ms' => 180_000,
+        ]);
+        dispatch_sync(new SendCronJobSuccessJob($system, [$cron->id]));
+    }, recordsAlert: false);
+});
