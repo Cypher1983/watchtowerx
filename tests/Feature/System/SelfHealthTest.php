@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Enums\TelegramAlertType;
 use App\Jobs\RecordQueueHeartbeatJob;
+use App\Models\TelegramAlertRoute;
 use App\Models\TelegramConfig;
 use App\Models\User;
 use App\Services\SystemServices\ConfigService;
@@ -129,4 +131,22 @@ it('shows the System health card to admins', function () {
             ->where('selfHealth.ping_configured', false)
             ->has('selfHealth.pending_jobs')
             ->has('selfHealth.failed_jobs'));
+});
+
+it('alerts the channel chosen for its own health, and none while that is off', function () {
+    $route = TelegramAlertRoute::create(['alert_type' => TelegramAlertType::SelfHealth, 'telegram_config_id' => TelegramConfig::create(['name' => 'Own', 'bot_token' => '123:own', 'chat_id' => '-200', 'is_active' => true])->id]);
+    health()->recordQueue();
+    Queue::fake();
+
+    $this->travel(SelfHealthService::STALE_MINUTES + 1)->minutes();
+    $this->artisan('self-health:beat');
+
+    Http::assertSent(fn (ClientRequest $request) => $request['chat_id'] === '-200');
+    expect(telegramTexts())->toHaveCount(1);
+
+    $route->update(['telegram_config_id' => null, 'is_off' => true]);
+    health()->recordQueue();
+    $this->artisan('self-health:beat');
+
+    expect(telegramTexts())->toHaveCount(1);
 });
