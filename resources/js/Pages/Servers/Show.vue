@@ -314,7 +314,7 @@ const statusClass = (site) => {
                         </div>
                     </template>
                     <template #security>
-                        <div class="max-w-4xl">
+                        <div class="max-w-6xl">
                             <SecurityFindingsPanel v-if="securityFindings" :security="securityFindings" context="server" />
                         </div>
                     </template>

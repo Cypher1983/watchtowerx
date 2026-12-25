@@ -44,6 +44,31 @@ it('grades a set of findings by its worst ones', function (array $counts, string
     'critical' => [['critical' => 1], 'F'],
 ]);
 
+it('describes every grade, best first', function () {
+    expect(SecurityGrade::legend())->toBe([
+        ['grade' => 'A', 'rule' => 'Nothing worse than low'],
+        ['grade' => 'B', 'rule' => 'Medium, none high'],
+        ['grade' => 'C', 'rule' => '1 or 2 high'],
+        ['grade' => 'D', 'rule' => '3 or more high'],
+        ['grade' => 'F', 'rule' => 'Any critical'],
+    ]);
+});
+
+it('says what reaches a better grade', function (array $counts, ?string $step) {
+    expect(SecurityGrade::nextStep($counts))->toBe($step);
+})->with([
+    'nothing' => [[], null],
+    'low only' => [['low' => 4], null],
+    'one medium' => [['medium' => 1], 'Resolve the medium finding to reach A.'],
+    'several medium' => [['medium' => 3, 'low' => 1], 'Resolve all 3 medium findings to reach A.'],
+    'high over medium' => [['high' => 1, 'medium' => 3], 'Resolve the high finding to reach B.'],
+    'high only' => [['high' => 2], 'Resolve all 2 high findings to reach A.'],
+    'three high' => [['high' => 3], 'Resolve 1 of the 3 high findings to reach C.'],
+    'five high' => [['high' => 5, 'medium' => 1], 'Resolve 3 of the 5 high findings to reach C.'],
+    'critical only' => [['critical' => 1], 'Resolve the critical finding to reach A.'],
+    'critical over many high' => [['critical' => 2, 'high' => 4], 'Resolve all 2 critical findings to reach D.'],
+]);
+
 it('shows a site its own open findings and its server\'s, worst first', function () {
     openFinding($this->site, 'medium', 'laravel');
     openFinding($this->server, 'high', 'os', ['first_seen_at' => now()->subDays(5)]);
@@ -71,6 +96,21 @@ it('shows a server its own open findings and its sites\'', function () {
 
     expect(collect($panel['findings'])->pluck('subject.name')->all())->toBe(['Shop', 'web-01', 'Portal'])
         ->and($panel['grade'])->toBe('F');
+});
+
+it('explains the grade, and whether the server or its sites count towards it', function () {
+    openFinding($this->server, 'high', 'os');
+    openFinding($this->site, 'medium', 'laravel');
+    $service = app(SecurityPanelService::class);
+
+    expect($service->forSite($this->site)['legend'])->toBe([
+        'grades' => SecurityGrade::legend(),
+        'next_step' => 'Resolve the high finding to reach B.',
+        'includes_related' => true,
+    ])
+        ->and($service->forServer($this->server)['legend']['includes_related'])->toBeTrue()
+        ->and($service->forSite(MonitoredSystem::factory()->create(['server_id' => null]))['legend']['includes_related'])->toBeFalse()
+        ->and($service->forServer(Server::factory()->create())['legend'])->toMatchArray(['next_step' => null, 'includes_related' => false]);
 });
 
 it('keeps only the links and advisories the page shows from the details', function () {
@@ -103,9 +143,11 @@ it('gives the site and server pages their findings', function () {
     $this->actingAs($viewer)->get(route('monitored-sites.show', $this->site))
         ->assertInertia(fn (Assert $page) => $page->component('MonitoredSites/Show')
             ->where('securityFindings.grade', 'C')
+            ->has('securityFindings.legend.grades', 5)
             ->where('securityFindings.findings.0.title', 'Finding os'));
 
     $this->actingAs($viewer)->get(route('servers.show', $this->server))
         ->assertInertia(fn (Assert $page) => $page->component('Servers/Show')
-            ->where('securityFindings.counts.high', 1));
+            ->where('securityFindings.counts.high', 1)
+            ->where('securityFindings.legend.next_step', 'Resolve the high finding to reach A.'));
 });
