@@ -507,6 +507,8 @@
                             </div>
                         </div>
 
+                        <TelegramAlertRoutes :routes="telegramAlertRoutes" :channels="localTelegramConfigs" :monitoring-channel-id="getConfig('monitoring_telegram_config_id', null)" />
+
                         <!-- Testing divider -->
                         <div class="section-divider">
                             <span class="section-divider-label">Testing</span>
@@ -1062,6 +1064,7 @@ import IconButton from '@/Components/IconButton.vue';
 import MultiSelectCombobox from '@/Components/MultiSelectCombobox.vue';
 import SettingsNav from '@/Components/SettingsNav.vue';
 import EnvironmentAlertPolicies from '@/Components/Settings/EnvironmentAlertPolicies.vue';
+import TelegramAlertRoutes from '@/Components/Settings/TelegramAlertRoutes.vue';
 import SelfHealthCard from '@/Components/Settings/SelfHealthCard.vue';
 import CardSaveBar from '@/Components/Settings/CardSaveBar.vue';
 import { useAppConfig } from '@/composables/useAppConfig.js';
@@ -1078,6 +1081,7 @@ const props = defineProps({
     mailerHost:      { type: String,  default: '' },
     telegramConfigs: { type: Array,   default: () => [] },
     environmentAlertPolicies: { type: Array, default: () => [] },
+    telegramAlertRoutes: { type: Array, default: () => [] },
     onCallUsers: { type: Array, default: () => [] },
     selfHealth: { type: Object, required: true },
     tasks:           { type: Array,   default: () => [] },
