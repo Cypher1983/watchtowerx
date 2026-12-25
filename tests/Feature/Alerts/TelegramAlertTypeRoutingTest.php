@@ -7,6 +7,7 @@ use App\Jobs\SendBeaconSilentAlertJob;
 use App\Jobs\SendCronJobAlertJob;
 use App\Jobs\SendCronJobSuccessJob;
 use App\Jobs\SendCronLimitAlertJob;
+use App\Jobs\SendExpiryAlertJob;
 use App\Jobs\SendResourceThresholdAlertJob;
 use App\Jobs\SendServerBeaconSilentAlertJob;
 use App\Jobs\SendServerCronJobAlertJob;
@@ -178,4 +179,10 @@ it('routes cron job successes, which never record an alert', function () {
         ]);
         dispatch_sync(new SendCronJobSuccessJob($system, [$cron->id]));
     }, recordsAlert: false);
+});
+
+it('routes certificate and domain warnings', function () {
+    expectRoutedByType(TelegramAlertType::Expiry, fn (MonitoredSystem $site) => dispatch_sync(new SendExpiryAlertJob($site, [
+        ['kind' => 'ssl', 'name' => 'example.com', 'days' => 7, 'expires_at' => now()->addDays(7)->toIso8601String()],
+    ])));
 });
