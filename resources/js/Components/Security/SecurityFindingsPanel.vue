@@ -2,9 +2,11 @@
 import { computed } from 'vue';
 import { useDateTime } from '@/composables/useDateTime.js';
 import { severityBadge } from '@/composables/usePackageAdvisories.js';
+import { gradeTone } from '@/utils/securityGrade.js';
+import SecurityGradeLegend from '@/Components/Security/SecurityGradeLegend.vue';
 
 const props = defineProps({
-    // { grade, counts: { critical, high, medium, low }, findings: [...], evaluated_at }
+    // { grade, counts: { critical, high, medium, low }, findings: [...], evaluated_at, legend: { grades, next_step, includes_related } }
     security: { type: Object, required: true },
     // The page's own subject ('site' or 'server'): findings of anything else name what they belong to.
     context: { type: String, required: true },
@@ -12,11 +14,9 @@ const props = defineProps({
 
 const { formatDateTime, formatRelative } = useDateTime();
 
-const GRADE_TONES = { A: 'success', B: 'success', C: 'warning', D: 'error', F: 'error' };
 const SEVERITIES = ['critical', 'high', 'medium', 'low'];
 const SUBJECT_LABELS = { site: 'Site', server: 'Server' };
 
-const gradeTone = computed(() => GRADE_TONES[props.security.grade] ?? 'muted');
 const counted = computed(() => SEVERITIES.filter((severity) => props.security.counts?.[severity] > 0));
 
 // Only links Packagist and GitHub gave as https are shown as links.
@@ -25,69 +25,85 @@ const showsSubject = (finding) => finding.subject.type !== props.context;
 </script>
 
 <template>
-    <section class="security-findings">
-        <header class="security-header">
-            <span class="grade" :class="`tone--${gradeTone}`" :title="`Security grade ${security.grade}`">{{ security.grade }}</span>
-            <div class="security-summary">
-                <h3 class="section-title">Security findings</h3>
-                <p class="muted">
-                    <template v-if="security.findings.length">
-                        <span v-for="(severity, index) in counted" :key="severity">
-                            {{ security.counts[severity] }} {{ severityBadge(severity).label.toLowerCase() }}<template v-if="index < counted.length - 1"> · </template>
-                        </span>
-                    </template>
-                    <template v-else-if="security.evaluated_at">No open findings.</template>
-                    <template v-else>Not checked yet.</template>
-                    <template v-if="security.evaluated_at">
-                        · checked <span :title="formatDateTime(security.evaluated_at)">{{ formatRelative(security.evaluated_at) }}</span>
-                    </template>
-                </p>
-            </div>
-        </header>
-
-        <p v-if="!security.evaluated_at" class="muted">
-            Security checks run every hour (the Evaluate security findings scheduled task). They read what BeaconX reports, package advisories, release lines, certificate dates and GitHub alerts.
-        </p>
-
-        <ul v-if="security.findings.length" class="finding-list">
-            <li v-for="finding in security.findings" :key="finding.id" class="finding">
-                <div class="finding-head">
-                    <span class="status-badge" :class="`tone--${severityBadge(finding.severity).tone}`">{{ severityBadge(finding.severity).label }}</span>
-                    <span class="finding-title">{{ finding.title }}</span>
+    <div class="security-layout">
+        <section class="security-findings">
+            <header class="security-header">
+                <span class="grade" :class="`tone--${gradeTone(security.grade)}`" :title="`Security grade ${security.grade}`">{{ security.grade }}</span>
+                <div class="security-summary">
+                    <h3 class="section-title">Security findings</h3>
+                    <p class="muted">
+                        <template v-if="security.findings.length">
+                            <span v-for="(severity, index) in counted" :key="severity">
+                                {{ security.counts[severity] }} {{ severityBadge(severity).label.toLowerCase() }}<template v-if="index < counted.length - 1"> · </template>
+                            </span>
+                        </template>
+                        <template v-else-if="security.evaluated_at">No open findings.</template>
+                        <template v-else>Not checked yet.</template>
+                        <template v-if="security.evaluated_at">
+                            · checked <span :title="formatDateTime(security.evaluated_at)">{{ formatRelative(security.evaluated_at) }}</span>
+                        </template>
+                    </p>
                 </div>
-                <p class="finding-meta">
-                    {{ finding.source_label }}
-                    <template v-if="showsSubject(finding)"> · {{ SUBJECT_LABELS[finding.subject.type] ?? finding.subject.type }} {{ finding.subject.name ?? `#${finding.subject.id}` }}</template>
-                    · first seen <span :title="formatDateTime(finding.first_seen_at)">{{ formatRelative(finding.first_seen_at) }}</span>
-                    <template v-if="finding.reopened_count"> · came back {{ finding.reopened_count }}×</template>
-                </p>
-                <p v-if="finding.recommendation" class="finding-recommendation">{{ finding.recommendation }}</p>
-                <ul v-if="finding.advisories.length" class="advisory-list">
-                    <li v-for="advisory in finding.advisories" :key="advisory.advisory_id">
-                        <a
-                            v-if="safeLink(advisory.link)"
-                            :href="safeLink(advisory.link)"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="advisory-link"
-                        >{{ advisory.title }}</a>
-                        <span v-else>{{ advisory.title }}</span>
-                        <span v-if="advisory.cve" class="muted"> · {{ advisory.cve }}</span>
-                    </li>
-                </ul>
-                <a
-                    v-if="safeLink(finding.link)"
-                    :href="safeLink(finding.link)"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="advisory-link finding-link"
-                >Open in GitHub</a>
-            </li>
-        </ul>
-    </section>
+            </header>
+
+            <p v-if="!security.evaluated_at" class="muted">
+                Security checks run every hour (the Evaluate security findings scheduled task). They read what BeaconX reports, package advisories, release lines, certificate dates and GitHub alerts.
+            </p>
+
+            <ul v-if="security.findings.length" class="finding-list">
+                <li v-for="finding in security.findings" :key="finding.id" class="finding">
+                    <div class="finding-head">
+                        <span class="status-badge" :class="`tone--${severityBadge(finding.severity).tone}`">{{ severityBadge(finding.severity).label }}</span>
+                        <span class="finding-title">{{ finding.title }}</span>
+                    </div>
+                    <p class="finding-meta">
+                        {{ finding.source_label }}
+                        <template v-if="showsSubject(finding)"> · {{ SUBJECT_LABELS[finding.subject.type] ?? finding.subject.type }} {{ finding.subject.name ?? `#${finding.subject.id}` }}</template>
+                        · first seen <span :title="formatDateTime(finding.first_seen_at)">{{ formatRelative(finding.first_seen_at) }}</span>
+                        <template v-if="finding.reopened_count"> · came back {{ finding.reopened_count }}×</template>
+                    </p>
+                    <p v-if="finding.recommendation" class="finding-recommendation">{{ finding.recommendation }}</p>
+                    <ul v-if="finding.advisories.length" class="advisory-list">
+                        <li v-for="advisory in finding.advisories" :key="advisory.advisory_id">
+                            <a
+                                v-if="safeLink(advisory.link)"
+                                :href="safeLink(advisory.link)"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="advisory-link"
+                            >{{ advisory.title }}</a>
+                            <span v-else>{{ advisory.title }}</span>
+                            <span v-if="advisory.cve" class="muted"> · {{ advisory.cve }}</span>
+                        </li>
+                    </ul>
+                    <a
+                        v-if="safeLink(finding.link)"
+                        :href="safeLink(finding.link)"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="advisory-link finding-link"
+                    >Open in GitHub</a>
+                </li>
+            </ul>
+        </section>
+        <SecurityGradeLegend :grade="security.grade" :legend="security.legend" :context="context" />
+    </div>
 </template>
 
 <style scoped>
+.security-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+@media (min-width: 1024px) {
+    .security-layout {
+        grid-template-columns: minmax(0, 1fr) 312px;
+    }
+}
+
 .security-findings {
     background: var(--bg-hover);
     border: 1px solid var(--border-secondary);
