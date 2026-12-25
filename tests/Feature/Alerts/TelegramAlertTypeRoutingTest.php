@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\TelegramAlertType;
 use App\Jobs\SendBeaconSilentAlertJob;
+use App\Jobs\SendResourceThresholdAlertJob;
 use App\Jobs\SendServerBeaconSilentAlertJob;
 use App\Jobs\SendServerDownAlertJob;
 use App\Jobs\SendServerUpAlertJob;
@@ -135,4 +136,8 @@ it('routes silent agents, one or several on a server', function () {
     TelegramAlertRoute::query()->first()->update(['is_off' => false, 'telegram_config_id' => TelegramConfig::where('name', 'Own')->value('id')]);
     dispatch_sync(new SendServerBeaconSilentAlertJob($pair(), false, [], [], 'web-01'));
     expect($this->sentTo)->toBe(['Own']);
+});
+
+it('routes CPU, RAM and disk alerts', function () {
+    expectRoutedByType(TelegramAlertType::Resources, fn (MonitoredSystem $system) => dispatch_sync(new SendResourceThresholdAlertJob($system, ['cpu' => 95, 'ram' => 10, 'disk' => 10])));
 });
