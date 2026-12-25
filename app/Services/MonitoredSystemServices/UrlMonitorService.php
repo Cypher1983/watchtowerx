@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\MonitoredSystemServices;
 
+use App\Enums\TelegramAlertType;
 use App\Jobs\SendBeaconSilentAlertJob;
 use App\Jobs\SendServerBeaconSilentAlertJob;
 use App\Jobs\SendServerDownAlertJob;
@@ -132,7 +133,7 @@ class UrlMonitorService
                 $this->serverKey($alert['site']),
                 // One environment per message: its policy decides the channels.
                 $alert['site']->env_type ?? '',
-                $this->channels->nameFor($alert['site']) ?? '',
+                $this->channels->nameFor($alert['site'], TelegramAlertType::Outages) ?? '',
                 $alert['isReminder'] ? 'reminder' : 'first',
             ]))
             ->each(function (Collection $alerts) {
@@ -166,7 +167,7 @@ class UrlMonitorService
                 $this->serverKey($alert['site']),
                 // One environment per message: its policy decides the channels.
                 $alert['site']->env_type ?? '',
-                $this->channels->nameFor($alert['site']) ?? '',
+                $this->channels->nameFor($alert['site'], TelegramAlertType::Outages) ?? '',
             ]))
             ->each(function (Collection $alerts) {
                 $first = $alerts->first();

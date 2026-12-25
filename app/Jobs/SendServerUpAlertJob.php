@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\TelegramAlertType;
 use App\Jobs\Concerns\SendsAlertEmail;
 use App\Mail\SiteUpAlert;
 use App\Models\Alert;
@@ -81,8 +82,8 @@ class SendServerUpAlertJob implements ShouldQueue
         $delivered = null; // null: Telegram notifications are off
 
         // The sites share an environment: alerts are grouped by it.
-        if (app(AlertPolicy::class)->telegram($up->first())) {
-            $configName = $channels->nameFor($up->first());
+        if (app(AlertPolicy::class)->telegramFor($up->first(), TelegramAlertType::Outages)) {
+            $configName = $channels->nameFor($up->first(), TelegramAlertType::Outages);
 
             // The recovery answers the sites' shared post, and each site's post
             // is edited to say it is back.

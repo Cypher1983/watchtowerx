@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\TelegramAlertType;
 use App\Jobs\Concerns\SendsAlertEmail;
 use App\Mail\SiteDownAlert;
 use App\Models\Alert;
@@ -58,14 +59,14 @@ class SendSiteDownAlertJob implements ShouldQueue
 
         $this->sendAlertEmail($this->recipients, new SiteDownAlert($this->site), $this->site);
 
-        if (! app(AlertPolicy::class)->telegram($this->site)) {
+        if (! app(AlertPolicy::class)->telegramFor($this->site, TelegramAlertType::Outages)) {
             $this->recordAlert(null);
 
             return;
         }
 
         $lastError = $this->site->errors()->latest('occurred_at')->first();
-        $telegramConfigName = $channels->nameFor($this->site);
+        $telegramConfigName = $channels->nameFor($this->site, TelegramAlertType::Outages);
 
         // A reminder replies to the outage's post when there is one; otherwise
         // the alert goes out whole and becomes the post.

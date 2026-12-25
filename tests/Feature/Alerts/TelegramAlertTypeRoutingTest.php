@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 use App\Enums\TelegramAlertType;
+use App\Jobs\SendServerDownAlertJob;
+use App\Jobs\SendServerUpAlertJob;
+use App\Jobs\SendSiteDownAlertJob;
+use App\Jobs\SendSiteUpAlertJob;
 use App\Models\Alert;
 use App\Models\EnvironmentAlertPolicy;
 use App\Models\MonitoredSystem;
@@ -13,6 +17,7 @@ use App\Services\MonitoredSystemServices\AlertPolicy;
 use App\Services\ScreenshotService;
 use App\Services\SystemServices\ConfigService;
 use App\Services\TelegramService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 
@@ -94,4 +99,25 @@ it('keeps a type that is off from every site, one with its own channel included'
     expect($policy->telegramFor($own, TelegramAlertType::Outages))->toBeFalse()
         ->and($policy->telegramFor($own, TelegramAlertType::Resources))->toBeTrue()
         ->and($policy->telegram($own))->toBeTrue();
+});
+
+it('routes site down and up alerts as outages', function () {
+    expectRoutedByType(TelegramAlertType::Outages, fn (MonitoredSystem $site) => dispatch_sync(new SendSiteDownAlertJob($site, false, [])));
+    $this->sentTo = [];
+    TelegramAlertRoute::query()->first()->update(['is_off' => false, 'telegram_config_id' => TelegramConfig::where('name', 'Own')->value('id')]);
+
+    dispatch_sync(new SendSiteUpAlertJob(($this->system)(['http_online' => true]), 120, 200, []));
+
+    expect($this->sentTo)->toBe(['Own']);
+});
+
+it('routes several sites on one server as outages', function () {
+    expectRoutedByType(TelegramAlertType::Outages, function (MonitoredSystem $site) {
+        dispatch_sync(new SendServerDownAlertJob(new Collection([$site, (test()->system)()]), false, [], 'web-01'));
+    });
+    $this->sentTo = [];
+
+    dispatch_sync(new SendServerUpAlertJob(new Collection([($this->system)(['http_online' => true]), ($this->system)(['http_online' => true])]), [], [], 'web-01'));
+
+    expect($this->sentTo)->toBe([]);
 });

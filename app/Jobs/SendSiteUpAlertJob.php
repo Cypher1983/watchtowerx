@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\TelegramAlertType;
 use App\Jobs\Concerns\SendsAlertEmail;
 use App\Mail\SiteUpAlert;
 use App\Models\Alert;
@@ -42,14 +43,14 @@ class SendSiteUpAlertJob implements ShouldQueue
     {
         $this->sendAlertEmail($this->recipients, new SiteUpAlert($this->site), $this->site);
 
-        if (! app(AlertPolicy::class)->telegram($this->site)) {
+        if (! app(AlertPolicy::class)->telegramFor($this->site, TelegramAlertType::Outages)) {
             $this->recordAlert(null);
 
             return;
         }
 
         $message = app(AlertPolicy::class)->tagged($this->site, $messages->up($this->site, $this->responseTime, $this->statusCode), $telegram);
-        $telegramConfigName = $channels->nameFor($this->site);
+        $telegramConfigName = $channels->nameFor($this->site, TelegramAlertType::Outages);
 
         // The site answers again, so its screenshot comes quickly: one post, the
         // photo carrying the alert as its caption. Without one (or with a caption
