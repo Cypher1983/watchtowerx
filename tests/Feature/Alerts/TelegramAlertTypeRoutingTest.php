@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 use App\Enums\TelegramAlertType;
 use App\Jobs\SendBeaconSilentAlertJob;
+use App\Jobs\SendCronJobAlertJob;
+use App\Jobs\SendCronLimitAlertJob;
 use App\Jobs\SendResourceThresholdAlertJob;
 use App\Jobs\SendServerBeaconSilentAlertJob;
+use App\Jobs\SendServerCronJobAlertJob;
 use App\Jobs\SendServerDownAlertJob;
 use App\Jobs\SendServerUpAlertJob;
 use App\Jobs\SendSiteDownAlertJob;
@@ -14,6 +17,7 @@ use App\Jobs\SendWorkloadAlertJob;
 use App\Models\Alert;
 use App\Models\EnvironmentAlertPolicy;
 use App\Models\MonitoredSystem;
+use App\Models\Server;
 use App\Models\TelegramAlertRoute;
 use App\Models\TelegramConfig;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
@@ -148,3 +152,19 @@ it('routes database and queue alerts', function () {
         'database' => ['status' => 'healthy', 'connections_used_pct' => 95], 'pending_jobs' => 0, 'failed_jobs' => 0,
     ])));
 });
+
+it('routes cron job problems of one app, a server\'s apps, and past their limits', function (string $job) {
+    expectRoutedByType(TelegramAlertType::CronProblems, function (MonitoredSystem $system) use ($job) {
+        $cron = $system->cronJobs()->create(['name' => 'backup', 'status' => 'failed', 'started_at' => '2026-12-09 02:00:00', 'last_reported_at' => now()]);
+
+        if ($job === SendServerCronJobAlertJob::class) {
+            $system->update(['server_id' => Server::factory()->create()->id]);
+        }
+
+        dispatch_sync(match ($job) {
+            SendCronJobAlertJob::class => new SendCronJobAlertJob($system, [$cron->id]),
+            SendCronLimitAlertJob::class => new SendCronLimitAlertJob($system, [['name' => 'backup', 'description' => 'has not succeeded in time']], []),
+            SendServerCronJobAlertJob::class => new SendServerCronJobAlertJob($system->server_id),
+        });
+    });
+})->with([SendCronJobAlertJob::class, SendCronLimitAlertJob::class, SendServerCronJobAlertJob::class]);

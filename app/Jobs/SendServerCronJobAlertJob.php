@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\TelegramAlertType;
 use App\Mail\CronJobAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
@@ -91,7 +92,9 @@ class SendServerCronJobAlertJob implements ShouldBeUniqueUntilProcessing, Should
         // Each app's environment decides its channels; an app with none keeps no row either.
         $policy = app(AlertPolicy::class);
         $byTelegram = $alerting->filter(fn (MonitoredSystem $system) => $policy->telegram($system));
-        $inTelegram = fn (MonitoredSystemCronJob $job) => $byTelegram->has($job->monitored_system_id);
+        // The type being off stops the message, not the Alert rows below.
+        $toTelegram = $byTelegram->filter(fn (MonitoredSystem $system) => $policy->telegramFor($system, TelegramAlertType::CronProblems));
+        $inTelegram = fn (MonitoredSystemCronJob $job) => $toTelegram->has($job->monitored_system_id);
 
         $this->sendTelegram($telegram, $channels, $alerts, $policy, $alerting, $problems->filter($inTelegram), $recovered->filter($inTelegram));
 
@@ -149,7 +152,7 @@ class SendServerCronJobAlertJob implements ShouldBeUniqueUntilProcessing, Should
         Collection $problems,
         Collection $recovered,
     ): void {
-        $channelOf = $systems->map(fn (MonitoredSystem $system) => ($channels->nameFor($system) ?? '').'|'.$system->env_type);
+        $channelOf = $systems->map(fn (MonitoredSystem $system) => ($channels->nameFor($system, TelegramAlertType::CronProblems) ?? '').'|'.$system->env_type);
 
         $byChannel = fn (Collection $jobs) => $jobs->groupBy(fn (MonitoredSystemCronJob $job) => $channelOf[$job->monitored_system_id]);
         $problemsByChannel = $byChannel($problems);
