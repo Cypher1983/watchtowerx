@@ -23,7 +23,7 @@ beforeEach(function () {
 
 function routeType(TelegramAlertType $type, ?int $channelId, bool $off = false): void
 {
-    app(TelegramAlertRouter::class)->save([['alert_type' => $type->value, 'telegram_config_id' => $channelId, 'is_off' => $off]]);
+    app(TelegramAlertRouter::class)->save([['alert_type' => $type->value, 'environment' => 'all', 'telegram_config_id' => $channelId, 'is_off' => $off]]);
 }
 
 it('sends every type to the monitoring channel until a choice is made', function (TelegramAlertType $type) {

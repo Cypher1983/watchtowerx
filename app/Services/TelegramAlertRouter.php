@@ -46,7 +46,7 @@ class TelegramAlertRouter
      * Saves the choices made in Settings, all or none: a channel, off, or
      * neither for the default.
      *
-     * @param  list<array{alert_type: string, telegram_config_id: ?int, is_off: bool}>  $choices
+     * @param  list<array{alert_type: string, environment: string, telegram_config_id: ?int, is_off: bool}>  $choices
      */
     public function save(array $choices): void
     {
@@ -54,7 +54,7 @@ class TelegramAlertRouter
             foreach ($choices as $choice) {
                 $route = TelegramAlertRoute::firstOrCreate([
                     'alert_type' => $choice['alert_type'],
-                    'environment' => Environment::ALL,
+                    'environment' => $choice['environment'],
                 ]);
 
                 $route->update([
@@ -66,22 +66,28 @@ class TelegramAlertRouter
     }
 
     /**
-     * Every type with its choice, as Settings shows them, in enum order.
+     * Every type with its choices, as Settings shows them, in enum order: one
+     * for every environment and, for a type about a system, one for each.
      *
-     * @return list<array{type: string, label: string, description: string, about_system: bool, telegram_config_id: ?int, is_off: bool}>
+     * @return list<array{type: string, label: string, description: string, about_system: bool, choices: array<string, array{telegram_config_id: ?int, is_off: bool}>}>
      */
     public function all(): array
     {
-        $routes = TelegramAlertRoute::where('environment', Environment::ALL)->get()
-            ->keyBy(fn (TelegramAlertRoute $route): string => $route->alert_type->value);
+        $routes = TelegramAlertRoute::all()
+            ->keyBy(fn (TelegramAlertRoute $route): string => "{$route->alert_type->value}|{$route->environment}");
+        $choice = fn (TelegramAlertType $type, string $environment): array => [
+            'telegram_config_id' => $routes->get("{$type->value}|{$environment}")?->telegram_config_id,
+            'is_off' => $routes->get("{$type->value}|{$environment}")->is_off ?? false,
+        ];
 
         return array_map(fn (TelegramAlertType $type): array => [
             'type' => $type->value,
             'label' => $type->label(),
             'description' => $type->description(),
             'about_system' => $type->isAboutSystem(),
-            'telegram_config_id' => $routes->get($type->value)?->telegram_config_id,
-            'is_off' => $routes->get($type->value)->is_off ?? false,
+            'choices' => collect($type->environments())
+                ->mapWithKeys(fn (string $environment): array => [$environment => $choice($type, $environment)])
+                ->all(),
         ], TelegramAlertType::cases());
     }
 
