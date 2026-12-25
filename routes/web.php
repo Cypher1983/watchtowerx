@@ -127,6 +127,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/settings/toggle-notifications', [SettingsController::class, 'toggleNotifications'])->name('settings.toggle-notifications');
     Route::patch('/settings/monitoring', [SettingsController::class, 'updateMonitoringDefaults'])->name('settings.update-monitoring');
     Route::patch('/settings/environment-alerts/{environment}', [SettingsController::class, 'updateEnvironmentAlertPolicy'])->name('settings.update-environment-alert-policy');
+    Route::patch('/settings/telegram-alert-routes', [SettingsController::class, 'updateTelegramAlertRoutes'])->name('settings.update-telegram-alert-routes');
     Route::patch('/settings/ops-board-idle-clock', [SettingsController::class, 'updateOpsBoardIdleClock'])->name('settings.update-ops-board-idle-clock');
     Route::patch('/settings/resolv', [SettingsController::class, 'updateResolvConnection'])->name('settings.update-resolv');
     Route::patch('/settings/github', [SettingsController::class, 'updateGitHubConnection'])->name('settings.update-github');
