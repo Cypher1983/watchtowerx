@@ -23,7 +23,7 @@ class AlertChannelResolver
     ) {}
 
     /** The channel's config name, or null when no channel is set and active. */
-    public function nameFor(MonitoredSystem $system, ?TelegramAlertType $type = null): ?string
+    public function nameFor(MonitoredSystem $system, TelegramAlertType $type): ?string
     {
         $own = $system->telegramConfig;
 
@@ -31,7 +31,7 @@ class AlertChannelResolver
             return $own->name;
         }
 
-        $typeChannel = $type === null ? null : $this->router->chosenChannel($type);
+        $typeChannel = $this->router->chosenChannel($type);
 
         if ($typeChannel !== null) {
             return $typeChannel;
