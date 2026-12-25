@@ -795,7 +795,7 @@ class UrlMonitorService
             ->groupBy(fn (array $alert) => implode('|', [
                 $alert['system']->server_id !== null ? "server:{$alert['system']->server_id}" : "system:{$alert['system']->id}",
                 $alert['system']->env_type ?? '',
-                $this->channels->nameFor($alert['system']) ?? '',
+                $this->channels->nameFor($alert['system'], TelegramAlertType::BeaconSilent) ?? '',
                 $alert['isReminder'] ? 'reminder' : 'first',
             ]))
             ->each(function (Collection $alerts) {

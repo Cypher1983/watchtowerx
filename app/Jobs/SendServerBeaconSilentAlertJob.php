@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\TelegramAlertType;
 use App\Jobs\Concerns\SendsAlertEmail;
 use App\Mail\SiteDownAlert;
 use App\Models\Alert;
@@ -83,8 +84,8 @@ class SendServerBeaconSilentAlertJob implements ShouldQueue
         $delivered = null; // null: Telegram notifications are off
 
         // The apps share an environment: alerts are grouped by it.
-        if (app(AlertPolicy::class)->telegram($silent->first())) {
-            $result = $telegram->sendMessageByConfig($channels->nameFor($silent->first()), app(AlertPolicy::class)->tagged($silent->first(), $this->message($telegram, $silent, $stillReporting), $telegram), silent: app(AlertPolicy::class)->silent($silent->first()));
+        if (app(AlertPolicy::class)->telegramFor($silent->first(), TelegramAlertType::BeaconSilent)) {
+            $result = $telegram->sendMessageByConfig($channels->nameFor($silent->first(), TelegramAlertType::BeaconSilent), app(AlertPolicy::class)->tagged($silent->first(), $this->message($telegram, $silent, $stillReporting), $telegram), silent: app(AlertPolicy::class)->silent($silent->first()));
             $delivered = $result['success'];
 
             if (! $delivered) {

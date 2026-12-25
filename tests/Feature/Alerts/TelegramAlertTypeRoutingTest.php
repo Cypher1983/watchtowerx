@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Enums\TelegramAlertType;
+use App\Jobs\SendBeaconSilentAlertJob;
+use App\Jobs\SendServerBeaconSilentAlertJob;
 use App\Jobs\SendServerDownAlertJob;
 use App\Jobs\SendServerUpAlertJob;
 use App\Jobs\SendSiteDownAlertJob;
@@ -120,4 +122,17 @@ it('routes several sites on one server as outages', function () {
     dispatch_sync(new SendServerUpAlertJob(new Collection([($this->system)(['http_online' => true]), ($this->system)(['http_online' => true])]), [], [], 'web-01'));
 
     expect($this->sentTo)->toBe([]);
+});
+
+it('routes silent agents, one or several on a server', function () {
+    expectRoutedByType(TelegramAlertType::BeaconSilent, fn (MonitoredSystem $system) => dispatch_sync(new SendBeaconSilentAlertJob($system, false, [], 2)));
+    $this->sentTo = [];
+    $pair = fn () => new Collection([($this->system)(), ($this->system)()]);
+
+    dispatch_sync(new SendServerBeaconSilentAlertJob($pair(), false, [], [], 'web-01'));
+    expect($this->sentTo)->toBe([]);
+
+    TelegramAlertRoute::query()->first()->update(['is_off' => false, 'telegram_config_id' => TelegramConfig::where('name', 'Own')->value('id')]);
+    dispatch_sync(new SendServerBeaconSilentAlertJob($pair(), false, [], [], 'web-01'));
+    expect($this->sentTo)->toBe(['Own']);
 });
