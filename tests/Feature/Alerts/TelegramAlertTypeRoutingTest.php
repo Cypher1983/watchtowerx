@@ -10,6 +10,7 @@ use App\Jobs\SendServerDownAlertJob;
 use App\Jobs\SendServerUpAlertJob;
 use App\Jobs\SendSiteDownAlertJob;
 use App\Jobs\SendSiteUpAlertJob;
+use App\Jobs\SendWorkloadAlertJob;
 use App\Models\Alert;
 use App\Models\EnvironmentAlertPolicy;
 use App\Models\MonitoredSystem;
@@ -140,4 +141,10 @@ it('routes silent agents, one or several on a server', function () {
 
 it('routes CPU, RAM and disk alerts', function () {
     expectRoutedByType(TelegramAlertType::Resources, fn (MonitoredSystem $system) => dispatch_sync(new SendResourceThresholdAlertJob($system, ['cpu' => 95, 'ram' => 10, 'disk' => 10])));
+});
+
+it('routes database and queue alerts', function () {
+    expectRoutedByType(TelegramAlertType::Workload, fn (MonitoredSystem $system) => dispatch_sync(new SendWorkloadAlertJob($system, [
+        'database' => ['status' => 'healthy', 'connections_used_pct' => 95], 'pending_jobs' => 0, 'failed_jobs' => 0,
+    ])));
 });
