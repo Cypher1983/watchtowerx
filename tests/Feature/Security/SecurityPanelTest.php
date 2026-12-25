@@ -54,6 +54,21 @@ it('describes every grade, best first', function () {
     ]);
 });
 
+it('says what reaches a better grade', function (array $counts, ?string $step) {
+    expect(SecurityGrade::nextStep($counts))->toBe($step);
+})->with([
+    'nothing' => [[], null],
+    'low only' => [['low' => 4], null],
+    'one medium' => [['medium' => 1], 'Resolve the medium finding to reach A.'],
+    'several medium' => [['medium' => 3, 'low' => 1], 'Resolve all 3 medium findings to reach A.'],
+    'high over medium' => [['high' => 1, 'medium' => 3], 'Resolve the high finding to reach B.'],
+    'high only' => [['high' => 2], 'Resolve all 2 high findings to reach A.'],
+    'three high' => [['high' => 3], 'Resolve 1 of the 3 high findings to reach C.'],
+    'five high' => [['high' => 5, 'medium' => 1], 'Resolve 3 of the 5 high findings to reach C.'],
+    'critical only' => [['critical' => 1], 'Resolve the critical finding to reach A.'],
+    'critical over many high' => [['critical' => 2, 'high' => 4], 'Resolve all 2 critical findings to reach D.'],
+]);
+
 it('shows a site its own open findings and its server\'s, worst first', function () {
     openFinding($this->site, 'medium', 'laravel');
     openFinding($this->server, 'high', 'os', ['first_seen_at' => now()->subDays(5)]);
