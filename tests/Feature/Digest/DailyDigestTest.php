@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\TelegramAlertType;
 use App\Jobs\SendDailyDigestJob;
 use App\Mail\DailyDigest;
 use App\Models\MonitoredSystem;
@@ -10,6 +11,7 @@ use App\Models\MonitoredSystemStatusLog;
 use App\Models\ScheduledTask;
 use App\Models\SecurityFinding;
 use App\Models\Server;
+use App\Models\TelegramAlertRoute;
 use App\Models\TelegramConfig;
 use App\Models\User;
 use App\Services\Digest\DailyDigestMessage;
@@ -325,4 +327,25 @@ it('adds the security findings to the digest email', function () {
     $mail->assertSeeInOrderInHtml(['New security findings (1)', 'Portal', 'Critical: Debug mode is on in production',
         'Open high and critical security findings:', '1 critical']);
     $mail->assertDontSeeInHtml('All quiet');
+});
+
+it('sends the digest to the channel chosen for it', function () {
+    digestSetUpChannels();
+    TelegramAlertRoute::create(['alert_type' => TelegramAlertType::DailyDigest, 'telegram_config_id' => TelegramConfig::create(['name' => 'Own', 'bot_token' => '123:own', 'chat_id' => '-200', 'is_active' => true])->id]);
+
+    SendDailyDigestJob::dispatchSync();
+
+    expect(digestTelegramMessages())->toHaveCount(1)
+        ->and(digestTelegramMessages()[0]['chat_id'])->toBe('-200');
+});
+
+it('still emails the digest while it is off on Telegram', function () {
+    digestSetUpChannels();
+    TelegramAlertRoute::create(['alert_type' => TelegramAlertType::DailyDigest, 'is_off' => true]);
+    tap(User::factory()->create(['email' => 'ann@example.com', 'daily_digest' => true]))->assignRole('manager');
+
+    SendDailyDigestJob::dispatchSync();
+
+    expect(digestTelegramMessages())->toBe([]);
+    Mail::assertSent(DailyDigest::class, 1);
 });
