@@ -44,6 +44,16 @@ it('grades a set of findings by its worst ones', function (array $counts, string
     'critical' => [['critical' => 1], 'F'],
 ]);
 
+it('describes every grade, best first', function () {
+    expect(SecurityGrade::legend())->toBe([
+        ['grade' => 'A', 'rule' => 'Nothing worse than low'],
+        ['grade' => 'B', 'rule' => 'Medium, none high'],
+        ['grade' => 'C', 'rule' => '1 or 2 high'],
+        ['grade' => 'D', 'rule' => '3 or more high'],
+        ['grade' => 'F', 'rule' => 'Any critical'],
+    ]);
+});
+
 it('shows a site its own open findings and its server\'s, worst first', function () {
     openFinding($this->site, 'medium', 'laravel');
     openFinding($this->server, 'high', 'os', ['first_seen_at' => now()->subDays(5)]);
