@@ -56,7 +56,7 @@ export const telegramMockups = [
     {
         id: 'daily-digest',
         title: 'The daily digest',
-        text: 'Sent each morning to the monitoring channel without a sound. Sections appear only when there is something to say; with nothing to report it is one All quiet line. Each section is cut to ten lines.',
+        text: 'Sent each morning without a sound, to the monitoring channel or the one chosen in Settings, Telegram. Sections appear only when there is something to say; with nothing to report it is one All quiet line. Each section is cut to ten lines.',
         messages: [
             {
                 from: 'bot',
@@ -79,7 +79,7 @@ export const telegramMockups = [
     {
         id: 'security',
         title: 'A new security finding',
-        text: 'High and critical findings, and a pending reboot, are sent once to the monitoring channel, worst first, with the site or server linked. Turning this on in Settings starts from a clean slate: findings already open are not sent.',
+        text: 'High and critical findings, and a pending reboot, are sent once to the monitoring channel (or the one chosen in Settings, Telegram), worst first, with the site or server linked. Turning this on in Settings starts from a clean slate: findings already open are not sent.',
         messages: [
             {
                 from: 'bot',

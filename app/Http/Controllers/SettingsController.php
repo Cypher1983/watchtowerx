@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\Environment;
+use App\Http\Requests\TelegramAlertRoutesRequest;
 use App\Models\AlertContact;
 use App\Models\EnvironmentAlertPolicy;
 use App\Models\MonitoredSystem;
@@ -16,6 +17,7 @@ use App\Services\SystemServices\ConfigService;
 use App\Services\SystemServices\SelfHealthService;
 use App\Services\SystemServices\TelegramConfigService;
 use App\Services\SystemServices\ThemeService;
+use App\Services\TelegramAlertRouter;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -61,6 +63,8 @@ class SettingsController extends Controller
             'selfHealth' => app(SelfHealthService::class)->report(),
             // Telegram, email and TV sound per environment (Alerts by environment).
             'environmentAlertPolicies' => app(AlertPolicy::class)->all(),
+            // The Telegram channel each type of alert goes to (Channels by alert type).
+            'telegramAlertRoutes' => app(TelegramAlertRouter::class)->all(),
             // Who escalations page now (Alerts by environment); users opt in on their profile.
             'onCallUsers' => User::active()->where('on_call', true)->orderBy('name')->pluck('name'),
             'tasks' => ScheduledTask::withTrashed()->orderBy('task_name')->get(),
@@ -166,6 +170,16 @@ class SettingsController extends Controller
         AlertPolicy::clearCache();
 
         return redirect()->back()->with('success', "{$environment->value} alerts updated.");
+    }
+
+    /**
+     * Save which Telegram channel types of alert go to, or that they are off.
+     */
+    public function updateTelegramAlertRoutes(TelegramAlertRoutesRequest $request, TelegramAlertRouter $router): RedirectResponse
+    {
+        $router->save($request->choices());
+
+        return redirect()->back()->with('success', 'Telegram channels updated.');
     }
 
     /**

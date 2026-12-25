@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\TelegramAlertType;
 use App\Models\SecurityFinding;
-use App\Models\TelegramConfig;
 use App\Services\Security\SecurityFindingAlertMessage;
-use App\Services\SystemServices\ConfigService;
+use App\Services\TelegramAlertRouter;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -17,7 +17,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Sends one Telegram message to the monitoring channel about new high and
+ * Sends one Telegram message to the security channel (Settings) about new high and
  * critical security findings, without a sound: they need attention, not a
  * wake-up. A failed send is in the Telegram activity log, to resend.
  */
@@ -36,9 +36,9 @@ class SendSecurityFindingAlertJob implements ShouldQueue
         public readonly array $findingIds,
     ) {}
 
-    public function handle(SecurityFindingAlertMessage $messages, TelegramService $telegram): void
+    public function handle(SecurityFindingAlertMessage $messages, TelegramService $telegram, TelegramAlertRouter $router): void
     {
-        if (! is_feature_enabled('security_alerts')) {
+        if (! is_feature_enabled('security_alerts') || $router->isOff(TelegramAlertType::SecurityFindings)) {
             return;
         }
 
@@ -49,11 +49,10 @@ class SendSecurityFindingAlertJob implements ShouldQueue
             return;
         }
 
-        $channelId = ConfigService::get('monitoring_telegram_config_id');
-        $channel = $channelId === null ? null : TelegramConfig::active()->whereKey($channelId)->value('name');
+        $channel = $router->channelFor(TelegramAlertType::SecurityFindings);
 
         if ($channel === null) {
-            Log::warning('SendSecurityFindingAlertJob: no active monitoring channel', ['findings' => $this->findingIds]);
+            Log::warning('SendSecurityFindingAlertJob: no active channel', ['findings' => $this->findingIds]);
 
             return;
         }

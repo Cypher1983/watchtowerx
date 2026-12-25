@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\SystemServices;
 
-use App\Models\TelegramConfig;
+use App\Enums\TelegramAlertType;
+use App\Services\TelegramAlertRouter;
 use App\Services\TelegramService;
 use Illuminate\Queue\Failed\FailedJobProviderInterface;
 use Illuminate\Support\Carbon;
@@ -36,6 +37,7 @@ class SelfHealthService
 
     public function __construct(
         private readonly TelegramService $telegram,
+        private readonly TelegramAlertRouter $router,
     ) {}
 
     public function recordScheduler(): void
@@ -88,7 +90,7 @@ class SelfHealthService
     }
 
     /**
-     * Run by the scheduler: alerts the monitoring channel once when the queue
+     * Run by the scheduler: alerts its Telegram channel once when the queue
      * stops taking jobs, and once when it is back. Sent directly, not queued:
      * the queue is what is broken. A queue that never beat is not alerted
      * (a fresh install has not started its worker yet).
@@ -165,8 +167,7 @@ class SelfHealthService
             return true;
         }
 
-        $channelId = ConfigService::get('monitoring_telegram_config_id');
-        $channel = $channelId === null ? null : TelegramConfig::active()->whereKey($channelId)->value('name');
+        $channel = $this->router->channelFor(TelegramAlertType::SelfHealth);
 
         if ($channel === null) {
             return true;
