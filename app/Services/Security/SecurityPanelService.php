@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Cache;
 /**
  * The open security findings shown on a site page (the site's own and its
  * server's, which affect it) and on a server page (the server's own and its
- * sites'), worst first, with counts and a grade.
+ * sites'), worst first, with counts, a grade and what the grade means.
  */
 class SecurityPanelService
 {
@@ -35,7 +35,7 @@ class SecurityPanelService
     ];
 
     /**
-     * @return array{grade: string, counts: array<string, int>, findings: list<array<string, mixed>>, evaluated_at: ?string}
+     * @return array{grade: string, counts: array<string, int>, findings: list<array<string, mixed>>, evaluated_at: ?string, legend: array{grades: list<array{grade: string, rule: string}>, next_step: ?string, includes_related: bool}}
      */
     public function forSite(MonitoredSystem $site): array
     {
@@ -45,11 +45,11 @@ class SecurityPanelService
             if ($site->server_id !== null) {
                 $query->orWhere(fn (Builder $q) => $q->where('subject_type', SecurityFinding::SUBJECT_SERVER)->where('subject_id', $site->server_id));
             }
-        }));
+        }), includesRelated: $site->server_id !== null);
     }
 
     /**
-     * @return array{grade: string, counts: array<string, int>, findings: list<array<string, mixed>>, evaluated_at: ?string}
+     * @return array{grade: string, counts: array<string, int>, findings: list<array<string, mixed>>, evaluated_at: ?string, legend: array{grades: list<array{grade: string, rule: string}>, next_step: ?string, includes_related: bool}}
      */
     public function forServer(Server $server): array
     {
@@ -61,14 +61,15 @@ class SecurityPanelService
             if ($siteIds !== []) {
                 $query->orWhere(fn (Builder $q) => $q->where('subject_type', SecurityFinding::SUBJECT_SITE)->whereIn('subject_id', $siteIds));
             }
-        }));
+        }), includesRelated: $siteIds !== []);
     }
 
     /**
      * @param  Builder<SecurityFinding>  $query
-     * @return array{grade: string, counts: array<string, int>, findings: list<array<string, mixed>>, evaluated_at: ?string}
+     * @param  bool  $includesRelated  whether a site's server, or a server's sites, count towards the grade
+     * @return array{grade: string, counts: array<string, int>, findings: list<array<string, mixed>>, evaluated_at: ?string, legend: array{grades: list<array{grade: string, rule: string}>, next_step: ?string, includes_related: bool}}
      */
-    private function panel(Builder $query): array
+    private function panel(Builder $query, bool $includesRelated): array
     {
         /** @var Collection<int, SecurityFinding> $findings */
         $findings = $query->with('subject')->get()
@@ -89,6 +90,11 @@ class SecurityPanelService
             'counts' => $counts,
             'findings' => $findings->map(fn (SecurityFinding $finding) => $this->row($finding))->all(),
             'evaluated_at' => Cache::get(SecurityFindingService::EVALUATED_AT_CACHE_KEY),
+            'legend' => [
+                'grades' => SecurityGrade::legend(),
+                'next_step' => SecurityGrade::nextStep($counts),
+                'includes_related' => $includesRelated,
+            ],
         ];
     }
 

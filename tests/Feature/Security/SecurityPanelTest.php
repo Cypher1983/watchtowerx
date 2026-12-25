@@ -98,6 +98,21 @@ it('shows a server its own open findings and its sites\'', function () {
         ->and($panel['grade'])->toBe('F');
 });
 
+it('explains the grade, and whether the server or its sites count towards it', function () {
+    openFinding($this->server, 'high', 'os');
+    openFinding($this->site, 'medium', 'laravel');
+    $service = app(SecurityPanelService::class);
+
+    expect($service->forSite($this->site)['legend'])->toBe([
+        'grades' => SecurityGrade::legend(),
+        'next_step' => 'Resolve the high finding to reach B.',
+        'includes_related' => true,
+    ])
+        ->and($service->forServer($this->server)['legend']['includes_related'])->toBeTrue()
+        ->and($service->forSite(MonitoredSystem::factory()->create(['server_id' => null]))['legend']['includes_related'])->toBeFalse()
+        ->and($service->forServer(Server::factory()->create())['legend'])->toMatchArray(['next_step' => null, 'includes_related' => false]);
+});
+
 it('keeps only the links and advisories the page shows from the details', function () {
     openFinding($this->site, 'high', 'composer:vendor/package', [
         'source' => 'composer_advisory',
@@ -128,9 +143,11 @@ it('gives the site and server pages their findings', function () {
     $this->actingAs($viewer)->get(route('monitored-sites.show', $this->site))
         ->assertInertia(fn (Assert $page) => $page->component('MonitoredSites/Show')
             ->where('securityFindings.grade', 'C')
+            ->has('securityFindings.legend.grades', 5)
             ->where('securityFindings.findings.0.title', 'Finding os'));
 
     $this->actingAs($viewer)->get(route('servers.show', $this->server))
         ->assertInertia(fn (Assert $page) => $page->component('Servers/Show')
-            ->where('securityFindings.counts.high', 1));
+            ->where('securityFindings.counts.high', 1)
+            ->where('securityFindings.legend.next_step', 'Resolve the high finding to reach A.'));
 });
