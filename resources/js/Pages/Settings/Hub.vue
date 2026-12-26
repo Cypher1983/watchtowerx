@@ -507,7 +507,7 @@
                             </div>
                         </div>
 
-                        <TelegramAlertRoutes :routes="telegramAlertRoutes" :channels="localTelegramConfigs" :monitoring-channel-id="getConfig('monitoring_telegram_config_id', null)" />
+                        <TelegramAlertRoutes :routes="telegramAlertRoutes" :channels="localTelegramConfigs" :monitoring-channel-id="getConfig('monitoring_telegram_config_id', null)" :policies="environmentAlertPolicies" />
 
                         <!-- Testing divider -->
                         <div class="section-divider">

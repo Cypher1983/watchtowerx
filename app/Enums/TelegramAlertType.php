@@ -58,4 +58,17 @@ enum TelegramAlertType: string
     {
         return ! in_array($this, [self::DailyDigest, self::SecurityFindings, self::SelfHealth], true);
     }
+
+    /**
+     * What a channel can be chosen for: every environment, and each one when
+     * the type is about a system.
+     *
+     * @return list<string>
+     */
+    public function environments(): array
+    {
+        return $this->isAboutSystem()
+            ? [Environment::ALL, ...array_column(Environment::cases(), 'value')]
+            : [Environment::ALL];
+    }
 }

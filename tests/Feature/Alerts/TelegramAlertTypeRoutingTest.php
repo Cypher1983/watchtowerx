@@ -186,3 +186,39 @@ it('routes certificate and domain warnings', function () {
         ['kind' => 'ssl', 'name' => 'example.com', 'days' => 7, 'expires_at' => now()->addDays(7)->toIso8601String()],
     ])));
 });
+
+it('lets an environment choose otherwise than the type does everywhere', function () {
+    $resolver = app(AlertChannelResolver::class);
+    $policy = app(AlertPolicy::class);
+    $type = TelegramAlertType::Outages;
+    EnvironmentAlertPolicy::where('environment', 'Staging')->update(['telegram' => true]);
+    AlertPolicy::clearCache();
+    [$live, $staging, $unset] = [($this->system)(), ($this->system)(['env_type' => 'Staging']), ($this->system)(['env_type' => null])];
+
+    TelegramAlertRoute::create(['alert_type' => $type, 'is_off' => true]);
+    $production = TelegramAlertRoute::create(['alert_type' => $type, 'environment' => 'Production', 'telegram_config_id' => ($this->channel)('Live')->id]);
+
+    // A channel for one environment is sent to although the type is off elsewhere.
+    expect($policy->telegramFor($live, $type))->toBeTrue()
+        ->and($resolver->nameFor($live, $type))->toBe('Live')
+        ->and($policy->telegramFor($unset, $type))->toBeTrue()
+        ->and($resolver->nameFor($unset, $type))->toBe('Live')
+        ->and($policy->telegramFor($staging, $type))->toBeFalse();
+
+    // Emptied, it follows the type again.
+    $production->update(['telegram_config_id' => null]);
+    expect($policy->telegramFor($live, $type))->toBeFalse();
+});
+
+it('can be off in one environment only', function () {
+    $type = TelegramAlertType::Resources;
+    TelegramAlertRoute::create(['alert_type' => $type, 'telegram_config_id' => ($this->channel)('Infra')->id]);
+    TelegramAlertRoute::create(['alert_type' => $type, 'environment' => 'Production', 'is_off' => true]);
+    EnvironmentAlertPolicy::where('environment', 'Staging')->update(['telegram' => true]);
+    AlertPolicy::clearCache();
+    $staging = ($this->system)(['env_type' => 'Staging']);
+
+    expect(app(AlertPolicy::class)->telegramFor(($this->system)(), $type))->toBeFalse()
+        ->and(app(AlertPolicy::class)->telegramFor($staging, $type))->toBeTrue()
+        ->and(app(AlertChannelResolver::class)->nameFor($staging, $type))->toBe('Infra');
+});
