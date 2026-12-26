@@ -1,4 +1,5 @@
 {
+    "name": "watchtowerx",
     "$schema": "https://json.schemastore.org/package.json",
     "private": true,
     "type": "module",
