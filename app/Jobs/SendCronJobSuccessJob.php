@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\TelegramAlertType;
 use App\Models\MonitoredSystem;
 use App\Models\MonitoredSystemCronJob;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
@@ -64,12 +65,12 @@ class SendCronJobSuccessJob implements ShouldQueue
 
         $succeeded = $successes->claim($jobs, now());
 
-        if ($succeeded->isEmpty() || ! $this->system->shouldSendBeaconAlerts() || ! $policy->telegram($this->system)) {
+        if ($succeeded->isEmpty() || ! $this->system->shouldSendBeaconAlerts() || ! $policy->telegramFor($this->system, TelegramAlertType::CronSuccesses)) {
             return;
         }
 
         $result = $telegram->sendMessageByConfig(
-            $channels->nameFor($this->system),
+            $channels->nameFor($this->system, TelegramAlertType::CronSuccesses),
             $policy->tagged($this->system, $this->message($succeeded, $telegram), $telegram),
             silent: true,
         );

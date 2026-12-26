@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\TelegramAlertType;
 use App\Models\EnvironmentAlertPolicy;
 use App\Models\MonitoredSystem;
 use App\Models\TelegramConfig;
@@ -89,16 +90,16 @@ describe('an environment\'s Telegram channel', function () {
         $production = MonitoredSystem::factory()->create(['env_type' => 'Production']);
         $resolver = app(AlertChannelResolver::class);
 
-        expect($resolver->nameFor($staging))->toBe('Dev')
-            ->and($resolver->nameFor($stagingOwn))->toBe('Own')
-            ->and($resolver->nameFor($production))->toBe('Server');
+        expect($resolver->nameFor($staging, TelegramAlertType::Outages))->toBe('Dev')
+            ->and($resolver->nameFor($stagingOwn, TelegramAlertType::Outages))->toBe('Own')
+            ->and($resolver->nameFor($production, TelegramAlertType::Outages))->toBe('Server');
     });
 
     it('falls back to the monitoring alerts channel when the environment\'s is turned off', function () {
         pickChannel('Staging', $this->dev->id);
         $this->dev->update(['is_active' => false]);
 
-        expect(app(AlertChannelResolver::class)->nameFor(MonitoredSystem::factory()->create(['env_type' => 'Staging'])))->toBe('Server');
+        expect(app(AlertChannelResolver::class)->nameFor(MonitoredSystem::factory()->create(['env_type' => 'Staging']), TelegramAlertType::Outages))->toBe('Server');
     });
 
     it('keeps the chosen channel when only the switches change, and clears it with null', function () {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\TelegramAlertType;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
 use App\Services\MonitoredSystemServices\AlertChannelResolver;
@@ -61,7 +62,7 @@ class SendExpiryAlertJob implements ShouldQueue
             return;
         }
 
-        if (! $policy->telegram($this->site)) {
+        if (! $policy->telegramFor($this->site, TelegramAlertType::Expiry)) {
             return;
         }
 
@@ -71,7 +72,7 @@ class SendExpiryAlertJob implements ShouldQueue
             '*Checked At*: '.$telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now()));
 
         $result = $telegram->sendMessageByConfig(
-            $channels->nameFor($this->site),
+            $channels->nameFor($this->site, TelegramAlertType::Expiry),
             $policy->tagged($this->site, $message, $telegram),
             silent: $policy->silent($this->site),
         );

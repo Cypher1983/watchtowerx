@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\TelegramAlertType;
 use App\Mail\ResourceThresholdAlert;
 use App\Models\Alert;
 use App\Models\Config;
@@ -80,7 +81,7 @@ class SendResourceThresholdAlertJob implements ShouldQueue
             return;
         }
 
-        if ($telegramEnabled) {
+        if ($policy->telegramFor($this->server, TelegramAlertType::Resources)) {
             $this->sendTelegram($telegram, $channels, $allCrossings);
         }
 
@@ -178,7 +179,7 @@ class SendResourceThresholdAlertJob implements ShouldQueue
             "*Threshold Crossings:*\n".implode("\n", $lines)."\n".
             '*Reported At*: '.$telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now()));
 
-        $configName = $channels->nameFor($this->server);
+        $configName = $channels->nameFor($this->server, TelegramAlertType::Resources);
         $result = $telegram->sendMessageByConfig($configName, app(AlertPolicy::class)->tagged($this->server, $message, $telegram), silent: app(AlertPolicy::class)->silent($this->server));
 
         if (! $result['success']) {

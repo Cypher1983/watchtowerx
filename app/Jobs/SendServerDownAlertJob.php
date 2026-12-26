@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\TelegramAlertType;
 use App\Jobs\Concerns\SendsAlertEmail;
 use App\Mail\SiteDownAlert;
 use App\Models\Alert;
@@ -79,8 +80,8 @@ class SendServerDownAlertJob implements ShouldQueue
         $delivered = null; // null: Telegram notifications are off
 
         // The sites share an environment: alerts are grouped by it.
-        if (app(AlertPolicy::class)->telegram($down->first())) {
-            $configName = $channels->nameFor($down->first());
+        if (app(AlertPolicy::class)->telegramFor($down->first(), TelegramAlertType::Outages)) {
+            $configName = $channels->nameFor($down->first(), TelegramAlertType::Outages);
 
             // A reminder replies to the sites' shared post when they have one;
             // otherwise the alert goes out whole and becomes the post of each.

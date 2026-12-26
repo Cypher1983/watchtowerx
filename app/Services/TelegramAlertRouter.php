@@ -67,7 +67,7 @@ class TelegramAlertRouter
     /**
      * Every type with its choice, as Settings shows them, in enum order.
      *
-     * @return list<array{type: string, label: string, description: string, telegram_config_id: ?int, is_off: bool}>
+     * @return list<array{type: string, label: string, description: string, about_system: bool, telegram_config_id: ?int, is_off: bool}>
      */
     public function all(): array
     {
@@ -78,6 +78,7 @@ class TelegramAlertRouter
             'type' => $type->value,
             'label' => $type->label(),
             'description' => $type->description(),
+            'about_system' => $type->isAboutSystem(),
             'telegram_config_id' => $routes->get($type->value)?->telegram_config_id,
             'is_off' => $routes->get($type->value)->is_off ?? false,
         ], TelegramAlertType::cases());

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\TelegramAlertType;
 use App\Jobs\SendSiteDownAlertJob;
 use App\Models\MonitoredSystem;
 use App\Models\TelegramConfig;
@@ -39,25 +40,25 @@ beforeEach(function () {
 it('sends a site without its own channel to the monitoring alerts channel', function () {
     $site = MonitoredSystem::factory()->create(['telegram_config_id' => null]);
 
-    expect(app(AlertChannelResolver::class)->nameFor($site))->toBe('Server');
+    expect(app(AlertChannelResolver::class)->nameFor($site, TelegramAlertType::Outages))->toBe('Server');
 });
 
 it('lets a site name its own channel, unless that channel is inactive', function () {
     $own = MonitoredSystem::factory()->create(['telegram_config_id' => channel('Sasol')->id]);
     $retired = MonitoredSystem::factory()->create(['telegram_config_id' => channel('sanral', active: false)->id]);
 
-    expect(app(AlertChannelResolver::class)->nameFor($own))->toBe('Sasol')
-        ->and(app(AlertChannelResolver::class)->nameFor($retired))->toBe('Server');
+    expect(app(AlertChannelResolver::class)->nameFor($own, TelegramAlertType::Outages))->toBe('Sasol')
+        ->and(app(AlertChannelResolver::class)->nameFor($retired, TelegramAlertType::Outages))->toBe('Server');
 });
 
 it('has no channel when the monitoring alerts channel is unset or inactive', function () {
     $site = MonitoredSystem::factory()->create(['telegram_config_id' => null]);
 
     $this->server->update(['is_active' => false]);
-    expect(app(AlertChannelResolver::class)->nameFor($site))->toBeNull();
+    expect(app(AlertChannelResolver::class)->nameFor($site, TelegramAlertType::Outages))->toBeNull();
 
     ConfigService::set('monitoring_telegram_config_id', null);
-    expect(app(AlertChannelResolver::class)->nameFor($site))->toBeNull();
+    expect(app(AlertChannelResolver::class)->nameFor($site, TelegramAlertType::Outages))->toBeNull();
 });
 
 it('sends a site down alert to the Server channel', function () {

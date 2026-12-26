@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\TelegramAlertType;
 use App\Mail\CronJobAlert;
 use App\Models\Alert;
 use App\Models\MonitoredSystem;
@@ -86,7 +87,7 @@ class SendCronJobAlertJob implements ShouldQueue
             ->all();
         $recoveredNames = $recovered->map(fn (MonitoredSystemCronJob $job): string => $job->label())->values()->all();
 
-        if ($telegramEnabled) {
+        if ($policy->telegramFor($this->server, TelegramAlertType::CronProblems)) {
             $this->sendTelegram($telegram, $channels, $problemLines, $recoveredNames);
         }
 
@@ -143,7 +144,7 @@ class SendCronJobAlertJob implements ShouldQueue
 
         $message .= '*Reported At*: '.$telegram->escapeMarkdownV2(TimezoneService::formatForTelegram(now()));
 
-        $result = $telegram->sendMessageByConfig($channels->nameFor($this->server), app(AlertPolicy::class)->tagged($this->server, $message, $telegram), silent: app(AlertPolicy::class)->silent($this->server));
+        $result = $telegram->sendMessageByConfig($channels->nameFor($this->server, TelegramAlertType::CronProblems), app(AlertPolicy::class)->tagged($this->server, $message, $telegram), silent: app(AlertPolicy::class)->silent($this->server));
 
         if (! $result['success']) {
             Log::error('SendCronJobAlertJob: Telegram send failed', [

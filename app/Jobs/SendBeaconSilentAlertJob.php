@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\TelegramAlertType;
 use App\Jobs\Concerns\SendsAlertEmail;
 use App\Mail\SiteDownAlert;
 use App\Models\Alert;
@@ -65,7 +66,7 @@ class SendBeaconSilentAlertJob implements ShouldQueue
 
         $this->sendAlertEmail($this->recipients, new SiteDownAlert($this->server), $this->server);
 
-        if (! app(AlertPolicy::class)->telegram($this->server)) {
+        if (! app(AlertPolicy::class)->telegramFor($this->server, TelegramAlertType::BeaconSilent)) {
             $this->recordAlert(null);
 
             return;
@@ -101,7 +102,7 @@ class SendBeaconSilentAlertJob implements ShouldQueue
 
         $message .= "\n\n_The BeaconX agent on this server has stopped reporting\\._";
 
-        $telegramConfigName = $channels->nameFor($this->server);
+        $telegramConfigName = $channels->nameFor($this->server, TelegramAlertType::BeaconSilent);
 
         $result = $telegram->sendMessageByConfig($telegramConfigName, app(AlertPolicy::class)->tagged($this->server, $message, $telegram), silent: app(AlertPolicy::class)->silent($this->server));
 
